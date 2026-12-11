@@ -1,0 +1,393 @@
+# Revenant -- player dialogue and NPC reactions.
+# @talk <topic>: what the PLAYER says, one key per tone. These are shown as
+# clickable choices, so they are kept short. Context: {subject}, {item},
+# {want}.
+# @react <tone>: how characters answer a tone: pleased annoyed amused moved.
+
+@talk greet
+plain: Good day.
+plain: Hello there.
+kind: Good day to you. I hope I'm not intruding.
+kind: Hello. You look as though you could use some company.
+rude: You. I want a word.
+rude: Well? Don't just stand there gawping.
+charm: What a pleasure to find a friendly face on this rock.
+charm: Good day. You brighten a very grey island.
+wit: Good day -- or as good as it gets, out here.
+wit: Hello. I'm the one the sea returned unopened.
+pious: God's blessing on you.
+pious: Peace be with you.
+honest: Hello. I'll be frank: I'm lost, and rather frightened.
+honest: Good day. I won't pretend I'm here for the view.
+lie: Ah! We've met before, surely -- in {town}?
+lie: Good day. I'm here on the Board of Trade's business.
+threat: Stand where you are. I want answers.
+threat: Don't make any sudden movements.
+
+@talk ask_who
+plain: Who are you?
+plain: What do you do here?
+kind: Forgive me -- I don't know your name, and I'd like to.
+kind: Will you tell me a little about yourself?
+rude: And who the devil are you?
+rude: What are you supposed to be?
+charm: Someone so interesting must have a name worth knowing.
+charm: Tell me about yourself. I suspect it's the best story here.
+wit: And whom have I the honour of alarming?
+wit: Are you a local, a castaway or a ghost? One must ask, here.
+pious: What brought you to this island, under Heaven?
+pious: Tell me your name, and I'll remember you in my prayers.
+honest: I don't know who anyone is here. Who are you, truly?
+honest: Plainly: who are you, and can I trust you?
+lie: I was told all about you on the mainland. Remind me of your name?
+lie: You must be the one they mentioned. Who are you, again?
+threat: Tell me who you are, and don't lie.
+threat: Name and business. Now.
+
+@talk ask_island
+plain: What can you tell me about this island?
+plain: What is this place?
+kind: You must know the island well. Would you tell me about it?
+kind: Is it a happy place to live? It doesn't seem so.
+rude: What's wrong with this godforsaken rock?
+rude: Why would anyone live here?
+charm: Tell me the island's secrets. I'll wager you know them all.
+charm: Show me {island} through your eyes.
+wit: Is {island} always this cheerful, or is it a feast day?
+wit: Do the dead outnumber the living here, or is it close?
+pious: Has this island been blessed? It feels forsaken.
+pious: Is there a church here? I should give thanks I'm alive.
+honest: This island frightens me. What happened here?
+honest: Something is wrong here. What is it?
+lie: I'm writing a guidebook. Tell me about the island.
+lie: I've heard all the stories already, of course. Remind me?
+threat: Tell me what's going on here, or I'll find out my own way.
+threat: What are you all hiding on this island?
+
+@talk ask_about
+plain: What do you know about {subject.name}?
+plain: Tell me about {subject.name}.
+kind: How is {subject.name}? I worry about {subject.him}.
+kind: Is {subject.name} well liked here?
+rude: What's the matter with {subject.name}?
+rude: Is {subject.name} always so tiresome?
+charm: You know everyone. What is {subject.name} really like?
+charm: I'd value your opinion of {subject.name}. You're a fine judge.
+wit: {Subject.name}: saint, sinner, or merely islander?
+wit: What's {subject.name}'s story? Everyone here has a tragic one.
+pious: Is {subject.name} a godly soul?
+pious: Should I pray for {subject.name}?
+honest: I don't trust {subject.name}. Should I?
+honest: Be honest with me: what is {subject.name} hiding?
+lie: {Subject.name} told me all about you, you know.
+lie: {Subject.name} sent me to ask you something.
+threat: Tell me about {subject.name}, or answer for {subject.him}.
+threat: What do you know about {subject.name}? All of it.
+
+@talk ask_help
+plain: Can you help me get off the island?
+plain: I need help. Will you give it?
+kind: I hate to ask, but would you help me?
+kind: If you can spare the time, I'd be grateful for your help.
+rude: Make yourself useful and help me.
+rude: You. Help me. Now.
+charm: I can't imagine anyone better to help me.
+charm: You're clearly the one person here who could help.
+wit: Help me off this island and I'll never come back. Everyone wins.
+wit: Would you help a stranded stranger? It would make a fine parable.
+pious: In Christian charity, will you help me?
+pious: I think Providence sent me to you. Will you help?
+honest: I can't do this alone. Please help me.
+honest: I need to leave, and I don't know how. Will you help?
+lie: I can pay you handsomely, once I'm home.
+lie: The mainland will reward you for helping me. I'll see to it.
+threat: Help me, or you'll regret it.
+threat: You'll help me. One way or another.
+
+@talk ask_item
+plain: Do you know anything about the {item}?
+plain: Have you seen {item.a}?
+kind: Would you tell me about the {item}, if you don't mind?
+kind: I'm looking for {item.a}. Could you help?
+rude: Where's the {item}? I know you know.
+rude: The {item}. Hand it over.
+charm: Someone as clever as you must know where to find {item.a}.
+charm: Might I trouble you about the {item}? Only you would know.
+wit: Seen {item.a} lying about? Islands are so careless.
+wit: I'm after {item.a}. Don't ask; it's a long and damp story.
+pious: Have you seen {item.a}? Heaven knows I need it.
+pious: Is the {item} blessed, or cursed?
+honest: I need {item.a} to leave the island. Do you know where?
+honest: Tell me truly: what is the {item}?
+lie: I left {item.a} here yesterday. Have you seen it?
+lie: The {item} is mine, actually. Where is it?
+threat: Give me the {item}, or else.
+threat: Where is the {item}? Don't make me ask twice.
+
+@talk give_item
+plain: Here, take the {item}.
+plain: I brought you {item.a}.
+kind: I thought you might like the {item}.
+kind: Please have the {item}. You've earned it.
+rude: Here. Take the {item} and stop whining.
+rude: The {item}. Now leave me be.
+charm: For you, {item.a}. Nothing's too good.
+charm: I saw the {item} and thought of you.
+wit: One {item}, slightly used, only mildly haunted.
+wit: The {item}. Don't ask what I did to get it.
+pious: Take the {item}, with God's blessing.
+pious: It's only {item.a}, but it's freely given.
+honest: I found the {item}. I think it's what you wanted.
+honest: Here's the {item}. I'll need your help in return.
+lie: The {item}. Cost me a fortune, you know.
+lie: I made a special journey for the {item}.
+threat: Take the {item}. Now you owe me.
+threat: There. The {item}. Don't cross me.
+
+@talk flirt
+plain: You have lovely eyes.
+plain: I'm glad I met you.
+kind: You've been kinder to me than anyone here. I won't forget it.
+kind: I find I look forward to seeing you.
+rude: You'd be handsome, if you ever smiled.
+rude: Not bad, for an islander.
+charm: The sea washed me up on the right shore, it seems.
+charm: If I'm to be stranded, let it be near you.
+wit: Is it the fog, or are you lovelier than you ought to be?
+wit: I came for a shipwreck and stayed for the company.
+pious: God made you with particular care, I think.
+pious: It would be a sin not to say you look well today.
+honest: I like you. I don't say that easily.
+honest: I think of you more than I should.
+lie: I've never met anyone like you. Truly. Not once.
+lie: On the mainland I'm considered quite a catch.
+threat: You'll walk with me tonight. I insist.
+threat: Don't pretend you don't feel it too.
+
+@talk comfort
+plain: I'm sorry.
+plain: Are you all right?
+kind: Whatever it is, you needn't carry it alone.
+kind: I'm here. Take your time.
+rude: Pull yourself together.
+rude: Crying won't mend anything.
+charm: Such a face shouldn't be sad. Tell me.
+charm: Let me be your friend tonight.
+wit: If it helps, I'm worse off: I'm stranded with you.
+wit: Cheer up. On this island, at least you're still breathing.
+pious: God sees your grief. You are not forgotten.
+pious: Let us pray together. It may help.
+honest: I don't know what to say. But I'm sorry.
+honest: I've lost someone too. It doesn't stop hurting, but it changes.
+lie: I'm sure it will all come right. I'm certain of it.
+lie: They're in a better place. I saw it in a dream.
+threat: Stop snivelling and tell me what's wrong.
+threat: Tell me who hurt you. I'll deal with them.
+
+@talk insult
+plain: You're a fool.
+plain: I don't like you.
+kind: Forgive me, but you're being unkind.
+kind: I think you're better than this.
+rude: You're a disgrace, and you smell of fish.
+rude: What a miserable creature you are.
+charm: Such a pretty face, and such a dull mind.
+charm: You'd be charming, if you ever stopped talking.
+wit: You have the wit of a wet hymnbook.
+wit: I've met livelier corpses. On this island, literally.
+pious: God forgive you, for I shan't.
+pious: You'll answer for that at the Judgement.
+honest: You're a coward, and everyone knows it.
+honest: Frankly, you're no help at all.
+lie: Everyone on the island laughs at you behind your back.
+lie: Even the ghosts think you a bore.
+threat: Say that again, and see what happens.
+threat: You're nothing. Less than nothing.
+
+@talk threaten
+plain: Help me, or else.
+plain: Don't make me hurt you.
+kind: I don't want to hurt you. Please don't make me.
+kind: I'm asking nicely, for now.
+rude: Do it, or I'll break your neck.
+rude: Out of my way, or I'll go through you.
+charm: It would be such a shame to spoil that face.
+charm: Let's not make this ugly. You're far too pretty for ugly.
+wit: I'd hate to add to the island's population of ghosts.
+wit: The sexton looked bored. I could find him work.
+pious: The Lord's vengeance is slow. Mine isn't.
+pious: Repent, or I'll hasten your Judgement.
+honest: I'm desperate. Don't test me.
+honest: I'll do what I must to get home. Even that.
+lie: I have friends on the mainland. Dangerous friends.
+lie: I've killed before. Ask about me in {town}.
+threat: Do as I say, or they'll find you in a tide pool.
+threat: One more word and you'll be talking to the fishes.
+
+@talk pray
+plain: Shall we pray?
+plain: Will you pray with me?
+kind: Let me say a prayer for you.
+kind: I'll pray for you, if you'd like.
+rude: Pray if you want. Much good may it do you.
+rude: Mumble your prayers, then. I'll wait.
+charm: Pray with me. Heaven listens better to two.
+charm: Kneel with me; your voice would please Heaven.
+wit: Let's pray. It can't hurt, and the island's tried everything else.
+wit: A prayer couldn't hurt. Though on this island, who knows?
+pious: Our Father, which art in Heaven, hallowed be Thy name.
+pious: Lord, have mercy upon us, and deliver us from this place.
+honest: I'm not much for praying, but I'll try.
+honest: I don't know if anyone's listening. Let's pray anyway.
+lie: I'm a lay reader, you know. Let me lead the prayer.
+lie: I pray every hour. Truly.
+threat: Pray. You may need it.
+threat: Say your prayers. Now.
+
+@talk bye
+plain: Goodbye.
+plain: I must be going.
+kind: Take care of yourself. I'll come back.
+kind: Thank you for your time. Goodbye.
+rude: I've wasted enough time here.
+rude: I'm off. Don't follow me.
+charm: Parting is such sweet sorrow.
+charm: Until I see you again -- and I will.
+wit: Goodbye. Try not to die before I'm back; it's catching here.
+wit: Farewell. I'll see myself out, if the ghosts allow.
+pious: God be with you.
+pious: Go in peace.
+honest: I need to go. I'll be back.
+honest: Goodbye. I'm sorry I can't stay longer.
+lie: I'll be back within the hour, I promise.
+lie: I'll send for you once I'm on the mainland.
+threat: I'll be back. Remember that.
+threat: I'm leaving. Don't make me return.
+
+# ---------------------------------------------------------------- reactions
+
+@react plain
+pleased: Fair enough.
+pleased: Plainly put. I like that.
+pleased: Straight question, straight answer.
+annoyed: Must you?
+annoyed: I've no time for this.
+annoyed: Hmph.
+amused: Ha. Simple as that, is it?
+amused: You don't waste words, do you?
+amused: Well. There's no mystery to you.
+moved: Thank you for asking plainly.
+moved: That's honest enough to touch a person.
+moved: Simple words. They're the ones that stay.
+
+@react kind
+pleased: That's kindly said.
+pleased: You're good to say so.
+pleased: Bless you for that.
+annoyed: I don't need your pity.
+annoyed: Save your kindness for someone who wants it.
+annoyed: Spare me the soft words.
+amused: Kind? On this island? You'll learn.
+amused: You're a soft one, aren't you?
+amused: Ha! Gentle as a lamb, and twice as lost.
+moved: Oh. No one has spoken to me so in years.
+moved: I -- thank you. I didn't expect that.
+moved: You'll make me weep, and I've no handkerchief.
+
+@react rude
+pleased: Ha! You've a spine, at least.
+pleased: Blunt. I can respect blunt.
+pleased: Now that's straight talk.
+annoyed: Mind your tongue.
+annoyed: Who do you think you are?
+annoyed: Speak to me like that again, and see.
+amused: Ha! Is that the best you can do?
+amused: Rude and bedraggled. Marvellous.
+amused: Oh, I've been insulted by better.
+moved: You're right, I suppose. Curse you.
+moved: That stung. It was meant to, and it was true.
+moved: Hard words. Perhaps I needed them.
+
+@react charm
+pleased: Oh, you flatterer.
+pleased: Well! Aren't you a smooth one.
+pleased: Go on, then. Say it again.
+annoyed: Flattery won't wash with me.
+annoyed: Save your honey for the bees.
+annoyed: I know a silver tongue when I hear one.
+amused: Ha! You could charm the paint off a door.
+amused: Do you practise that before a looking-glass?
+amused: Charming. Utterly shameless, but charming.
+moved: No one has said such things to me in years.
+moved: You -- you mean that?
+moved: Oh. Oh, my.
+
+@react wit
+pleased: Ha! Very good.
+pleased: Sharp, aren't you?
+pleased: I like a quick tongue.
+annoyed: Very clever. Too clever.
+annoyed: Spare me the wit; it's not the time.
+annoyed: Is everything a joke to you?
+amused: Ha! Ha ha!
+amused: Oh, that's wicked. I like it.
+amused: You'll be the death of me. Not literally, I hope.
+moved: You make me laugh. I'd forgotten how.
+moved: Thank you. I needed that more than you know.
+moved: Laughter, here. Imagine.
+
+@react pious
+pleased: Amen to that.
+pleased: God bless you.
+pleased: You're a good Christian soul.
+annoyed: Keep your sermons for Sunday.
+annoyed: Don't preach at me.
+annoyed: God's got nothing to do with it.
+amused: Ha! A saint, washed up on our beach.
+amused: You'll want the vicar for that kind of talk.
+amused: Pious as a Sunday school, aren't you?
+moved: I'd forgotten how to pray. Thank you.
+moved: Amen. Amen.
+moved: God has not forgotten us, then.
+
+@react honest
+pleased: I appreciate your honesty.
+pleased: A straight answer. Rare as hen's teeth, here.
+pleased: Honest. Good. I can work with honest.
+annoyed: Some things are better left unsaid.
+annoyed: That's honest. It's also unwelcome.
+annoyed: You needn't have said it.
+amused: Ha! Honest to a fault.
+amused: You'll not last long here, speaking plain like that.
+amused: The truth! How novel.
+moved: Thank you for telling me the truth.
+moved: No one's been honest with me in years.
+moved: That's the truest thing anyone's said on this island.
+
+@react lie
+pleased: Is that so? Well, then!
+pleased: Really? How wonderful.
+pleased: I'd no idea!
+annoyed: Liar.
+annoyed: Do you take me for a fool?
+annoyed: I know a lie when I hear one.
+amused: Ha! And I'm the Queen of Sheba.
+amused: That's a fine tale. Tell me another.
+amused: Oh, you're a good liar. Not good enough.
+moved: If that's true, it means the world.
+moved: Oh. Oh, I hope that's true.
+moved: I'll believe you, because I need to.
+
+@react threat
+pleased: Ha! I like a bit of fire.
+pleased: Now you're talking like an islander.
+pleased: Good. You'll need that steel.
+annoyed: Don't threaten me.
+annoyed: You'll regret that.
+annoyed: Try it, and see what happens.
+amused: You? Threaten me? Ha!
+amused: Oh, that's precious.
+amused: I've been threatened by gulls with more menace.
+moved: All right -- all right. I'll help.
+moved: Please. There's no need for that.
+moved: You'd really do it, wouldn't you? God help us.

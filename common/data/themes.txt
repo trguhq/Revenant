@@ -1,0 +1,797 @@
+# Revenant -- story themes.
+# @theme <id>: see docs/data-format.md.
+# Deviation from the spec, by request: `quote` holds the quotation itself,
+# with attribution, not a quote id. All quotations are public domain.
+# Every theme offers escape; catastrophe, death and murderer are always
+# possible and are not listed.
+
+@theme drowned_bride
+title: The Drowned Bride
+mood: tragic
+lover: ghost
+witch: none
+ghost: none
+villain: smuggler
+endings: escape reunion release rest
+places: church cemetery beach cliffs lighthouse shipwreck docks
+motive: You came to {island} because {lover.first} was aboard the {ship} when she went down, on the way to your wedding.
+motive: The letter from {church} said only that a body in wedding clothes had been found upon the strand, and that no one had claimed it.
+motive: You swore to {lover.first} that you would stand at the altar in {month}. You mean to keep your word, wherever the altar now is.
+intro: The sea gives you back to {island} at dawn, coughing and alone. Somewhere above the cliffs a bell is ringing for a wedding. No one in the village will say whose.
+intro: You wake on the shingle among the {ship}'s broken timbers. There is a strip of lace caught in your fist, and you do not remember taking hold of it.
+intro: The storm has gone by morning, as storms do, leaving its wreckage politely on the beach. Among the wreckage is a single white glove.
+backstory: The {ship} struck the reef on a clear night, steering for a light that should not have been there. The wreckers of {village} took what the sea left them, and some of what it had not yet finished with.
+backstory: {Lover.first} {lover.last} was seen alive on the rocks after the wreck, in wedding clothes, calling for help. The men on the shore had lanterns. None of them went down.
+backstory: The village has paid for its silence ever since, in fish that will not come and in a figure in white that walks from {church} to the sea every year on the night of the wreck.
+secret: The light that drew the {ship} onto the reef was lit by {villain.name}, and {lover.first} saw {villain.his} face by it.
+secret: {Lover.first} did not drown in the wreck. {Lover.he} walked into the sea a week later, when the island would not let {lover.him} leave, wearing the wedding clothes {lover.he} had saved from the water.
+secret: The figure that walks the strand may not be {lover.first} at all, but everyone the sea has ever taken from a wedding, wearing whichever face the mourner brings.
+lover_line: You came. I knew you would come. I kept my wedding clothes dry for you, all this while.
+lover_line: Do not be frightened of the water. It is only cold for the first moment.
+lover_line: They had lanterns, my love. They had lanterns, and they only watched.
+lover_line: Marry me at the tide-line. The sea will be our parson; it has buried enough to know the words.
+villain_line: The sea takes what it takes. I only help it carry.
+villain_line: A light on a cliff is no crime. Ships ought to know their road.
+villain_line: Ask too many questions about that night and you'll join the {ship} on the reef.
+epitaph: In memory of {dead.full}, lost from the {ship}, {dead.died}. The sea shall give up her dead.
+epitaph: {dead.full}, aged {dead.age}. Betrothed, and taken before the day.
+doom: storm flood sinking
+music: love ending_sad lighthouse cemetery
+quote: "And neither the angels in Heaven above, / Nor the demons down under the sea, / Can ever dissever my soul from the soul / Of the beautiful Annabel Lee" -- Edgar Allan Poe, Annabel Lee
+
+@theme witch_hollow
+title: The Witch of the Hollow
+mood: melancholy
+lover: missing
+witch: ambiguous
+ghost: none
+villain: vicar
+endings: escape escape_with bargain keeper
+places: witch_hut woods marsh church village stone_circle holy_well
+motive: {Lover.first} went to {island} to find the woman who had cured {lover.his} mother's fever, and wrote once, and then not again.
+motive: You followed {lover.first}'s last letter, which spoke of a cottage in a hollow and of a kindness that frightened {lover.him} more than cruelty would have.
+motive: You came because the mainland had given up on {lover.first}, and you had not.
+intro: The path from the shore runs down into a hollow where the mist lies like milk in a bowl. At the bottom, a thread of smoke. At the top, a church spire, watching.
+intro: {Island} is two islands: the one with the church and the one with the hollow. The people of the first will not speak of the second, except to pray against it.
+intro: You come ashore at {village} as the bell rings for a meeting in the church. The subject, a boy tells you, is the witch. It is always the witch.
+backstory: For three hundred years a woman has lived in the hollow, and for three hundred years the parish has tried to be rid of her. The register records her burial four times.
+backstory: {Witch.name} cured the cattle-murrain of {year}, and the village thanked {witch.him} with a mob. When the mob reached the hollow, the hollow was not there.
+backstory: A former vicar wrote that the witch keeps the island's sorrows in jars upon a shelf, and that every jar broken lets one out.
+secret: {Lover.first} went to the hollow of {lover.his} own will, and stays because {witch.first} is the only one on {island} who has never lied to {lover.him}.
+secret: The witch is not the island's curse but its keeper. What the parish should fear is whatever walks out of the marsh on the night {witch.he} dies.
+secret: {Villain.name} has been sweeping the island's troubles into the hollow for years, like a man sweeping dust under a neighbour's door, and the door is nearly full.
+lover_line: I am not a prisoner. I wish you would stop looking at me as though I were.
+lover_line: {Witch.first} asked me what I wanted, and listened to the answer. Do you know how rare that is?
+lover_line: Come home? Which home? I think I was homesick all my life, and only stopped here.
+witch_line: Every village needs a witch. Otherwise they would have to blame each other.
+witch_line: I took nothing that was not offered. Ask {lover.first}; I always do.
+witch_line: I can send you home. I can send you both home. Whether you arrive as you left is a separate question, and the answer costs extra.
+villain_line: Thou shalt not suffer a witch to live. I did not write it; I merely read it aloud, often.
+villain_line: The hollow is a sore on this parish, and sores must be burned clean.
+villain_line: Do not mistake my collar for gentleness. The Lord also sent fire.
+epitaph: Here lieth {dead.full}, who would not stay buried. {dead.died}.
+epitaph: {dead.full}. Buried the fourth time. Pray God the last.
+doom: fire curse blood_moon
+music: witch night danger
+quote: "Fair is foul, and foul is fair: / Hover through the fog and filthy air." -- William Shakespeare, Macbeth
+
+@theme resurrectionist
+title: The Resurrectionist
+mood: macabre
+lover: ghost
+witch: none
+ghost: none
+villain: mad_scientist
+endings: escape resurrection release rest
+places: cemetery crypt mansion folly cliffs church
+motive: {Lover.first} died in {town} of a winter fever, and a week after the funeral the grave was found empty, its earth turned back by an expert hand.
+motive: An advertisement in a {town} paper offered work on {island} to 'a person of strong stomach and recent bereavement'. You answered, because you were both.
+motive: A letter in a stranger's hand told you that {lover.first} could be had back, for a price. You could not leave the letter unanswered.
+intro: Storm clouds stack over {island} like slates on a roof, and from the folly on the cliff a thin blue light flickers between the lightning strokes.
+intro: The churchyard of {church} has iron cages over its newest graves. Mortsafes, the sexton calls them. He does not say what they are meant to keep out -- or in.
+intro: You come ashore to find every grave in the yard newly turfed, and the sexton sitting among them with a loaded fowling-piece across his knees.
+backstory: For two winters the graves of {island} have been robbed: not of rings and coffin-plates, but of their tenants, always the freshest, always on a night of storm.
+backstory: {Villain.name} bought the folly on the cliff and filled it with copper wire and glass jars. The island assumed it was a telegraph. It was not a telegraph.
+backstory: The coffin that went into the ground under {lover.first}'s name was heavier than it should have been, and the sexton who noticed was paid to forget.
+secret: {Villain.name} did not rob {lover.first}'s grave for science but for love; {villain.he} had loved {lover.first} first, and from further off.
+secret: The thing on the table in the folly is made of several people, and {lover.first} is only the face.
+secret: {Lover.first} was buried alive. {Villain.name} did not steal a corpse but rescued a sleeper, and has kept {lover.him} asleep ever since.
+lover_line: Is it you? I dreamed of the dark for so long. Then lightning, and then a voice that was not yours.
+lover_line: I am cold in places I do not remember having. Tell me which of me is me.
+lover_line: Let me go back to the earth, my love. It was kinder than this table.
+villain_line: The Creator worked for six days. Give me one more storm.
+villain_line: Grave-robbing is an ugly word for a beautiful act. I am returning them to the world.
+villain_line: Death is a disease like any other. I am merely the first physician to treat it.
+epitaph: {dead.full}, {dead.born}-{dead.died}. Interred twice.
+epitaph: Here should lie {dead.full}. Ask the sexton where.
+doom: storm dead_rise fire
+music: crypt danger night ending_dark
+quote: "It was on a dreary night of November that I beheld the accomplishment of my toils." -- Mary Shelley, Frankenstein
+
+@theme revenant_lover
+title: The Revenant Lover
+mood: horror
+lover: cursed
+witch: dead
+ghost: none
+villain: none
+endings: escape reunion rest release
+places: cemetery church chapel mausoleum gibbet woods
+motive: {Lover.first} was buried on {island} in {month}. In {season}, {lover.he} wrote to you.
+motive: You came because the letters kept arriving in {lover.first}'s hand, and each one smelled more of earth.
+motive: You came because a sailor in {town} swore he had seen {lover.first} on the quay at midnight, waiting for a boat to {island}.
+intro: The ferry leaves you at the jetty at dusk and does not wait. Up the hill a lamp is burning in the mausoleum, and someone inside is singing a song you once taught {lover.first}.
+intro: {Island} smells of turned earth and lilies. On the lych-gate someone has chalked a cross, and someone else has rubbed it out.
+intro: The villagers bolt their doors as you pass. An old woman presses a sprig of rowan into your hand and tells you, quite kindly, that it is too late.
+backstory: The dead of {island} were once buried face down, with a sickle across the throat. The new vicar thought this barbarous and put a stop to it.
+backstory: When {witch.name} was hanged on {island}, {witch.he} swore that whoever was most dearly loved on the island would never lie quiet. The island has been careful about love ever since.
+backstory: Three years ago a corpse was found sitting upright in its coffin, its fingernails worn to the quick. The parish said the coffin had been dropped.
+secret: {Lover.first} came back for you, as {lover.he} promised. {Lover.he} does not know {lover.he} is dead, and you are the only one who could tell {lover.him}.
+secret: The curse was not the witch's but {lover.first}'s own, spoken on {lover.his} deathbed: I will come back to you. The dead keep their promises more exactly than the living.
+secret: What walks in {lover.first}'s shape grows warmer every night you spend beside it, and you grow colder by exactly the same degree.
+lover_line: The dead travel fast, my love. Will you ride with me?
+lover_line: The earth was so heavy. But I could hear you weeping through it, and I followed the sound.
+lover_line: Do not look at my hands. Look at my eyes. I am still in here.
+lover_line: Come away with me before cock-crow. After that I must lie down again.
+witch_line: Love them and they'll come back, I said. I never said that was a curse. You decided that.
+witch_line: I bound the dead of this island to the ones who loved them. Blame love, not the binding.
+witch_line: Unbind it? Then let them go. That's the whole of the spell, and nobody ever does it.
+epitaph: {dead.full}. {dead.born}-{dead.died}. Not dead, but sleeping.
+epitaph: {dead.full}, aged {dead.age}. Rest. REST.
+doom: dead_rise blood_moon curse
+music: cemetery love night ending_dark
+quote: "Denn die Todten reiten schnell" (For the dead travel fast) -- Bram Stoker, Dracula, after Buerger's Lenore
+
+@theme doppelganger
+title: The Double
+mood: philosophical
+lover: alive
+witch: none
+ghost: none
+villain: none
+endings: escape escape_with keeper rest
+places: mansion pond garden orangery folly woods
+motive: {Lover.first} wrote from {island} that you had arrived the day before, and how glad {lover.he} was to see you. You had not yet left {town}.
+motive: You came to {island} to marry {lover.first}, and found the banns already read, and a guest in the best bedroom with your face.
+motive: A photograph came in the post: you, standing before a house on {island} you have never visited, smiling a smile you do not own.
+intro: On the jetty a figure in your coat lifts a hand to you, then turns and walks up into the trees. The ferryman looks from it to you, and crosses himself.
+intro: The house on {island} has a hundred windows, and in one of them, as you climb the drive, you see yourself watching you arrive.
+intro: The innkeeper hands you a key before you speak. 'Back again so soon? You left your gloves.' They are your gloves.
+backstory: The founder, {founder.name}, met {founder.himself} in the garden one evening and was dead by Michaelmas. The family has avoided mirrors since.
+backstory: On {island} they call it the fetch: the double that comes to fetch you. To see it by morning is long life. To see it by night is the other thing.
+backstory: The pond in the garden is said to show the drowned their living faces, and the living their drowned ones.
+secret: The double is not an omen but a rival: whichever of you {lover.first} chooses will be the one who is real.
+secret: You are the fetch. The one who came first is the original, and you are what the island sent to bring {player.him} home.
+secret: There is no double. There never was. The island is showing you what you have been doing while you thought you were asleep.
+lover_line: You were here this morning. You don't remember? You were kinder, this morning.
+lover_line: One of you looked at me as though I were a stranger. I hope it was the other one.
+lover_line: Prove to me you are you. No -- don't. I'm afraid of what you'd prove.
+epitaph: {dead.full}, who met {dead.himself} in the garden. {dead.died}.
+epitaph: Here lies {dead.full}. Or here lies one of them.
+doom: eclipse fog
+music: mansion night danger
+quote: "The Magus Zoroaster, my dead child, / Met his own image walking in the garden. / That apparition, sole of men, he saw." -- Percy Bysshe Shelley, Prometheus Unbound
+
+@theme sin_eater
+title: The Sin-Eater
+mood: melancholy
+lover: none
+witch: none
+ghost: ghost_monk
+villain: lord
+endings: escape rest keeper
+places: church cemetery hermitage village cottage wayside_cross
+motive: You came to {island} to bury your father, who left word that he was to lie in {church}'s yard and that 'the old custom' was to be kept.
+motive: A solicitor in {town} paid your passage to {island} to settle an estate. He did not mention that the estate came with a duty.
+motive: You came because you had done something in {town} that no priest would absolve, and you had heard there was someone on {island} who would take it from you for a crust and a coin.
+intro: On {island} the dead are laid out with a loaf upon the breast and a bowl of ale beside them. You arrive to find six corpses laid so, and no one to eat.
+intro: The bell of {church} has tolled for a week. The sexton will not dig, the vicar will not bury, and the village waits for someone who does not come.
+intro: A crowd at the lych-gate parts for you, and an old woman says, 'He's come, then,' and nobody looks relieved.
+backstory: For three hundred years {island} kept a sin-eater: a beggar who ate bread from the breast of the dead and took their sins into himself, so that they might go clean to God.
+backstory: The last sin-eater lived by the wayside cross. He died in {month} with a sin in him that he could not swallow, and since then no one on {island} has been able to die properly.
+backstory: The sin-eater was shunned in life; folk crossed the road from him and burned his bowl after. The island fed its sins to one man and then despised him for being full.
+secret: The sin the last sin-eater could not swallow was the founder's: a wreck, long ago, and the drowning of those aboard who would not pay to be saved.
+secret: The old custom does not need a beggar. It needs anyone willing. And it does not let them leave.
+secret: Sins do not vanish when eaten. They wait in the sin-eater, and when the sin-eater lies unburied, they walk.
+ghost_line: Bread and salt and a draught of ale, and the sin goes with it. A small meal to carry so much.
+ghost_line: I ate for a hundred dead. Who will eat for me?
+ghost_line: I was not holy. I was hungry. The island never knew the difference.
+villain_line: The custom is a quaint superstition. Let it die. Let them all die, properly, without fuss.
+villain_line: My family's sins are my family's business.
+villain_line: A beggar ate them for a penny apiece. I will pay you a guinea to eat none.
+epitaph: {dead.full}. Unshriven. {dead.died}.
+epitaph: Here lies {dead.full}, made clean by another's bread.
+doom: dead_rise curse plague
+music: church cemetery village ending_sad
+quote: "And the goat shall bear upon him all their iniquities unto a land not inhabited" -- Leviticus 16:22, King James Bible
+
+@theme wild_hunt
+title: The Wild Hunt
+mood: horror
+lover: missing
+witch: good
+ghost: ghost_knight
+villain: lord
+endings: escape escape_with bargain release
+places: woods hill standing_stone castle gibbet marsh
+motive: {Lover.first} went riding on {island} on the eve of the Hunt and came back without {lover.his} horse, {lover.his} name or {lover.his} shadow. Then {lover.he} did not come back at all.
+motive: You heard horns over the sea from the deck of the {ship}. Next morning the {ship} was on the rocks, and {lover.first} was gone from {lover.his} cabin.
+motive: You came because {lover.first}'s last letter described the most beautiful hunt in the world, and begged you to come and ride in it.
+intro: The wind on {island} has hounds in it. You hear them baying high over the woods, though no hound is in sight, and the villagers draw their shutters at the sound.
+intro: There are hoofprints on the cliff path, burnt into the turf, and they lead straight off the edge.
+intro: A horn sounds three times across the island at dusk. A man ploughing lets go of the plough and kneels in the furrow until the third note has gone.
+backstory: Long ago a lord of {island} hunted on a holy day and swore he would hunt for ever. He was taken at his word, and he rides still, with every soul he has gathered since.
+backstory: Every seventh year, on a night of storm, the Hunt rides out over {island}. Whoever is abroad must join it, or be run down by it.
+backstory: The present lord's grandfather made a compact with the Huntsman: the Hunt would spare the house if, once in a generation, the house gave it a rider.
+secret: {Villain.name} has offered {lover.first} to the Huntsman in {villain.his} own place.
+secret: The Huntsman was once a knight sworn to protect {island}, and rides now to drive out what would harm it. The riders he has taken were all of them wicked, except one.
+secret: {Lover.first} is not a prisoner of the Hunt but its newest huntsman, and has come to love the riding more than {lover.he} ever loved anything that stood still.
+lover_line: Do you hear the horns? Oh, ride with me! There is nothing like it on the earth.
+lover_line: I cannot get down. The horse will not let me. I am not sure I want it to.
+lover_line: If you love me, don't call my name while the Hunt is riding. I'll turn, and they'll run us both down.
+ghost_line: The quarry flies. The hounds follow. I ride. That is all I am now.
+ghost_line: I keep the bounds of this island. All within them are mine to hunt, or to spare.
+ghost_line: Give me a rider, or be one.
+witch_line: Stand inside the stones when the horns sound. They can't ride through the old ring.
+witch_line: Salt in your pocket, rowan in your buttonhole, and don't look up. That's all the charm you need, and more than most remember.
+witch_line: I can buy {lover.first} back from the Hunt. The Huntsman takes no coin. He takes a year of your life for each year of {lover.his}.
+villain_line: A small price for the peace of {island}. One rider a generation. Very reasonable.
+villain_line: My family made a bargain. Gentlemen keep their bargains.
+villain_line: You hear the horns? Then I'd go indoors, if I were you. Or not.
+epitaph: {dead.full}. Rode out {dead.died}. Not returned.
+epitaph: {dead.full}, taken by the Hunt. Pray for the rider.
+doom: wild_hunt storm blood_moon
+music: castle danger night
+quote: "There is an old tale goes that Herne the hunter, / Sometime a keeper here in Windsor forest, / Doth all the winter-time, at still midnight, / Walk round about an oak, with great ragg'd horns" -- William Shakespeare, The Merry Wives of Windsor
+
+@theme changeling
+title: The Changeling
+mood: melancholy
+lover: none
+witch: ambiguous
+ghost: none
+villain: none
+endings: escape bargain keeper
+places: fairy_circle stone_circle hill cottage village well woods
+motive: You came to {island} as tutor to {child.first}, a child described in the letter as 'lately much altered'.
+motive: You came because your sister's child was born on {island}, and your sister writes that it is not the child she bore.
+motive: The parish of {church} sent to {town} for a doctor of the mind. You were the only one who would go.
+intro: The child who meets you at the jetty is small, pale and very old about the eyes. It takes your hand and says your name before anyone has told it.
+intro: In every cottage window on {island} hangs an open pair of iron scissors. A boy tells you they keep the good people out. He does not say what keeps them in.
+intro: A ring of mushrooms on the hill has been fenced with iron hurdles. Within it the grass is greener than anywhere on {island}, and quite dry in the rain.
+backstory: The good people of the hill have always taken children from {island}, and left their own in the cradles: thin, sharp-eyed, hungry things that do not grow.
+backstory: {Child.first} was christened at {church}. On the way home the cart passed the fairy ring at dusk, and the child in the shawl stopped crying, and has not cried since.
+backstory: The old remedy is cruel: set the changeling on the shovel over the fire, and its true mother will come for it. The parish register records two children 'died by misadventure' in a single year.
+secret: The child is not a changeling at all, but a grieving human child whom the island has decided to fear.
+secret: The exchange was made long ago; the child in the cradle is the true one, returned, and the one who was loved all those years was the stranger.
+secret: Both children are real, and both are loved, and only one can stay on this side of the hill.
+witch_line: The good people pay their debts. They only count differently.
+witch_line: Iron, salt and a sharp tongue. That's what keeps them off. You've two of the three.
+witch_line: I can fetch the child back from under the hill. But you must give the hill something it wants, and it does not want gold.
+epitaph: {dead.full}, aged {dead.age}. Taken. {dead.died}.
+epitaph: Here lies the child called {dead.first}. Whose child, God knows.
+doom: eclipse fog curse
+music: fairy night witch
+quote: "Come away, O human child! / To the waters and the wild / With a faery, hand in hand, / For the world's more full of weeping than you can understand." -- W. B. Yeats, The Stolen Child
+
+@theme ghost_ship
+title: The Ghost Ship
+mood: horror
+lover: missing
+witch: none
+ghost: ghost_captain
+villain: keeper
+endings: escape escape_with release rest
+places: docks lighthouse shipwreck beach cliffs inn
+motive: {Lover.first} sailed aboard the {ship}, posted missing three years ago. Last month a fishing smack off {island} spoke with her.
+motive: You came because an old sailor in {town} swore he had seen the {ship} in the fog off {island}, with {lover.first} at the rail, waving.
+motive: You came to {island} to collect {lover.first}'s effects. The harbour-master gave them to you in a sea-chest, dripping, though it had stood dry in his office for a year.
+intro: The fog off {island} comes in at the same hour every night, and with it the creak of rigging where no ship is moored.
+intro: From the beach you can see a ship's lights out past the reef: green, red, and a lantern at the masthead. They do not move with the swell.
+intro: The innkeeper sets an extra place at table each night 'for the captain', clears it away untouched each morning, and will not explain.
+backstory: The {ship} was lured onto the {island} reef by a false light, and her captain cursed the island with his last breath: he would make harbour there if it took till Judgement Day.
+backstory: Every night since, the {ship} comes out of the fog and tries for the harbour, and every night she strikes the reef and goes down again, and the island hears the crew drown.
+backstory: Whoever goes aboard the ghost ship sails with her. The island's fishermen do not go out in fog, and do not answer hails from ships they cannot see.
+secret: The false light was shown from the lighthouse itself, by {villain.name}, who has been paid every year since by someone in {town}.
+secret: {Lover.first} is aboard the {ship}, alive and not ageing, and does not know that the voyage has lasted years.
+secret: The captain does not want to make harbour. He wants someone else to take the wheel, so that he can go down one last time and stay down.
+lover_line: How long have we been out? The captain says a week. My hair has grown to my waist.
+lover_line: Come aboard. Please. It is so lonely at the rail.
+lover_line: Don't come aboard. Whatever I say, whatever I beg, don't come aboard.
+ghost_line: I'll make harbour. I swore it. Every night, I'll try.
+ghost_line: A false light. A false light! Find the hand that showed it, and I'll let her sink.
+ghost_line: Take the wheel, sailor. I've held it long enough.
+villain_line: The light's lit every night. What ships make of it is their own affair.
+villain_line: A lighthouse keeper sees a great many wrecks. One gets used to it.
+villain_line: Go aboard if you like. Plenty have. Not one came off.
+epitaph: To the memory of the crew of the {ship}, lost off this island {dead.died}. Their bodies are in the sea.
+epitaph: {dead.full}, master mariner, aged {dead.age}. Still at sea.
+doom: ghost_ship fog storm sinking
+music: docks lighthouse danger night
+quote: "Her lips were red, her looks were free, / Her locks were yellow as gold: / Her skin was as white as leprosy, / The Night-mare LIFE-IN-DEATH was she, / Who thicks man's blood with cold." -- Samuel Taylor Coleridge, The Rime of the Ancient Mariner
+
+@theme plague_pit
+title: The Plague Pit
+mood: macabre
+lover: none
+witch: dead
+ghost: ghost_plague
+villain: doctor
+endings: escape rest keeper
+places: village orchard cemetery church well ruined_church
+motive: You came to {island} to buy the old orchard for a railway company. The vendor wept as he signed, and would not take back the pen.
+motive: You were sent by the Board of Health in {town} to report on a fever that, according to the island doctor, does not exist.
+motive: You came to {island} to dig. An antiquary's letter promised Roman coins in the orchard. The antiquary has not answered since.
+intro: The orchard on {island} bears out of season, and the fruit is very red. No one eats it. The children are told it is for the pigs, and the pigs will not touch it.
+intro: Every house in {village} has a faded red cross on its door, scrubbed and repainted, scrubbed and repainted, for two hundred years.
+intro: The sexton stops you at the orchard gate. 'Not there,' he says. 'Never dig there. There's forty under the apples, and they're waiting to be prayed for.'
+backstory: When the pestilence came to {island} on a trading ship, the sick were shut in their houses and the doors nailed fast. Forty died. They were buried in a pit under the orchard, without rites.
+backstory: A woman of the village was blamed for the sickness and hanged for a witch on the green. The sickness did not stop, but by then nobody was counting.
+backstory: The island doctor of those days kept a ledger of every door he nailed shut. The ledger is in the doctor's house still. The present doctor has not read it.
+secret: The doctor's ancestor did not nail the doors to stop the plague, but to stop the sick from leaving with what they knew of him.
+secret: The pestilence is not over. It has been sleeping under the orchard, and the digging has begun to wake it.
+secret: The forty in the pit do not want vengeance. They want their names read aloud, and the only list of their names is in the ledger of the man who nailed the doors.
+ghost_line: Forty in the pit, and not a word said over one of us.
+ghost_line: The door was nailed. I could hear them nailing. I could hear the children, after.
+ghost_line: Say my name. I have almost forgotten it.
+witch_line: They hanged me for the sickness. The sickness came on a ship, from a port I'd never heard of.
+witch_line: I cursed the doctor's line with my last breath. It's the one curse I'd not take back.
+witch_line: Read the names. All forty. Then I'll let the orchard bear honest fruit.
+villain_line: The ledger? Family papers. Of no interest to anyone.
+villain_line: There is no fever on {island}. I am the physician, and I say so.
+villain_line: My ancestor saved this island. A few doors, a few nails. Medicine is not always kind.
+epitaph: Here lie forty souls of this parish, dead of the pestilence. Their names are known to God.
+epitaph: {dead.full}, aged {dead.age}. Lord have mercy.
+doom: plague dead_rise curse
+music: village cemetery ending_sad
+quote: "From lightning and tempest; from plague, pestilence, and famine; from battle and murder, and from sudden death, Good Lord, deliver us." -- The Book of Common Prayer, The Litany
+
+@theme orpheus
+title: Do Not Look Back
+mood: tragic
+lover: ghost
+witch: good
+ghost: none
+villain: none
+endings: escape reunion rest resurrection
+places: cave crypt beach cliffs church woods
+motive: {Lover.first} died in {town} in {month}. In a dream {lover.he} told you to go to {island}, to the cave below the cliffs, and to bring a light.
+motive: You heard of an island where the dead may be led back up into the world by someone who loves them well enough. You came to see whether you loved {lover.first} well enough.
+motive: You came because grief had made you willing to try anything, and {island} was the last thing.
+intro: Below the cliffs of {island} a cave runs down into the dark, and from it, if you listen, a voice is singing the hymn that was sung at {lover.first}'s funeral.
+intro: The fishermen of {island} will not row near the sea-cave. They say it is the back door of the world, and that the dead use it.
+intro: You come ashore with a lamp and a grief you have carried so long it has the weight of an instrument, and the island seems to have been expecting both.
+backstory: The cave beneath {island} runs further than any rope will reach. The old people say it comes out in the country of the dead, and that the road is easy going down.
+backstory: Once in a generation someone comes to {island} to fetch a dead love back up the road. The rule is always the same: lead, and do not look behind you until you are in the sun.
+backstory: The last to try was {founder.name}, who led {founder.his} beloved nearly to the cave-mouth and then, at the last bend, turned to see that {founder.he} was followed. {Founder.he} was.
+secret: The rule is a mercy, not a test: the dead must not be seen as they are on the road, or the living would not want them back.
+secret: {Lover.first} does not want to come back up. {Lover.he} follows you only because you are weeping.
+secret: Whoever leads someone up the road must leave someone in their place below. The island has not told you this; the island never does.
+lover_line: I am behind you. I am always behind you. Don't turn round.
+lover_line: Is it far? I am so tired, and it is so dark, and you are walking so fast.
+lover_line: Look at me. Just once. I want to see your face. Please -- look at me.
+lover_line: If you love me, you will not look. If you love me, you will want to.
+witch_line: Down is easy. Everyone finds the way down. It's the climbing out that wants the trick.
+witch_line: Don't look back. Not to see if {lover.first}'s there, not to see if the road's clear, not for anything.
+witch_line: The rule isn't there to test you. It's there to spare you.
+epitaph: {dead.full}, {dead.born}-{dead.died}. Gone down the road.
+epitaph: {dead.full}. Do not look for me.
+doom: fog eclipse
+music: love cave ending_sad
+quote: "Like one, that on a lonesome road / Doth walk in fear and dread, / And having once turned round walks on, / And turns no more his head; / Because he knows, a frightful fiend / Doth close behind him tread." -- Samuel Taylor Coleridge, The Rime of the Ancient Mariner
+
+@theme persephone
+title: The Pomegranate
+mood: romantic
+lover: alive
+witch: good
+ghost: none
+villain: lord
+endings: escape escape_with bargain keeper
+places: orchard orangery garden mansion cave well
+motive: {Lover.first} went to {island} as companion to an invalid and wrote that {lover.he} would be home by {month}. In {month} a letter came: {lover.he} was engaged to the master of the house.
+motive: You came to {island} to bring {lover.first} home before the wedding. The banns have been read twice.
+motive: You came because {lover.first}'s mother has not stopped weeping since {lover.he} went to {island}, and nothing in her garden has come up.
+intro: The orangery on {island} grows fruit that should not grow this far north: lemons, figs, and a pomegranate tree bearing out of season, glossy as blood.
+intro: The house on {island} is warm in every room, though no fire is lit, and in the hall a table is laid for a feast that nobody eats.
+intro: The island is green and flowering, though on the mainland it is {season} and bare. Something here keeps the summer for itself.
+backstory: The master of {island} is said never to have left the island, never to have aged, and never to have married, until now.
+backstory: It is told on {island} that whoever eats at the master's table must stay at the master's side: the old law of the underworld, kept with Victorian good manners.
+backstory: Each year the island sends a bride up to the house, and each year the mainland has a hard winter. The island has prospered. The mainland has not asked why.
+secret: {Lover.first} has eaten six seeds of the pomegranate, and is bound to the island for six months of every year, whatever else is agreed.
+secret: {Villain.name} is not cruel but lonely. The island is the underworld in all but name, and {villain.he} has never been loved by anyone who was not afraid.
+secret: {Lover.first} is not a captive. {Lover.he} has come to love the master, and is afraid of how much {lover.he} loves the house.
+lover_line: Don't look at me so. I ate only a little. Only six seeds.
+lover_line: It is always summer here. Do you remember how cold it was at home?
+lover_line: The master is not what you think. He is lonelier than anyone I have ever known.
+witch_line: Eat nothing in that house. Not a crumb, not a seed. Bring your own bread.
+witch_line: Half a year here and half a year there. That's the bargain the old ones struck, and it held.
+witch_line: I can unbind {lover.first}. But the island will want something living in exchange.
+villain_line: I have given {lover.first} everything. What have you given but a long face?
+villain_line: Stay to dinner. I insist. Everyone stays to dinner.
+villain_line: Six seeds. A trifle. And yet the law is the law, even here.
+epitaph: {dead.full}, who stayed to dinner. {dead.died}.
+epitaph: {dead.full}. Half here, half elsewhere.
+doom: blood_moon flood
+music: mansion love fairy
+quote: "From too much love of living, / From hope and fear set free, / We thank with brief thanksgiving / Whatever gods may be / That no life lives for ever; / That dead men rise up never; / That even the weariest river / Winds somewhere safe to sea." -- Algernon Charles Swinburne, The Garden of Proserpine
+
+@theme faustian
+title: The Bargain
+mood: philosophical
+lover: ghost
+witch: evil
+ghost: none
+villain: none
+endings: escape bargain resurrection rest
+places: witch_hut wayside_cross gibbet stone_circle church cemetery
+motive: {Lover.first} died, and you have spent every penny since on doctors, mediums and philosophers. Then a card came: 'Come to {island}. Terms may be arranged.'
+motive: You came to {island} to make a bargain. You do not yet know what you are willing to pay; you suspect the island does.
+motive: You came because someone in {town} told you there was a woman on {island} who sells what God will not give.
+intro: At the crossroads on {island} a gibbet creaks in no wind, and beneath it someone has set a table, two chairs and a pen.
+intro: The island is pleasant, prosperous and quiet, and every house has a small locked box upon the mantelpiece that nobody opens.
+intro: You step ashore and a dog the colour of soot trots down the jetty to meet you, sits, and waits, like a servant who has been sent.
+backstory: Every family on {island} has made a bargain with {witch.name}, and every family has prospered, and paid, and does not speak of the price.
+backstory: The founder of {island} signed first, in {founder.his} own blood, for a harbour that would never silt. The harbour is still clear. The founder's grave is empty.
+backstory: The bargains are kept to the letter. Ask for a fortune and receive one, in a will. Ask for a long life and live it, alone.
+secret: {Witch.name} is no devil but a lawyer of the old sort: {witch.he} gives exactly what is asked, and the grief is all in the asking.
+secret: {Lover.first} made a bargain too, before {lover.he} died: that you would never be able to forget {lover.him}. It has been kept.
+secret: The price of every bargain is paid to the island itself, which is not evil, merely hungry, and very old.
+lover_line: You should not have come. I know what {witch.first} will ask of you, because {witch.he} asked it of me.
+lover_line: Let me go. I am not unhappy here. Only waiting. Don't pay to end it.
+lover_line: If you bring me back, bring all of me. Don't let {witch.first} keep the part that loved you.
+witch_line: Sign here. Read it first, if you like. Nobody ever does, and it makes no difference.
+witch_line: I don't lie. I find it unnecessary. People hear what they want; I let them.
+witch_line: Everything has a price. The trick is to pay in a coin you won't miss. Nobody ever has one.
+epitaph: {dead.full}, {dead.born}-{dead.died}. Paid in full.
+epitaph: {dead.full}. What shall it profit.
+doom: fire curse thirteenth_bell
+music: witch danger ending_dark
+quote: "Why, this is hell, nor am I out of it." -- Christopher Marlowe, Doctor Faustus
+
+@theme seance
+title: The Seance
+mood: melancholy
+lover: ghost
+witch: none
+ghost: ghost_lady
+villain: spiritualist
+endings: escape reunion release rest
+places: mansion chapel cemetery inn village garden
+motive: You came to {island} because a medium in {town} told you {lover.first} would speak to you there, and only there.
+motive: {Lover.first} died before you could say what you meant to say. You came to {island} to say it.
+motive: You came as a sceptic, to expose the medium who has been taking money from {lover.first}'s grieving family. You did not expect {lover.first} to answer.
+intro: In the drawing room of the house on {island} the chairs are set in a circle about a draped table, and the candles have been burning for an hour already.
+intro: The medium meets you at the door in black silk. 'They have been waiting,' she says. 'One of them very impatiently.'
+intro: A tambourine lies on the hall table beside a slate, and on the slate is a word chalked in a hand you know too well.
+backstory: The house on {island} has held sittings every Friday since its lady was found dead in the blue room, in the reign of the second George.
+backstory: The medium came to {island} with a cabinet, a speaking-trumpet and a trunk of muslin. The muslin is for the spirits. The spirits came anyway.
+backstory: The village believes the dead return every Friday at nine. The village is half right.
+secret: {Villain.name} is a fraud, and the dead are real, and they are very angry at being impersonated.
+secret: The voice that speaks as {lover.first} at the sittings is not {lover.first} but the grey lady, who has learned to wear the voices of the mourned.
+secret: {Lover.first} has never come to a sitting. {Lover.he} waits in the garden where you used to walk, because you never think to look there.
+lover_line: Not at the table. Not through her. Come to the garden, and I will speak to you myself.
+lover_line: You keep asking whether I forgive you. I keep answering. You keep not hearing.
+lover_line: Knock once for yes, twice for no. I am so tired of knocking.
+ghost_line: She speaks in my voice for a guinea a sitting. I should like a word with her.
+ghost_line: Ask me who killed me. Nobody ever asks the right question.
+ghost_line: The dead do not come when they are called. They come when they are needed.
+villain_line: The spirits are very close tonight. That will be two guineas, if you please.
+villain_line: Join hands. Whatever you feel, do not break the circle.
+villain_line: I never claimed to be honest. I claimed to be comforting. It is the better trade.
+epitaph: {dead.full}, {dead.born}-{dead.died}. Knock, and it shall be opened.
+epitaph: {dead.full}. Not here. Elsewhere.
+doom: thirteenth_bell fog dead_rise
+music: mansion night love
+quote: "All houses wherein men have lived and died / Are haunted houses." -- Henry Wadsworth Longfellow, Haunted Houses
+
+@theme selkie_wife
+title: The Selkie's Skin
+mood: romantic
+lover: missing
+witch: good
+ghost: none
+villain: fisherman
+endings: escape reunion keeper release
+places: beach fisher_hut cave docks cliffs cottage
+motive: {Lover.first} grew up on {island} and never spoke of it. One morning {lover.he} was gone, and on the pillow lay a single grey seal-hair.
+motive: You came to {island} because {lover.first} left you a letter that said only: 'I have found what was taken. Forgive me.'
+motive: You came because your child has {lover.first}'s eyes, and stands at the window every evening looking toward the sea.
+intro: The seals of {island} haul out on the rocks below the cliff at evening, and watch the village with dark, wet, human eyes.
+intro: At low tide a song comes from the sea-cave, without words, very old, and the village dogs will not bark while it lasts.
+intro: You come ashore on a strand covered in seals. They lift their heads as one and look at you, and one of them is weeping.
+backstory: The fishermen of {island} have always taken wives from the sea: find a seal-woman bathing, steal her skin, and she must follow you home. Many island children have webbed fingers still.
+backstory: {Lover.first}'s mother came from the sea, and her skin was hidden in the rafters of a fisher's hut on {island}. She found it the year {lover.first} was seven, and went home.
+backstory: A selkie may come ashore once in seven years to see the children left behind, and must go back by dawn. Some do not go back, and die of it.
+secret: {Villain.name} has stolen {lover.first}'s skin and hidden it, so that {lover.he} cannot return to the sea, and must stay with {villain.him} instead.
+secret: {Lover.first} chose the sea. Nobody took {lover.him}. The only question is whether you will let {lover.him} go, or follow.
+secret: {Lover.first} is half of the sea and half of the land, and will sicken on either if made to choose. Only a keeper of the shore can live between.
+lover_line: Don't hate me for going. Hate the skin, if you must hate something. It called, and I went.
+lover_line: Come into the water with me. It is cold only until you are part of it.
+lover_line: I loved you on land with half my heart. The other half was always swimming.
+witch_line: Find the skin and you've found your {lover.fiance}. Burn it and you've lost them both.
+witch_line: A selkie can't be kept. Only borrowed, and the sea always wants its loan back.
+witch_line: I can give you a skin of your own. Think hard before you put it on; it doesn't come off twice.
+villain_line: What the sea leaves on the beach belongs to whoever finds it.
+villain_line: I hid nothing. Search my hut if you like. Not the rafters, mind.
+villain_line: Every man on this island married a seal or a fishwife. I've had the fishwife.
+epitaph: {dead.full}, aged {dead.age}. Returned to the sea.
+epitaph: {dead.full}, beloved, who went home.
+doom: storm flood
+music: docks love fairy ending_sad
+quote: "Come, dear children, let us away; / Down and away below!" -- Matthew Arnold, The Forsaken Merman
+
+@theme bleeding_nun
+title: The Bleeding Nun
+mood: horror
+lover: alive
+witch: none
+ghost: ghost_nun
+villain: lord
+endings: escape escape_with rest
+places: abbey ruined_church castle crypt woods chapel
+motive: You came to {island} to carry {lover.first} away from a guardian who keeps {lover.him} locked in the castle until {lover.he} consents to marry.
+motive: {Lover.first} wrote: 'Come on the night the Nun walks. Everyone hides from her; no one will see us go.' You came.
+motive: You came to elope, and the plan was simple: {lover.first} would dress as the island's ghost and walk out of the castle gate unchallenged.
+intro: Every fifth year, at one in the morning, the castle gate on {island} is left open so that the Bleeding Nun may pass out of it. No one watches her go.
+intro: The ruined abbey stands above the castle like a skull above a dinner table. A light moves among its walls at the height of a woman's head, though the floor is long gone.
+intro: The chapel bell strikes one, and the castle gate swings open of itself, and the guards turn their faces to the wall.
+backstory: Three hundred years ago a nun of the abbey on {island} broke her vows for a lord of the castle, and murdered for him, and was murdered by him in turn. She was never buried.
+backstory: The Nun walks with a lamp in one hand and a dagger in the other, and her habit is stained from breast to hem. She passes out of the castle gate, and does not return until dawn.
+backstory: The lords of {island} have kept the gate open for her ever since. It is the one courtesy the family has ever shown a woman.
+secret: When {lover.first} put on the Nun's habit to escape, the Nun took the chance to put on {lover.first}.
+secret: The Nun is waiting for the lord's line to end. {Villain.name} is the last of it.
+secret: The Nun's bones lie in the castle crypt, under the lord's own pew, and she will walk until someone carries them to consecrated ground.
+lover_line: Tonight. One o'clock. Look for the lamp and the white veil, and don't speak to me until we reach the shore.
+lover_line: There was someone else in the habit with me. I felt her arms in my sleeves.
+lover_line: I am yours. I am yours. Why do I keep saying it, in that voice?
+ghost_line: Thou art mine, and I am thine, so long as blood runneth in thee.
+ghost_line: Bury me. He swore he would. He swore.
+ghost_line: The gate is open. Who walketh with me tonight?
+villain_line: {Lover.first} will marry as I direct. The Nun is a tale for servants.
+villain_line: My fathers kept the gate. So shall I. And so, in time, will {lover.first}.
+villain_line: Elope? From this island? The sea has eaten bolder lovers than you.
+epitaph: Here lyeth a Religious of this House. Her name is struck out. Pray for her.
+epitaph: {dead.full}, of this castle. {dead.died}. Requiescat.
+doom: thirteenth_bell blood_moon curse
+music: crypt castle danger church
+quote: "Raymond! Raymond! Thou art mine! / Raymond! Raymond! I am thine!" -- Matthew Gregory Lewis, The Monk
+
+@theme lighthouse
+title: The Keeper's Light
+mood: melancholy
+lover: none
+witch: none
+ghost: ghost_sailor
+villain: none
+endings: escape keeper rest
+places: lighthouse cliffs beach shipwreck docks
+motive: You came to {island} as relief keeper. The keeper you were sent to relieve has not been seen for a month, and the light has burned every night.
+motive: You came to find out why your brother, the keeper, stopped writing in {month}. His last letter said only: 'They are coming up the stairs.'
+motive: The Board of Trade sent you to inspect the {island} light, which has been reported showing a character not in the Admiralty List.
+intro: The lighthouse stands on its rock at the end of a causeway that drowns twice a day. Its lamp is lit, though the log says the keeper died a month ago.
+intro: Ninety-nine steps up to the lamp room. You count them going up. Coming down, you count a hundred.
+intro: The log in the keeper's room is written in a steady hand to the first of {month}, and then in a shaking one, and then in several hands at once.
+backstory: The {ship} was lost on the {island} reef in a gale, on the one night in forty years the light was out. The keeper had fallen asleep. He did not sleep again.
+backstory: Since the wreck, every keeper of the {island} light has gone mad within three years. The Board of Trade has stopped putting it in the reports.
+backstory: The drowned crew of the {ship} come up out of the sea and climb the lighthouse stairs each night, to see who is keeping the light now.
+secret: The drowned do not want revenge on the keeper. They want the light kept, always, so that no one else drowns, and they will keep any keeper who will keep it.
+secret: The light was not out on the night of the wreck. The keeper had moved it, so that the {ship} would strike, for a payment from the wreckers on shore.
+secret: The last keeper is not mad and not dead. He is still on the stairs, climbing and counting, a hundred steps a night, and never reaching the top.
+ghost_line: Is the light lit? Tell me the light's lit.
+ghost_line: We climb to see who keeps it. We stay to see that it's kept.
+ghost_line: The keeper slept. Only for an hour. We were an hour from home.
+epitaph: To the memory of {dead.full}, keeper of the {island} light, aged {dead.age}. The light was kept.
+epitaph: {dead.full}, lightkeeper, {dead.died}. Watch.
+doom: storm fog sinking
+music: lighthouse night ending_sad
+quote: "Alone, alone, all, all alone, / Alone on a wide wide sea! / And never a saint took pity on / My soul in agony." -- Samuel Taylor Coleridge, The Rime of the Ancient Mariner
+
+@theme ship_theseus
+title: The Ship of Theseus
+mood: philosophical
+lover: ghost
+witch: none
+ghost: none
+villain: engineer
+endings: escape resurrection rest release
+places: boathouse docks shipwreck folly windmill mansion
+motive: {Lover.first} drowned when the {ship} broke up on the reef. The engineer on {island} has written to say that {lover.he} has been 'largely recovered'.
+motive: You came to {island} to see the boat {lover.first} built with {lover.his} own hands, which the island has kept afloat by replacing every plank of her.
+motive: You came because a letter in {lover.first}'s own hand, written after {lover.his} death, asked you to come and decide whether it was really {lover.first} who wrote it.
+intro: In the boathouse on {island} a hull sits on the slip, half old wood and half new. The boatwright says she is the same boat she always was. The boatwright is not sure.
+intro: From the windmill on the hill comes a sound of clockwork, steady as a heartbeat, and a voice you know saying the same three words over and over.
+intro: The {ship} lies broken on the reef. Half her timbers are on the beach, and someone on the island has been building with them.
+backstory: The founder of {island} brought a ship here and, as she rotted, replaced her plank by plank until nothing of the first remained. Then a second ship was built from the old planks, and the island has argued ever since about which was {founder.his}.
+backstory: {Villain.name} came to {island} to build engines, and stayed to build {lover.first}: from the drowned body, from {lover.his} letters, from brass and from memory.
+backstory: Every year the islanders replace something of the church: a pane, a pew, a stone. Not one stone of the first church remains. They still call it {church}.
+secret: The thing in the windmill remembers everything {lover.first} remembered, and nothing {lover.first} felt. Or is it the other way about?
+secret: There are two of {lover.first}: the drowned body, rebuilt with new parts, and the clockwork mind, built with the old memories. Each insists it is the real one.
+secret: {Lover.first} has been rebuilt so often and for so long that the one you loved may have been the copy all along.
+lover_line: I remember the night we met. I remember it perfectly. I do not remember what it felt like.
+lover_line: They replaced my heart last winter. I love you exactly as much as before. I measured it.
+lover_line: If they change every part of me, is it still me you love, or only the shape where I was?
+villain_line: Every particle of you is replaced in seven years. I have merely made the process quicker.
+villain_line: Philosophy is for those who cannot build. I can build.
+villain_line: Is it {lover.first}? Ask it something only {lover.first} would know. It will know.
+epitaph: {dead.full}, {dead.born}-{dead.died}. Or most of {dead.him}.
+epitaph: Here lies part of {dead.full}. The rest is elsewhere.
+doom: storm quake
+music: docks ending_dark mansion
+quote: "they took away the old planks as they decayed, putting in new and stronger timber in their place, insomuch that this ship became a standing example among the philosophers" -- Plutarch, Life of Theseus, tr. Dryden, rev. Clough
+
+@theme portrait
+title: The Unfading Portrait
+mood: macabre
+lover: alive
+witch: none
+ghost: ghost_lady
+villain: painter
+endings: escape escape_with rest
+places: mansion folly garden chapel orangery
+motive: {Lover.first} went to {island} to sit for a portrait, and wrote that the artist was a genius. That was eleven years ago. {Lover.he} has not aged a day, and has not come home.
+motive: A portrait of {lover.first} was hung at the Academy, and everyone who saw it wept, and you thought it looked frightened.
+motive: You came to buy back the portrait of {lover.first} that was sold to pay {lover.his} family's debts. The new owner will not sell.
+intro: The gallery of the house on {island} is hung with portraits, every sitter young and lovely, every one painted by the same hand.
+intro: The house on {island} has no mirrors. In their places hang paintings, and the paintings watch you pass.
+intro: An old servant shows you to the gallery and says, 'Mind you don't sit for the painter.' He is twenty-three, he tells you. He looks seventy.
+backstory: {Villain.name} came to {island} to paint, and found that on the island a likeness, well enough taken, takes the years from the sitter and keeps them in the paint.
+backstory: The lady of the house sat for her portrait in the reign of the second George. The portrait is still young. The lady died at twenty-six, of extreme old age.
+backstory: There is a locked room at the top of the folly where the painter keeps the portraits that have gone wrong.
+secret: {Lover.first}'s portrait is ageing in the locked room, and if it is destroyed, {lover.first} will be whatever age the portrait has reached.
+secret: {Villain.name} has not painted the sitters' years away but into the canvas, and lives on the time the canvases store.
+secret: The portrait is the real {lover.first}. The one walking the house is the likeness.
+lover_line: Don't look at me so. I'm the same. I'm exactly the same. That's what frightens you.
+lover_line: The painter made me so that I would never change. I didn't know I had asked for it.
+lover_line: Burn the portrait. No -- don't. I don't know what I'll be without it.
+ghost_line: Look at my hands in the portrait. Look at them. That is the truth that could not be painted out.
+ghost_line: I was young for ever. For ever was very short.
+ghost_line: Find the room at the top of the folly. Everything that was stolen is there.
+villain_line: Beauty is the only thing that does not age, and I have learned to bottle it.
+villain_line: Sit for me. Just an hour. You'll never regret it -- you'll never have time to.
+villain_line: A portrait is a promise. I keep my promises in oils.
+epitaph: {dead.full}, who sat for {dead.his} portrait. Aged {dead.age}. Looked younger.
+epitaph: {dead.full}. As in life.
+doom: fire eclipse
+music: mansion ending_dark night
+quote: "If it were I who was to be always young, and the picture that was to grow old!" -- Oscar Wilde, The Picture of Dorian Gray
+
+@theme drowned_bells
+title: The Bells Beneath
+mood: melancholy
+lover: ghost
+witch: dead
+ghost: ghost_monk
+villain: none
+endings: escape reunion rest keeper
+places: church beach well holy_well village cliffs
+motive: {Lover.first} was born of the drowned parish that lies off {island}, and asked to be buried there. You came to keep the promise, though the parish is under the sea.
+motive: You came because {lover.first} told you, the night before {lover.he} died, that {lover.he} could hear bells under the water, and that they were calling {lover.his} name.
+motive: You came to {island} to hear the drowned bells. Everyone who loses someone at sea comes to hear the bells, sooner or later.
+intro: At low water, if the sea is calm, you can see the tops of walls far out on the sand off {island}, and the stump of a tower, and something glinting in it.
+intro: On Sunday mornings, before the bell of {church} rings, other bells ring first: faint, deep, out at sea.
+intro: The ferryman ships his oars halfway across and sits listening, and you hear it too: a peal, rung by drowned hands, coming up through the keel.
+backstory: There was a parish beyond {island} once, with a church and a hundred houses, guarded from the sea by a well that had to be kept covered. One night the cover was left off, and the sea came up through the well and took the parish by morning.
+backstory: The bells of the drowned church still ring. The old people say they ring for every soul the sea takes, and that the dead hear them and come up the sand to church.
+backstory: The keeper of the well was blamed and called a witch, and when {witch.he} died the island would not bury {witch.him}. {Witch.he} lies under the sand with the parish {witch.he} lost.
+secret: The well was left open on purpose, to drown a monk who knew something about the lord of the parish. The well-keeper was blamed so that the lord need not be.
+secret: The drowned parish is not dead but waiting. Ring its bells in the right order and the sea will give it up, and everyone in it, and take {island} in exchange.
+secret: {Lover.first} does not lie with the drowned parish. {Lover.he} rings its bells, and has been ringing them for you.
+lover_line: Can you hear them? I'm ringing the tenor. I always wanted to ring the tenor.
+lover_line: There's a church under the water with a wedding laid out in it, waiting.
+lover_line: Don't stay to listen too long. They ring for the living too, at the end.
+ghost_line: I was at prayer when the sea came through the door. I am at prayer still.
+ghost_line: Ring the bells in their right order and we may rest. Ring them wrong and we will rise.
+ghost_line: The well was opened by a hand that knew what it did.
+witch_line: I forgot the cover. One night in forty years, they say I forgot. And they've remembered it for four hundred.
+witch_line: I didn't open the well. I only didn't close it. The difference has kept me under the sand.
+witch_line: Ring for me too, when you ring. Nobody ever rings for me.
+epitaph: {dead.full}. Buried at sea, in sight of {dead.his} parish.
+epitaph: {dead.full}, aged {dead.age}. When the bells ring, rise.
+doom: flood thirteenth_bell sinking
+music: church docks ending_sad
+quote: "The old mayor climbed the belfry tower, / The ringers ran by two, by three; / 'Pull, if ye never pulled before; / Good ringers, pull your best,' quoth he." -- Jean Ingelow, The High Tide on the Coast of Lincolnshire
+
+@theme sleeper
+title: The Sleeper
+mood: philosophical
+lover: cursed
+witch: none
+ghost: none
+villain: mesmerist
+endings: escape escape_with resurrection rest release
+places: mansion cottage cliffs garden church
+motive: {Lover.first} fell ill in {town}, and a mesmerist offered to hold {lover.him} at the threshold of death until a cure was found. That was a year ago. The mesmerist took {lover.him} to {island}.
+motive: {Lover.first} speaks every night in your dreams from a house on {island}, saying the same words: wake me, or let me sleep.
+motive: You came because the doctors say {lover.first} died last {season}, and the mesmerist says {lover.he} did not, and you need to know which of them is lying.
+intro: In a bedroom of the house on {island}, {lover.first} lies with open eyes, perfectly still, breathing once a minute. When you speak, {lover.his} lips move.
+intro: The house on {island} is very quiet. Even the clocks have been stopped, at the mesmerist's direction, so as not to disturb the sleeper.
+intro: You meet the doctor leaving the house, white-faced. 'Whatever you do,' he says, 'do not let the sleeper be woken.'
+backstory: {Villain.name} put {lover.first} into the magnetic sleep at the moment of death, and {lover.he} has lain between the worlds ever since, neither dying nor living.
+backstory: It is known in the science of magnetism that a sleeper can be held at the threshold for a time. No one knows for how long, or what waits on the far side when the sleep ends.
+backstory: Visitors to the house have heard {lover.first} speak in the night, in a voice that comes from much further away than the bed.
+secret: {Lover.first} has been dead for months. Only the passes hold the body together; wake {lover.him}, and the months will happen all at once.
+secret: {Villain.name} keeps {lover.first} asleep not for science but because the sleeper answers questions about the other side, and {villain.he} has a question about someone {villain.he} lost.
+secret: {Lover.first} is not asleep at all, but awake on the other side, and it is you who are dreaming.
+lover_line: I have been asleep. I am asleep. I am dead. Which tense do you prefer?
+lover_line: Wake me, or let me go. Only do not keep me in between.
+lover_line: There is a shore here, very far off. Someone is waiting on it. I think it is you, later.
+villain_line: Death is only a sleep from which no mesmerist has yet waked the sleeper. Yet.
+villain_line: One more sitting. One more question. Then I will let {lover.first} go, I swear it.
+villain_line: You think me cruel? I have given you {lover.first} for a year longer than God would have.
+epitaph: {dead.full}. Sleeping.
+epitaph: {dead.full}, {dead.born}-{dead.died}. Woken.
+doom: eclipse fog
+music: mansion night love
+quote: "For God's sake!--quick!--quick!--put me to sleep--or, quick!--waken me!--quick!--I say to you that I am dead!" -- Edgar Allan Poe, The Facts in the Case of M. Valdemar
+
+@theme necromancer
+title: The Necromancer
+mood: macabre
+lover: ghost
+witch: none
+ghost: none
+villain: necromancer
+endings: escape bargain rest release
+places: cemetery crypt mausoleum ruined_church mansion gibbet
+motive: Someone has been opening the graves of {island}, and one of the graves is {lover.first}'s. You came to see it filled again.
+motive: A letter reached you in {town} in {lover.first}'s hand, dated after the funeral, saying that {lover.he} had been called back and did not know how to refuse.
+motive: You came to {island} to find the necromancer, because you wanted what the necromancer has, and you were ashamed of wanting it.
+intro: Every grave in the yard of {church} stands open, the earth heaped neatly beside it like bedclothes turned back. The coffin lids have been unscrewed from inside.
+intro: At night the dead of {island} work the fields. The harvest has never been better. The living keep indoors and do not look out.
+intro: A procession passes you on the cliff road at dusk: twelve figures in grave-clothes walking in step, and behind them someone living, carrying a lantern and weeping.
+backstory: {Villain.name} came to {island} after a death, and bought the old house and the crypt beneath it, and the vicar soon found that his burials were not staying buried.
+backstory: The rites need grave-dirt, a name, and something the dead loved in life. The graves of the island have been robbed of all three.
+backstory: Those the necromancer raises are obedient, tireless and silent. Their families say they were never so well behaved in life, and then cannot stop weeping.
+secret: {Villain.name} is not raising the dead for power but for practice. {Villain.he} means to raise one person only, and the others are rehearsals.
+secret: The price of every raising is paid by the living who loved the dead: a year of their own lives for every night the dead walk.
+secret: {Lover.first} has been raised already, and walks in the procession, and has begged {villain.name} not to tell you.
+lover_line: I heard my name in the dark, and I had to come. I am sorry. I could not help it.
+lover_line: Don't ask for me to be sent back. Ask yourself whether you can bear to send me.
+lover_line: Every night I walk, you grow older. I can see it in your face. Let me lie down.
+villain_line: Can these bones live? the prophet was asked. I have answered.
+villain_line: I am not wicked. I am bereaved. They look the same from outside.
+villain_line: Help me, and I will raise anyone you like. You have someone in mind; I can see it.
+epitaph: {dead.full}, {dead.born}-{dead.died}. Called away. Called back.
+epitaph: Here lay {dead.full}.
+doom: dead_rise curse thirteenth_bell
+music: crypt cemetery danger ending_dark
+quote: "And Samuel said to Saul, Why hast thou disquieted me, to bring me up?" -- 1 Samuel 28:15, King James Bible
+quote: "Son of man, can these bones live?" -- Ezekiel 37:3, King James Bible
+
+@theme morbid_devotion
+title: The Glass Coffin
+mood: tragic
+lover: ghost
+witch: none
+ghost: ghost_bride
+villain: lord
+endings: escape reunion release rest keeper
+places: mansion mausoleum crypt chapel garden
+motive: {Lover.first} married {villain.name} and went to {island}, and died there in {month}. There was no funeral. The house said only that {lover.he} was resting.
+motive: You came to {island} to see {lover.first} buried at last, because no one else would insist on it.
+motive: You came because you could not stop loving {lover.first}, though {lover.he} has been dead a year, and you wished to know whether the island had a cure for that, or only company.
+intro: The house on {island} smells of lilies, camphor and myrrh. In every room the clocks are stopped at the same minute, and the mirrors are turned to the wall.
+intro: At the end of the east corridor is a door sealed with wax and black ribbon. Every night the master of the house breaks the seal, and every morning it is sealed again.
+intro: The servants walk on tiptoe and speak in whispers, as though someone in the house were sleeping lightly. Someone is.
+backstory: When {lover.first} died, {villain.name} would not have {lover.him} buried. A man came from {town} who knew the embalmer's art, and {lover.first} lies now in a glass-lidded coffin in the room where {lover.he} died, as lovely as on the day.
+backstory: {Villain.name} sits beside the bier from dusk until dawn, telling {lover.first} their plans for the spring, and kisses the cold glass above {lover.his} face, and sleeps on a couch at its side.
+backstory: It is not the first time. In the family vault lies a bride of the house who died on her wedding night, long ago, and lay for thirty years in her bridal chamber, the door locked and the bed made, while the bridegroom grew old in the chair beside it.
+secret: {Lover.first} cannot rest until the body is buried, and walks the house each night trying to wake the one who loves {lover.him} too well to let {lover.him} go.
+secret: {Villain.name} is not mad. {Villain.he} knows quite well that {lover.first} is dead. That is why {villain.he} sits there: it is the only place left where {lover.first} is.
+secret: The devotion is catching. The longer you stay in the house, the better you understand the figure in the chair, and the less you wish to bury anything.
+lover_line: Let them put me in the ground. Please. I cannot rest while I am watched.
+lover_line: Every night there are lips on the glass above my face. I feel it like frost on a window, and I cannot wake.
+lover_line: You loved me too. Love me enough to close the lid.
+ghost_line: I was a bride for one night, and then a bride for thirty years. Do not let them keep {lover.first} as they kept me.
+ghost_line: The bed is still made. The flowers are dust. He would not let them change so much as a pillow.
+ghost_line: A love that will not let go is only another kind of grave.
+villain_line: Bury {lover.first}? In the cold and the wet, among strangers? You never loved {lover.him} as I do.
+villain_line: Speak softly. You'll wake {lover.him}.
+villain_line: One kiss of the clay-cold lips, the old song says, and your time will not be long. I have had a thousand, and I am still here.
+epitaph: {dead.full}, {dead.born}-{dead.died}. Not yet laid to rest.
+epitaph: {dead.full}. Asleep. Do not disturb.
+doom: curse dead_rise fire
+music: mansion love ending_sad
+quote: "And so, all the night-tide, I lie down by the side / Of my darling--my darling--my life and my bride, / In her sepulchre there by the sea-- / In her tomb by the sounding sea." -- Edgar Allan Poe, Annabel Lee
+quote: "You crave one kiss of my clay-cold lips; / But my breath smells earthy strong; / If you have one kiss of my clay-cold lips, / Your time will not be long." -- Traditional, The Unquiet Grave

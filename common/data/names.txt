@@ -1,0 +1,3626 @@
+# Revenant -- names.txt
+# Personal names by culture, patron saints by region, ship names, and the
+# helper lists that the island, village and place-name templates draw on.
+# ASCII only: accents are dropped (Helene, Mueller, Soren).
+
+# ---------------------------------------------------------------- english
+
+@list first.male.english
+Albert
+Alfred
+Ambrose
+Arthur
+Augustus
+Bartholomew
+Benjamin
+Charles
+Clement
+Cuthbert
+Daniel
+Edmund
+Edward
+Edwin
+Ernest
+Francis
+Frederick
+George
+Gilbert
+Harold
+Henry
+Herbert
+Horace
+Hugh
+Isaac
+James
+Jasper
+John
+Jonathan
+Joseph
+Josiah
+Laurence
+Lionel
+Matthew
+Nathaniel
+Oliver
+Percival
+Philip
+Ralph
+Reuben
+Richard
+Robert
+Rupert
+Samuel
+Septimus
+Silas
+Simon
+Stephen
+Thomas
+Tobias
+Walter
+William
+
+@list first.female.english
+Ada
+Adelaide
+Agnes
+Alice
+Amelia
+Anne
+Beatrice
+Caroline
+Catherine
+Charlotte
+Clara
+Constance
+Dorothea
+Edith
+Eleanor
+Eliza
+Elizabeth
+Ellen
+Emily
+Emma
+Esther
+Evelyn
+Fanny
+Florence
+Frances
+Georgiana
+Harriet
+Henrietta
+Honora
+Isabel
+Jane
+Julia
+Laura
+Louisa
+Lucy
+Lydia
+Mabel
+Margaret
+Maria
+Martha
+Mary
+Matilda
+Maud
+Rose
+Sarah
+Sophia
+Susannah
+Victoria
+Violet
+Winifred
+
+@list last.english
+Ainsworth
+Ashby
+Ashcroft
+Atherton
+Barlow
+Beckett
+Blackwood
+Bramley
+Brewster
+Carver
+Chatterton
+Crane
+Danvers
+Drury
+Ellery
+Fairfax
+Fenwick
+Fletcher
+Godwin
+Gresham
+Hale
+Harcourt
+Hargreave
+Hawkins
+Heathcote
+Hollis
+Holloway
+Kemble
+Lacey
+Lambert
+Lockwood
+Marlowe
+Merriman
+Mortimer
+Nash
+Norris
+Oakley
+Pembury
+Pettigrew
+Pryor
+Quarles
+Radcliffe
+Ravenhill
+Rendell
+Rook
+Royle
+Sawyer
+Seward
+Shelby
+Skelton
+Stanhope
+Sutcliffe
+Tallis
+Thorne
+Thursby
+Vane
+Wainwright
+Waverley
+Whitlock
+Winterbourne
+Wren
+Yardley
+Ashdown
+Corbet
+Mallory
+
+# ---------------------------------------------------------------- scottish
+
+@list first.male.scottish
+Alasdair
+Alexander
+Allan
+Andrew
+Angus
+Archibald
+Calum
+Colin
+David
+Donald
+Dougal
+Duncan
+Ewan
+Farquhar
+Fergus
+Finlay
+Gavin
+Gilbert
+Gordon
+Hamish
+Hector
+Hugh
+Iain
+James
+John
+Kenneth
+Lachlan
+Magnus
+Malcolm
+Murdo
+Neil
+Niall
+Norman
+Robert
+Roderick
+Ronald
+Ruairidh
+Tormod
+Torquil
+Uisdean
+Walter
+William
+Ewen
+Alpin
+
+@list first.female.scottish
+Agnes
+Ailsa
+Alison
+Annabella
+Annie
+Barbara
+Beathag
+Catherine
+Catriona
+Christian
+Christina
+Effie
+Eilidh
+Elspeth
+Euphemia
+Flora
+Grace
+Grizel
+Helen
+Isabella
+Isobel
+Ishbel
+Janet
+Jean
+Jessie
+Johanna
+Kirsty
+Lilias
+Mairi
+Margaret
+Marion
+Marsali
+Morag
+Murdina
+Mysie
+Oighrig
+Peigi
+Rachel
+Seonag
+Sheila
+Sorcha
+Una
+Williamina
+
+@list last.scottish
+Abernethy
+Bain
+Baird
+Buchanan
+Cameron
+Campbell
+Chisholm
+Crawford
+Cunningham
+Dalziel
+Douglas
+Drummond
+Dunbar
+Erskine
+Ferguson
+Forbes
+Fraser
+Galbraith
+Gillies
+Gow
+Graham
+Gunn
+Innes
+Kerr
+Lamont
+Leslie
+Lindsay
+Logan
+MacAskill
+MacAulay
+MacDonald
+MacInnes
+MacIver
+MacKenzie
+MacKinnon
+MacLean
+MacLeod
+MacNeil
+MacPhee
+MacQuarrie
+MacRae
+Matheson
+Menzies
+Moffat
+Morrison
+Munro
+Murray
+Nicolson
+Ogilvie
+Pringle
+Ramsay
+Ross
+Rutherford
+Shaw
+Sinclair
+Stewart
+Sutherland
+Tulloch
+Urquhart
+Wallace
+MacLachlan
+Beaton
+
+# ---------------------------------------------------------------- irish
+
+@list first.male.irish
+Bartholomew
+Brendan
+Brian
+Cathal
+Christopher
+Con
+Cormac
+Cornelius
+Daniel
+Darby
+Denis
+Dermot
+Donal
+Eamon
+Edmund
+Eugene
+Fergal
+Finbar
+Florence
+Francis
+Garrett
+Hugh
+James
+Jeremiah
+John
+Laurence
+Lorcan
+Malachy
+Martin
+Matthew
+Maurice
+Michael
+Morgan
+Myles
+Owen
+Patrick
+Peter
+Phelim
+Redmond
+Seamus
+Terence
+Thaddeus
+Timothy
+Turlough
+Ulick
+
+@list first.female.irish
+Agnes
+Aileen
+Aine
+Annie
+Bridget
+Bridie
+Catherine
+Delia
+Deirdre
+Eileen
+Ellen
+Grania
+Hannah
+Honora
+Ita
+Johanna
+Julia
+Kathleen
+Kitty
+Mairead
+Margaret
+Mary
+Maura
+Maeve
+Molly
+Mona
+Nance
+Nora
+Noreen
+Nuala
+Peg
+Rose
+Sarah
+Sheila
+Siobhan
+Teresa
+Una
+Winifred
+Brigid
+Ellie
+Sabina
+Nelly
+
+@list last.irish
+Burke
+Byrne
+Clancy
+Concannon
+Conneely
+Costello
+Coyne
+Cullinane
+Daly
+Dillon
+Doyle
+Duggan
+Egan
+Faherty
+Fahy
+Feeney
+Flanagan
+Folan
+Foley
+Gallagher
+Geraghty
+Hegarty
+Higgins
+Hynes
+Joyce
+Keane
+Kearney
+Kelly
+Kenny
+Kilbride
+Lavelle
+Lynch
+MacNamara
+Madden
+Mahon
+Malone
+Mannion
+McCarthy
+McDonagh
+Molloy
+Moran
+Mulkerrin
+Murphy
+Nee
+Noone
+O'Brien
+O'Connor
+O'Donnell
+O'Flaherty
+O'Malley
+O'Neill
+O'Sullivan
+O'Toole
+Quinn
+Regan
+Rooney
+Ruane
+Ryan
+Sheehan
+Sweeney
+Tierney
+Walsh
+Ward
+
+# ---------------------------------------------------------------- welsh
+
+@list first.male.welsh
+Aneurin
+Cadwaladr
+Caradoc
+Dafydd
+David
+Dewi
+Ebenezer
+Elias
+Emrys
+Enoch
+Evan
+Goronwy
+Griffith
+Gruffydd
+Gwilym
+Hopkin
+Howell
+Hugh
+Huw
+Idris
+Ieuan
+Ifan
+Iolo
+Iorwerth
+Islwyn
+Jenkin
+John
+Lewis
+Llewellyn
+Madoc
+Meredith
+Morgan
+Myrddin
+Owain
+Owen
+Pryce
+Rees
+Rhodri
+Rhys
+Richard
+Robert
+Taliesin
+Thomas
+Tudor
+Twm
+Watkin
+William
+
+@list first.female.welsh
+Angharad
+Anne
+Annes
+Bethan
+Blodwen
+Branwen
+Catrin
+Ceridwen
+Dilys
+Dorothy
+Eirlys
+Eirwen
+Elen
+Elizabeth
+Ellen
+Eluned
+Gwen
+Gwendolen
+Gwenfron
+Gwenllian
+Gwladys
+Gwyneth
+Hannah
+Jane
+Jennet
+Lowri
+Mair
+Margaret
+Mari
+Mary
+Megan
+Mererid
+Morfydd
+Myfanwy
+Nest
+Nesta
+Olwen
+Rhiannon
+Ruth
+Sarah
+Sian
+Tegwen
+Winifred
+
+@list last.welsh
+Beddoes
+Bevan
+Bowen
+Cadwallader
+Davies
+Devonald
+Edwards
+Ellis
+Evans
+Gethin
+Gittins
+Griffiths
+Gwilt
+Gwynne
+Harries
+Hopkins
+Howells
+Hughes
+Jenkins
+Jeremy
+Jones
+Kemeys
+Landeg
+Laugharne
+Lewis
+Leyshon
+Llewellyn
+Lloyd
+Madoc
+Mathias
+Meredith
+Morgan
+Nicholas
+Ormond
+Owen
+Parry
+Phillips
+Picton
+Powell
+Price
+Pritchard
+Probert
+Prosser
+Prothero
+Prys
+Pugh
+Rees
+Rhydderch
+Roberts
+Rosser
+Rowlands
+Thomas
+Trefor
+Tudor
+Vaughan
+Voyle
+Walters
+Watkins
+Williams
+Wogan
+Wynne
+Gower
+
+# ---------------------------------------------------------------- cornish
+
+@list first.male.cornish
+Abel
+Absalom
+Arthur
+Bennet
+Cadan
+Caleb
+Constantine
+Davy
+Digory
+Ebenezer
+Elijah
+Ezekiel
+Hannibal
+Hezekiah
+Jacka
+Jago
+Jeremiah
+Jethro
+John
+Jory
+Joseph
+Josiah
+Jowan
+Malachi
+Mark
+Methuselah
+Mordecai
+Nicholas
+Noah
+Peder
+Petroc
+Piran
+Reuben
+Richard
+Samson
+Silas
+Simeon
+Stephen
+Thomas
+Tobias
+Tristram
+William
+Zachariah
+Zebedee
+
+@list first.female.cornish
+Ann
+Annie
+Avis
+Bathsheba
+Blanche
+Charity
+Ebrel
+Elizabeth
+Grace
+Hephzibah
+Honour
+Jane
+Jemima
+Jenefer
+Johanna
+Kerensa
+Keziah
+Kitty
+Lavinia
+Loveday
+Mariah
+Martha
+Mary
+Mercy
+Morwenna
+Patience
+Philippa
+Prudence
+Rebecca
+Ruth
+Selina
+Susan
+Tamsin
+Thomasine
+Tryphena
+Tryphosa
+Ursula
+Wenna
+Wilmot
+Zenobia
+Zipporah
+Thomasina
+
+@list last.cornish
+Angove
+Annear
+Bolitho
+Boscawen
+Bray
+Carlyon
+Carne
+Chegwidden
+Chenoweth
+Cocking
+Couch
+Curnow
+Dunstan
+Eddy
+Eva
+Glasson
+Goldsworthy
+Harvey
+Hendra
+Hichens
+Hocking
+Hosking
+Ivey
+Jago
+Jewell
+Kemp
+Kitto
+Laity
+Lanyon
+Lugg
+Menhenick
+Nance
+Nancarrow
+Nankivell
+Oates
+Opie
+Pascoe
+Paull
+Penberthy
+Pendarves
+Pengelly
+Penhaligon
+Penrose
+Polglase
+Polkinghorne
+Quick
+Rodda
+Rosewarne
+Roskilly
+Rowe
+Spargo
+Tonkin
+Tregarthen
+Tregear
+Tregenza
+Trelawny
+Treloar
+Tremayne
+Trethewey
+Trevaskis
+Trevelyan
+Trevenna
+Trewin
+Uren
+Vivian
+Wearne
+
+# ---------------------------------------------------------------- manx
+
+@list first.male.manx
+Caesar
+Charles
+Christopher
+Daniel
+Edward
+Evan
+Ewan
+Fingal
+Gilbert
+Godred
+Harald
+Hommy
+Hugh
+Illiam
+John
+Juan
+Magnus
+Matthias
+Nicholas
+Olaf
+Orry
+Patrick
+Paul
+Philip
+Robert
+Silvester
+Thomas
+William
+
+@list first.female.manx
+Aalin
+Ann
+Bahee
+Breesha
+Calybrid
+Catherine
+Christian
+Ealish
+Eleanor
+Elinor
+Elizabeth
+Ellen
+Esther
+Grace
+Isabella
+Jane
+Joney
+Katreeney
+Margaret
+Mary
+Moirrey
+Ruth
+Sarah
+Voirrey
+Jony
+
+@list last.manx
+Callister
+Cannell
+Christian
+Clague
+Corkill
+Corlett
+Costain
+Cregeen
+Crellin
+Cubbon
+Curphey
+Faragher
+Gell
+Gelling
+Karran
+Kelly
+Kermode
+Kewley
+Killey
+Kinvig
+Kissack
+Kneale
+Looney
+Moore
+Mylchreest
+Mylrea
+Qualtrough
+Quayle
+Quilliam
+Quine
+Quirk
+Shimmin
+Skillicorn
+Stowell
+Teare
+Watterson
+
+# ---------------------------------------------------------------- french
+
+@list first.male.french
+Achille
+Adolphe
+Adrien
+Alphonse
+Amedee
+Andre
+Antoine
+Armand
+Arsene
+Auguste
+Baptiste
+Benoit
+Bernard
+Camille
+Charles
+Claude
+Constant
+Edouard
+Emile
+Etienne
+Eugene
+Felix
+Fernand
+Firmin
+Francois
+Gaston
+Georges
+Gustave
+Henri
+Hippolyte
+Honore
+Jacques
+Jean
+Jules
+Julien
+Leon
+Louis
+Lucien
+Marcel
+Maurice
+Octave
+Paul
+Philippe
+Pierre
+Prosper
+Raoul
+Rene
+Theophile
+Victor
+Xavier
+
+@list first.female.french
+Adele
+Adrienne
+Agathe
+Albertine
+Alphonsine
+Amelie
+Angelique
+Antoinette
+Berthe
+Blanche
+Camille
+Cecile
+Celestine
+Claire
+Clemence
+Delphine
+Eugenie
+Euphrasie
+Felicite
+Genevieve
+Helene
+Henriette
+Hortense
+Josephine
+Julie
+Juliette
+Leonie
+Louise
+Lucie
+Madeleine
+Marguerite
+Marie
+Mathilde
+Pauline
+Rosalie
+Seraphine
+Sidonie
+Solange
+Sophie
+Therese
+Valentine
+Victorine
+Virginie
+Zoe
+
+@list last.french
+Aubert
+Beaumont
+Bertrand
+Blanchard
+Bonnard
+Boucher
+Carre
+Chevalier
+Clement
+Corbin
+Daubigny
+Dauphin
+Delacroix
+Delaunay
+Desjardins
+Desmarais
+Dubois
+Dufresne
+Dumont
+Durand
+Esnault
+Fabre
+Faucher
+Fontaine
+Fournier
+Gauthier
+Girard
+Guerin
+Hamel
+Hardouin
+Hebert
+Jourdain
+Lacroix
+Lambert
+Laurent
+Leblanc
+Lebrun
+Leclerc
+Lecomte
+Lefebvre
+Legrand
+Lemaire
+Leroux
+Lesueur
+Marais
+Marchand
+Martel
+Mercier
+Moreau
+Morel
+Noel
+Picard
+Poirier
+Renard
+Riviere
+Roche
+Rousseau
+Roussel
+Sauvage
+Thibault
+Vasseur
+Villiers
+
+# ---------------------------------------------------------------- breton
+
+@list first.male.breton
+Alan
+Brieuc
+Corentin
+Efflam
+Erwan
+Fanch
+Gildas
+Goulven
+Guillaume
+Gwenole
+Herve
+Jakez
+Jean-Marie
+Jos
+Loeiz
+Malo
+Mathurin
+Mikael
+Olier
+Paol
+Per
+Pierre-Marie
+Ronan
+Tugdual
+Yann
+Yves
+Yannick
+
+@list first.female.breton
+Anna
+Annaig
+Azilis
+Berched
+Corentine
+Enora
+Guillemette
+Gwenn
+Gwenola
+Jannig
+Jeanne
+Katell
+Lena
+Mai
+Marharid
+Marie-Anne
+Marivonne
+Mathurine
+Ninnog
+Nolwenn
+Perrine
+Rozenn
+Soazig
+Thumette
+Tifenn
+Yvonne
+
+@list last.breton
+Abgrall
+Caradec
+Cariou
+Coatanroch
+Guillou
+Jaouen
+Kerbiriou
+Kerguelen
+Kerouac
+Le Bihan
+Le Bras
+Le Corre
+Le Coz
+Le Du
+Le Floch
+Le Gall
+Le Goff
+Le Guen
+Le Hir
+Le Meur
+Le Moal
+Le Roux
+Le Saux
+Madec
+Morvan
+Nedelec
+Pennec
+Prigent
+Quemeneur
+Quere
+Riou
+Tanguy
+
+# ---------------------------------------------------------------- german
+
+@list first.male.german
+Albrecht
+Anton
+August
+Bernhard
+Christoph
+Claus
+Clemens
+Conrad
+Detlef
+Dietrich
+Eberhard
+Emil
+Ernst
+Ferdinand
+Franz
+Friedrich
+Georg
+Gottfried
+Gustav
+Heinrich
+Hermann
+Hinrich
+Jakob
+Joachim
+Johann
+Josef
+Karl
+Kaspar
+Konstantin
+Leopold
+Lorenz
+Ludwig
+Martin
+Matthias
+Maximilian
+Moritz
+Oskar
+Otto
+Paul
+Rudolf
+Siegfried
+Theodor
+Ulrich
+Valentin
+Wilhelm
+Wolfgang
+
+@list first.female.german
+Adelheid
+Agathe
+Amalie
+Anna
+Auguste
+Bertha
+Charlotte
+Christiane
+Clara
+Dorothea
+Elisabeth
+Elise
+Emilie
+Emma
+Franziska
+Frieda
+Friederike
+Gertrud
+Gesine
+Hedwig
+Helene
+Henriette
+Hildegard
+Ida
+Johanna
+Josephine
+Katharina
+Lina
+Lisette
+Lotte
+Luise
+Magdalena
+Margarete
+Marie
+Martha
+Mathilde
+Meta
+Minna
+Ottilie
+Rosalie
+Sophie
+Thekla
+Theresia
+Ursula
+Wiebke
+Wilhelmine
+
+@list last.german
+Albers
+Bauer
+Becker
+Behrens
+Brandt
+Busch
+Claussen
+Dietz
+Ebert
+Engel
+Fischer
+Franke
+Fuchs
+Grote
+Haase
+Hagedorn
+Hahn
+Hartmann
+Heinemann
+Hoffmann
+Jansen
+Kaiser
+Keller
+Klein
+Koch
+Krause
+Krueger
+Kuhn
+Lange
+Lehmann
+Lindemann
+Lorenz
+Meyer
+Mueller
+Nagel
+Neumann
+Ohlsen
+Oltmanns
+Peters
+Petersen
+Reinhardt
+Richter
+Rickmers
+Ritter
+Rohde
+Sauer
+Schaefer
+Schmidt
+Schneider
+Scholz
+Schroeder
+Schulz
+Schwarz
+Seeler
+Sievers
+Stein
+Thiessen
+Tiedemann
+Vogel
+Voss
+Wagner
+Weber
+Winter
+Wolf
+Ziegler
+
+# ---------------------------------------------------------------- dutch
+
+@list first.male.dutch
+Adriaan
+Albertus
+Arend
+Bastiaan
+Cornelis
+Dirk
+Evert
+Floris
+Gerrit
+Hendrik
+Hidde
+Jacobus
+Jan
+Joost
+Klaas
+Lambert
+Maarten
+Pieter
+Reinier
+Sieger
+Sjoerd
+Teunis
+Tjeerd
+Willem
+Wouter
+Ype
+Douwe
+
+@list first.female.dutch
+Aaltje
+Adriana
+Aleida
+Anna
+Antje
+Baukje
+Catharina
+Cornelia
+Dieuwke
+Elisabeth
+Geertje
+Grietje
+Hendrika
+Hiske
+Jacoba
+Janna
+Johanna
+Klaasje
+Lysbeth
+Maartje
+Neeltje
+Petronella
+Sjoukje
+Trijntje
+Wilhelmina
+Wypkje
+
+@list last.dutch
+Bakker
+Bosma
+de Boer
+de Graaf
+de Groot
+de Jong
+de Vries
+de Wit
+Dijkstra
+Hoekstra
+Jansen
+Kuiper
+Meijer
+Mulder
+Postma
+Smit
+Terpstra
+van Beek
+van Dam
+van den Berg
+van der Meer
+van der Veen
+van Dijk
+van Leeuwen
+Visser
+Vos
+Wiersma
+Zijlstra
+
+# ---------------------------------------------------------------- norse
+# (Scandinavian: Norwegian, Danish and Swedish names of the period)
+
+@list first.male.norse
+Aksel
+Anders
+Arne
+Bjorn
+Carl
+Christian
+Einar
+Elling
+Erik
+Esben
+Finn
+Frederik
+Gunnar
+Gustav
+Haakon
+Halvard
+Hans
+Harald
+Helge
+Henrik
+Ivar
+Jens
+Johan
+Jon
+Jorgen
+Knut
+Lars
+Leif
+Mads
+Magnus
+Mikkel
+Niels
+Nils
+Olav
+Ole
+Oskar
+Peder
+Ragnar
+Rasmus
+Sigurd
+Sivert
+Soren
+Sven
+Thorvald
+Torkel
+Torstein
+Ulf
+Vilhelm
+
+@list first.female.norse
+Aase
+Agnete
+Anna
+Astrid
+Augusta
+Birgitta
+Brita
+Cecilie
+Dagny
+Ebba
+Elin
+Ellen
+Elsa
+Gertrud
+Gudrun
+Gunhild
+Hedda
+Hilda
+Inger
+Ingeborg
+Ingrid
+Johanne
+Karen
+Karin
+Kirsten
+Kristina
+Lisbet
+Magdalena
+Maren
+Margit
+Marit
+Mette
+Oline
+Ragnhild
+Randi
+Signe
+Sigrid
+Sissel
+Sofie
+Solveig
+Thora
+Tove
+Ulrika
+Valborg
+
+@list last.norse
+Aasen
+Andersen
+Bakke
+Berg
+Bergstrom
+Brekke
+Dahl
+Dahlberg
+Ekdahl
+Engstrom
+Eriksen
+Falk
+Fjeld
+Gran
+Hagen
+Halvorsen
+Hammer
+Hansen
+Haugen
+Holm
+Holmberg
+Hovland
+Isaksen
+Jakobsen
+Jensen
+Johansson
+Karlsson
+Kjeldsen
+Knudsen
+Kvam
+Larsen
+Lie
+Lind
+Lindqvist
+Lund
+Lundgren
+Moe
+Myhre
+Nielsen
+Nilsson
+Nordahl
+Nygaard
+Olsen
+Ostby
+Pedersen
+Rasmussen
+Ravn
+Rud
+Sandberg
+Skog
+Solberg
+Sorensen
+Stavnes
+Stenersen
+Strand
+Sundqvist
+Svensson
+Tangen
+Thorsen
+Ulvestad
+Vik
+Wahl
+Wiik
+
+# ---------------------------------------------------------------- yankee
+
+@list first.male.yankee
+Abijah
+Abner
+Amos
+Asa
+Barnabas
+Benjamin
+Caleb
+Charles
+Cyrus
+Ebenezer
+Eleazar
+Elihu
+Elijah
+Elisha
+Enoch
+Ephraim
+Ezra
+Gideon
+Hezekiah
+Hiram
+Ichabod
+Isaiah
+Jared
+Jedediah
+Jethro
+Jonas
+Jonathan
+Josiah
+Lemuel
+Levi
+Micah
+Moses
+Nathaniel
+Obadiah
+Obed
+Peleg
+Reuben
+Rufus
+Seth
+Shubael
+Silas
+Thaddeus
+Tristram
+Uriah
+Zaccheus
+Zebulon
+Zenas
+
+@list first.female.yankee
+Abigail
+Achsah
+Almira
+Amity
+Asenath
+Bethiah
+Charity
+Clarissa
+Content
+Deborah
+Desire
+Dorcas
+Electa
+Eliza
+Eunice
+Experience
+Hannah
+Harriet
+Hepzibah
+Huldah
+Jerusha
+Keturah
+Lavinia
+Love
+Lucretia
+Lydia
+Mehitable
+Mercy
+Miriam
+Nabby
+Patience
+Persis
+Phebe
+Priscilla
+Prudence
+Rebecca
+Rhoda
+Ruth
+Sabra
+Sophronia
+Submit
+Sybil
+Tabitha
+Temperance
+Thankful
+Zerviah
+Zilpha
+
+@list last.yankee
+Alden
+Bartlett
+Bradford
+Brewster
+Bunker
+Chase
+Coffin
+Coleman
+Crowell
+Cushing
+Dunham
+Dyer
+Endicott
+Folger
+Gardner
+Gorham
+Grindle
+Hallett
+Haskell
+Hathaway
+Howland
+Hussey
+Kimball
+Ladd
+Libby
+Lovejoy
+Lowell
+Macy
+Mayhew
+Merrill
+Nickerson
+Paddock
+Peabody
+Pease
+Pendleton
+Pillsbury
+Pinkham
+Pratt
+Prence
+Proctor
+Rotch
+Russell
+Saltonstall
+Sears
+Snow
+Starbuck
+Stoddard
+Swain
+Swift
+Talbot
+Thaxter
+Thayer
+Tobey
+Treadwell
+Upham
+Wadsworth
+Wentworth
+Whipple
+Whitcomb
+Winslow
+Worth
+
+# ---------------------------------------------------------------- canadian
+# (Acadian, Quebecois and Newfoundland French names; Scots and Irish
+# Canadians use those cultures)
+
+@list first.male.canadian
+Amable
+Anselme
+Basile
+Benjamin
+Desire
+Dominique
+Elzear
+Fidele
+Firmin
+Gabriel
+Hilaire
+Isidore
+Joseph
+Laurent
+Louis
+Marcel
+Moise
+Narcisse
+Onesime
+Placide
+Prosper
+Rene
+Telesphore
+Theophile
+Thomas
+Ulric
+Xavier
+Zephirin
+
+@list first.female.canadian
+Angelique
+Apolline
+Barbe
+Celeste
+Delphine
+Domitilde
+Eulalie
+Evangeline
+Exilda
+Felicite
+Genevieve
+Henriette
+Josephte
+Laure
+Lucie
+Madeleine
+Marguerite
+Marie-Anne
+Melanie
+Modeste
+Olive
+Perpetue
+Philomene
+Rosalie
+Scholastique
+Theotiste
+Ursule
+Zoe
+
+@list last.canadian
+Arsenault
+Aucoin
+Babineau
+Belliveau
+Boudreau
+Bourgeois
+Chiasson
+Comeau
+Cormier
+Deveau
+Doucet
+Dugas
+Gagnon
+Gallant
+Gaudet
+Landry
+LeBlanc
+Leger
+Lavoie
+Melanson
+Ouellet
+Pelletier
+Poirier
+Pothier
+Richard
+Robichaud
+Saulnier
+Theriault
+Thibodeau
+Tremblay
+
+# ---------------------------------------------------------------- italian
+
+@list first.male.italian
+Alessandro
+Angelo
+Antonio
+Bartolomeo
+Carlo
+Domenico
+Enrico
+Ettore
+Federico
+Francesco
+Gaetano
+Giacomo
+Giovanni
+Giuseppe
+Lorenzo
+Luigi
+Marco
+Matteo
+Nicola
+Paolo
+Pietro
+Raffaele
+Salvatore
+Stefano
+Tommaso
+Vincenzo
+
+@list first.female.italian
+Adelina
+Angela
+Anna
+Assunta
+Beatrice
+Carmela
+Caterina
+Clelia
+Concetta
+Elena
+Filomena
+Francesca
+Giulia
+Giuseppina
+Lucia
+Maddalena
+Margherita
+Maria
+Nunziata
+Ottavia
+Rosa
+Serafina
+Teodora
+Teresa
+Violetta
+Vittoria
+
+@list last.italian
+Abbate
+Bianchi
+Bruno
+Capello
+Colombo
+Conti
+Costa
+De Luca
+Esposito
+Ferrara
+Ferri
+Fontana
+Galli
+Gallo
+Greco
+Lombardi
+Mancini
+Marino
+Moretti
+Negri
+Orsini
+Ricci
+Rinaldi
+Romano
+Rossi
+Russo
+Santoro
+Valenti
+Vitale
+Zanetti
+
+# ---------------------------------------------------------------- portuguese
+# (Azorean and Cape Verdean whalemen and their families)
+
+@list first.male.portuguese
+Antonio
+Bartolomeu
+Bento
+Diogo
+Domingos
+Duarte
+Fernao
+Francisco
+Gaspar
+Inacio
+Jacinto
+Joao
+Joaquim
+Jose
+Lourenco
+Luis
+Manuel
+Mateus
+Miguel
+Nuno
+Paulo
+Pedro
+Rodrigo
+Sebastiao
+Tome
+Vicente
+
+@list first.female.portuguese
+Ana
+Antonia
+Beatriz
+Catarina
+Clara
+Conceicao
+Constanca
+Emilia
+Felismina
+Filipa
+Francisca
+Gertrudes
+Graca
+Ines
+Isabel
+Joana
+Josefa
+Leonor
+Luisa
+Margarida
+Maria
+Mariana
+Rosa
+Teresa
+Vitoria
+
+@list last.portuguese
+Almeida
+Andrade
+Avila
+Azevedo
+Barros
+Bettencourt
+Botelho
+Brum
+Cabral
+Correia
+Costa
+Fonseca
+Furtado
+Goulart
+Lopes
+Machado
+Medeiros
+Mendonca
+Morais
+Pacheco
+Pereira
+Ponte
+Rapozo
+Rezendes
+Silva
+Soares
+Sousa
+Tavares
+Teixeira
+Vieira
+
+# ---------------------------------------------------------------- romani
+# (Romanichal, Kale and Sinti names as found in parish registers)
+
+@list first.male.romani
+Absalom
+Ambrose
+Belcher
+Bendigo
+Cornelius
+Dangerfield
+Elias
+Esau
+Fenix
+Gilderoy
+Goliath
+Hezekiah
+Job
+Lazarus
+Levi
+Major
+Nathan
+Noah
+Plato
+Righteous
+Sampson
+Shadrack
+Silvanus
+Sylvester
+Tobias
+Uriah
+Wisdom
+Zachariah
+
+@list first.female.romani
+Athalia
+Britannia
+Cinderella
+Clementina
+Delia
+Esmeralda
+Fenella
+Gentilla
+Kezia
+Lavinia
+Liberty
+Lucretia
+Mahala
+Mireli
+Mizelli
+Naomi
+Ocean
+Patience
+Rhoda
+Rosanna
+Sabina
+Sibella
+Sinfai
+Tryphena
+Urania
+Vashti
+Zillah
+Zuba
+
+@list last.romani
+Ayres
+Boswell
+Buckland
+Burton
+Chilcott
+Cooper
+Draper
+Faa
+Finney
+Gray
+Hearn
+Herne
+Heron
+Lee
+Lock
+Lovell
+Loveridge
+Penfold
+Price
+Reinhardt
+Ripley
+Scamp
+Small
+Smith
+Stanley
+Taylor
+Winter
+Wood
+Young
+
+# ---------------------------------------------------------------- jewish
+# (Anglo-Jewish, Sephardi and German-Jewish names of the period)
+
+@list first.male.jewish
+Aaron
+Abraham
+Asher
+Barnett
+Benjamin
+Daniel
+David
+Eleazar
+Emanuel
+Ephraim
+Ezekiel
+Gabriel
+Hirsch
+Hyam
+Isaac
+Israel
+Jacob
+Joel
+Joseph
+Judah
+Lazarus
+Levi
+Lionel
+Meyer
+Mordecai
+Moses
+Nathan
+Reuben
+Samuel
+Saul
+Simeon
+Solomon
+Wolf
+Zadok
+
+@list first.female.jewish
+Abigail
+Adah
+Bathsheba
+Bella
+Deborah
+Dinah
+Esther
+Fanny
+Golda
+Grace
+Hannah
+Hester
+Jessie
+Judith
+Kitty
+Leah
+Malka
+Miriam
+Naomi
+Rachel
+Rebecca
+Rosa
+Rosetta
+Ruth
+Sarah
+Sophia
+Tamar
+Zipporah
+
+@list last.jewish
+Abrahams
+Aguilar
+Behrend
+Benjamin
+Cohen
+Da Costa
+Franks
+Goldsmid
+Gomperz
+Hart
+Hirsch
+Isaacs
+Jacobs
+Joseph
+Lazarus
+Levy
+Lindo
+Lowenthal
+Mendes
+Mocatta
+Montefiore
+Moses
+Nathan
+Oppenheim
+Polak
+Querido
+Rosenthal
+Salomons
+Samuel
+Solomon
+Van Praag
+Waley
+Wertheim
+
+# ---------------------------------------------------------------- african
+# (19th-century Black British, Black Loyalist and New England names)
+
+@list first.male.african
+Absalom
+Benjamin
+Boston
+Caesar
+Cato
+Cuffee
+Cyrus
+Frederick
+Hannibal
+Ignatius
+Ira
+Isaiah
+Ishmael
+Jacob
+Jeremiah
+Jupiter
+Lemuel
+London
+Moses
+Nero
+Olaudah
+Pardon
+Paul
+Peter
+Pompey
+Primus
+Prince
+Quaco
+Quamino
+Samuel
+Scipio
+Toussaint
+Venture
+
+@list first.female.african
+Abigail
+Belinda
+Charlotte
+Chloe
+Clarissa
+Dinah
+Easter
+Elizabeth
+Flora
+Hagar
+Harriet
+Jenny
+Juno
+Lucy
+Margaret
+Mary
+Matilda
+Minerva
+Patience
+Peggy
+Phebe
+Phillis
+Rhody
+Rose
+Sarah
+Silvia
+Sukey
+Venus
+Violet
+
+@list last.african
+Africanus
+Allen
+Barbadoes
+Boston
+Boyd
+Coburn
+Cuffe
+Delany
+Dorsey
+Downing
+Easton
+Forten
+Freeman
+Garnet
+Hall
+Hamilton
+Johnson
+Jones
+Lanson
+Lewis
+Mars
+Mingo
+Paul
+Prince
+Remond
+Robinson
+Ruggles
+Sancho
+Snowden
+Still
+Wainer
+Ward
+Wheatley
+
+# ---------------------------------------------------------------- medieval
+# (for ghosts of the old abbey, castle and hermitage)
+
+@list first.male.medieval
+Adam
+Aelfric
+Aethelstan
+Alan
+Alard
+Amaury
+Aymer
+Baldwin
+Benedict
+Edric
+Fulk
+Geoffrey
+Gerard
+Gervase
+Godric
+Guy
+Hamo
+Hereward
+Hugh
+Humphrey
+Ivo
+Jocelyn
+Odo
+Osbert
+Osmund
+Peter
+Ralph
+Ranulf
+Reginald
+Roger
+Simon
+Thurstan
+Waleran
+Walter
+Warin
+Wulfstan
+
+@list first.female.medieval
+Agnes
+Aldith
+Alys
+Amice
+Avice
+Basilia
+Beatrix
+Cecily
+Christiana
+Dionysia
+Edith
+Eleanor
+Emma
+Ermengarde
+Eustacia
+Godgifu
+Gundrada
+Hawise
+Idonea
+Isabel
+Joan
+Juliana
+Lettice
+Mabel
+Margery
+Matilda
+Muriel
+Petronilla
+Rohese
+Sybil
+Wymarc
+Ysolde
+
+@list last.medieval
+of Ely
+atte Wode
+le Fevre
+Fitzwalter
+de Lacy
+atte Welle
+atte Brigge
+le Clerk
+le Mareschal
+of Lindisfarne
+de Bohun
+Fitzurse
+le Despenser
+de Mortain
+of the Marsh
+atte Hethe
+le Ferrour
+le Bel
+le Neve
+of Lyonesse
+de Braose
+le Strange
+atte Fenne
+le Wayte
+atte Stone
+de la Mare
+le Blund
+Fitzosbern
+of Whitby
+le Moyne
+atte Chirche
+le Pyper
+de Courcy
+of Glastonbury
+the Red
+atte Sea
+of Durham
+
+# ---------------------------------------------------------------- saints
+
+@list saint.cornwall
+Piran
+Ia
+Petroc
+Morwenna
+Endellion
+Nectan
+Buryan
+Michael
+Keyne
+Gwinear
+Senara
+Uny
+Breaca
+Clether
+Mawgan
+Levan
+Just
+Constantine
+Mawes
+Germoe
+Euny
+Columb
+Enodoc
+Winwaloe
+
+@list saint.devon
+Nectan
+Urith
+Sidwell
+Brannoc
+Rumon
+Budoc
+Petroc
+Helen
+Michael
+Andrew
+Werburgh
+Pancras
+Winwaloe
+Mary
+Brendan
+Keyne
+Clement
+
+@list saint.pembroke
+David
+Non
+Justinian
+Brynach
+Teilo
+Govan
+Elvis
+Bride
+Caradog
+Dogfael
+Ishmael
+Tysilio
+Padarn
+Dyfrig
+Cadoc
+Illtud
+Winefride
+Gwyndaf
+
+@list saint.hebrides
+Columba
+Moluag
+Maelrubha
+Brendan
+Oran
+Ronan
+Bride
+Clement
+Donnan
+Comgall
+Ninian
+Flannan
+Barr
+Adomnan
+Kenneth
+Michael
+Mary
+Taran
+
+@list saint.orkney
+Magnus
+Rognvald
+Columba
+Ninian
+Tredwell
+Boniface
+Olaf
+Peter
+Mary
+Ronan
+Sunniva
+Findan
+Bride
+Ola
+Lawrence
+Clement
+
+@list saint.connemara
+Brendan
+Fechin
+Enda
+Colman
+Brigid
+Patrick
+Macdara
+Ciaran
+Kevin
+Finbarr
+Gobnait
+Ita
+Senan
+Columcille
+Dervla
+Attracta
+Caillin
+Fursey
+
+@list saint.mann
+Maughold
+Patrick
+German
+Bridget
+Michael
+Conchan
+Lonan
+Marown
+Santan
+Trinian
+Adamnan
+Mary
+Runius
+Bradan
+Luke
+Ninian
+
+@list saint.channel
+Helier
+Magloire
+Sampson
+Brelade
+Ouen
+Clement
+Martin
+Peter
+Saviour
+Lawrence
+Mary
+Anne
+Tugual
+Marcouf
+Andrew
+Apolline
+
+@list saint.brittany
+Ronan
+Anne
+Yves
+Corentin
+Gildas
+Tugdual
+Pol
+Brieuc
+Malo
+Samson
+Guenole
+Herve
+Efflam
+Thegonnec
+Nicodeme
+Melar
+Gwenn
+Nonne
+Cado
+Envel
+
+@list saint.normandy
+Ouen
+Wandrille
+Martin
+Marcouf
+Germain
+Vaast
+Romain
+Lo
+Exupere
+Sever
+Clair
+Michael
+Valery
+Honorine
+Opportune
+Taurin
+Evroult
+Aubert
+
+@list saint.frisia
+Willibrord
+Boniface
+Ludger
+Odulf
+Jeroen
+Adalbert
+Werenfried
+Lebuinus
+Nicholas
+Gertrude
+Agatha
+Pancras
+Martin
+Bavo
+Servaas
+Vitus
+Radboud
+
+@list saint.heligoland
+Nicholas
+Peter
+Ansgar
+Willehad
+Boniface
+Clement
+Mary
+Michael
+Margaret
+Gertrude
+Lambert
+James
+Christopher
+Anne
+Catherine
+Andrew
+Vicelin
+
+@list saint.denmark
+Canute
+Ansgar
+Olaf
+Nicholas
+Clement
+Mary
+Kjeld
+Thomas
+Ketil
+Margaret
+Peter
+Lucius
+William
+Botolph
+Laurence
+Catherine
+
+@list saint.norway
+Olaf
+Sunniva
+Hallvard
+Eystein
+Magnus
+Peter
+Nicholas
+Michael
+Thomas
+Mary
+Clement
+Botolph
+Swithun
+Margaret
+Laurence
+John
+
+@list saint.sweden
+Eric
+Bridget
+Sigfrid
+Botvid
+Eskil
+Ansgar
+Olaf
+Elin
+Catherine
+David
+Nicholas
+Lawrence
+Magnus
+Gertrude
+Clement
+Mary
+
+@list saint.maine
+Michael
+Paul
+John
+Peter
+James
+Andrew
+Mark
+Luke
+Thomas
+Mary
+Anne
+Saviour
+Matthew
+Stephen
+Philip
+George
+Patrick
+Denis
+
+@list saint.nantucket
+Paul
+John
+Peter
+Andrew
+Mary
+Stephen
+James
+Thomas
+Michael
+Barnabas
+Mark
+Luke
+Matthew
+Bartholomew
+Nicholas
+Elmo
+Erasmus
+
+@list saint.novascotia
+Mary
+Anne
+Paul
+George
+John
+Peter
+Patrick
+Columba
+Andrew
+Margaret
+Joseph
+Ninian
+Francis Xavier
+Brigid
+Michael
+Barbara
+Lawrence
+
+@list saint.greatlakes
+Ignatius
+Anne
+Joseph
+Francis
+Michael
+Peter
+John
+James
+Mary
+Paul
+Joachim
+Clair
+Lawrence
+Martin
+Helena
+Bernard
+
+# ---------------------------------------------------------------- ships
+
+@list ship
+Hesperus
+Morning Star
+Evening Star
+Good Intent
+Providence
+Endeavour
+Kittiwake
+Cormorant
+Stormy Petrel
+Silver Spray
+Sea Flower
+Daystar
+Jessie Hogarth
+Margaret and Ann
+Three Sisters
+Two Brothers
+Grace Darling
+Ocean Bride
+Western Belle
+Northern Light
+Pride of Erin
+Albatross
+Seraphina
+Rose of Sharon
+Speedwell
+Arethusa
+Calypso
+Medora
+Lorelei
+Undine
+Corsair
+Amity
+Concord
+Halcyon
+Nightingale
+Charlotte Ann
+Lady of the Isles
+Annie Laurie
+Brothers' Pride
+Mary Tregarthen
+Sweet Home
+Hopewell
+Lady Adams
+Massasoit
+Sally Ann
+Huntress
+Mercator
+Nauticon
+Marie-Jeanne
+Sainte Anne
+Etoile du Matin
+Notre-Dame des Flots
+Gesine
+Anna Catharina
+Frau Metta
+Twee Gebroeders
+De Hoop
+Haabet
+Freden
+Svanen
+Nordstjernen
+Wilhelmina
+Mignonette
+Elizabeth Ann
+Water Witch
+Eliza Jane
+Fair Rosamund
+Sea Venture
+Thetis
+Persephone
+Lady Franklin
+Rover's Bride
+Golden Fleece
+Kingfisher
+Bonny Kate
+Unity
+Patience
+Agnes Weston
+Helen of Kirkconnel
+
+# ---------------------------------------------------------------- islands
+
+@list isle.cornish
+Kerrow
+Enys Varth
+Carn Morvah
+Polgwidden
+Gweal Vean
+Menavor
+Carrag Luz
+Enys Kerens
+Trevoyan Isle
+Rosvean
+Enys Glas
+Enys Dhu
+Carn Gloose
+Men Du
+Gull Rock
+Enys Hellan
+Lowarth
+Morvoren
+Scawen Isle
+Carrack Gwyn
+Ennor
+Pol Hendra
+Enys Brenn
+Mengleth
+
+@list isle.english
+Ravenholm
+Saltcombe Isle
+Black Holm
+Mewstone
+Thornsey
+Hartsey
+Morwen's Isle
+Wrackholm
+Gannet Rock
+Cormorant Isle
+Steep Ness
+Hobb's Holm
+Shutter Isle
+Lantern Isle
+Sallow Holm
+Sexton's Isle
+Hulk Island
+Coldharbour Isle
+Hollowsea
+Cray Holm
+Monk's Holm
+Weir Island
+
+@list isle.welsh
+Ynys Gwylan
+Ynys Melyn
+Ynys Ddu
+Ynys Hir
+Ynys Cregyn
+Ynys Morlo
+Ynys Bran
+Ynys Fach
+Ynys Wen
+Ynys Sant
+Ynys Gorlan
+Ynys Eithin
+Ynys y Gwyddel
+Gannet Holm
+Thornholm
+Ravenholm
+Skerholm
+Gwales
+Ynys Afallon
+Ynys Llwyd
+
+@list isle.gaelic
+Eilean Dorcha
+Eilean nan Ron
+Sgeir Mhor
+Fladda-chuain
+Rona Beag
+Eilean Fhionnlaigh
+Eilean Mhuire
+Isle of Corran
+Soay Mhor
+Eilean a' Cheo
+Eilean nam Ban
+Sgeir Liath
+Innis Chonain
+Eilean Tighe
+Eilean Chaluim
+Eilean Trodday
+Isle of Vallay
+Taransay Beag
+Eilean Garbh
+Eilean na Cille
+Haskeir Mhor
+Eilean Clach
+
+@list isle.norse
+Ravensey
+Gull Holm
+Ronasey
+Svinoy
+Faraholm
+Kirkholm
+Stromsay
+Selkie Skerry
+Brei Holm
+Grimsay
+Haaf Ruskie
+Linga Holm
+Fugla Ness
+Hildasay
+Hellia
+Burra Holm
+Vementry
+Swarta Skerry
+Papa Little
+Holm of Scaila
+Uyea Sound
+Noup Holm
+Muckle Ossa
+Hoy Holm
+
+@list isle.irish
+Inishmurr
+Inishkeel
+Inishdoon
+Skellig Mhor
+Inishcorr
+Inishgloe
+Illaunmore
+Inishbofin Beg
+Illaunroe
+Inishark Beg
+Inishmaan Beg
+Oilean Ruadh
+Inishglora
+Inishfarnard
+Illaunacroagh
+Inisheer Beg
+Carrigeen
+Inishkerragh
+Inishlacken
+Inishdalla
+Illaunbrack
+Inishmurray Beg
+
+@list isle.manx
+Ellan Roan
+Ellan Kieran
+Chapel Isle
+Ellan Dhoo
+Creggan Isle
+Ellan Bree
+Kitterland
+Ellan Ruy
+Ellan Vreeshey
+Ellan Keeill
+Thousla Isle
+Ellan Moaney
+Ellan ny Gleiy
+Calf Holm
+Ellan Sheear
+Ellan Faiyr
+Ellan Glass
+
+@list isle.channel
+Grosnez Isle
+L'Etac
+Rocquaine Isle
+Le Houmet
+Fliquethou
+Vazonhou
+Lihoumel
+Crevichon
+L'Ile Agois
+Burhou
+Brecqhou Mel
+La Moye Isle
+Les Ecrevieres
+Jethou
+Ortac
+Le Grand Etacq
+Houmet Benest
+Les Minquiers
+
+@list isle.breton
+Enez Du
+Enez Glaz
+Ile Kervor
+Enez Tarv
+Ile Garo
+Enez Vorlok
+Ile Kerdu
+Ile Tristan
+Enez Venn
+Ile aux Moines
+Enez Hir
+Ile Louet
+Ile Callot
+Enez Sun Vihan
+Ile Verte
+Ile Milliau
+Enez Kaledon
+Ile Guenioc
+Ile Stagadon
+Enez Glenan
+Ile Kerellen
+Ile Saint-Riom
+
+@list isle.norman
+Ile Grise
+Ile Tatihou
+Ile Pelee
+Ile du Large
+Ile Vauville
+Ile aux Corbeaux
+Ile de la Hague
+Ile Saint-Marcouf
+Ile Rozel
+Ile Chausey
+Ile Herquemoulin
+Ile Gatteville
+Ile du Moulard
+Ile Dielette
+Ile Agon
+Ile Jallot
+
+@list isle.frisian
+Wrakoog
+Hallig Grauwerft
+Duinoog
+Rottwerd
+Zwartsand
+Meeuwenoog
+Kwelderoog
+Hallig Suedfall
+Rottumeroog
+Griend
+Engelsmanplaat
+Hallig Nordmarsch
+Spiekeroog Klein
+Bosplaat
+Vlieland Oost
+Simonszand
+Hallig Habel
+Noorderoog
+
+@list isle.german
+Rotsand
+Moewensand
+Scharhoern
+Trischen
+Mellum
+Grauer Sand
+Hohe Duene
+Knechtsand
+Grosser Vogelsand
+Minsener Oog
+Neuwerk
+Totenwerder
+Blauort
+Kugelbake Sand
+Lange Anna Klippe
+Duene Nord
+
+@list isle.danish
+Ravnso
+Ravnholm
+Moseholm
+Taageo
+Galgeo
+Ormo
+Kirkeholm
+Hjortholm
+Anholt Lille
+Hesselo
+Vejro
+Endelave
+Sejero
+Hjarno
+Lindholm
+Svanholm
+Graso
+Ertholm
+Kalvo
+Drejo
+
+@list isle.norwegian
+Ravnoy
+Svartoy
+Kirkoy
+Draugoy
+Utvaer
+Skrova
+Marstein
+Moholmen
+Gjeslingan
+Hekkingen
+Sula
+Kvitholmen
+Fugloy
+Vaeroy Lille
+Lyngoy
+Hestholmen
+Bremsnes
+Selholmen
+Skarvoy
+Tjotta Holm
+
+@list isle.swedish
+Gasko
+Ravskar
+Svartholmen
+Kummelskar
+Bla Jungfrun
+Haradskar
+Huvudskar
+Gillo
+Korso
+Ulvo
+Trollskar
+Kopparstenarna
+Hallskar
+Skarvskar
+Langholmen
+Kalvholmen
+Gubbskar
+Rodloga
+Bjorko
+Svedjeholmen
+
+@list isle.maine
+Ragged Island
+Hurricane Island
+Heron Isle
+Gannet Ledge
+Crow Island
+Hagstone Island
+Widow's Island
+Gilchrist Island
+Thrumcap
+Mark Island
+Ram Island
+Bracket Ledge
+Moosepeak
+Seal Harbor Isle
+Burnt Coat Island
+Little Misery
+Damariscove
+Matinicus Rock
+Petit Manan
+Saddleback Ledge
+Brimstone Island
+Heron Neck
+
+@list isle.nantucket
+Tuckernuck
+Muskeget
+Nashawena
+Cuttyhunk
+Penikese
+Gull Island
+Skaket Island
+Nauset Isle
+Quaise Island
+Pocomo Isle
+Coatue Isle
+Esther Island
+Monomoy
+Tarpaulin Isle
+Naushon
+Pasque Island
+Noman's Land
+Weepecket
+Sconset Isle
+Squibnocket
+
+@list isle.novascotia
+Sable Island
+Oak Island
+Isle Haute
+Devil's Island
+Gaspereau Isle
+Tancook
+Isle Madame
+Scatarie
+Seal Island
+Ironbound
+St. Paul Island
+Fogo
+Change Islands
+Funk Island
+Baccalieu
+Merasheen
+Gannet Tickle
+Drook Island
+Ile aux Morts
+Ramea
+Woody Island
+Cranberry Isle
+
+@list isle.lakes
+Beaver Island
+South Manitou
+North Manitou
+Bois Blanc
+Isle Royale
+Madeline Island
+South Fox
+Pelee Island
+Garden Island
+Ile aux Galets
+Michipicoten
+Gull Island
+Thunder Isle
+Hat Island
+Rattlesnake Island
+Fighting Island
+Skillagalee
+Squaw Island
+Poverty Island
+High Island
+
+# ---------------------------------------------------------------- places
+# Helper lists for the place-name templates in places.txt. These are
+# plain English (or read as translations of local names) so that they sit
+# well in any region; local colour comes from {saint} and the island name.
+
+@list village.name
+Churchtown
+Lowhaven
+Gull Haven
+the Landing
+Saltings
+Netherport
+Weir Cove
+Ferry Haven
+Blackhaven
+Seal Cove
+Kirkhaven
+Crowsport
+Lantern Cove
+Pilchard Cove
+Cold Harbour
+Wrackhaven
+Fishertown
+Holy Cove
+Under Cliff
+the Strand
+Northhaven
+Mill Haven
+Rook's Landing
+Bell Cove
+Shell Haven
+Sound Haven
+
+@list inn.sign
+Anchor
+Drowned Man
+Ship
+Mermaid
+Three Mariners
+Crown
+Pilchard
+Lugger
+Bell
+Black Dog
+Seven Stars
+Blue Anchor
+Ship Aground
+Lamb and Flag
+Half Moon
+Fiddler's Rest
+Pilot Boat
+Admiral Benbow
+Jolly Sailor
+Golden Lion
+Wheel of Fortune
+Lobster Pot
+Dolphin
+Grey Mare
+Sloop
+Rising Sun
+Kings Head
+White Hart
+Mariner's Return
+Plough and Harrow
+Three Tuns
+Lighthouse
+
+@list house.name
+Wrackwater
+Highcombe
+Thornleigh
+Ravensholt
+the Grange
+Gull's Reach
+Coldstream
+Blackmere
+Wyvern Court
+Hallowmere
+Sallowfield
+Mournhaven
+Fairlight
+Saltgrave
+Harrowdene
+Ashgrove
+Ellerslie
+Lowood
+Crossways
+Windward
+Seabourne
+Vespers
+Greyfriars
+Hollin Hall
+Martinmas House
+
+@list wood.adj
+Black
+Hanging
+Weeping
+Crow
+Owl
+Lady's
+Hermit's
+Gallows
+Gibbet
+Bell
+Fox
+Rook
+Whispering
+Long
+Hollow
+Bishop's
+Tinker's
+Lantern
+Shroud
+Nine Oaks
+Grey
+Cold
+Lovers'
+Kissing
+
+@list hill.name
+Beacon
+Gallows
+Watch
+Crow
+Barrow
+Hag
+Bell
+Signal
+Windy
+Fiddler's
+Chapel
+Gibbet
+Shepherd's
+Heron
+Raven
+Bonfire
+Cairn
+Lookout
+Lantern
+Mourning
+Pilgrim's
+Giant's
+
+@list cliff.name
+the Pulpit
+Lantern Head
+Raven Point
+the Gannet Stack
+Hag's Head
+the Devil's Chair
+Maiden's Leap
+the Chimney
+Black Head
+Gull Point
+Wreckers' Brow
+the Old Man's Head
+Bishop's Nose
+the Saddle
+Kettle Ness
+the Lion's Den
+Sentinel Point
+Gallows Point
+the Steeple
+Cauldron Head
+Sorrow's Edge
+Coffin Rock
+
+@list bay.name
+Wreckers'
+Seal
+Pilchard
+Mermaid's
+Shell
+Sexton's
+Smugglers'
+Silver
+Pebble
+Bone
+Kelp
+Driftwood
+Lantern
+Gull
+Parson's
+Widow's
+Sandy
+Cockle
+Otter
+Heron
+
+@list marsh.name
+Bittern
+Heron
+Long
+Salt
+Lantern
+Black
+Drowned
+Will's
+Reedy
+Abbot's
+Withy
+Snipe
+Frog
+Peat
+Bog-Myrtle
+Curlew
+Lapwing
+Cold
+
+@list stone.name
+the Hurler
+the Old Man
+the Fiddler
+the Grey Lady
+the Hag Stone
+the Bride
+the Long Stone
+the Witch's Finger
+the Watcher
+the Piper
+the Giant's Thumb
+the Devil's Tooth
+the Weeping Stone
+the Blind Man
+the Holed Stone
+the Shepherd
+the Leaning Stone
+the Swearing Stone
+the Tolling Stone
+the Kissing Stone
+the Pilgrim
+
+@list circle.name
+the Nine Maidens
+the Merry Maidens
+the Dancers
+the Hurlers
+the Weeping Stones
+the Grey Wethers
+the Twelve Apostles
+the Sisters
+the Wedding Stones
+the Pipers
+the Whispering Ring
+the Mourners
+the Nine Brides
+the Sabbath Breakers
+the Grey Company
+the Old Women
+the Drowned Choir
+the Frozen Fiddlers
+
+@list pond.name
+Blackwater
+the Dark Pool
+Lily Mere
+the Witch's Pool
+Kelpie Pool
+the Bottomless Pool
+Lady's Pool
+the Silent Mere
+Heron Pool
+the Mill Pond
+Moon Pool
+the Weeping Pool
+Abbot's Pond
+Sorrow Mere
+Glass Water
+the Looking-Glass Pool
+Nine Fathom Pool
+
+@list garden.name
+the Walled Garden
+the Physic Garden
+the Sunken Garden
+the Italian Garden
+the Rose Garden
+the Lady Garden
+the Dutch Garden
+the Yew Walk
+the Knot Garden
+the Wilderness
+the Pleasance
+the Kitchen Garden
+the Lost Garden
+the Moon Garden
+the Dial Garden
+
+@list mill.name
+Hill Mill
+Wind Mill
+Gale Mill
+the Old Mill
+Beacon Mill
+Kirk Mill
+Raven Mill
+Sail Mill
+the Black Mill
+the White Mill
+Corn Mill
+Coffin Mill
+Weathercock Mill
+Smock Mill
+the Widow's Mill

@@ -1,0 +1,60 @@
+# Builds the game, plays a set of generated islands to an ending, and on main
+# publishes the WebGL version to GitHub Pages (Settings > Pages > Source:
+# GitHub Actions). The site holds web/ and the shared common/data/ it loads.
+name: Build and publish
+
+on:
+  push:
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Toolchain (clang for WebAssembly, g++ for the tests)
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y clang lld g++
+
+      - name: Build web/revenant.wasm
+        run: make
+
+      - name: Make and play islands
+        run: make test
+
+      - name: Assemble the site
+        run: |
+          mkdir -p _site/common
+          cp -r web _site/web
+          rm -f _site/web/wasm_glue.cpp
+          cp -r common/data _site/common/data
+          cp index.html _site/index.html
+
+      - uses: actions/upload-pages-artifact@v3
+        if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
+        with:
+          path: _site
+
+  deploy:
+    needs: build
+    if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
+    runs-on: ubuntu-24.04
+    permissions:
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}web/
+    steps:
+      - id: deployment
+        uses: actions/deploy-pages@v4

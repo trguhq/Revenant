@@ -1,0 +1,2917 @@
+# Revenant Arisen: the stock items.
+#
+# @item <id>: name (lower case, with its article), kind (quest tool trinket
+# treasure gift weapon food note), model (an @model in models.txt), desc (one
+# line, on hover), examine (looking closer), points (trinkets 5-25, treasures
+# 50-250), tags (what the story generator chooses items by), verbs (what the
+# item does to things: open force dig light cut fill fish reach pay burn),
+# damage (as a weapon).
+#
+# Escape parts carry boat_part and the escape id (steam_launch cutter rowboat
+# ferry signal balloon). Two tags beyond the documented vocabulary: brass (a
+# metal, beside tin iron silver gold) and poison (laudanum, ether, nightshade,
+# foxglove...: for poisoning and drugging puzzles).
+#
+# The combine list at the end: "a b = c", "keep x" leaves ingredient x in the
+# inventory.
+
+
+# ---- Keys. Every key opens something; the story decides what.
+
+@item key_iron
+name: an iron key
+kind: tool
+model: key_iron
+desc: A plain iron key, heavy for its size.
+examine: Black with handling and cold as a debt. Somewhere a lock has been waiting for it with the patience of a creditor.
+points: 0
+tags: key iron lock
+verbs: open
+damage: 0
+
+@item key_brass
+name: a brass key
+kind: tool
+model: key_brass
+desc: A brass key with a neat collar and three teeth.
+examine: Polished by a pocket for years, so that it shines only where a thumb once worried it.
+points: 0
+tags: key brass lock
+verbs: open
+damage: 0
+
+@item key_crypt
+name: the crypt key
+kind: tool
+model: key_crypt
+desc: A long black key with a cross set in its bow.
+examine: Whoever forged it put a cross in the bow, as though the lock needed reminding which side of the door it served.
+points: 0
+tags: key iron lock death
+verbs: open
+damage: 0
+
+@item key_church
+name: the church key
+kind: tool
+model: key_church
+desc: A great iron key the length of a hand, its bow pierced like a window.
+examine: It is the size a key becomes when it has been carried by sextons for three hundred years and never once mislaid.
+points: 0
+tags: key iron lock holy
+verbs: open
+damage: 0
+
+@item key_jewel
+name: a tiny jewel-box key
+kind: tool
+model: key_jewel
+desc: A gilt key no longer than a fingernail, with a garnet in the bow.
+examine: Too small for any door and too pretty for any purpose but a secret. A lady's key; it smells faintly of violet powder.
+points: 0
+tags: key gold lock love
+verbs: open
+damage: 0
+
+@item key_skeleton
+name: a skeleton key
+kind: tool
+model: key_skeleton
+desc: A thin key with a single flag for a bit, and a little skull for a bow.
+examine: Filed down until it fits nearly everything, like a conscience. The burglar who owned it had a sense of humour, if not of property.
+points: 0
+tags: key iron lock bone
+verbs: open
+damage: 0
+
+@item key_gate
+name: a rusty gate key
+kind: tool
+model: key_gate
+desc: A big key gone orange with rust.
+examine: The rust has eaten it to the shape of a key's ghost. It will turn once more, perhaps, if asked gently and oiled kindly.
+points: 0
+tags: key iron lock
+verbs: open
+damage: 0
+
+@item key_clock
+name: a clock key
+kind: tool
+model: key_clock
+desc: A brass winding key with a square socket and a flat wing.
+examine: The square socket wants a square arbor. Somewhere in this house a clock has stopped at the hour someone stopped caring.
+points: 0
+tags: key brass lock
+verbs: open
+damage: 0
+
+@item key_musicbox
+name: a music-box key
+kind: tool
+model: key_musicbox
+desc: A little gilt winding key shaped like a butterfly.
+examine: A key for winding, not for locking. It turns a tune loose rather than shutting one in.
+points: 0
+tags: key brass music toy
+verbs: open
+damage: 0
+
+@item key_lighthouse
+name: the lighthouse key
+kind: tool
+model: key_lighthouse
+desc: A brass key on a ring with a red wooden tag.
+examine: The tag is painted with a lighthouse in a careful amateur hand. The keeper meant never to lose it, and then lost everything else instead.
+points: 0
+tags: key brass lock sea
+verbs: open
+damage: 0
+
+@item key_cell
+name: the gaoler's keys
+kind: tool
+model: key_cell
+desc: Two iron keys on a gaoler's ring.
+examine: They clank like a sentence being read. One opens the cells; the other, by its wear, opened the brandy cupboard rather more often.
+points: 0
+tags: key iron lock
+verbs: open
+damage: 0
+
+@item key_silver
+name: a silver key
+kind: tool
+model: key_silver
+desc: A slender silver key with a little ball on the bow.
+examine: Silver for a lock that was meant to keep out something iron could not. It is tarnished only on one side, as if it lay for years face down.
+points: 0
+tags: key silver lock
+verbs: open
+damage: 0
+
+@item key_bone
+name: a bone key
+kind: tool
+model: key_bone
+desc: A key carved from bone, yellow and greasy to the touch.
+examine: Someone whittled this from a knuckle with more skill than kindness. It is warm, which bone has no business being.
+points: 0
+tags: key bone lock witch
+verbs: open
+damage: 0
+
+@item key_mausoleum
+name: the mausoleum key
+kind: tool
+model: key_mausoleum
+desc: A bronze key gone green, with a little urn on its bow.
+examine: Verdigris has crept over it like moss on a headstone. Families buy these doors to keep their dead in; rarely do they ask what keeps them there.
+points: 0
+tags: key lock death
+verbs: open
+damage: 0
+
+@item key_boathouse
+name: the boathouse key
+kind: tool
+model: key_boathouse
+desc: A small iron key tied to a cork float.
+examine: The cork is so that it floats if dropped off the jetty, which tells you everything about the man who kept it and his evenings.
+points: 0
+tags: key iron lock sea
+verbs: open
+damage: 0
+
+@item key_desk
+name: a little desk key
+kind: tool
+model: key_desk
+desc: A small key of blued steel with a flat oval bow.
+examine: A key for a writing slope or a bureau drawer -- the sort of lock that keeps letters rather than silver.
+points: 0
+tags: key iron lock paper
+verbs: open
+damage: 0
+
+@item key_cellar
+name: the cellar key
+kind: tool
+model: key_cellar
+desc: A plain iron key with a square bow.
+examine: Worn smooth on the bow by a hand that went down the cellar steps often, and came up, one supposes, rather less steady.
+points: 0
+tags: key iron lock
+verbs: open
+damage: 0
+
+
+# ---- Light and fire.
+
+@item lantern
+name: a dark lantern
+kind: tool
+model: lantern
+desc: A tin lantern with a shutter, cold and empty.
+examine: Its reservoir is dry. It wants oil before it will burn, like most things on this island that ever gave light.
+points: 0
+tags: light tin
+verbs: 
+damage: 0
+
+@item lantern_filled
+name: a filled lantern
+kind: tool
+model: lantern_filled
+desc: The dark lantern, its reservoir sloshing with oil.
+examine: Full and ready, it needs only a flame. Hope, in a tin box.
+points: 0
+tags: light tin fuel
+verbs: 
+damage: 0
+
+@item lantern_lit
+name: a lit lantern
+kind: tool
+model: lantern_lit
+desc: The lantern, burning with a steady yellow flame.
+examine: The shutter throws a narrow beam that makes the dark beyond it darker. Shadows retreat from it with very bad grace.
+points: 0
+tags: light fire tin
+verbs: light burn
+damage: 0
+
+@item lamp_oil
+name: a can of lamp oil
+kind: tool
+model: lamp_oil
+desc: A red tin can of paraffin with a long spout.
+examine: It sloshes about half full. The smell is so ordinary and kitchen-like that it is almost a comfort here.
+points: 0
+tags: liquid fuel burn tin boat_part signal
+verbs: 
+damage: 0
+
+@item matches
+name: some matches
+kind: tool
+model: matches
+desc: A box of lucifers with a sandpaper strip down the side.
+examine: A dozen matches, a little damp. Each one is a brief argument against the dark; use them as though you will not win many.
+points: 0
+tags: fire paper wood
+verbs: light burn
+damage: 0
+
+@item tinderbox
+name: a tinderbox
+kind: tool
+model: tinderbox
+desc: A tin box of charred linen, with a flint and a steel.
+examine: Strike steel on flint and pray for a spark, as your grandparents did. It works, in time; the dark simply has more of that than you do.
+points: 0
+tags: fire tin iron stone
+verbs: light burn
+damage: 0
+
+@item candle
+name: a candle stub
+kind: tool
+model: candle
+desc: A stub of tallow candle in a tin chamberstick.
+examine: About an hour of light left in it, if you do not breathe on it. Someone saved this stub the way the poor save everything.
+points: 0
+tags: light burn fuel
+verbs: 
+damage: 0
+
+@item candle_lit
+name: a lit candle
+kind: tool
+model: candle_lit
+desc: The candle stub, burning.
+examine: The flame leans away from the draught, toward something that is not a draught. Shield it with your hand.
+points: 0
+tags: light fire burn
+verbs: light burn
+damage: 0
+
+@item black_candle
+name: a black candle
+kind: tool
+model: black_candle
+desc: A tall black taper on an iron pricket.
+examine: Black wax, and under the wax a smell of bitter herbs. Not a candle for reading by; a candle for being read by.
+points: 0
+tags: light witch necro burn
+verbs: 
+damage: 0
+
+@item black_candle_lit
+name: a lit black candle
+kind: tool
+model: black_candle_lit
+desc: The black taper, burning with a small blue-cored flame.
+examine: The flame gives light without much warmth and casts more shadow than it should. Something, somewhere, has noticed it.
+points: 0
+tags: light fire witch necro
+verbs: light burn
+damage: 0
+
+@item corpse_candle
+name: a candle of grey tallow
+kind: tool
+model: corpse_candle
+desc: A lumpy candle of greyish tallow that never came from a sheep.
+examine: It is greasy, and heavier than wax, and the wick is plaited from something fine and brown that is not cotton. Best not to ask the butcher.
+points: 0
+tags: light necro death burn
+verbs: 
+damage: 0
+
+
+# ---- Tools.
+
+@item crowbar
+name: a crowbar
+kind: tool
+model: crowbar
+desc: A short iron jemmy with a claw at the end.
+examine: Patience, made of iron. It persuades doors and coffin lids alike, and asks no questions of either.
+points: 0
+tags: force iron tool
+verbs: force
+damage: 0
+
+@item spade
+name: a spade
+kind: tool
+model: spade
+desc: A sexton's spade with a worn ash handle.
+examine: The blade is bright from use and the handle is dark from hands. It has put more people into this island than the ferry ever took off it.
+points: 0
+tags: dig iron wood tool
+verbs: dig
+damage: 0
+
+@item pickaxe
+name: a pickaxe
+kind: tool
+model: pickaxe
+desc: A quarryman's pick, heavy enough to argue with granite.
+examine: It digs where a spade gives up and breaks what a crowbar cannot bend. Subtle it is not.
+points: 0
+tags: dig force iron wood tool
+verbs: dig force
+damage: 0
+
+@item rope
+name: a coil of rope
+kind: tool
+model: rope
+desc: Thirty feet of tarred hemp rope.
+examine: Good rope, if a little stiff with salt. Rope is the island's oldest promise: that there is always a way down, or up, or out.
+points: 0
+tags: reach cloth tool
+verbs: reach
+damage: 0
+
+@item hook
+name: an iron grapnel
+kind: tool
+model: hook
+desc: A three-pronged grapnel with an eye for a line.
+examine: Fishermen use these to drag for lost pots and lost men. Without a rope it is only a very unpleasant paperweight.
+points: 0
+tags: iron tool sea
+verbs: 
+damage: 0
+
+@item grappling_hook
+name: a grappling hook
+kind: tool
+model: grappling_hook
+desc: The grapnel, made fast to a good length of rope.
+examine: Throw it high, pull it hard, and trust your weight to it. It is the sort of faith even a sceptic can practise.
+points: 0
+tags: reach iron tool
+verbs: reach
+damage: 0
+
+@item pole
+name: a long pole
+kind: tool
+model: pole
+desc: A long ash pole shod with iron.
+examine: Seven feet of plain ash. It extends a person's reach and their sense of what is none of their business.
+points: 0
+tags: reach wood tool
+verbs: reach
+damage: 0
+
+@item ladder
+name: a short ladder
+kind: tool
+model: ladder
+desc: A short wooden ladder with five rungs.
+examine: It is light enough to carry and just long enough to be dangerous. One rung has been mended with wire.
+points: 0
+tags: reach wood tool
+verbs: reach
+damage: 0
+
+@item fishing_rod
+name: a fishing rod
+kind: tool
+model: fishing_rod
+desc: A cane rod with a brass reel, a float and a hook.
+examine: The line is good and the hook is sharp. All it lacks is something for the fish to be fooled by.
+points: 0
+tags: fish wood tool sea
+verbs: fish
+damage: 0
+
+@item fishing_rod_baited
+name: a baited fishing rod
+kind: tool
+model: fishing_rod_baited
+desc: The fishing rod, its hook baited and ready.
+examine: The bait dangles in mute protest. Fishing is the art of offering a small creature a very bad bargain on behalf of a larger one.
+points: 0
+tags: fish bait wood tool sea
+verbs: fish
+damage: 0
+
+@item worms
+name: a tin of worms
+kind: tool
+model: worms
+desc: A tobacco tin half full of earth and worms.
+examine: Fat garden worms, very much alive and of the opinion that this is a misunderstanding. Fish will disagree.
+points: 0
+tags: bait tin
+verbs: 
+damage: 0
+
+@item knife
+name: a clasp knife
+kind: tool
+model: knife
+desc: A sailor's clasp knife with a stag handle.
+examine: The blade has been sharpened so often it has a waist. It cuts rope, bread and arguments short.
+points: 0
+tags: cut iron tool
+verbs: cut
+damage: 0
+
+@item shears
+name: a pair of shears
+kind: tool
+model: shears
+desc: Long-bladed garden shears, a little stiff at the pivot.
+examine: Made for hedges, they will do for briars, cords and ribbons. The blades meet with a sound like a decision.
+points: 0
+tags: cut iron tool
+verbs: cut
+damage: 0
+
+@item saw
+name: a handsaw
+kind: tool
+model: saw
+desc: A carpenter's handsaw with a beech handle.
+examine: Most of its teeth remain. It will go through a plank, a branch or a padlocked chest, given time and a strong arm.
+points: 0
+tags: cut iron wood tool
+verbs: cut
+damage: 0
+
+@item hammer
+name: a claw hammer
+kind: tool
+model: hammer
+desc: A claw hammer with an ash handle.
+examine: It drives nails in and, with the claw, persuades them out again: a tool that can undo its own work, which is more than most can say.
+points: 0
+tags: force iron wood tool
+verbs: force
+damage: 0
+
+@item nails
+name: some nails
+kind: tool
+model: nails
+desc: A handful of cut iron nails.
+examine: Square-shanked and rusty. A carpenter would want more of them; a coffin maker would want exactly six.
+points: 0
+tags: iron tool
+verbs: 
+damage: 0
+
+@item bucket
+name: a wooden bucket
+kind: tool
+model: bucket
+desc: An empty bucket of iron-bound oak.
+examine: It leaks only a little, at the seam, in a way that suggests it would rather be a barrel.
+points: 0
+tags: fill wood tool
+verbs: fill
+damage: 0
+
+@item bucket_water
+name: a bucket of water
+kind: tool
+model: bucket_water
+desc: The bucket, full of cold water.
+examine: Heavy, and it slops over your boots with every step. Water is the one thing an island is never short of, and never quite the right kind.
+points: 0
+tags: liquid fill wood
+verbs: 
+damage: 0
+
+@item bottle
+name: an empty bottle
+kind: tool
+model: bottle
+desc: A green glass bottle with a cork.
+examine: It once held claret. It now holds nothing at all, which is a sad thing to be said about any bottle.
+points: 0
+tags: fill glass
+verbs: fill
+damage: 0
+
+@item bottle_water
+name: a bottle of water
+kind: tool
+model: bottle_water
+desc: The green bottle, corked and full of water.
+examine: Fresh water, or as near it as the island allows. It tastes faintly of claret and very faintly of regret.
+points: 0
+tags: liquid glass drink
+verbs: 
+damage: 0
+
+@item chalk
+name: a stick of chalk
+kind: tool
+model: chalk
+desc: A stick of white chalk and a broken stub.
+examine: Schoolroom chalk, or a sailmaker's. Good for marking a wall, a sum, or a circle you do not mean anything to cross.
+points: 0
+tags: stone tool witch
+verbs: 
+damage: 0
+
+@item magnifier
+name: a magnifying glass
+kind: tool
+model: magnifier
+desc: A reading glass in a brass rim with an ebony handle.
+examine: It makes small writing legible and small details significant. On a bright day it would light a fire; this island has not had a bright day in some while.
+points: 0
+tags: glass brass tool
+verbs: 
+damage: 0
+
+@item spyglass
+name: a spyglass
+kind: tool
+model: spyglass
+desc: A brass telescope with a leather-wrapped barrel.
+examine: Drawn out, it brings the mainland near enough to break your heart. The eyepiece is scratched where a cuff button rubbed it.
+points: 0
+tags: glass brass tool sea
+verbs: 
+damage: 0
+
+@item compass
+name: a pocket compass
+kind: tool
+model: compass
+desc: A brass pocket compass with a hinged lid.
+examine: The needle swings, settles, and points north with an honesty you will not find in many people here. Near iron it lies, like everyone.
+points: 0
+tags: brass glass tool sea
+verbs: 
+damage: 0
+
+@item pocket_watch
+name: a pocket watch
+kind: tool
+model: pocket_watch
+desc: A gold hunter watch on a short chain, stopped.
+examine: Stopped at {a quarter past three|ten to midnight|twenty past four|five and twenty to six}. A watch stops when it is not wound, and a man stops winding it when he stops.
+points: 0
+tags: gold tool ghost_gift
+verbs: 
+damage: 0
+
+@item pocket_watch_wound
+name: a ticking pocket watch
+kind: tool
+model: pocket_watch
+desc: The gold watch, wound and ticking.
+examine: It ticks busily, making up for lost time as the stopped always do. The hands now say the hour the island thinks it is.
+points: 0
+tags: gold tool ghost_gift
+verbs: 
+damage: 0
+
+@item mortar
+name: a mortar and pestle
+kind: tool
+model: mortar
+desc: A granite mortar with a well-worn pestle.
+examine: The bowl is stained green and brown by a thousand poultices and at least one thing that was not a poultice.
+points: 0
+tags: stone tool witch herb
+verbs: 
+damage: 0
+
+
+# ---- Holy things.
+
+@item bible
+name: a bible
+kind: tool
+model: bible
+desc: A black-bound bible with a gold cross and a red ribbon.
+examine: The flyleaf lists births and deaths in five different hands, the last of them in pencil. The ribbon marks the Book of Job, which is about right.
+points: 0
+tags: holy book paper
+verbs: 
+damage: 0
+
+@item rosary
+name: a rosary
+kind: tool
+model: rosary
+desc: A rosary of dark wooden beads with a silver crucifix.
+examine: The beads are worn flat on one side by a lifetime of fingers. Prayers go round and round on it, like a mill that grinds hope.
+points: 0
+tags: holy wood silver
+verbs: 
+damage: 0
+
+@item crucifix
+name: a crucifix
+kind: tool
+model: crucifix
+desc: An ebony crucifix on a stepped base, with a silver figure.
+examine: It is the size that stands on a deathbed table. The silver figure has been kissed nearly smooth at the feet.
+points: 0
+tags: holy wood silver
+verbs: 
+damage: 0
+
+@item holy_water
+name: a phial of holy water
+kind: tool
+model: holy_water
+desc: A glass phial of water with a silver cross on the stopper.
+examine: It looks like any water. That is rather the point, the vicar would say; so is a man.
+points: 0
+tags: holy liquid glass silver
+verbs: 
+damage: 0
+
+@item wafer
+name: a communion wafer
+kind: food
+model: wafer
+desc: An unleavened wafer stamped with a cross, on a gilt paten.
+examine: Consecrated, if the paten is anything to go by. It would be a sacrilege to eat it idly, and perhaps a protection to carry it.
+points: 0
+tags: holy food
+verbs: 
+damage: 0
+
+@item chalice
+name: a silver chalice
+kind: treasure
+model: chalice
+desc: A silver communion cup with a gilded bowl and two garnets on the knop.
+examine: Engraved round the foot: "Given to {church}, {year}". Silver this good does not usually stay long on an island with this many boats.
+points: 80
+tags: holy silver fill pay
+verbs: fill
+damage: 0
+
+@item censer
+name: a censer
+kind: tool
+model: censer
+desc: A brass thurible on three chains, still smelling of frankincense.
+examine: Its pierced lid is clogged with old resin. Swung, it would fill a chapel with smoke as sweet and thick as a sermon.
+points: 0
+tags: holy brass fire
+verbs: 
+damage: 0
+
+@item relic
+name: a saint's relic
+kind: quest
+model: relic
+desc: A small finger bone on a red velvet cushion, with a paper label.
+examine: The label reads, in faded ink, "of the Blessed {saint}". Whether it is a saint's knuckle or a sheep's, the faithful have loved it equally.
+points: 0
+tags: holy bone death ghost_gift
+verbs: 
+damage: 0
+
+
+# ---- Witchcraft and the cunning arts.
+
+@item poppet
+name: a poppet
+kind: quest
+model: poppet
+desc: A little sacking doll with stitched eyes and a pin through its chest.
+examine: It has no face to speak of, only a resemblance -- the worst kind. Whoever made it was not playing.
+points: 0
+tags: witch cloth toy
+verbs: 
+damage: 0
+
+@item poppet_bound
+name: a bound poppet
+kind: quest
+model: poppet_bound
+desc: The poppet, with a lock of hair bound about its waist.
+examine: Now it has a name, of sorts. The hair wound round it makes it someone, which is the whole of the craft and all of its danger.
+points: 0
+tags: witch cloth love death
+verbs: 
+damage: 0
+
+@item witch_bottle
+name: a witch bottle
+kind: tool
+model: witch_bottle
+desc: A brown stoneware jug with a bearded face on its neck.
+examine: A Bellarmine jug, the old kind buried under thresholds. Filled properly, it turns a curse back on its sender like a mirror on a lamp.
+points: 0
+tags: witch stone fill
+verbs: fill
+damage: 0
+
+@item witch_bottle_nailed
+name: a witch bottle with nails
+kind: tool
+model: witch_bottle_nailed
+desc: The stoneware jug with bent nails thrust into its mouth.
+examine: Iron in the bottle to prick the witch. Now it wants salt to seal it, and a doorstep to sleep under.
+points: 0
+tags: witch stone iron
+verbs: 
+damage: 0
+
+@item witch_bottle_sealed
+name: a sealed witch bottle
+kind: tool
+model: witch_bottle_sealed
+desc: The witch bottle, stopped with salt and black wax.
+examine: Charged and sealed. It is heavier than nails and salt should make it, as though it had swallowed a grudge.
+points: 0
+tags: witch stone holy
+verbs: 
+damage: 0
+
+@item hag_stone
+name: a hag stone
+kind: tool
+model: hag_stone
+desc: A flint pebble with a hole worn clean through it, on a cord.
+examine: Look through the hole, the old wives say, and you see things as they truly are. It is not clear this is a recommendation.
+points: 0
+tags: witch stone sea
+verbs: 
+damage: 0
+
+@item besom
+name: a besom
+kind: tool
+model: besom
+desc: A broom of birch twigs bound to an ash handle.
+examine: An honest broom for an honest kitchen floor. If it was ever ridden anywhere, it has had the decency not to show it.
+points: 0
+tags: witch wood
+verbs: 
+damage: 0
+
+@item mandrake
+name: a mandrake root
+kind: tool
+model: mandrake
+desc: A forked brown root shaped horribly like a little man.
+examine: It has arms and legs and, if you look too long, an expression. Pulled from the ground it is said to scream; this one seems merely sulky.
+points: 0
+tags: witch herb necro poison
+verbs: 
+damage: 0
+
+@item mandrake_powder
+name: a box of mandrake powder
+kind: tool
+model: mandrake_powder
+desc: A little turned pillbox of grey-brown powder.
+examine: Mandrake, ground fine. A pinch for sleep, two for dreams, and three for the sort of sleep that does not bother with dreams.
+points: 0
+tags: witch herb necro poison
+verbs: 
+damage: 0
+
+@item wolfsbane
+name: a sprig of wolfsbane
+kind: tool
+model: wolfsbane
+desc: A stem of hooded purple flowers above dark, deeply cut leaves.
+examine: Monkshood, aconite, wolfsbane: a plant with as many names as a swindler, and every one of them a warning.
+points: 0
+tags: witch herb poison flower
+verbs: 
+damage: 0
+
+@item nightshade
+name: a sprig of nightshade
+kind: tool
+model: nightshade
+desc: A sprig with glossy black berries and a dull purple bell.
+examine: Belladonna -- "beautiful lady" -- for the way it widens the eyes. It widens a good deal else, finally.
+points: 0
+tags: witch herb poison death
+verbs: 
+damage: 0
+
+@item vervain
+name: a sprig of vervain
+kind: tool
+model: vervain
+desc: Slender stems tipped with tiny lilac flowers.
+examine: The herb of grace, gathered at midsummer. Witches use it, and so do those who would keep witches off; it is not particular.
+points: 0
+tags: witch herb holy
+verbs: 
+damage: 0
+
+@item rue
+name: a sprig of rue
+kind: tool
+model: rue
+desc: A grey-green sprig of rue with small yellow flowers.
+examine: Bitter and blue-green, the herb of repentance. It smells like the inside of a very old church.
+points: 0
+tags: witch herb holy
+verbs: 
+damage: 0
+
+@item rosemary
+name: a sprig of rosemary
+kind: gift
+model: rosemary
+desc: A sprig of rosemary tied with black thread.
+examine: Rosemary for remembrance. It is laid on coffins and in bridal wreaths, and does not seem to mind which.
+points: 0
+tags: herb flower witch death love ghost_gift
+verbs: 
+damage: 0
+
+@item yarrow
+name: a sprig of yarrow
+kind: tool
+model: yarrow
+desc: A flat head of creamy flowers above feathery leaves.
+examine: Soldier's woundwort. It stops bleeding and, put under the pillow, is said to show a girl her future husband, which seems a more doubtful service.
+points: 0
+tags: witch herb flower
+verbs: 
+damage: 0
+
+@item garlic
+name: a head of garlic
+kind: tool
+model: garlic
+desc: A papery white bulb of garlic and two loose cloves.
+examine: A kitchen staple and a very old precaution. The dead, it is said, dislike it nearly as much as the living do on a first date.
+points: 0
+tags: witch herb food
+verbs: 
+damage: 0
+
+@item salt
+name: a cellar of salt
+kind: tool
+model: salt
+desc: A pewter salt cellar heaped with coarse white salt.
+examine: Salt keeps meat, sours earth and makes a line that certain things cannot cross. It also makes potatoes bearable.
+points: 0
+tags: witch holy food
+verbs: 
+damage: 0
+
+@item coffin_nail
+name: a coffin nail
+kind: tool
+model: coffin_nail
+desc: A long square nail, bent, with a splinter of black wood on it.
+examine: Drawn from an old coffin, by the look of it. Cold iron from a grave is wanted for more than one sort of spell, and none of them nice.
+points: 0
+tags: witch iron death
+verbs: 
+damage: 0
+
+@item horseshoe
+name: a horseshoe
+kind: tool
+model: horseshoe
+desc: An old iron horseshoe, worn thin at the toe.
+examine: Hung points up it holds luck in; points down it pours luck out. Held in your hand, it mostly holds rust.
+points: 0
+tags: witch iron
+verbs: 
+damage: 0
+
+@item raven_feather
+name: a raven's feather
+kind: tool
+model: raven_feather
+desc: A long glossy black feather, blue where the light touches it.
+examine: A pinion feather, cut once for a quill. The bird it came from is very probably watching you to see what you do with it.
+points: 0
+tags: witch necro death
+verbs: 
+damage: 0
+
+@item grave_dirt
+name: a pot of grave dirt
+kind: tool
+model: grave_dirt
+desc: A little clay pot of dark earth, with a white chip of bone in it.
+examine: Earth from a grave, gathered at midnight, or so the label would say if it had one. It smells of rain and endings.
+points: 0
+tags: witch necro death
+verbs: 
+damage: 0
+
+@item bone_dust
+name: a phial of bone dust
+kind: tool
+model: bone_dust
+desc: A small corked phial of fine white powder.
+examine: Ground bone, white and soft as flour. The black label has no writing on it, which is in its way the most eloquent label possible.
+points: 0
+tags: necro witch bone death glass
+verbs: 
+damage: 0
+
+@item grimoire
+name: a grimoire
+kind: note
+model: grimoire
+desc: A heavy oxblood book with brass corners and a five-pointed sigil.
+examine: The clasp is stiff, the pages thick and brown at the edge. A page near the middle has been cut out, very neatly, with a razor.
+points: 0
+tags: book witch necro paper
+verbs: 
+damage: 0
+
+@item grimoire_complete
+name: the mended grimoire
+kind: note
+model: grimoire_complete
+desc: The grimoire, its missing page laid back in place.
+examine: With the page restored the book seems to settle, like a dog that has found its place by the fire. The rite it describes is now complete.
+points: 0
+tags: book witch necro paper
+verbs: 
+damage: 0
+
+@item herb_posy
+name: a posy of herbs
+kind: tool
+model: herb_posy
+desc: A bundle of vervain and rue tied with twine.
+examine: A cunning-woman's charm against ill wishing: green, bitter and sincere. It smells of hedgerows and old women's aprons.
+points: 0
+tags: witch herb holy flower
+verbs: 
+damage: 0
+
+
+# ---- Necromancy.
+
+@item obsidian_mirror
+name: an obsidian mirror
+kind: tool
+model: obsidian_mirror
+desc: A disc of black polished obsidian in a carved wooden frame.
+examine: A scrying glass of the kind Dr. Dee used for talking with angels. Your reflection in it is dim, and a little late.
+points: 0
+tags: necro stone glass
+verbs: 
+damage: 0
+
+@item ritual_bell
+name: a ritual bell
+kind: tool
+model: ritual_bell
+desc: A dark bronze handbell with a bone handle carved like a skull.
+examine: Its note is low and seems to go on after the bell has stopped. Bells call the living to church; this one calls the other congregation.
+points: 0
+tags: necro music bone
+verbs: 
+damage: 0
+
+@item bone_flute
+name: a bone flute
+kind: tool
+model: bone_flute
+desc: A flute made from a long bone, with four finger holes.
+examine: A thigh bone, and not a sheep's. Blown softly it makes a thin cold note, like wind under a door.
+points: 0
+tags: necro music bone
+verbs: 
+damage: 0
+
+@item skull
+name: a human skull
+kind: quest
+model: skull
+desc: A brown-stained human skull, missing its lower teeth.
+examine: Alas, poor somebody. It regards you with the frank, patient interest of one who has nothing further to lose.
+points: 0
+tags: necro bone death
+verbs: 
+damage: 0
+
+@item death_mask
+name: a death mask
+kind: quest
+model: death_mask
+desc: A plaster cast of a face, eyes closed, on a velvet board.
+examine: Taken an hour after death, while the face still remembered itself. The expression is not peace, exactly; more an argument postponed.
+points: 0
+tags: necro death stone ghost_gift
+verbs: 
+damage: 0
+
+
+# ---- Galvanism and the sciences.
+
+@item leyden_jar
+name: a Leyden jar
+kind: tool
+model: leyden_jar
+desc: A glass jar coated in tin foil, with a brass rod and knob.
+examine: A bottle for keeping lightning in. It is empty, which is to say it holds only the possibility of a very bad shock.
+points: 0
+tags: galvanic glass brass
+verbs: 
+damage: 0
+
+@item leyden_wired
+name: a wired Leyden jar
+kind: tool
+model: leyden_wired
+desc: The Leyden jar, with copper wire twisted to its knob.
+examine: Ready to be charged from a battery. Lightning, it turns out, can be persuaded to go down a wire like a well-trained dog.
+points: 0
+tags: galvanic glass brass
+verbs: 
+damage: 0
+
+@item leyden_charged
+name: a charged Leyden jar
+kind: tool
+model: leyden_charged
+desc: The Leyden jar, humming faintly, its knob crackling blue.
+examine: Charged. Your hair stirs when you hold it near. Enough here to make a dead frog dance, and perhaps more than a frog.
+points: 0
+tags: galvanic glass brass
+verbs: 
+damage: 0
+
+@item voltaic_pile
+name: a voltaic pile
+kind: tool
+model: voltaic_pile
+desc: A stack of copper and zinc discs with brine-soaked felt between.
+examine: Signor Volta's pile: metal, salt water and patience, adding up to a steady trickle of the vital fluid.
+points: 0
+tags: galvanic iron wood
+verbs: 
+damage: 0
+
+@item copper_wire
+name: a spool of copper wire
+kind: tool
+model: copper_wire
+desc: A wooden spool wound with fine copper wire.
+examine: Bright, soft wire, the kind galvanists use to coax current from one place to another. A loose end curls like a question.
+points: 0
+tags: galvanic wood tool
+verbs: 
+damage: 0
+
+@item surgical_saw
+name: a surgeon's saw
+kind: tool
+model: surgical_saw
+desc: A bone saw with a brass back and an ebony handle.
+examine: A fine instrument, from an amputation case. It has been cleaned, but only by somebody who expected to use it again.
+points: 0
+tags: cut iron galvanic death
+verbs: cut
+damage: 0
+
+@item laudanum
+name: a bottle of laudanum
+kind: gift
+model: laudanum
+desc: A small brown bottle of tincture of opium.
+examine: "Laudanum. Poison. Not to be taken." A great many people took it anyway, and slept very well, at first.
+points: 0
+tags: liquid drink poison glass
+verbs: 
+damage: 0
+
+@item smelling_salts
+name: a bottle of smelling salts
+kind: tool
+model: smelling_salts
+desc: A little faceted bottle of salts with a silver cap.
+examine: Sal volatile, sharp enough to bring a fainting lady round or to wake the dead -- the latter not recommended in this neighbourhood.
+points: 0
+tags: glass silver
+verbs: 
+damage: 0
+
+@item ether
+name: a bottle of ether
+kind: tool
+model: ether
+desc: A squat stoppered bottle of sulphuric ether.
+examine: The smell alone makes the room tilt. A few drops on a cloth and a man goes to sleep in the middle of his own sentence.
+points: 0
+tags: liquid glass galvanic poison
+verbs: 
+damage: 0
+
+@item ether_pad
+name: an ether-soaked handkerchief
+kind: tool
+model: ether_pad
+desc: A handkerchief damp with ether.
+examine: Hold it to a face and count to ten; you will not reach ten, and neither will they. Best kept at arm's length.
+points: 0
+tags: cloth poison
+verbs: 
+damage: 0
+
+
+# ---- Love, death and keepsakes.
+
+@item wedding_ring
+name: a wedding ring
+kind: quest
+model: wedding_ring
+desc: A plain gold band, worn thin on one side.
+examine: Inside, engraved in tiny letters: "{Till death|Ever thine|Mine for always|Two hearts, one mind}". The wearer kept the vow; the ring outlived it.
+points: 0
+tags: love jewel gold ghost_gift
+verbs: 
+damage: 0
+
+@item engagement_ring
+name: an engagement ring
+kind: quest
+model: engagement_ring
+desc: A slim gold ring set with a single small diamond.
+examine: A modest stone that cost a clerk a year of dinners. It was given in hope, which is the only currency an engagement is ever paid in.
+points: 0
+tags: love jewel gold ghost_gift
+verbs: 
+damage: 0
+
+@item locket
+name: a gold locket
+kind: quest
+model: locket
+desc: An oval gold locket on a fine chain, open on a tiny portrait.
+examine: One side holds a painted silhouette; the other is empty glass, waiting for a keepsake that never came.
+points: 0
+tags: love jewel gold ghost_gift
+verbs: 
+damage: 0
+
+@item locket_hair
+name: the locket with a lock of hair
+kind: quest
+model: locket_hair
+desc: The gold locket, a curl of hair now behind its empty glass.
+examine: Complete at last: a face and a curl, a memory and its proof. It closes with a small click, like a held breath let go.
+points: 0
+tags: love jewel gold death ghost_gift
+verbs: 
+damage: 0
+
+@item lock_of_hair
+name: a lock of hair
+kind: quest
+model: lock_of_hair
+desc: A curl of auburn hair tied with a black ribbon.
+examine: Hair outlasts its owner by centuries. That is why the Victorians kept it, and why it is not entirely comfortable to hold.
+points: 0
+tags: love death ghost_gift
+verbs: 
+damage: 0
+
+@item bridal_veil
+name: a bride's veil
+kind: quest
+model: bridal_veil
+desc: A long veil of yellowed lace with a wreath of wax orange blossom.
+examine: It has never been worn, or was worn once for a very short time; either way it smells of camphor and broken promises.
+points: 0
+tags: love cloth death ghost_gift
+verbs: 
+damage: 0
+
+@item mourning_brooch
+name: a mourning brooch
+kind: trinket
+model: mourning_brooch
+desc: An oval of black jet in a gold frame, with plaited hair under glass.
+examine: Grief, set in gold and worn at the throat. On the back: "In memory of", and then a name rubbed out by a thumb.
+points: 20
+tags: death jewel gold ghost_gift
+verbs: 
+damage: 0
+
+@item hair_bracelet
+name: a hair bracelet
+kind: trinket
+model: hair_bracelet
+desc: A bracelet woven from dark human hair, with a gold clasp.
+examine: Plaited from the hair of the dead, as was the fashion. It is lighter than it looks and heavier than it feels.
+points: 15
+tags: death love jewel ghost_gift
+verbs: 
+damage: 0
+
+@item pressed_flower
+name: a pressed flower
+kind: quest
+model: pressed_flower
+desc: A faded violet pressed flat on a card.
+examine: Picked on some particular afternoon and kept because of it. The afternoon is gone; the flower is still trying.
+points: 0
+tags: flower love paper ghost_gift
+verbs: 
+damage: 0
+
+@item miniature
+name: a portrait miniature
+kind: quest
+model: miniature
+desc: A tiny oval portrait of a young man in a gilt frame.
+examine: Painted on ivory by someone who flattered him a little, as lovers do. The back is engraved with a date and the word "Remember".
+points: 0
+tags: love gold ghost_gift
+verbs: 
+damage: 0
+
+@item glove
+name: a long white glove
+kind: quest
+model: glove
+desc: A lady's evening glove of white kid, with pearl buttons.
+examine: Only one; the other is wherever its owner went. It still keeps the shape of a hand, as if waiting to be asked to dance.
+points: 0
+tags: love cloth ghost_gift
+verbs: 
+damage: 0
+
+@item fan
+name: a lady's fan
+kind: trinket
+model: fan
+desc: A folding fan of crimson and ivory silk on ebony sticks.
+examine: Open, it says "I am interested"; half open, "I am not sure"; shut with a snap, something that cannot be printed.
+points: 10
+tags: love cloth wood ghost_gift
+verbs: 
+damage: 0
+
+@item music_box
+name: a music box
+kind: quest
+model: music_box
+desc: A rosewood music box, its lid open on a brass cylinder.
+examine: The mechanism is wound down. A mirror inside the lid shows you your own face where a dancer ought to be.
+points: 0
+tags: music wood toy ghost_gift
+verbs: 
+damage: 0
+
+@item music_box_playing
+name: a playing music box
+kind: quest
+model: music_box_playing
+desc: The music box, wound and tinkling a little waltz.
+examine: The tune is "{Greensleeves|Barbara Allen|The Last Rose of Summer|Plaisir d'amour}", slightly out of tune. Somewhere in the house something has stopped to listen.
+points: 0
+tags: music wood toy ghost_gift
+verbs: 
+damage: 0
+
+@item spinning_top
+name: a child's spinning top
+kind: quest
+model: spinning_top
+desc: A wooden top painted red and blue, its paint chipped.
+examine: Spun, it hums and wobbles and falls, which is the whole of childhood in a minute. The string that went with it is long lost.
+points: 0
+tags: toy wood ghost_gift
+verbs: 
+damage: 0
+
+@item rag_doll
+name: a rag doll
+kind: quest
+model: rag_doll
+desc: A cloth doll with button eyes, a red frock and woollen hair.
+examine: Much loved, which is to say much mended. One button eye was sewn on later in a different thread, by a mother at midnight.
+points: 0
+tags: toy cloth ghost_gift
+verbs: 
+damage: 0
+
+@item porcelain_doll
+name: a porcelain doll
+kind: quest
+model: porcelain_doll
+desc: A bisque-headed doll in white lace, one glass eye missing.
+examine: Her remaining blue eye follows you round the room. The empty socket does too, which is worse.
+points: 0
+tags: toy cloth ghost_gift
+verbs: 
+damage: 0
+
+@item porcelain_doll_mended
+name: a mended porcelain doll
+kind: quest
+model: porcelain_doll_mended
+desc: The porcelain doll, both blue eyes now in place.
+examine: Whole again, she looks almost pleased. Some child, somewhere, would be glad -- if there were still a child to be glad.
+points: 0
+tags: toy cloth ghost_gift
+verbs: 
+damage: 0
+
+@item tin_soldier
+name: a tin soldier
+kind: quest
+model: tin_soldier
+desc: A painted tin grenadier in a red coat and black shako.
+examine: Survivor of a whole regiment lost under floorboards. He stands to attention with the dignity of the last of his kind.
+points: 0
+tags: toy tin ghost_gift
+verbs: 
+damage: 0
+
+@item toy_boat
+name: a toy boat
+kind: quest
+model: toy_boat
+desc: A little wooden sailing boat with a red hull and linen sails.
+examine: Made with care by a grown man for a small boy. The name on the stern is "{ship}", in careful letters.
+points: 0
+tags: toy wood sea ghost_gift
+verbs: 
+damage: 0
+
+@item spectacles
+name: a pair of spectacles
+kind: quest
+model: spectacles
+desc: Wire-rimmed spectacles with octagonal lenses.
+examine: Their owner must be groping about somewhere, peering at the world and finding it no clearer than usual.
+points: 0
+tags: glass gold ghost_gift
+verbs: 
+damage: 0
+
+@item signet_ring
+name: a signet ring
+kind: quest
+model: signet_ring
+desc: A heavy gold ring with a carnelian seal cut with a crest.
+examine: The crest is a tower above the sea. Pressed into wax it was a signature; on this island it was very nearly a law.
+points: 0
+tags: gold jewel pay ghost_gift
+verbs: 
+damage: 0
+
+@item handkerchief
+name: a lace handkerchief
+kind: gift
+model: handkerchief
+desc: A white lawn handkerchief edged with lace and an embroidered initial.
+examine: It smells faintly of lavender. Ladies dropped these on purpose; this one, from its creases, was dropped in earnest.
+points: 0
+tags: cloth love ghost_gift
+verbs: 
+damage: 0
+
+
+# ---- The sea and the shore.
+
+@item shell
+name: a scallop shell
+kind: trinket
+model: shell
+desc: A ribbed scallop shell, pink at the hinge.
+examine: The pilgrim's badge of St. James, and also, less romantically, the remains of somebody's supper.
+points: 5
+tags: sea
+verbs: 
+damage: 0
+
+@item sea_glass
+name: some sea glass
+kind: trinket
+model: sea_glass
+desc: A few pebbles of frosted green and blue glass.
+examine: Broken bottles, tumbled by the sea for fifty years until they look precious. The sea is patient with rubbish, if with nothing else.
+points: 5
+tags: sea glass
+verbs: 
+damage: 0
+
+@item ship_bell
+name: a ship's bell
+kind: quest
+model: ship_bell
+desc: A brass ship's bell on a bracket, green in the crevices.
+examine: The name engraved round its waist is "{ship}". It rang the watches until the last one; now it rings only when no one is near it.
+points: 0
+tags: sea music brass ghost_gift
+verbs: 
+damage: 0
+
+@item medallion_left
+name: the left half of a medallion
+kind: quest
+model: medallion_left
+desc: The left half of a brass medallion, snapped jaggedly across.
+examine: Half a compass rose and half a motto: "...SERVA ME". The other half, wherever it is, must be saying something about the sea.
+points: 0
+tags: sea brass ghost_gift
+verbs: 
+damage: 0
+
+@item medallion_right
+name: the right half of a medallion
+kind: quest
+model: medallion_right
+desc: The right half of a brass medallion, snapped jaggedly across.
+examine: The other half of a compass rose, and the letters "IN MARI...". Two people once wore one half each, which is a very hopeful thing to do with a medallion.
+points: 0
+tags: sea brass ghost_gift
+verbs: 
+damage: 0
+
+@item compass_medallion
+name: a compass-rose medallion
+kind: quest
+model: compass_medallion
+desc: A brass medallion with a compass rose, its two halves rejoined.
+examine: "IN MARI SERVA ME" -- keep me at sea. The crack across it fits so neatly that it might never have been parted at all.
+points: 0
+tags: sea brass love ghost_gift
+verbs: 
+damage: 0
+
+@item coral
+name: a piece of red coral
+kind: trinket
+model: coral
+desc: A small branch of red coral on a lump of rock.
+examine: Warm-water coral, a long way from home. A sailor brought it back for a sweetheart; it outlasted the sweetheart and very nearly the sailor.
+points: 10
+tags: sea jewel
+verbs: 
+damage: 0
+
+@item message_bottle
+name: a message in a bottle
+kind: note
+model: message_bottle
+desc: A corked green bottle with a rolled paper inside.
+examine: The paper has been in there a long time and it is not certain the writer wished it to be found by you, or by anyone so late.
+points: 0
+tags: sea glass paper
+verbs: 
+damage: 0
+
+
+# ---- Treasures. Worth carrying off the island.
+
+@item sovereigns
+name: some gold sovereigns
+kind: treasure
+model: sovereigns
+desc: A short stack of gold sovereigns, the old Queen on every one.
+examine: Good honest gold, the sort that makes a ferryman hear better. Each coin has the young Queen's head, untroubled by events.
+points: 100
+tags: gold coin pay
+verbs: pay
+damage: 0
+
+@item guineas
+name: a purse of guineas
+kind: treasure
+model: guineas
+desc: A green knitted purse with gilt rings, heavy with old guineas.
+examine: Guineas, not minted these sixty years, saved by someone who did not trust banks and was right not to trust heirs either.
+points: 150
+tags: gold coin pay cloth
+verbs: pay
+damage: 0
+
+@item ruby_brooch
+name: a ruby brooch
+kind: treasure
+model: ruby_brooch
+desc: A gold brooch set with a cabochon ruby the size of a thumbnail.
+examine: The ruby glows like a coal held up to the light. It was a gift of love, or a gift of apology -- in this family they were usually the same gift.
+points: 120
+tags: jewel gold pay love
+verbs: pay
+damage: 0
+
+@item pearl_necklace
+name: a pearl necklace
+kind: treasure
+model: pearl_necklace
+desc: A rope of creamy pearls with a gold clasp.
+examine: Each pearl began as a grain of grit that annoyed an oyster. The whole string is a monument to patient irritation, like a long marriage.
+points: 200
+tags: jewel pay love ghost_gift
+verbs: pay
+damage: 0
+
+@item reliquary
+name: a jewelled reliquary
+kind: treasure
+model: reliquary
+desc: A gilt reliquary casket set with garnets, sapphires and green glass.
+examine: Some of the jewels are paste; the ones that are not would buy a ship. The little window in its side shows a scrap of something brown wrapped in silk.
+points: 250
+tags: holy gold jewel pay
+verbs: pay
+damage: 0
+
+@item emerald_ring
+name: an emerald ring
+kind: treasure
+model: emerald_ring
+desc: A gold ring set with a square-cut emerald.
+examine: Green as the sea in sunlight, which this island never sees. The shank is worn thin, as if it were turned and turned through long evenings.
+points: 150
+tags: jewel gold pay love ghost_gift
+verbs: pay
+damage: 0
+
+@item roman_coin
+name: a Roman coin
+kind: treasure
+model: roman_coin
+desc: A worn silver denarius, an emperor's head on one side.
+examine: Dug up by a ploughman, most likely, and kept for luck. The emperor has worn down to a nose and an opinion.
+points: 60
+tags: coin silver pay ferry boat_part
+verbs: pay
+damage: 0
+
+@item saxon_brooch
+name: a Saxon brooch
+kind: treasure
+model: saxon_brooch
+desc: A round gold brooch inlaid with garnet cells and a white boss.
+examine: Twelve hundred years in the earth and still bright. Gold does not mind graves; it is the only thing that does not.
+points: 180
+tags: gold jewel pay
+verbs: pay
+damage: 0
+
+@item gold_torc
+name: a gold torc
+kind: treasure
+model: gold_torc
+desc: A heavy twisted collar of gold with knobbed ends.
+examine: A chieftain's neck-ring from before the Romans. It is extraordinarily heavy, as is the custom with things that mean "I own you all".
+points: 220
+tags: gold jewel pay
+verbs: pay
+damage: 0
+
+@item jade_figure
+name: a jade figure
+kind: treasure
+model: jade_figure
+desc: A small green jade figure of a seated sage.
+examine: Brought from Canton in some captain's sea chest. The sage smiles as though he has heard of this island and is glad to be leaving it.
+points: 140
+tags: jewel stone pay
+verbs: pay
+damage: 0
+
+@item cameo
+name: a cameo brooch
+kind: treasure
+model: cameo
+desc: A shell cameo of a lady's profile in a gold frame.
+examine: Carved in Naples from a single shell. The lady in profile has an expression of calm superiority common to cameos and to mothers-in-law.
+points: 80
+tags: jewel gold pay love ghost_gift
+verbs: pay
+damage: 0
+
+@item doubloon
+name: a Spanish doubloon
+kind: treasure
+model: doubloon
+desc: A thick gold coin stamped with a cross and a Spanish king.
+examine: Pirates' gold, or a respectable merchant's, though round here the distinction was often a matter of the tide.
+points: 120
+tags: gold coin pay sea
+verbs: pay
+damage: 0
+
+@item pearl
+name: a black pearl
+kind: treasure
+model: pearl
+desc: A black pearl resting in its open oyster shell.
+examine: Dark and lustrous, like an eye that has seen something it will not tell. Divers have drowned for smaller ones.
+points: 90
+tags: jewel sea pay
+verbs: pay
+damage: 0
+
+@item candlestick
+name: a silver candlestick
+kind: treasure
+model: candlestick
+desc: A tall silver candlestick with a fluted column.
+examine: Hallmarked in Sheffield. There should be a pair; there always should be a pair, and there never is.
+points: 70
+tags: silver pay
+verbs: pay
+damage: 0
+
+@item hand_mirror
+name: a silver hand mirror
+kind: treasure
+model: hand_mirror
+desc: A silver-backed hand mirror, its glass a little foxed.
+examine: The silver back is chased with roses. The glass, when you look, takes a moment longer than it should to show your face.
+points: 60
+tags: silver glass pay love ghost_gift
+verbs: pay
+damage: 0
+
+
+# ---- Trinkets. Small things that raise the score.
+
+@item thimble
+name: a silver thimble
+kind: trinket
+model: thimble
+desc: A silver thimble, dented at the crown.
+examine: A girl's first good thimble, very likely a present. The dents are the record of a thousand small, sharp mistakes.
+points: 5
+tags: silver love ghost_gift
+verbs: 
+damage: 0
+
+@item marble
+name: a glass marble
+kind: trinket
+model: marble
+desc: A glass marble with a twist of red and white inside.
+examine: Some child's best shooter, lost down a crack and mourned for a week, which is a lifetime at that age.
+points: 5
+tags: toy glass ghost_gift
+verbs: 
+damage: 0
+
+@item clay_pipe
+name: a clay pipe
+kind: trinket
+model: clay_pipe
+desc: A white clay pipe with a long stem, the bowl browned with use.
+examine: The stem has been snapped short and the bowl is crusted with old dottle. It wants only tobacco to be a comfort again.
+points: 5
+tags: stone
+verbs: 
+damage: 0
+
+@item dice
+name: a pair of dice
+kind: trinket
+model: dice
+desc: Two bone dice with black pips.
+examine: One of them is loaded, by the feel of it. Somebody on this island preferred fate with a little help.
+points: 5
+tags: bone toy
+verbs: 
+damage: 0
+
+@item playing_card
+name: a playing card
+kind: trinket
+model: playing_card
+desc: The ace of spades, its corners soft with handling.
+examine: The death card, soldiers call it. It turned up in a dead man's pocket, which seems to be where it goes.
+points: 5
+tags: paper toy death
+verbs: 
+damage: 0
+
+@item glass_eye
+name: a glass eye
+kind: trinket
+model: glass_eye
+desc: A blue glass eye, beautifully painted, the size of a marble.
+examine: Made for a doll, perhaps, or a person. It regards you with fixed, glassy candour from wherever it is put down.
+points: 15
+tags: glass
+verbs: 
+damage: 0
+
+@item photograph
+name: a carte de visite
+kind: trinket
+model: photograph
+desc: A small photograph of a young woman, mounted on gilt-edged card.
+examine: She sat very still for the camera, as one had to. The photographer's stamp on the back is a {town} studio, long since closed.
+points: 10
+tags: paper love death ghost_gift
+verbs: 
+damage: 0
+
+@item snuff_box
+name: a snuff box
+kind: trinket
+model: snuff_box
+desc: A small silver snuff box with an enamelled blue lid.
+examine: Still a pinch of snuff in the corner. The lid shows a hunting scene in which the fox appears, for once, to be winning.
+points: 25
+tags: silver pay
+verbs: pay
+damage: 0
+
+@item button
+name: a horn button
+kind: trinket
+model: button
+desc: A large horn button with four holes and a scrap of thread.
+examine: Torn from a greatcoat in a hurry. Somewhere a man is walking about with a draught where it used to be.
+points: 5
+tags: bone
+verbs: 
+damage: 0
+
+@item tin_whistle
+name: a tin whistle
+kind: trinket
+model: tin_whistle
+desc: A tin penny whistle with a wooden fipple.
+examine: Blown, it gives a high sweet note, the kind that makes dogs prick their ears and children run, and possibly other things.
+points: 5
+tags: toy music tin ghost_gift
+verbs: 
+damage: 0
+
+@item pottery_shard
+name: a piece of sea-worn pottery
+kind: trinket
+model: pottery_shard
+desc: A shard of blue and white willow-pattern china, smoothed by the sea.
+examine: On it, half a bridge and one of the two lovers fleeing over it. The other went the way of the rest of the plate.
+points: 5
+tags: sea stone
+verbs: 
+damage: 0
+
+@item owl_pellet
+name: an owl pellet
+kind: trinket
+model: owl_pellet
+desc: A grey felted pellet with tiny white bones in it.
+examine: An owl's leavings: everything it could not digest of a mouse's life. Naturalists prize them; housemaids do not.
+points: 5
+tags: bone witch
+verbs: 
+damage: 0
+
+@item ammonite
+name: a fossil ammonite
+kind: trinket
+model: ammonite
+desc: A coiled stone shell, split and polished.
+examine: Older than the island and every grave on it. The quarrymen call them snakestones and say St. Hilda turned the snakes to stone. Science is less colourful and only slightly more convincing.
+points: 20
+tags: stone sea
+verbs: 
+damage: 0
+
+@item smuggler_token
+name: a smugglers' token
+kind: trinket
+model: smuggler_token
+desc: A pewter token stamped with a crossed key and anchor.
+examine: Smugglers' tally: show it in the right inn and drinks appear, questions do not. It would buy you passage on certain boats, on certain nights.
+points: 15
+tags: iron pay sea
+verbs: pay
+damage: 0
+
+
+# ---- Food and drink.
+
+@item bread
+name: a loaf of bread
+kind: food
+model: bread
+desc: A round cottage loaf, a day old.
+examine: Crusty outside and soft within. Bread is the only thing on this island that anyone admits to having baked recently.
+points: 0
+tags: food
+verbs: 
+damage: 0
+
+@item cheese
+name: a wedge of cheese
+kind: food
+model: cheese
+desc: A wedge of hard yellow cheese with a brown rind.
+examine: A good sharp farmhouse cheese. Mice have found it before you, and have left the rest as a gesture of respect.
+points: 0
+tags: food
+verbs: 
+damage: 0
+
+@item bread_cheese
+name: a bread and cheese supper
+kind: food
+model: bread_cheese
+desc: Bread and cheese together on a napkin: a ploughman's supper.
+examine: Plain fare, and better for being shared. An offering any honest working man would take, and most dishonest ones.
+points: 0
+tags: food
+verbs: 
+damage: 0
+
+@item apple
+name: an apple
+kind: food
+model: apple
+desc: A red and green apple, slightly wrinkled.
+examine: From the island orchard, stored in straw since autumn. It is a little soft, and wise beyond its years.
+points: 0
+tags: food
+verbs: 
+damage: 0
+
+@item brandy
+name: a flask of brandy
+kind: food
+model: brandy
+desc: A silver hip flask of brandy.
+examine: Medicinal, says the inscription. The dents say the medicine was taken often and in difficult conditions.
+points: 0
+tags: food drink liquid silver
+verbs: 
+damage: 0
+
+@item brandy_drugged
+name: a flask of drugged brandy
+kind: food
+model: brandy_drugged
+desc: The silver flask, brandy doctored with laudanum.
+examine: It smells only of brandy. Whoever drinks this will sleep soundly and long, and wake with a head like a church bell.
+points: 0
+tags: food drink liquid poison silver
+verbs: 
+damage: 0
+
+@item rum
+name: a bottle of rum
+kind: gift
+model: rum
+desc: A dark bottle of Navy rum, the cork sealed with wax.
+examine: Nelson's blood, the sailors call it. Any man who has been to sea will talk more freely for a measure of it.
+points: 0
+tags: food drink liquid glass
+verbs: 
+damage: 0
+
+@item seed_cake
+name: a seed cake
+kind: food
+model: seed_cake
+desc: A caraway seed cake on a plate, one slice gone.
+examine: The kind of cake served at funerals, solid and respectable, and somewhat dry, like most of the mourners.
+points: 0
+tags: food
+verbs: 
+damage: 0
+
+@item honey
+name: a pot of honey
+kind: food
+model: honey
+desc: A stoneware honey pot shaped like a little straw skep.
+examine: Heather honey, dark and strong. The bees must be told of a death in the house, or they leave; these, it seems, stayed.
+points: 0
+tags: food
+verbs: 
+damage: 0
+
+@item herring
+name: a smoked herring
+kind: food
+model: herring
+desc: A golden-brown kipper, smoked hard.
+examine: A red herring, strictly speaking: it would distract a hound from any scent, and a cat from almost anything.
+points: 0
+tags: food bait sea
+verbs: 
+damage: 0
+
+
+# ---- Gifts. Things a person is glad to be given.
+
+@item tobacco
+name: a tin of tobacco
+kind: gift
+model: tobacco
+desc: A red tin of navy-cut tobacco.
+examine: Strong dark shag of the sort that sailors favour. The smell alone would make an old fisherman your friend for life.
+points: 0
+tags: tin burn
+verbs: 
+damage: 0
+
+@item pipe_filled
+name: a filled clay pipe
+kind: gift
+model: clay_pipe_filled
+desc: The clay pipe, its bowl packed with tobacco.
+examine: Ready to smoke. There is no gift so persuasive to an old man as a pipe he did not have to fill himself.
+points: 0
+tags: stone burn
+verbs: 
+damage: 0
+
+@item gin
+name: a bottle of gin
+kind: gift
+model: gin
+desc: A clear bottle of Old Tom gin with a red label.
+examine: Mother's ruin. It has ruined a good many mothers and has not, so far as anyone can tell, been sorry about it once.
+points: 0
+tags: drink liquid glass
+verbs: 
+damage: 0
+
+@item humbugs
+name: a jar of humbugs
+kind: gift
+model: humbugs
+desc: A jar of striped peppermint humbugs.
+examine: Boiled sweets in brown and white stripes. Children will do anything for them, which is the only time "humbug" is a compliment.
+points: 0
+tags: food glass
+verbs: 
+damage: 0
+
+@item tea
+name: a caddy of tea
+kind: gift
+model: tea
+desc: A black japanned tea caddy with gold bands.
+examine: Best Assam, a good quarter pound. Tea is how the English say everything they cannot say; this is enough for a great many silences.
+points: 0
+tags: drink tin
+verbs: 
+damage: 0
+
+
+# ---- Flowers.
+
+@item rose
+name: a red rose
+kind: gift
+model: rose
+desc: A single red rose, its petals beginning to darken at the edges.
+examine: Red for love, and for other things red stands for. It has a few thorns left, out of principle.
+points: 0
+tags: flower love death ghost_gift
+verbs: 
+damage: 0
+
+@item lily
+name: a white lily
+kind: gift
+model: lily
+desc: A white funeral lily with an orange stamen.
+examine: Lilies for the dead, for purity and the resurrection. The pollen stains anything it touches, as death does.
+points: 0
+tags: flower death holy ghost_gift
+verbs: 
+damage: 0
+
+@item forget_me_not
+name: some forget-me-nots
+kind: gift
+model: forget_me_not
+desc: A tiny posy of sky-blue forget-me-nots.
+examine: The name is the whole message. A lover in the old story drowned picking them and called the words out as he went under.
+points: 0
+tags: flower love ghost_gift
+verbs: 
+damage: 0
+
+@item violets
+name: a bunch of violets
+kind: gift
+model: violets
+desc: A little bunch of sweet violets bound with thread.
+examine: Violets for faithfulness, and for modest love that does not like to be looked at. They smell of a girl's best handkerchief.
+points: 0
+tags: flower love ghost_gift
+verbs: 
+damage: 0
+
+@item foxglove
+name: a stem of foxglove
+kind: gift
+model: foxglove
+desc: A tall stem hung with speckled purple bells.
+examine: Folk's glove, fairy's glove: the doctors make heart medicine from it, and the careless make widows.
+points: 0
+tags: flower witch herb poison
+verbs: 
+damage: 0
+
+@item poppy
+name: a red poppy
+kind: gift
+model: poppy
+desc: A scarlet field poppy with a black heart.
+examine: The flower of sleep and forgetting. Its petals drop at a touch, as though it could not bear to be held.
+points: 0
+tags: flower death herb
+verbs: 
+damage: 0
+
+@item snowdrop
+name: a sprig of snowdrops
+kind: gift
+model: snowdrop
+desc: Three white snowdrops, heads bowed.
+examine: Candlemas bells, first to come up after the frost. In some parts it is unlucky to bring them indoors; they are said to bring death with them.
+points: 0
+tags: flower death holy ghost_gift
+verbs: 
+damage: 0
+
+@item hellebore
+name: a Christmas rose
+kind: gift
+model: hellebore
+desc: A pale green-white hellebore with a crown of yellow stamens.
+examine: Black hellebore, the Christmas rose: pretty, wintry and poisonous. The ancients used it to cure madness, by the simple method of terrifying it out.
+points: 0
+tags: flower witch herb poison
+verbs: 
+damage: 0
+
+
+# ---- Weapons.
+
+@item poker
+name: a fire poker
+kind: weapon
+model: poker
+desc: A heavy iron poker with a brass knob.
+examine: It has stirred a good many fires and at least one argument that ended badly. It still leans, from habit, against things.
+points: 0
+tags: weapon iron force
+verbs: force
+damage: 4
+
+@item cane_sword
+name: a sword cane
+kind: weapon
+model: cane_sword
+desc: A malacca walking cane with a silver knob that pulls free.
+examine: Inside the cane: twenty-four inches of thin steel. A gentleman's way of having the last word.
+points: 0
+tags: weapon wood iron cut
+verbs: cut
+damage: 6
+
+@item pistol
+name: a pistol
+kind: weapon
+model: pistol
+desc: A percussion pistol with a walnut grip and one shot in it.
+examine: One shot. Make it the last thing you need to say, because there will be no time to say a second.
+points: 0
+tags: weapon iron wood
+verbs: 
+damage: 8
+
+@item cudgel
+name: a cudgel
+kind: weapon
+model: cudgel
+desc: A knotted blackthorn stick, heavy at one end.
+examine: A shillelagh: equally good for walking, for leaning on, and for settling points of law in a lane at night.
+points: 0
+tags: weapon wood force
+verbs: force
+damage: 3
+
+@item carving_knife
+name: a carving knife
+kind: weapon
+model: carving_knife
+desc: A long kitchen carving knife with a bone handle.
+examine: Sharp enough to carve a joint very thin, which is how cooks here made the meat go round. It has a nick near the hilt.
+points: 0
+tags: weapon cut iron
+verbs: cut
+damage: 4
+
+@item horsewhip
+name: a horsewhip
+kind: weapon
+model: horsewhip
+desc: A long driving whip with a braided lash.
+examine: The thong is long enough to wrap a post or a wrist at six feet. A coachman's tool, and occasionally a husband's.
+points: 0
+tags: weapon reach
+verbs: reach
+damage: 2
+
+@item boathook
+name: a boathook
+kind: weapon
+model: boathook
+desc: A long pole with a brass hook and spike.
+examine: For fending off from jetties and fishing hats from the harbour. It reaches as far as a quarrel does, and is more useful.
+points: 0
+tags: weapon reach wood iron sea
+verbs: reach
+damage: 4
+
+@item sabre
+name: a cavalry sabre
+kind: weapon
+model: sabre
+desc: A curved cavalry sabre with a brass hilt.
+examine: It rode at Balaclava, or so the old man who owned it used to say, and more loudly each Christmas.
+points: 0
+tags: weapon cut iron
+verbs: cut
+damage: 7
+
+@item pitchfork
+name: a pitchfork
+kind: weapon
+model: pitchfork
+desc: A two-tined hay fork with a long ash handle.
+examine: Every village mob needs one, and this village has had more mobs than harvests.
+points: 0
+tags: weapon wood iron reach
+verbs: reach
+damage: 5
+
+@item wood_axe
+name: a wood axe
+kind: weapon
+model: wood_axe
+desc: A woodsman's axe with a broad head.
+examine: It splits logs, doors and differences of opinion with the same unhurried thud.
+points: 0
+tags: weapon cut force iron wood tool
+verbs: cut force
+damage: 7
+
+@item harpoon
+name: a whaling harpoon
+kind: weapon
+model: harpoon
+desc: A barbed iron harpoon on a short wooden shaft.
+examine: Built to stick in a whale and stay stuck. Whatever is in the water round this island might deserve it.
+points: 0
+tags: weapon iron wood sea reach
+verbs: reach
+damage: 6
+
+@item silver_dagger
+name: a silver dagger
+kind: weapon
+model: silver_dagger
+desc: A slim dagger with a silver blade and a black grip.
+examine: Silver will not hold an edge worth having. Nobody makes a silver dagger to cut bread; they make it for things that iron does not trouble.
+points: 0
+tags: weapon silver cut necro
+verbs: cut
+damage: 5
+
+@item dagger_blessed
+name: a blessed silver dagger
+kind: weapon
+model: dagger_blessed
+desc: The silver dagger, wet with holy water, its blade faintly gleaming.
+examine: Silver and sanctity together. It is still a poor knife, but a very good argument.
+points: 0
+tags: weapon silver cut holy
+verbs: cut
+damage: 8
+
+
+# ---- Papers. The game writes their contents.
+
+@item letter
+name: a letter
+kind: note
+model: letter
+desc: A folded letter sealed with red wax.
+examine: The seal is broken; it has been read many times. The creases are soft as cloth.
+points: 0
+tags: paper love ghost_gift
+verbs: 
+damage: 0
+
+@item diary
+name: a diary
+kind: note
+model: diary
+desc: A small leather diary held shut with a strap.
+examine: The last entries are in a hand that grows smaller and more hurried, as if the writer were running out of something besides paper.
+points: 0
+tags: paper book
+verbs: 
+damage: 0
+
+@item sermon
+name: a page of a sermon
+kind: note
+model: sermon
+desc: A manuscript page of a sermon, heavily crossed out.
+examine: The vicar's hand. The text is circled three times, and the margin says "Too much? Not enough?"
+points: 0
+tags: paper holy
+verbs: 
+damage: 0
+
+@item ledger
+name: a ledger
+kind: note
+model: ledger
+desc: A green cloth ledger with a red leather spine.
+examine: Columns of debts and payments in a careful clerk's hand. Some entries are in a different ink, made long after the fact.
+points: 0
+tags: paper book
+verbs: 
+damage: 0
+
+@item telegram
+name: a telegram
+kind: note
+model: telegram
+desc: A buff telegram form, the message pasted in strips.
+examine: Telegrams are for births, deaths and catastrophes. This one has not brought anyone happy news in its life.
+points: 0
+tags: paper
+verbs: 
+damage: 0
+
+@item clipping
+name: a newspaper clipping
+kind: note
+model: clipping
+desc: A column cut from the {town} newspaper.
+examine: Yellowed and brittle. Someone underlined a sentence so hard the pencil went through.
+points: 0
+tags: paper
+verbs: 
+damage: 0
+
+@item scroll
+name: a parchment scroll
+kind: note
+model: scroll
+desc: A rolled parchment tied with a red ribbon.
+examine: Old vellum, browned at the edges. The script is crabbed and black, and the ribbon has been knotted three times.
+points: 0
+tags: paper witch
+verbs: 
+damage: 0
+
+@item prayer_card
+name: a prayer card
+kind: note
+model: prayer_card
+desc: A small card printed with a prayer and an angel.
+examine: The sort handed out at funerals. On the back a name and two dates; the second is too close to the first.
+points: 0
+tags: paper holy death ghost_gift
+verbs: 
+damage: 0
+
+@item grimoire_page
+name: a page of a grimoire
+kind: note
+model: grimoire_page
+desc: A single page razored from an old book, covered in sigils.
+examine: It is the missing page of something. The sigils are drawn in brown ink that may not, originally, have been ink.
+points: 0
+tags: paper witch necro
+verbs: 
+damage: 0
+
+@item sheet_music
+name: some sheet music
+kind: note
+model: sheet_music
+desc: A sheet of song music, its corners curled.
+examine: A parlour song, much played. Someone has pencilled in the fingering, and in the margin, a date and a kiss.
+points: 0
+tags: paper music love ghost_gift
+verbs: 
+damage: 0
+
+@item map_left
+name: a torn map
+kind: note
+model: map_left
+desc: The left half of a map of the island, torn raggedly down the middle.
+examine: The coastline breaks off at the tear, in the middle of a word. An X would be too much to hope for.
+points: 0
+tags: paper
+verbs: 
+damage: 0
+
+@item map_right
+name: a torn map
+kind: note
+model: map_right
+desc: The right half of a map of the island, torn raggedly down the middle.
+examine: The other half of a map, the tear fringed and soft. Where its fellow went is a story of its own.
+points: 0
+tags: paper
+verbs: 
+damage: 0
+
+@item map_whole
+name: a map of the island
+kind: note
+model: map_whole
+desc: A map of the island, its torn halves pieced together.
+examine: The coastline joins up at last, and a dotted line runs to a place nobody ever marks on a map without a reason.
+points: 0
+tags: paper
+verbs: 
+damage: 0
+
+@item love_letters
+name: a bundle of love letters
+kind: note
+model: love_letters
+desc: A packet of letters tied with faded pink ribbon.
+examine: The ribbon has been untied and retied so often it is frayed through. The top letter begins "My own dearest".
+points: 0
+tags: paper love ghost_gift
+verbs: 
+damage: 0
+
+@item anatomy_text
+name: an anatomy text
+kind: note
+model: anatomy_text
+desc: A thick anatomy textbook, its pages marked with slips of paper.
+examine: Bound in brown calf. The marked chapters are on the nerves, the heart, and the effects of galvanic current on the recently deceased.
+points: 0
+tags: book paper galvanic death
+verbs: 
+damage: 0
+
+@item dance_card
+name: a dance card
+kind: note
+model: dance_card
+desc: A small ivory card with a pencil on a cord.
+examine: Every dance is taken, and one name is written in seven times. A scandal, at the time.
+points: 0
+tags: paper love music ghost_gift
+verbs: 
+damage: 0
+
+@item ships_log
+name: the ship's log
+kind: note
+model: ships_log
+desc: A canvas-bound logbook, swollen with sea water.
+examine: The log of the "{ship}". The last entries record wind, position and a strange light on the shore.
+points: 0
+tags: paper book sea
+verbs: 
+damage: 0
+
+@item will
+name: a last will and testament
+kind: note
+model: will
+desc: A folded legal document tied with pink tape and sealed in red.
+examine: "I, being of sound mind..." Wills are the last word, and the only one that the family always reads to the end.
+points: 0
+tags: paper death
+verbs: 
+damage: 0
+
+@item rubbing
+name: a brass rubbing
+kind: note
+model: rubbing
+desc: A rubbing of a church brass, a knight under an arch.
+examine: Done in black heelball on lining paper. The inscription round the edge is in Latin, and partly worn away.
+points: 0
+tags: paper holy death
+verbs: 
+damage: 0
+
+
+# ---- Steam launch.
+
+@item coal
+name: a sack of coal
+kind: tool
+model: coal
+desc: A small sack heaped with lumps of coal.
+examine: Good Welsh steam coal, hard and shiny. Black diamonds, the stokers say, and with reason: there is not much else on this island that will raise steam.
+points: 0
+tags: fuel burn boat_part steam_launch signal
+verbs: 
+damage: 0
+
+@item fusible_plug
+name: a boiler fuse plug
+kind: tool
+model: fusible_plug
+desc: A brass plug with a core of soft lead, threaded to fit a boiler.
+examine: The fusible plug: if the water runs low, the lead melts and the steam puts the fire out. A small, sacrificial thing that saves everything else.
+points: 0
+tags: boat_part steam_launch brass
+verbs: 
+damage: 0
+
+@item pressure_gauge
+name: a pressure gauge
+kind: tool
+model: pressure_gauge
+desc: A brass steam gauge, its needle resting at nought.
+examine: The dial is marked in pounds to the square inch, with a red line beyond which engineers say their prayers.
+points: 0
+tags: boat_part steam_launch brass glass
+verbs: 
+damage: 0
+
+@item shear_pin
+name: a shear pin
+kind: tool
+model: shear_pin
+desc: A brass shear pin with a paper tag on a string.
+examine: The tag reads "Screw -- spare". It holds the propeller to the shaft, and breaks on purpose before anything worse breaks.
+points: 0
+tags: boat_part steam_launch brass
+verbs: 
+damage: 0
+
+@item propeller_key
+name: a propeller key
+kind: tool
+model: propeller_key
+desc: A heavy iron spanner for the propeller nut.
+examine: Made for one nut on one boat. Without it the propeller is a fine bronze ornament doing nothing.
+points: 0
+tags: boat_part steam_launch iron tool
+verbs: 
+damage: 0
+
+@item gauge_glass
+name: a gauge glass
+kind: tool
+model: gauge_glass
+desc: A thick glass tube with brass fittings at each end.
+examine: The water glass for a boiler. Without one the engineer must guess how much water is left, and the boiler only forgives one wrong guess.
+points: 0
+tags: boat_part steam_launch glass brass
+verbs: 
+damage: 0
+
+
+# ---- Cutter.
+
+@item mainsail
+name: a folded mainsail
+kind: tool
+model: mainsail
+desc: A heavy folded mainsail of tanned canvas.
+examine: New canvas, never bent on. It smells of tar and linseed and a voyage that was planned and never taken.
+points: 0
+tags: boat_part cutter cloth
+verbs: 
+damage: 0
+
+@item rudder_pin
+name: a rudder pin
+kind: tool
+model: rudder_pin
+desc: A long iron pintle with a flat head.
+examine: The pin on which a rudder hangs. A boat without it can go anywhere, which in practice means onto the rocks.
+points: 0
+tags: boat_part cutter iron
+verbs: 
+damage: 0
+
+@item tiller
+name: a tiller
+kind: tool
+model: tiller
+desc: A curved oak tiller, worn pale where hands have held it.
+examine: It still takes the shape of the last helmsman's grip. The end is carved into a little dog's head.
+points: 0
+tags: boat_part cutter wood
+verbs: 
+damage: 0
+
+@item rigging
+name: a coil of rigging
+kind: tool
+model: rigging
+desc: A coil of tarred rigging with a block spliced into one end.
+examine: Good hemp, black and stiff. A sailor would know at a glance where every fathom of it ought to go.
+points: 0
+tags: boat_part cutter reach cloth
+verbs: reach
+damage: 0
+
+@item pulley_block
+name: a pulley block
+kind: tool
+model: pulley_block
+desc: A wooden block with a brass sheave and a rope strop.
+examine: A plain double block for the sheet. Boats are mostly rope and blocks and good intentions, and this is one of the three.
+points: 0
+tags: boat_part cutter wood
+verbs: 
+damage: 0
+
+@item marlinspike
+name: a marlinspike
+kind: tool
+model: marlinspike
+desc: A long tapered iron spike with a wooden handle.
+examine: For splicing rope and opening knots; it also makes, sailors say, an excellent argument for ending a disagreement early.
+points: 0
+tags: boat_part cutter iron tool
+verbs: 
+damage: 0
+
+
+# ---- Rowboat.
+
+@item oars
+name: a pair of oars
+kind: tool
+model: oars
+desc: Two long oars with leathered looms.
+examine: Ash oars, well balanced. They have been hidden, which means somebody did not want anyone leaving by boat.
+points: 0
+tags: boat_part rowboat wood reach
+verbs: reach
+damage: 0
+
+@item rowlocks
+name: a pair of rowlocks
+kind: tool
+model: rowlocks
+desc: Two galvanised iron rowlocks.
+examine: Without rowlocks, oars are just paddles with ambitions. These are new, and somebody has bought them on purpose.
+points: 0
+tags: boat_part rowboat iron
+verbs: 
+damage: 0
+
+@item bung
+name: a boat bung
+kind: tool
+model: bung
+desc: A tapered wooden bung on a lanyard.
+examine: The plug for a boat's drain hole. Small enough to lose and important enough to matter: without it a rowboat fills like a bath.
+points: 0
+tags: boat_part rowboat wood
+verbs: 
+damage: 0
+
+@item pitch_pot
+name: a pot of pitch
+kind: tool
+model: pitch_pot
+desc: An iron pot of black pitch with a brush stuck in it.
+examine: Hard as horn when cold. Warm it over a fire and it seals a seam, a cask, or, in the old days, a pirate's fate.
+points: 0
+tags: boat_part rowboat burn fuel
+verbs: 
+damage: 0
+
+@item oakum
+name: a hank of oakum
+kind: tool
+model: oakum
+desc: A twisted hank of tarred fibre for caulking seams.
+examine: Picked apart from old rope by paupers in the workhouse. It plugs a leak, given a mallet and an hour.
+points: 0
+tags: boat_part rowboat cloth burn
+verbs: 
+damage: 0
+
+@item bailer
+name: a bailer
+kind: tool
+model: bailer
+desc: A tin scoop for bailing out a boat.
+examine: Every boat leaks; the question is only which way the water is going. This has a long, sad record of answering it.
+points: 0
+tags: boat_part rowboat fill tin
+verbs: fill
+damage: 0
+
+
+# ---- Ferry.
+
+@item obol
+name: a silver obol
+kind: quest
+model: obol
+desc: A small, very old silver coin, worn nearly smooth.
+examine: The coin placed on the tongue of the dead to pay the ferryman. Someone took it back, which is the sort of thing that leaves a debt unpaid.
+points: 0
+tags: coin silver pay ferry boat_part death
+verbs: pay
+damage: 0
+
+@item ferry_clapper
+name: the ferry bell's clapper
+kind: tool
+model: ferry_clapper
+desc: A heavy iron clapper with a leather strap.
+examine: Without it the ferry bell is mute, and the ferryman will not come. It was taken down on purpose, by someone who wanted nobody to leave.
+points: 0
+tags: boat_part ferry iron
+verbs: 
+damage: 0
+
+@item ferry_lantern
+name: the ferryman's lantern
+kind: tool
+model: ferry_lantern
+desc: A tall tin lantern with a ring handle and a ruby glass.
+examine: The ferryman's light, red as a warning. He will not cross without it, and he will not say why.
+points: 0
+tags: boat_part ferry light tin
+verbs: 
+damage: 0
+
+@item ferry_token
+name: a ferry token
+kind: tool
+model: ferry_token
+desc: A brass token stamped "One Passage".
+examine: Good for one crossing, the stamp says. It does not say in which direction.
+points: 0
+tags: boat_part ferry coin pay brass
+verbs: pay
+damage: 0
+
+@item ferry_pole
+name: the ferryman's pole
+kind: tool
+model: ferry_pole
+desc: A long punting pole with an iron shoe.
+examine: The ferryman's own pole, black with river water. The iron end has been worn bright by the bottom of a crossing nobody likes to measure.
+points: 0
+tags: boat_part ferry reach wood
+verbs: reach
+damage: 0
+
+
+# ---- Signal.
+
+@item signal_rocket
+name: a signal rocket
+kind: tool
+model: signal_rocket
+desc: A paper rocket on a long stick, with a fuse.
+examine: A ship's distress rocket. One red star in the sky, and anyone at sea would turn toward it. Keep it dry.
+points: 0
+tags: boat_part signal fire burn
+verbs: 
+damage: 0
+
+@item flare
+name: a signal flare
+kind: tool
+model: flare
+desc: A paper-cased hand flare with a striker cap.
+examine: Strike it and it burns a blinding red for a minute. Long enough to be seen; not long enough to be found.
+points: 0
+tags: boat_part signal fire burn light
+verbs: light
+damage: 0
+
+@item lamp_lens
+name: a lighthouse lens prism
+kind: tool
+model: lamp_lens
+desc: A heavy prism of glass from a lighthouse lens, in a brass frame.
+examine: One section of a Fresnel lens. Put back in place, it turns a lamp into a promise visible twenty miles away.
+points: 0
+tags: boat_part signal glass
+verbs: 
+damage: 0
+
+@item heliograph
+name: a heliograph mirror
+kind: tool
+model: heliograph
+desc: A round mirror on a tripod, with a sighting vane.
+examine: Army issue. On a sunny day it can flash a message thirty miles. This island owes you one sunny day.
+points: 0
+tags: boat_part signal glass brass
+verbs: 
+damage: 0
+
+@item signal_flags
+name: a set of signal flags
+kind: tool
+model: signal_flags
+desc: Two code flags on a short staff, blue and white.
+examine: Any sailor will read them at a glance. They say, in their bright plain way, "I require assistance".
+points: 0
+tags: boat_part signal cloth
+verbs: 
+damage: 0
+
+@item signal_lamp
+name: a signal lamp
+kind: tool
+model: signal_lamp
+desc: A bull's-eye lamp, lit, its great lens throwing a fierce beam.
+examine: Bright enough to be seen from the shipping lane. Now all it needs is someone out there who is looking.
+points: 0
+tags: boat_part signal light fire brass
+verbs: light
+damage: 0
+
+
+# ---- Balloon.
+
+@item silk_patch
+name: a bolt of balloon silk
+kind: tool
+model: silk_patch
+desc: Folded red and gold varnished silk, with a needle in it.
+examine: Enough to patch a rent in a balloon's envelope. Varnished stiff, it rustles like a lady's petticoat in a hurry.
+points: 0
+tags: boat_part balloon cloth
+verbs: 
+damage: 0
+
+@item vitriol
+name: a carboy of vitriol
+kind: tool
+model: vitriol
+desc: A glass carboy of oil of vitriol in a wicker cradle.
+examine: Sulphuric acid. Pour it on iron and it gives off hydrogen, which floats balloons and also, if lit, ends them.
+points: 0
+tags: boat_part balloon liquid glass poison
+verbs: 
+damage: 0
+
+@item iron_filings
+name: a jar of iron filings
+kind: tool
+model: iron_filings
+desc: A jar of iron turnings with a red "Danger" label.
+examine: Swept from the smithy floor. Mixed with vitriol, they make the lightest gas there is.
+points: 0
+tags: boat_part balloon iron glass
+verbs: 
+damage: 0
+
+@item rubber_hose
+name: a rubber hose
+kind: tool
+model: rubber_hose
+desc: A coil of india-rubber hose with brass couplings.
+examine: For leading gas from a generator to an envelope. It smells like a mackintosh in the rain.
+points: 0
+tags: boat_part balloon
+verbs: 
+damage: 0
+
+@item ballast
+name: some sandbags
+kind: tool
+model: ballast
+desc: Three small sandbags tied at the neck.
+examine: Ballast. Drop one, and you rise; drop all three, and you discover what the word "rapidly" means.
+points: 0
+tags: boat_part balloon cloth
+verbs: 
+damage: 0
+
+@item valve_cord
+name: a valve cord
+kind: tool
+model: valve_cord
+desc: A long red cord with a wooden toggle.
+examine: It opens the valve at the crown of the balloon. Pull it and you come down. It is the only cord in the world everyone hopes not to need.
+points: 0
+tags: boat_part balloon reach cloth
+verbs: reach
+damage: 0
+
+@item gas_generator
+name: a hydrogen generator
+kind: tool
+model: gas_generator
+desc: A barrel and a glass jar joined by a tube, fizzing.
+examine: Vitriol on iron, bubbling away in a cask. Lead the hose to the envelope and the balloon will fill, slowly and with a smell of bad eggs.
+points: 0
+tags: boat_part balloon glass
+verbs: 
+damage: 0
+
+# Combining items. Order of the two ingredients does not matter.
+@list combine
+lantern lamp_oil = lantern_filled
+lantern_filled matches = lantern_lit keep matches
+lantern_filled tinderbox = lantern_lit keep tinderbox
+lantern_filled candle_lit = lantern_lit keep candle_lit
+candle matches = candle_lit keep matches
+candle tinderbox = candle_lit keep tinderbox
+black_candle matches = black_candle_lit keep matches
+black_candle tinderbox = black_candle_lit keep tinderbox
+black_candle candle_lit = black_candle_lit keep candle_lit
+rope hook = grappling_hook
+pole hook = boathook
+fishing_rod worms = fishing_rod_baited
+fishing_rod herring = fishing_rod_baited
+bottle bucket_water = bottle_water keep bucket_water
+bottle_water crucifix = holy_water keep crucifix
+bottle_water rosary = holy_water keep rosary
+witch_bottle coffin_nail = witch_bottle_nailed
+witch_bottle nails = witch_bottle_nailed
+witch_bottle_nailed salt = witch_bottle_sealed keep salt
+poppet lock_of_hair = poppet_bound
+map_left map_right = map_whole
+medallion_left medallion_right = compass_medallion
+leyden_jar copper_wire = leyden_wired
+leyden_wired voltaic_pile = leyden_charged keep voltaic_pile
+grimoire grimoire_page = grimoire_complete
+music_box key_musicbox = music_box_playing keep key_musicbox
+silver_dagger holy_water = dagger_blessed
+vervain rue = herb_posy
+mandrake mortar = mandrake_powder keep mortar
+pocket_watch key_clock = pocket_watch_wound keep key_clock
+porcelain_doll glass_eye = porcelain_doll_mended
+locket lock_of_hair = locket_hair
+vitriol iron_filings = gas_generator
+lantern_lit lamp_lens = signal_lamp
+bread cheese = bread_cheese
+clay_pipe tobacco = pipe_filled
+ether handkerchief = ether_pad
+brandy laudanum = brandy_drugged

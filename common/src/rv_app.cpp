@@ -1,0 +1,813 @@
+/* Revenant Arisen: the application: what the platform calls, the title, the
+ * menus (New, Load, Save, Character, Settings, Help, About) and the
+ * character designer.
+ * GPL-3.0-or-later; see LICENSE.
+ */
+#include "rv_app.h"
+#include "rv_ui.h"
+#include "rv_model.h"
+#include "rv_audio.h"
+
+App g_app;
+
+namespace {
+
+Sky title_sky;
+MB title_mb;
+bool title_mb_ok;
+CharModel preview;
+bool preview_ok;
+Character edit;            /* the character being designed */
+float preview_yaw;
+float set_scroll;
+int confirm_slot = -1;
+float help_scroll;
+
+const char *const DIFF[] = {"Easy", "Normal", "Hard"};
+const char *const SIZE[] = {"Small", "Middling", "Large"};
+
+void seed_to_text()
+{
+    rv_fmt(g_app.seed_txt, sizeof g_app.seed_txt, "%u", g_app.ng.seed);
+}
+
+u32 text_to_seed(const char *s)
+{
+    u32 v = 0;
+    bool any = false;
+    for (; *s; ++s) {
+        if (rv_isdigit(*s)) { v = v * 10u + (u32)(*s - '0'); any = true; }
+    }
+    return any ? v : plat_entropy();
+}
+
+/* ------------------------------------------------------------ the title */
+
+void draw_title_backdrop(float dt)
+{
+    int w = g_app.w, h = g_app.h;
+    if (!title_mb_ok) { title_mb.init(&g_perm, 3000, 9000); title_mb_ok = true; }
+    title_sky.hour = 18.55f + 0.1f * rv_sin(g_app.t * 0.02f);
+    title_sky.weather = WX_CLEAR;
+    title_sky.fog_scale = 1.0f;
+    title_sky.moon_phase = 4;
+    title_sky.update(dt, 1887u);
+    V3 eye = v3(0, 2, 0);
+    float yaw = g_app.t * 0.01f;
+    M4 view = M4::lookat(eye, eye + v3(rv_sin(yaw), 0.12f, rv_cos(yaw)), v3(0, 1, 0));
+    M4 proj = M4::perspective(55.0f * RV_DEG, (float)w / (float)(h > 0 ? h : 1), 0.5f, 3000.0f);
+    plat_viewport(0, 0, w, h);
+    plat_clear(title_sky.L.fog[0], title_sky.L.fog[1], title_sky.L.fog[2], 1, 1);
+    plat_camera(view.m, proj.m);
+    plat_lights(&title_sky.L);
+    title_mb.dyn_begin(RV_UNLIT | RV_NOFOG | RV_NODEPTH | RV_BLEND);
+    title_sky.draw(title_mb, eye);
+    title_mb.dyn_end();
+    /* the sea, and an island on it */
+    g_draw.begin(w, h);
+    float hy = h * 0.5f - h * 0.06f;
+    Col sea_top = col(title_sky.L.fog[0] * 0.55f, title_sky.L.fog[1] * 0.6f, title_sky.L.fog[2] * 0.7f, 1);
+    g_draw.rect_grad(0, hy, (float)w, h - hy, sea_top, col(0.01f, 0.015f, 0.025f, 1));
+    /* glints */
+    for (int i = 0; i < 60; ++i) {
+        u32 r = rv_hash2(1887u, (u32)i);
+        float gx = rv_hashf(r) * w, gy = hy + 4 + rv_hashf(rv_hash32(r)) * (h - hy) * 0.5f;
+        float a = 0.08f + 0.12f * rv_sin(g_app.t * (0.5f + rv_hashf(r ^ 77u)) + i);
+        if (a > 0) g_draw.rect(gx, gy, 18.0f * g_draw.ui * (0.5f + rv_hashf(r ^ 5u)), 1.2f, col(0.8f, 0.8f, 0.9f, a));
+    }
+    /* the island's shape, with a broken spire and a lit window */
+    Col land = col(0.02f, 0.025f, 0.03f, 1);
+    float ix = w * 0.62f, iw = w * 0.42f, ih = h * 0.11f;
+    const int N = 24;
+    float px = ix - iw * 0.5f, py = hy;
+    for (int i = 1; i <= N; ++i) {
+        float t = (float)i / N;
+        float x = ix - iw * 0.5f + iw * t;
+        float bump = rv_sin(t * RV_PI);
+        float y = hy - ih * (bump * bump * (0.7f + 0.3f * rv_sin(t * 17.0f)) + (t > 0.55f && t < 0.62f ? 0.35f : 0));
+        if (i == N) y = hy;
+        g_draw.quad(px, hy + 1, px, py, x, y, x, hy + 1, land);
+        px = x; py = y;
+    }
+    float sx = ix + iw * 0.08f, sy = hy - ih * 1.0f;
+    g_draw.rect(sx - 6 * g_draw.ui, sy, 12 * g_draw.ui, ih * 0.5f, land);
+    g_draw.tri(sx - 7 * g_draw.ui, sy, sx + 7 * g_draw.ui, sy, sx + 1 * g_draw.ui, sy - ih * 0.7f, land);
+    float flick = 0.7f + 0.3f * rv_sin(g_app.t * 3.1f) * rv_sin(g_app.t * 1.7f);
+    g_draw.rect(ix - iw * 0.18f, hy - ih * 0.45f, 3 * g_draw.ui, 4 * g_draw.ui, col(1.0f, 0.75f, 0.35f, flick));
+    g_draw.flush();
+}
+
+/* ------------------------------------------------------------ the pages */
+
+float PW() { return 560 * g_ui.s; }
+
+void page_frame(float pw, float ph, float *x, float *y)
+{
+    *x = (g_app.w - pw) * 0.5f;
+    *y = (g_app.h - ph) * 0.5f;
+    ui_panel(*x, *y, pw, ph);
+}
+
+bool back_button(float x, float y)
+{
+    float s = g_ui.s;
+    return ui_button(UI_ID(0), x, y, 120 * s, 30 * s, "Back") || g_in.pressed[KEY_ESC];
+}
+
+void main_page()
+{
+    float s = g_ui.s;
+    bool ingame = g_app.state == AS_PLAY && g_game.active;
+    bool can_save = ingame && !g_game.over;
+    const char *items[9];
+    int ids[9], n = 0;
+    if (ingame) { items[n] = "Return to the Island"; ids[n++] = 99; }
+    items[n] = "New"; ids[n++] = MP_NEW;
+    items[n] = "Load"; ids[n++] = MP_LOAD;
+    if (can_save) { items[n] = "Save"; ids[n++] = MP_SAVE; }
+    items[n] = "Character"; ids[n++] = MP_CHAR;
+    items[n] = "Settings"; ids[n++] = MP_SETTINGS;
+    items[n] = "Help"; ids[n++] = MP_HELP;
+    items[n] = "About"; ids[n++] = MP_ABOUT;
+    bool title = g_app.state == AS_TITLE;
+    float head = title ? 30 * s : 150 * s;
+    float bh = 44 * s, pw = (title ? 380 : 460) * s, ph = head + n * bh;
+    float x = (g_app.w - pw) * 0.5f, y = (g_app.h - ph) * 0.5f;
+    if (title) { x = g_app.w * 0.06f + 20 * s; y = g_app.h * 0.5f - ph * 0.5f + 40 * s; }
+    ui_panel(x, y, pw, ph);
+    if (!title) {
+        ui_heading(x + pw * 0.5f, y + 26 * s, 34 * s, "Revenant", ALIGN_CENTER);
+        g_draw.text(FONT_ITALIC, x + pw * 0.5f, y + 70 * s, 17 * s, UI_DIM, "Arisen", ALIGN_CENTER);
+        ui_rule(x + 30 * s, y + 104 * s, pw - 60 * s);
+    }
+    float by = y + (title ? 14 * s : 120 * s);
+    for (int i = 0; i < n; ++i) {
+        if (ui_button(UI_ID(i), x + 20 * s, by, pw - 40 * s, bh - 4 * s, items[i], BTN_MENU)) {
+            snd_play("ui_click", 0.6f, 0, 1);
+            if (ids[i] == 99) g_app.page = MP_NONE;
+            else if (ids[i] == MP_NEW && !g_char_exists) app_open_menu(MP_CHAR), g_app.new_after_char = true;
+            else app_open_menu(ids[i]);
+        }
+        by += bh;
+    }
+    if (g_in.pressed[KEY_ESC] && ingame && !g_ui.key_used) g_app.page = MP_NONE;
+}
+
+void new_page()
+{
+    float s = g_ui.s;
+    float pw = PW(), ph = 470 * s, x, y;
+    page_frame(pw, ph, &x, &y);
+    ui_heading(x + pw * 0.5f, y + 22 * s, 28 * s, "A New Island", ALIGN_CENTER);
+    float lx = x + 36 * s, lw = pw - 72 * s, ly = y + 80 * s;
+    g_draw.text(FONT_ROMAN, lx, ly + 5 * s, 15 * s, UI_INK, "Seed");
+    ui_field(UI_ID(0), lx + lw * 0.42f, ly, lw * 0.58f - 130 * s, g_app.seed_txt, 11, true);
+    if (ui_button(UI_ID(1), lx + lw - 120 * s, ly, 120 * s, 26 * s, "Random")) {
+        g_app.ng.seed = plat_entropy() % 1000000000u;
+        seed_to_text();
+    }
+    ly += 44 * s;
+    ui_choice(UI_ID(2), lx, ly, lw, "Difficulty", DIFF, 3, &g_app.ng.difficulty);
+    ly += 34 * s;
+    ui_choice(UI_ID(3), lx, ly, lw, "Island", SIZE, 3, &g_app.ng.size);
+    ly += 34 * s;
+    /* themes and regions: "chosen by the seed" first */
+    const Rec *const *th;
+    int nth = db_recs("theme", &th);
+    const char *tn[40];
+    int k = 0;
+    tn[k++] = "As the seed wills";
+    for (int i = 0; i < nth && k < 40; ++i) tn[k++] = th[i]->get_def("title", th[i]->id);
+    int cur = g_app.ng.theme + 1;
+    if (ui_choice(UI_ID(4), lx, ly, lw, "Story", tn, k, &cur)) g_app.ng.theme = cur - 1;
+    ly += 34 * s;
+    const Rec *const *rg;
+    int nrg = db_recs("region", &rg);
+    const char *rn[40];
+    k = 0;
+    rn[k++] = "As the seed wills";
+    for (int i = 0; i < nrg && k < 40; ++i) rn[k++] = rg[i]->get_def("name", rg[i]->id);
+    cur = g_app.ng.region + 1;
+    if (ui_choice(UI_ID(5), lx, ly, lw, "Coast", rn, k, &cur)) g_app.ng.region = cur - 1;
+    ly += 34 * s;
+    static const char *const HRS[] = {"As the seed wills", "2 hours", "3 hours", "4 hours", "5 hours", "6 hours",
+                                      "7 hours", "8 hours"};
+    cur = g_app.ng.hours ? g_app.ng.hours - 1 : 0;
+    if (ui_choice(UI_ID(6), lx, ly, lw, "Time allowed", HRS, 8, &cur)) g_app.ng.hours = cur ? cur + 1 : 0;
+    ly += 44 * s;
+    char who[120];
+    rv_fmt(who, sizeof who, "You are %s %s, %s.", g_char.first, g_char.last, calling_name(g_char.calling));
+    ly += g_draw.text_wrap(FONT_ITALIC, lx, ly, 14 * s, lw, UI_DIM, who) + 8 * s;
+    g_draw.text_wrap(FONT_ROMAN, lx, ly, 13 * s, lw, UI_DIM,
+                     "The same seed always makes the same island, people and story. Time on the island is real time, "
+                     "and it runs only while you play.");
+    if (ui_button(UI_ID(7), x + pw - 36 * s - 200 * s, y + ph - 52 * s, 200 * s, 32 * s, "Make the Island") ||
+        (g_in.pressed[KEY_ENTER] && !g_ui.focus)) {
+        g_app.ng.seed = text_to_seed(g_app.seed_txt);
+        seed_to_text();
+        app_begin_new_game();
+        return;
+    }
+    if (ui_button(UI_ID(8), x + 36 * s, y + ph - 52 * s, 140 * s, 32 * s, "Character")) { app_open_menu(MP_CHAR); return; }
+    if (back_button(x + 36 * s + 150 * s, y + ph - 52 * s)) app_open_menu(MP_MAIN);
+}
+
+void slots_page(bool saving)
+{
+    float s = g_ui.s;
+    float pw = PW(), ph = 380 * s, x, y;
+    page_frame(pw, ph, &x, &y);
+    ui_heading(x + pw * 0.5f, y + 22 * s, 28 * s, saving ? "Save" : "Load", ALIGN_CENTER);
+    float ly = y + 80 * s;
+    for (int i = 0; i < 4; ++i) {
+        char info[160], label[200];
+        bool has = game_slot_info(i, info, sizeof info);
+        rv_fmt(label, sizeof label, "%d.  %s", i + 1, has ? info : "(empty)");
+        bool click = ui_button(UI_ID(i), x + 30 * s, ly, pw - 60 * s, 34 * s, label, BTN_NORMAL, saving || has);
+        if (click) {
+            if (saving) {
+                if (has && confirm_slot != i) {
+                    confirm_slot = i;
+                    rv_strcpy(g_app.status, "Click again to save over it.", sizeof g_app.status);
+                } else {
+                    confirm_slot = -1;
+                    if (game_save_slot(i)) { g_app.page = MP_NONE; g_app.status[0] = 0; }
+                }
+            } else {
+                g_app.load_slot = i;
+                g_app.page = MP_NONE;
+            }
+        }
+        ly += 42 * s;
+    }
+    ly += 8 * s;
+    if (saving) {
+        if (ui_button(UI_ID(10), x + 30 * s, ly, pw - 60 * s, 30 * s, "Save to a file on this computer...")) game_export();
+    } else {
+        if (ui_button(UI_ID(11), x + 30 * s, ly, pw - 60 * s, 30 * s, "Load from a file...")) plat_import();
+    }
+    if (g_app.status[0]) g_draw.text(FONT_ITALIC, x + pw * 0.5f, y + ph - 84 * s, 13 * s, UI_DIM, g_app.status, ALIGN_CENTER);
+    if (back_button(x + 30 * s, y + ph - 50 * s)) { confirm_slot = -1; g_app.status[0] = 0; app_open_menu(MP_MAIN); }
+}
+
+/* ----------------------------------------------------------- the designer */
+
+const u32 HAIR_PAL[] = {0x14100c, 0x2b1d12, 0x4a3020, 0x6b4426, 0x8c5a2e, 0xa8742f, 0xc89a5a, 0xd8be84,
+                        0x9a3a1c, 0xb85a2a, 0x7a7068, 0xb0aaa2, 0xe0ddd6};
+const u32 CLOTH_PAL[] = {0x121212, 0x26221e, 0x3a3530, 0x5a544c, 0x8a8478, 0xc8c0b0, 0xe8e2d4, 0x1c2438, 0x2c3c5c,
+                         0x4a5e7e, 0x2a3a26, 0x44583a, 0x6e7a4a, 0x4a1e1a, 0x6e2a22, 0x8e3a2a, 0x5a3a22, 0x7a5432,
+                         0x9e7a4a, 0x3a2440, 0x5a3a62, 0x7a2a3a};
+
+void preview_rebuild()
+{
+    if (preview_ok) char_free(&preview);
+    char_set_detail(2);
+    edit.look.sex = edit.sex;
+    edit.look.age = edit.age;
+    char_build(&preview, edit.look);
+    char_set_detail(g_set.detail);
+    preview_ok = true;
+}
+
+void draw_preview(float x, float y, float w, float h)
+{
+    g_draw.flush();
+    int sw = g_app.w, sh = g_app.h;
+    plat_clear(0, 0, 0, 0, 1);
+    plat_viewport((int)x, sh - (int)(y + h), (int)w, (int)h);
+    float H = rv_max(1.2f, preview.height);
+    M4 view = M4::lookat(v3(0, H * 0.55f, 3.6f * H / 1.8f), v3(0, H * 0.5f, 0), v3(0, 1, 0));
+    M4 proj = M4::perspective(32.0f * RV_DEG, w / h, 0.2f, 50.0f);
+    plat_camera(view.m, proj.m);
+    RvLights L;
+    rv_memset(&L, 0, sizeof L);
+    L.sky[0] = 0.42f; L.sky[1] = 0.40f; L.sky[2] = 0.40f;
+    L.ground[0] = 0.16f; L.ground[1] = 0.13f; L.ground[2] = 0.11f;
+    L.sun_dir[0] = -0.5f; L.sun_dir[1] = 0.7f; L.sun_dir[2] = 0.6f;
+    L.sun[0] = 0.9f; L.sun[1] = 0.82f; L.sun[2] = 0.68f;
+    L.npoint = 1;
+    L.ppos[0][0] = 1.5f; L.ppos[0][1] = 1.4f; L.ppos[0][2] = 1.2f;
+    L.pcol[0][0] = 0.6f; L.pcol[0][1] = 0.45f; L.pcol[0][2] = 0.3f;
+    L.prange[0] = 6;
+    L.fog_near = 100; L.fog_far = 200;
+    plat_lights(&L);
+    Pose p;
+    p.act = ACT_IDLE;
+    p.t = g_app.t;
+    p.phase = 0;
+    char_draw(&preview, M4::rot_y(preview_yaw), p, 0, 0);
+    plat_viewport(0, 0, sw, sh);
+    plat_camera(M4::identity().m, g_draw.proj.m);
+}
+
+int idx_of(const u32 *pal, int n, u32 v)
+{
+    for (int i = 0; i < n; ++i)
+        if (pal[i] == v) return i;
+    return -1;
+}
+
+void char_page(float dt)
+{
+    float s = g_ui.s;
+    float pw = rv_min(g_app.w - 20.0f, 900 * s), ph = rv_min(g_app.h - 20.0f, 640 * s), x, y;
+    page_frame(pw, ph, &x, &y);
+    ui_heading(x + pw * 0.5f, y + 18 * s, 26 * s, "Who You Are", ALIGN_CENTER);
+    if (!preview_ok) preview_rebuild();
+    bool changed = false;
+    /* the figure */
+    float fx = x + 20 * s, fy = y + 60 * s, fw = pw * 0.34f, fh = ph - 130 * s;
+    g_draw.rect(fx, fy, fw, fh, col(0.05f, 0.04f, 0.04f, 0.9f));
+    g_draw.frame(fx, fy, fw, fh, 1, UI_EDGE);
+    if (ui_hover(fx, fy, fw, fh) && g_in.btn[MB_LEFT]) preview_yaw += g_in.dmx * 0.01f;
+    else preview_yaw += dt * 0.25f;
+    /* the fields */
+    float lx = fx + fw + 24 * s, lw = x + pw - 24 * s - lx, ly = y + 62 * s;
+    float row = 30 * s;
+    g_draw.text(FONT_ROMAN, lx, ly + 5 * s, 15 * s, UI_INK, "Name");
+    ui_field(UI_ID(0), lx + lw * 0.30f, ly, lw * 0.33f, edit.first, sizeof edit.first);
+    ui_field(UI_ID(1), lx + lw * 0.65f, ly, lw * 0.35f, edit.last, sizeof edit.last);
+    ly += row + 4 * s;
+    static const char *const SEX[] = {"A man", "A woman"};
+    int sx = edit.sex;
+    if (ui_choice(UI_ID(2), lx, ly, lw * 0.5f - 8 * s, 0, SEX, 2, &sx)) {
+        edit.sex = (u8)sx;
+        Rng r;
+        r.seed(plat_entropy(), "look");
+        look_random(&edit.look, r, edit.sex, edit.age, -1, -1);
+        changed = true;
+    }
+    float age = edit.age;
+    if (ui_slider(UI_ID(3), lx + lw * 0.5f, ly, lw * 0.5f, "Age", &age, 18, 75)) {
+        edit.age = (u8)(age + 0.5f);
+        edit.look.age = edit.age;
+    }
+    if (g_in.brelease[MB_LEFT] && g_ui.hot == UI_ID(3)) changed = true;
+    ly += row;
+    const char *cn[CALL_COUNT];
+    u8 keep = g_char.sex;
+    g_char.sex = edit.sex;
+    for (int i = 0; i < CALL_COUNT; ++i) cn[i] = calling_name(i);
+    int call = edit.calling;
+    if (ui_choice(UI_ID(4), lx, ly, lw, "Calling", cn, CALL_COUNT, &call)) edit.calling = (u8)call;
+    char cap[64];
+    rv_strcpy(cap, calling_name(edit.calling), sizeof cap);
+    g_char.sex = keep;
+    ly += row - 4 * s;
+    float dh = g_draw.text_wrap(FONT_ITALIC, lx, ly, 13 * s, lw, UI_DIM, calling_desc(edit.calling));
+    ly += dh + 10 * s;
+    static const char *const BUILD[] = {"Slight", "Average", "Stout"};
+    int b = rv_min((int)edit.look.build, 2);
+    if (ui_choice(UI_ID(5), lx, ly, lw * 0.5f - 8 * s, "Build", BUILD, 3, &b)) { edit.look.build = (u8)b; changed = true; }
+    float hgt = edit.look.height;
+    if (ui_slider(UI_ID(6), lx + lw * 0.5f, ly, lw * 0.5f, "Height", &hgt, 1.45f, 1.98f, "%.2f m")) edit.look.height = hgt;
+    if (g_in.brelease[MB_LEFT] && g_ui.hot == UI_ID(6)) changed = true;
+    ly += row;
+    /* dress and hat */
+    const char *dn[DR_COUNT];
+    int dmap[DR_COUNT], nd = 0;
+    static const int MEN[] = {DR_FROCK_COAT, DR_GENTLEMAN, DR_DOCTOR, DR_CASSOCK, DR_SAILOR, DR_FISHER, DR_WORKMAN,
+                              DR_KEEPER, DR_CLOAK, DR_MOURNING, DR_RAGS};
+    static const int WOMEN[] = {DR_DRESS, DR_LADY, DR_MOURNING, DR_SERVANT, DR_APRON, DR_CLOAK, DR_DOCTOR, DR_NUN_HABIT,
+                                DR_KEEPER, DR_RAGS};
+    const int *dl = edit.sex ? WOMEN : MEN;
+    int ndl = edit.sex ? RV_COUNT(WOMEN) : RV_COUNT(MEN);
+    int dcur = 0;
+    for (int i = 0; i < ndl; ++i) {
+        dmap[nd] = dl[i];
+        static char names[DR_COUNT][32];
+        rv_strcpy(names[nd], dress_name(dl[i]), 32);
+        for (char *c = names[nd]; *c; ++c) if (*c == '_') *c = ' ';
+        text_cap(names[nd]);
+        dn[nd] = names[nd];
+        if (dl[i] == edit.look.dress) dcur = nd;
+        ++nd;
+    }
+    if (ui_choice(UI_ID(7), lx, ly, lw, "Dress", dn, nd, &dcur)) { edit.look.dress = (u8)dmap[dcur]; changed = true; }
+    ly += row;
+    static char hn[HAT_COUNT][24];
+    const char *hp[HAT_COUNT];
+    for (int i = 0; i < HAT_COUNT; ++i) {
+        rv_strcpy(hn[i], i == HAT_NONE ? "none" : hat_name(i), 24);
+        for (char *c = hn[i]; *c; ++c) if (*c == '_') *c = ' ';
+        text_cap(hn[i]);
+        hp[i] = hn[i];
+    }
+    int hat = edit.look.hat;
+    if (ui_choice(UI_ID(8), lx, ly, lw * 0.5f - 8 * s, "Hat", hp, HAT_COUNT, &hat)) { edit.look.hat = (u8)hat; changed = true; }
+    static char hrn[HAIR_COUNT][24];
+    const char *hrp[HAIR_COUNT];
+    for (int i = 0; i < HAIR_COUNT; ++i) {
+        rv_strcpy(hrn[i], hair_name(i), 24);
+        text_cap(hrn[i]);
+        hrp[i] = hrn[i];
+    }
+    int hair = edit.look.hair;
+    if (ui_choice(UI_ID(9), lx + lw * 0.5f, ly, lw * 0.5f, "Hair", hrp, HAIR_COUNT, &hair)) { edit.look.hair = (u8)hair; changed = true; }
+    ly += row;
+    if (!edit.sex) {
+        static char bn[BEARD_COUNT][24];
+        const char *bp[BEARD_COUNT];
+        for (int i = 0; i < BEARD_COUNT; ++i) {
+            rv_strcpy(bn[i], i == 0 ? "clean-shaven" : beard_name(i), 24);
+            text_cap(bn[i]);
+            bp[i] = bn[i];
+        }
+        int bd = edit.look.beard;
+        if (ui_choice(UI_ID(10), lx, ly, lw * 0.5f - 8 * s, "Beard", bp, BEARD_COUNT, &bd)) { edit.look.beard = (u8)bd; changed = true; }
+    }
+    bool spec = edit.look.spectacles != 0;
+    if (ui_check(UI_ID(11), lx + lw * 0.5f + 4 * s, ly + 3 * s, "Spectacles", &spec)) { edit.look.spectacles = spec; changed = true; }
+    ly += row + 4 * s;
+    /* colours */
+    float sw = 16 * s;
+    u32 skins[16];
+    int ns = rv_min(16, skin_tone_count());
+    for (int i = 0; i < ns; ++i) skins[i] = skin_tone(i);
+    g_draw.text(FONT_ROMAN, lx, ly + 2 * s, 14 * s, UI_INK, "Skin");
+    if (ui_swatches(UI_ID(12), lx + lw * 0.22f, ly, sw, skins, ns, &edit.look.skin, 16)) changed = true;
+    ly += sw + 10 * s;
+    g_draw.text(FONT_ROMAN, lx, ly + 2 * s, 14 * s, UI_INK, "Hair");
+    if (ui_swatches(UI_ID(13), lx + lw * 0.22f, ly, sw, HAIR_PAL, RV_COUNT(HAIR_PAL), &edit.look.hair_col, 16)) changed = true;
+    ly += sw + 10 * s;
+    static const char *const CL[] = {"Coat", "Trim", "Under"};
+    u32 *cv[3] = {&edit.look.main_col, &edit.look.trim_col, &edit.look.lower_col};
+    for (int k = 0; k < 3; ++k) {
+        g_draw.text(FONT_ROMAN, lx, ly + 2 * s, 14 * s, UI_INK, CL[k]);
+        if (ui_swatches(UI_ID(14 + k * 32), lx + lw * 0.22f, ly, sw, CLOTH_PAL, RV_COUNT(CLOTH_PAL), cv[k], 11)) changed = true;
+        ly += 2 * (sw + 4 * s) + 6 * s;
+    }
+    (void)idx_of;
+    if (changed) preview_rebuild();
+    /* buttons */
+    float by = y + ph - 52 * s;
+    if (ui_button(UI_ID(20), x + 20 * s, by, 150 * s, 32 * s, "Randomise")) {
+        u32 sd = plat_entropy();
+        Character c;
+        char_defaults(&c, sd);
+        edit = c;
+        preview_rebuild();
+    }
+    bool done = ui_button(UI_ID(21), x + pw - 20 * s - 220 * s, by, 220 * s, 32 * s, g_app.new_after_char ? "On to the Island" : "Done");
+    bool back = ui_button(UI_ID(22), x + pw - 20 * s - 360 * s, by, 130 * s, 32 * s, "Cancel") || (g_in.pressed[KEY_ESC] && !g_ui.key_used);
+    if (done) {
+        if (!edit.first[0]) rv_strcpy(edit.first, edit.sex ? "Eleanor" : "Arthur", sizeof edit.first);
+        if (!edit.last[0]) rv_strcpy(edit.last, "Pendleton", sizeof edit.last);
+        edit.look.sex = edit.sex;
+        edit.look.age = edit.age;
+        g_char = edit;
+        char_save();
+        g_char_exists = true;
+        bool on = g_app.new_after_char;
+        g_app.new_after_char = false;
+        app_open_menu(on ? MP_NEW : MP_MAIN);
+        return;
+    }
+    if (back) {
+        g_app.new_after_char = false;
+        app_open_menu(MP_MAIN);
+        return;
+    }
+    draw_preview(fx + 2, fy + 2, fw - 4, fh - 4);
+}
+
+/* -------------------------------------------------------------- settings */
+
+void settings_page()
+{
+    float s = g_ui.s;
+    float pw = PW(), ph = 440 * s, x, y;
+    page_frame(pw, ph, &x, &y);
+    ui_heading(x + pw * 0.5f, y + 20 * s, 28 * s, "Settings", ALIGN_CENTER);
+    static const char *const TABS[] = {"Graphics", "Input", "Gameplay", "Sound"};
+    g_app.set_tab = ui_tabs(UI_ID(0), x + 24 * s, y + 62 * s, pw - 48 * s, TABS, 4, g_app.set_tab);
+    float lx = x + 40 * s, lw = pw - 80 * s, ly = y + 108 * s, row = 34 * s;
+    bool audio = false;
+    switch (g_app.set_tab) {
+    case 0: {
+        static const char *const DET[] = {"Lowest (Sun ZX)", "Low", "Medium", "High"};
+        ui_choice(UI_ID(1), lx, ly, lw, "Detail", DET, 4, &g_set.detail);
+        ly += row;
+        ui_slider(UI_ID(2), lx, ly, lw, "View distance", &g_set.view, 80, 600, "%.0f m");
+        ly += row;
+        ui_slider(UI_ID(3), lx, ly, lw, "Trees and plants", &g_set.flora, 0.2f, 1.5f, "%.1f");
+        ly += row;
+        if (ui_slider(UI_ID(4), lx, ly, lw, "Resolution", &g_set.render_scale, 0.25f, 1.0f, "%.2f")) plat_render_scale(g_set.render_scale);
+        ly += row;
+        static const char *const FOG[] = {"Thin", "Normal", "Thick"};
+        if (ui_choice(UI_ID(5), lx, ly, lw, "Fog", FOG, 3, &g_set.fog)) g_sky.fog_scale = g_set.fog == 0 ? 0.6f : g_set.fog == 2 ? 1.5f : 1.0f;
+        ly += row;
+        ui_check(UI_ID(6), lx, ly, "Show frames per second", &g_set.show_fps);
+        ly += row;
+        g_draw.text_wrap(FONT_ITALIC, lx, ly, 13 * s, lw, UI_DIM,
+                         "Detail, distance and plants take effect on the next island you make.");
+        break;
+    }
+    case 1:
+        ui_slider(UI_ID(10), lx, ly, lw, "Mouse speed", &g_set.mouse_sens, 0.3f, 2.5f, "%.1f");
+        ly += row;
+        ui_check(UI_ID(11), lx, ly, "Invert the camera's up and down", &g_set.invert_y);
+        ly += row;
+        ui_check(UI_ID(12), lx, ly, "Click the ground to walk there", &g_set.click_move);
+        ly += row;
+        ui_check(UI_ID(13), lx, ly, "Hold the button to keep walking", &g_set.edge_hold);
+        ly += row;
+        g_draw.text_wrap(FONT_ITALIC, lx, ly, 13 * s, lw, UI_DIM,
+                         "W A S D walk, Shift runs, C creeps. Q and E, or the right button dragged, turn the view; the wheel draws it nearer.");
+        break;
+    case 2: {
+        ui_check(UI_ID(20), lx, ly, "Fade the interface when the mouse is still", &g_set.autohide);
+        ly += row;
+        ui_check(UI_ID(21), lx, ly, "Show what to do next (T)", &g_set.tracker);
+        ly += row;
+        ui_check(UI_ID(22), lx, ly, "Keep messages up longer", &g_set.subtitles_slow);
+        ly += row;
+        ui_choice(UI_ID(23), lx, ly, lw, "New islands are", DIFF, 3, &g_set.difficulty);
+        ly += row;
+        ui_choice(UI_ID(24), lx, ly, lw, "and", SIZE, 3, &g_set.size);
+        break;
+    }
+    case 3:
+        audio |= ui_slider(UI_ID(30), lx, ly, lw, "All sound", &g_set.master, 0, 1, "%.2f");
+        ly += row;
+        audio |= ui_slider(UI_ID(31), lx, ly, lw, "Effects", &g_set.sfx, 0, 1, "%.2f");
+        ly += row;
+        audio |= ui_slider(UI_ID(32), lx, ly, lw, "Music", &g_set.music, 0, 1, "%.2f");
+        ly += row;
+        audio |= ui_check(UI_ID(33), lx, ly, "Play music", &g_set.music_on);
+        break;
+    }
+    if (audio) audio_levels(g_set.master, g_set.sfx, g_set.music, g_set.music_on);
+    if (back_button(x + 40 * s, y + ph - 52 * s)) {
+        settings_save();
+        app_open_menu(MP_MAIN);
+    }
+}
+
+/* ------------------------------------------------------------ help, about */
+
+void help_page()
+{
+    float s = g_ui.s;
+    float pw = rv_min(g_app.w - 20.0f, 700 * s), ph = rv_min(g_app.h - 20.0f, 560 * s), x, y;
+    page_frame(pw, ph, &x, &y);
+    ui_heading(x + pw * 0.5f, y + 20 * s, 28 * s, "Help", ALIGN_CENTER);
+    static const char *const H[] = {
+        "You have come ashore on an island, and you cannot swim off it: something in the water sees to that. There is always a way to leave. There are other ways for your story to end.",
+        "WALKING. Click the ground to walk there, or use W A S D (Shift to run, C to creep quietly). Drag with the right button, or use Q and E, to turn the view; the wheel brings it nearer or further.",
+        "DOING THINGS. Point at something and its name appears. Click it to do the obvious thing -- take, open, talk. Right-click it for everything you might do: look, search, read, pray, use, attack. F does the obvious thing with whatever, or whoever, is nearest.",
+        "THINGS YOU CARRY sit along the bottom of the screen. Click one to hold it, then click something in the world to use it there, or another thing you carry to put the two together. Right-click one to examine or read it. Escape lets go.",
+        "PEOPLE remember how you treat them. Kindness, wit, honesty, courage and the rest all count for something with someone -- and against you with someone else. Some will help you only when they like you.",
+        "THE TRACKER on the right lists what you know needs doing. The ? beside a line gives a hint, then a plainer one, then the answer; each costs a little of your score. T hides the tracker; M shows a map.",
+        "THE CLOCK in the corner keeps the island's time, which passes as yours does. The small figures are how long you have played. Something is coming for the island. When its hour arrives, the game ends.",
+        "THE NUMBER below the clock is your score: for each thing done, each trinket and treasure found, each secret uncovered and each note read, and most of all for how your story ends.",
+        "Escape opens the menu, and the game waits while it is open. Save as often as you like; your time on the island stops while you are away.",
+    };
+    float ty = ui_scroll_begin(UI_ID(1), x + 30 * s, y + 64 * s, pw - 60 * s, ph - 130 * s, 0, &help_scroll);
+    float total = 0;
+    for (int i = 0; i < RV_COUNT(H); ++i) total += g_draw.wrap_height(FONT_ROMAN, 14 * s, pw - 76 * s, H[i]) + 12 * s;
+    ty = ui_scroll_begin(UI_ID(1), x + 30 * s, y + 64 * s, pw - 60 * s, ph - 130 * s, total, &help_scroll);
+    for (int i = 0; i < RV_COUNT(H); ++i) {
+        float hh = g_draw.wrap_height(FONT_ROMAN, 14 * s, pw - 76 * s, H[i]);
+        if (ty + hh > y + 60 * s && ty < y + ph - 66 * s) g_draw.text_wrap(FONT_ROMAN, x + 30 * s, ty, 14 * s, pw - 76 * s, UI_INK, H[i]);
+        ty += hh + 12 * s;
+    }
+    ui_scroll_end();
+    if (back_button(x + 30 * s, y + ph - 52 * s)) app_open_menu(MP_MAIN);
+}
+
+void about_page()
+{
+    float s = g_ui.s;
+    float pw = PW(), ph = 340 * s, x, y;
+    page_frame(pw, ph, &x, &y);
+    ui_heading(x + pw * 0.5f, y + 24 * s, 34 * s, "Revenant Arisen", ALIGN_CENTER);
+    g_draw.text(FONT_ROMAN, x + pw * 0.5f, y + 96 * s, 17 * s, UI_INK, "by trguhq, https://github.com/trguhq/Revenant", ALIGN_CENTER);
+    if (ui_button(UI_ID(1), x + pw * 0.5f - 110 * s, y + 130 * s, 220 * s, 28 * s, "Open the project page"))
+        plat_open_url("https://github.com/trguhq/Revenant");
+    g_draw.text_wrap(FONT_ITALIC, x + 40 * s, y + 180 * s, 13 * s, pw - 80 * s, UI_DIM,
+                     "Free software under the GNU General Public License, version 3 or later. "
+                     "Lettering from the Hershey fonts of the U.S. National Bureau of Standards, in the public domain. "
+                     "Songs are old airs long out of copyright; all sound is made by FM synthesis as the game plays.");
+    if (back_button(x + 40 * s, y + ph - 52 * s)) app_open_menu(MP_MAIN);
+}
+
+}  // namespace
+
+/* ------------------------------------------------------------- the menus */
+
+void app_open_menu(int page)
+{
+    g_app.page = page;
+    g_ui.focus = 0;
+    if (page == MP_NEW) {
+        if (!g_app.seed_txt[0]) {
+            newgame_defaults(&g_app.ng);
+            g_app.ng.difficulty = g_set.difficulty;
+            g_app.ng.size = g_set.size;
+            g_app.ng.seed = plat_entropy() % 1000000000u;
+            seed_to_text();
+        }
+    }
+    if (page == MP_CHAR) {
+        edit = g_char;
+        if (!g_char_exists) char_defaults(&edit, plat_entropy());
+        if (preview_ok) { char_free(&preview); preview_ok = false; }
+        preview_yaw = 0.4f;
+    }
+    if (page == MP_LOAD || page == MP_SAVE) g_app.status[0] = 0;
+    (void)set_scroll;
+}
+
+void menu_frame(float dt)
+{
+    if (g_app.page == MP_NONE) return;
+    if (g_app.state == AS_PLAY) g_draw.rect(0, 0, (float)g_app.w, (float)g_app.h, col(0, 0, 0, 0.45f));
+    switch (g_app.page) {
+    case MP_MAIN: main_page(); break;
+    case MP_NEW: new_page(); break;
+    case MP_LOAD: slots_page(false); break;
+    case MP_SAVE: slots_page(true); break;
+    case MP_CHAR: char_page(dt); break;
+    case MP_SETTINGS: settings_page(); break;
+    case MP_HELP: help_page(); break;
+    case MP_ABOUT: about_page(); break;
+    default: break;
+    }
+}
+
+void app_begin_new_game()
+{
+    g_app.state = AS_MAKING;
+    g_app.page = MP_NONE;
+    g_app.load_slot = -1;
+}
+
+/* -------------------------------------------------------- platform calls */
+
+extern "C" void rv_boot(void)
+{
+    g_perm.init(28u << 20, "perm");
+    g_world.init(112u << 20, "world");
+    g_frame.init(16u << 20, "frame");
+    db_init();
+}
+
+extern "C" void rv_data_file(const char *name, const char *text, int len)
+{
+    int n = rv_strlen(name);
+    if (n > 4 && rv_streq(name + n - 4, ".jhf")) font_load(name, text, len);
+    else db_add(name, text, len);
+}
+
+extern "C" void rv_start(int w, int h)
+{
+    db_done();
+    items_init();
+    g_draw.init();
+    settings_load();
+    if (!char_load()) char_defaults(&g_char, plat_entropy());
+    char_set_detail(g_set.detail);
+    plat_render_scale(g_set.render_scale);
+    audio_init(24);
+    audio_levels(g_set.master, g_set.sfx, g_set.music, g_set.music_on);
+    g_app.w = w;
+    g_app.h = h;
+    g_app.state = AS_TITLE;
+    g_app.page = MP_MAIN;
+    g_app.load_slot = -1;
+    music_play(music_for("title", plat_entropy(), true));
+}
+
+extern "C" void rv_frame(float dt, int w, int h)
+{
+    if (dt > 0.25f) dt = 0.25f;
+    g_app.w = w;
+    g_app.h = h;
+    g_app.t += dt;
+    g_frame.reset();
+    g_app.fps_t += dt;
+    ++g_app.fps_n;
+    if (g_app.fps_t >= 1.0f) { g_app.fps = g_app.fps_n / g_app.fps_t; g_app.fps_t = 0; g_app.fps_n = 0; }
+    plat_frame_begin();
+    if (g_app.state == AS_MAKING) {
+        /* one frame to say so, then the work */
+        static int shown;
+        draw_title_backdrop(dt);
+        g_draw.begin(w, h);
+        g_ui.begin(dt);
+        ui_heading(w * 0.5f, h * 0.42f, 30 * g_ui.s, g_app.load_slot >= 0 || g_app.import_data ? "Returning to the island..." : "The island rises from the sea...", ALIGN_CENTER);
+        g_ui.end();
+        g_draw.end();
+        plat_frame_end();
+        g_in.end_frame();
+        if (++shown < 2) return;
+        shown = 0;
+        bool ok;
+        snd_stop_all();
+        if (g_app.import_data) {
+            ok = game_load_blob(g_app.import_data, (int)g_app.import_len);
+            g_app.import_data = 0;
+        } else if (g_app.load_slot >= 0) {
+            ok = game_load_slot(g_app.load_slot);
+            g_app.load_slot = -1;
+        } else {
+            ok = game_new(g_app.ng);
+        }
+        hud_reset();
+        if (ok) {
+            g_app.state = AS_PLAY;
+            g_app.page = MP_NONE;
+        } else {
+            g_app.state = AS_TITLE;
+            g_app.page = MP_MAIN;
+            rv_strcpy(g_app.status, "That island could not be made.", sizeof g_app.status);
+        }
+        return;
+    }
+    if (g_app.load_slot >= 0) { g_app.state = AS_MAKING; plat_frame_end(); g_in.end_frame(); return; }
+    bool menu = g_app.page != MP_NONE;
+    if (g_app.state == AS_PLAY && g_game.active) {
+        if (!menu) game_update(dt);
+        game_draw(w, h);
+        g_draw.begin(w, h);
+        g_ui.begin(dt);
+        if (!menu) hud_frame(dt);
+        else { float z = 0; (void)z; }
+    } else {
+        draw_title_backdrop(dt);
+        g_draw.begin(w, h);
+        g_ui.begin(dt);
+        if (g_app.page == MP_NONE) g_app.page = MP_MAIN;
+        float s = g_ui.s;
+        float tx = g_app.w * 0.66f, ty = g_app.h * 0.10f;
+        if (g_app.page == MP_MAIN) g_draw.text(FONT_GOTHIC, tx + 2, ty + 3, 60 * s, col(0, 0, 0, 0.6f), "Revenant Arisen", ALIGN_CENTER);
+        if (g_app.page == MP_MAIN) g_draw.text(FONT_GOTHIC, tx, ty, 60 * s, col(0.88f, 0.80f, 0.62f, 0.95f), "Revenant Arisen", ALIGN_CENTER);
+        if (g_app.page == MP_MAIN) g_draw.text(FONT_ITALIC, tx, ty + 84 * s, 15 * s, col(0.75f, 0.70f, 0.60f, 0.8f), "an island, a story, and a way off it", ALIGN_CENTER);
+        if (g_app.status[0]) g_draw.text(FONT_ITALIC, tx, ty + 112 * s, 14 * s, UI_RED, g_app.status, ALIGN_CENTER);
+    }
+    menu_frame(dt);
+    if (g_set.show_fps) {
+        char b[32];
+        rv_fmt(b, sizeof b, "%.0f fps", g_app.fps);
+        g_draw.text(FONT_ROMAN, 8, 8, 12 * g_ui.s, UI_DIM, b);
+    }
+    g_ui.end();
+    g_draw.end();
+    plat_frame_end();
+    g_in.end_frame();
+}
+
+extern "C" void rv_key(int code, int down)
+{
+    if (code < 0 || code >= KEY_COUNT) return;
+    if (down && !g_in.down[code]) g_in.pressed[code] = true;
+    g_in.down[code] = down != 0;
+}
+
+extern "C" void rv_char(int c) { if (g_in.nchars < RV_COUNT(g_in.chars)) g_in.chars[g_in.nchars++] = c; }
+
+extern "C" void rv_mouse(float x, float y)
+{
+    g_in.dmx += x - g_in.mx;
+    g_in.dmy += y - g_in.my;
+    g_in.mx = x;
+    g_in.my = y;
+    for (int b = 0; b < 3; ++b)
+        if (g_in.btn[b] && (rv_fabs(x - g_in.press_x[b]) > 5 || rv_fabs(y - g_in.press_y[b]) > 5)) g_in.dragged[b] = true;
+}
+
+extern "C" void rv_button(int b, int down)
+{
+    if (b < 0 || b > 2) return;
+    if (down) { g_in.bpress[b] = true; g_in.press_x[b] = g_in.mx; g_in.press_y[b] = g_in.my; g_in.dragged[b] = false; }
+    else g_in.brelease[b] = true;
+    g_in.btn[b] = down != 0;
+}
+
+extern "C" void rv_wheel(float d) { g_in.wheel += d; }
+
+extern "C" void rv_focus(int has)
+{
+    g_in.focus = has != 0;
+    if (!has) {
+        for (int i = 0; i < KEY_COUNT; ++i) g_in.down[i] = false;
+        if (g_app.state == AS_PLAY && g_game.active && !g_game.over && g_app.page == MP_NONE) g_app.page = MP_MAIN;
+    }
+}
+
+extern "C" void rv_audio(short *out, int frames, int rate) { audio_mix(out, frames, rate); }
+
+extern "C" void rv_import(const u8 *data, u32 len)
+{
+    /* keep a copy: the platform's buffer is not ours */
+    static u8 *buf;
+    static u32 cap;
+    if (len > cap) { buf = (u8 *)g_perm.alloc(len); cap = len; }
+    if (!buf) return;
+    rv_memcpy(buf, data, len);
+    g_app.import_data = buf;
+    g_app.import_len = len;
+    g_app.state = AS_MAKING;
+    g_app.page = MP_NONE;
+}

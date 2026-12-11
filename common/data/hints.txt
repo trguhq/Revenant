@@ -1,0 +1,259 @@
+# Revenant -- puzzle hints.
+# @hint <puzzle>: h1 oblique (irony, metaphor, analogy, proverb), h2 names
+# the place or thing, h3 says exactly what to do.
+# Context: {item} the thing sought or to be used, {target} what it is used
+# on, {tool} the implement a verb puzzle needs, {place}, {spot}, {spotm},
+# {want} and {subject} (the character concerned).
+
+@hint found
+h1: Not everything worth having is hidden. Some things are merely overlooked.
+h1: The island keeps a few of its gifts in plain sight, like a card-sharp showing you the ace.
+h1: A thing left lying is a question nobody has thought to ask.
+h1: Look down now and then. The drowned are careless with their belongings.
+h2: Search {place} with care; something lies there in plain view.
+h2: Have you looked about {place}? It is not as empty as it seems.
+h2: The {item} is lying somewhere at {place}.
+h3: Go to {place} and pick up the {item}.
+h3: The {item} is at {place}. Walk there, find it and take it.
+
+@hint hidden
+h1: Every hiding place is a pocket the island wears. Turn out its pockets.
+h1: When a note says a thing lies {spotm}, that is not poetry. It is an address.
+h1: Secrets, like mice, live in hollows and behind things.
+h1: A hider thinks like a squirrel: close by, dry, and somewhere no one bothers to look.
+h2: Something is hidden at {place}.
+h2: Look in {spot}, at {place}.
+h2: Search {spot}. It is not as empty as it looks.
+h3: Go to {place}, search {spot}, and take the {item} from inside.
+h3: The {item} is hidden in {spot} at {place}. Examine it to find it.
+
+@hint container_key
+h1: A lock is only a question with one right answer, and the answer is shaped like a key.
+h1: What closed it is what will open it. Locks are faithful that way.
+h1: Locks are patient; keys are wanderers. Go after the wanderer.
+h1: Every box on this island is a promise someone meant to keep. Find who holds the other half.
+h2: The {target} is locked. It wants its own key.
+h2: The key to the {target} is somewhere on the island.
+h2: Someone on the island has, or had, the key to the {target}.
+h3: Find the key, then use it on the {target}.
+h3: Use the key on the {target} to open it, and take what is inside.
+
+@hint container_code
+h1: Numbers are the island's way of keeping secrets in plain sight.
+h1: A combination is a memory written in another language. Translate one.
+h1: The dead keep accounts. Read them as a clerk would, not a mourner.
+h1: Count what others merely look at: hymns, graves, days, totals.
+h2: The {target} has a lock of dials, not a keyhole.
+h2: The number for the {target} is written in one of the notes you have found.
+h2: Read your notes again, looking for a number of three or four figures.
+h3: Find the number in your notes -- a hymn, a total, a date, a plot -- and set the dials of the {target} to it.
+h3: Use the {target}, enter the number from the note, and open it.
+
+@hint door_key
+h1: A door is a wall that has agreed to be reasonable, on conditions.
+h1: The way in is never far from the one who locked it.
+h1: Iron doors listen only to iron.
+h1: Every door has a servant. Find the servant.
+h2: The door at {place} is locked.
+h2: You need a key to get into {place}.
+h2: Someone on the island keeps the key to {place}.
+h3: Find the key and use it on the door of {place}.
+h3: Use the key on the door at {place}, then go in.
+
+@hint force
+h1: Some locks are not to be picked but persuaded, and some persuasion is made of iron.
+h1: Archimedes asked only for a place to stand and a long enough bar.
+h1: Rust is a lock's old age. Old things break.
+h1: Where a key fails, a lever argues.
+h2: The {target} could be forced.
+h2: You need something strong to prise open the {target}.
+h2: The {tool} would make short work of the {target}.
+h3: Use the {tool} on the {target} to force it open.
+h3: Take the {tool} to the {target} and use it there.
+
+@hint dig
+h1: What the earth swallows, the earth can be made to give back.
+h1: The island buries its secrets, like everything else it loves.
+h1: A spade is only a question asked of the ground.
+h1: Fresh earth is an open mouth that has not finished speaking.
+h2: Something is buried at {place}.
+h2: Dig at {place}.
+h2: The {tool} will bring it out of the ground.
+h3: Use the {tool} to dig at {place}.
+h3: Go to {place} and dig there with the {tool}.
+
+@hint dark
+h1: In the dark every room is a cellar, and every cellar a grave.
+h1: The blind find only walls.
+h1: Even Lazarus needed someone to bring a light to the door.
+h1: What cannot be seen cannot be found. The proverb is not deep, only true.
+h2: {Place} is too dark to search.
+h2: You need a light for {place}.
+h2: Bring the {tool} to {place}.
+h3: Light the {tool}, then go into {place} and search it.
+h3: Use the {tool} for light at {place}.
+
+@hint combine
+h1: Two halves of a thing are not two things.
+h1: Some keys are made, not found.
+h1: What is useless alone may be useful married.
+h1: A rope is only threads that agreed to pull together.
+h2: The {item} is made of parts you may already carry.
+h2: Two of the things you carry belong together.
+h2: Try using one of your belongings upon another.
+h3: Combine the parts in your inventory to make the {item}.
+h3: Use one item on the other to make the {item}.
+
+@hint trade
+h1: Nothing is free on {island}, least of all help.
+h1: Every pocket on the island has a hole in it shaped like a want.
+h1: A bargain is only a gift with a receipt.
+h1: One person's lumber is another's treasure. The trick is to find the other person.
+h2: {Subject.name} has something you need.
+h2: {Subject.name} wants {want}.
+h2: Find out what {subject.name} wants, and get it.
+h3: Bring {want} to {subject.name} and give it to {subject.him} in exchange for the {item}.
+h3: Find {want}, give it to {subject.name}, and take what {subject.he} offers.
+
+@hint persuade
+h1: Hearts, like doors, open to the right word in the right voice.
+h1: You catch more flies with honey -- unless the fly prefers vinegar.
+h1: Some keys are made of manners.
+h1: Not everyone takes the same coin: some want flattery, some want truth, some want only to be asked.
+h2: {Subject.name} could be talked round.
+h2: {Subject.name} will help, if you speak to {subject.him} in the way {subject.he} likes.
+h2: Win the trust of {subject.name}.
+h3: Talk to {subject.name}, choosing the tones {subject.he} likes, until {subject.he} is friendly, then ask for help.
+h3: Raise your standing with {subject.name} -- watch how {subject.he} answers each tone -- and then ask {subject.him} again.
+
+@hint fish
+h1: The sea gives, if you ask it with a hook.
+h1: Patience is a fisherman's only prayer.
+h1: What sank can be brought up. The sea is a lender, not a thief.
+h1: The water holds what the land forgot.
+h2: Something is in the water at {place}.
+h2: Fish at {place}.
+h2: The {tool} could bring something up out of the water.
+h3: Use the {tool} at the water's edge at {place}.
+h3: Go to {place} and fish with the {tool} until the {item} comes up.
+
+@hint reach
+h1: What is out of reach is only out of reach of your arm.
+h1: A long arm is a short ladder.
+h1: Height is a lock with no keyhole.
+h1: Even saints in windows needed a ladder to be put there.
+h2: The {item} is too high, or too far, to grasp.
+h2: You need something long to reach it.
+h2: The {tool} would reach it.
+h3: Use the {tool} at {place} to get the {item}.
+h3: Bring the {tool} to {place} and use it to reach the {item}.
+
+@hint sequence
+h1: Bells have no memory. The ringer must have one.
+h1: Order is the soul of music, of liturgy and of locks.
+h1: The verse remembers what the hand forgets.
+h1: A wrong note is worse than silence; the dead are musical.
+h2: The order is written in one of your notes.
+h2: {Place} wants things done in a certain order.
+h2: Look for a verse, rhyme or prayer that gives an order.
+h3: Follow the order in the note exactly, at {place}: first the first, then the next, and so on.
+h3: Use them at {place} in the order the verse gives, one after another, without a mistake.
+
+@hint riddle
+h1: A riddle is a door that opens to the mind, not the hand.
+h1: The answer is usually something ordinary in fancy dress.
+h1: Riddlers lie with the truth.
+h1: Think of what everyone has, and no one notices.
+h2: {Subject.name} will help if you answer the riddle.
+h2: The answer is a common thing.
+h2: Read the riddle again, line by line.
+h3: Answer the riddle; choose the answer that fits every line, not just the first.
+h3: Talk to {subject.name} again and give the right answer to the riddle.
+
+@hint give_ghost
+h1: The dead want little, but they want it exactly.
+h1: A ghost is a debt with a face.
+h1: What was taken from the grave wants to go back to it.
+h1: Even the dead have keepsakes, and they count them.
+h2: {Subject.name} wants something.
+h2: {Subject.name} cannot rest without {want}.
+h2: The ghost is waiting for the {item}.
+h3: Give the {item} to {subject.name}.
+h3: Find {want} and give it to the ghost, {subject.name}.
+
+@hint cut
+h1: Some knots are meant to be cut, not untied.
+h1: Alexander had a sword. You have less, but enough.
+h1: Thorns guard roses, and other things.
+h1: What is bound can be unbound with an edge.
+h2: The {target} can be cut.
+h2: You need a blade for the {target}.
+h2: The {tool} would cut through it.
+h3: Use the {tool} to cut the {target}.
+h3: Take the {tool} to the {target} and cut through it.
+
+@hint fill
+h1: An empty vessel makes no sound and no difference.
+h1: Some things want water, some oil, some wine. Ask which.
+h1: A lamp without oil is only a pot.
+h1: The well is the island's purse; draw on it.
+h2: The {target} needs filling.
+h2: Fill the {tool} first.
+h2: The {target} is empty, and will do nothing until it is not.
+h3: Fill the {tool}, then use it on the {target}.
+h3: Take the {tool} to water or oil, fill it, and empty it into the {target}.
+
+@hint burn
+h1: Fire is the oldest key.
+h1: What will not open can sometimes be made to vanish.
+h1: Brambles fear the match more than the blade.
+h1: Ashes tell no tales and block no doors.
+h2: The {target} will burn.
+h2: You need fire for the {target}.
+h2: The {tool} will set it alight.
+h3: Use the {tool} to burn the {target}.
+h3: Light the {target} with the {tool}, then wait for it to burn away.
+
+@hint summon
+h1: The dead come when they are called, if they are called in their own language.
+h1: Every ghost has a summons, like a servant's bell.
+h1: Candles, a name and the right hour; the rest is grief.
+h1: What was loved is what calls them back.
+h2: A spirit can be called at {place}.
+h2: Bring the {item} to {place}.
+h2: The ghost will come to {place}, if called rightly.
+h3: Go to {place} after dark with the {item} and use it there.
+h3: Use the {item} at {place} to call the spirit.
+
+@hint pay
+h1: Charon takes coin, not prayers.
+h1: On {island}, gratitude is not legal tender.
+h1: Every crossing has its fare.
+h1: The poor pay twice; pay once.
+h2: {Subject.name} wants paying.
+h2: You need money, or something worth money, for {subject.name}.
+h2: Coin, or the {item}, will do for {subject.name}.
+h3: Give the {item} to {subject.name} as payment.
+h3: Pay {subject.name}, then ask again.
+
+@hint assemble
+h1: A machine is a story told in parts, and you have only some of the chapters.
+h1: A broken thing remembers being whole.
+h1: What the sea scattered, patience gathers.
+h1: The ship of Theseus was all new planks and still a ship. Yours wants only the planks.
+h2: The {item} is in pieces.
+h2: Collect every part of the {item}.
+h2: Some parts of the {item} are still missing.
+h3: Gather all the parts and use them together to make the {item}.
+h3: Bring every piece to {place} and assemble the {item} there.
+
+@hint signal
+h1: A light in the dark is a sentence everyone can read.
+h1: The sea is listening. Tell it where you are.
+h1: A fire on a hill has called ships since Troy.
+h1: Even a lighthouse needs someone to say 'now'.
+h2: You could signal a ship from {place}.
+h2: Light a signal at {place}.
+h2: The {tool} is needed for the signal.
+h3: Go to {place} after dark and light the signal with the {tool}.
+h3: Use the {tool} at {place} to make a signal the ships will see.

@@ -1,0 +1,225 @@
+# Revenant procedural music for the open world. See docs/data-format.md,
+# "Sound". Each generator holds a drone on the root, changes a pad chord
+# (built from the scale) every few beats, wanders a melody over the scale
+# at the given density, and now and then strikes a bell. Instruments are
+# those of instruments.txt. Tempos are slow and densities low so a
+# generator costs few voices: drone 1, pad 2-3, melody 1, bell 1-2.
+#
+# Scales, as semitones above the root:
+#   ionian 0 2 4 5 7 9 11     dorian 0 2 3 5 7 9 10   phrygian 0 1 3 5 7 8 10
+#   lydian 0 2 4 6 7 9 11     mixolydian 0 2 4 5 7 9 10
+#   aeolian 0 2 3 5 7 8 10    locrian 0 1 3 5 6 8 10
+#   harmonic minor 0 2 3 5 7 8 11   whole tone 0 2 4 6 8 10
+#   pentatonic 0 2 4 7 9      minor pentatonic 0 3 5 7 10
+#   octatonic (half-whole) 0 1 3 4 6 7 9 10
+
+# Night on the moor: D aeolian, a low string drone, a lone flute.
+@ambient night
+use: night
+tempo: 48
+root: 50
+scale: 0 2 3 5 7 8 10
+drone: inst=drone vol=0.35
+pad: inst=strings vol=0.25 every=8
+melody: inst=flute vol=0.35 density=0.25
+bell: inst=glass vol=0.15 chance=0.03
+
+# Day in the fields and lanes: G major pentatonic on harp and recorder.
+@ambient day
+use: day
+tempo: 72
+root: 55
+scale: 0 2 4 7 9
+drone: inst=organ_flute vol=0.2
+pad: inst=concertina vol=0.2 every=8
+melody: inst=recorder vol=0.4 density=0.45
+bell: inst=harp vol=0.25 chance=0.1
+
+# The churchyard: A phrygian, a choir pad and a far tolling bell.
+@ambient cemetery
+use: cemetery night
+tempo: 40
+root: 45
+scale: 0 1 3 5 7 8 10
+drone: inst=organ_pedal vol=0.3
+pad: inst=choir vol=0.3 every=12
+melody: inst=glass_harmonica vol=0.3 density=0.15
+bell: inst=bell vol=0.35 chance=0.04
+
+# Inside the church: C dorian on the organ, plainchant-like melody.
+@ambient church
+use: church
+tempo: 50
+root: 48
+scale: 0 2 3 5 7 9 10
+drone: inst=organ_pedal vol=0.35
+pad: inst=organ_flute vol=0.3 every=8
+melody: inst=choir vol=0.35 density=0.3
+bell: inst=tubular_bell vol=0.2 chance=0.02
+
+# The fairy glen: the whole-tone scale, celesta and glass.
+@ambient fairy
+use: fairy
+tempo: 66
+root: 64
+scale: 0 2 4 6 8 10
+pad: inst=glass_harmonica vol=0.22 every=6
+melody: inst=celesta vol=0.35 density=0.5
+bell: inst=glass vol=0.2 chance=0.15
+
+# A fairy ring at dusk: lydian, a music box turning slowly.
+@ambient fairy_ring
+use: fairy night
+tempo: 58
+root: 60
+scale: 0 2 4 6 7 9 11
+drone: inst=glass_harmonica vol=0.15
+melody: inst=music_box vol=0.4 density=0.4
+bell: inst=celesta vol=0.2 chance=0.08
+
+# The witch's cottage: Hungarian minor on B flat, oboe over a drone.
+@ambient witch
+use: witch danger
+tempo: 54
+root: 46
+scale: 0 2 3 6 7 8 11
+drone: inst=bagpipe_drone vol=0.25
+pad: inst=harmonium vol=0.2 every=8
+melody: inst=oboe vol=0.35 density=0.3
+bell: inst=gong vol=0.15 chance=0.02
+
+# A sea cave: E phrygian, very sparse, dripping glass bells.
+@ambient cave
+use: cave
+tempo: 44
+root: 40
+scale: 0 1 3 5 7 8 10
+drone: inst=drone vol=0.35
+melody: inst=glass_harmonica vol=0.25 density=0.12
+bell: inst=glass vol=0.25 chance=0.12
+
+# The crypt under the church: G locrian, low and unresolved.
+@ambient crypt
+use: crypt danger
+tempo: 36
+root: 43
+scale: 0 1 3 5 6 8 10
+drone: inst=organ_pedal vol=0.4
+pad: inst=ghost_voice vol=0.2 every=16
+melody: inst=cello vol=0.3 density=0.15
+bell: inst=gong vol=0.25 chance=0.03
+
+# The ruined castle: D harmonic minor, horn and strings.
+@ambient castle
+use: castle
+tempo: 56
+root: 50
+scale: 0 2 3 5 7 8 11
+drone: inst=drone vol=0.3
+pad: inst=strings vol=0.25 every=8
+melody: inst=horn vol=0.35 density=0.25
+bell: inst=timpani vol=0.25 chance=0.03
+
+# The lighthouse: E dorian, the sea's long swell in the pad.
+@ambient lighthouse
+use: lighthouse night
+tempo: 46
+root: 40
+scale: 0 2 3 5 7 9 10
+drone: inst=drone vol=0.3
+pad: inst=strings vol=0.22 every=12
+melody: inst=clarinet vol=0.35 density=0.2
+bell: inst=handbell vol=0.18 chance=0.03
+
+# The harbour and docks: G mixolydian, concertina and fiddle.
+@ambient docks
+use: docks day
+tempo: 84
+root: 55
+scale: 0 2 4 5 7 9 10
+drone: inst=bass vol=0.25
+pad: inst=concertina vol=0.25 every=4
+melody: inst=fiddle vol=0.35 density=0.5
+bell: inst=handbell vol=0.15 chance=0.04
+
+# The village: F major pentatonic, harp and tin whistle.
+@ambient village
+use: village day
+tempo: 76
+root: 53
+scale: 0 2 4 7 9
+drone: inst=organ_flute vol=0.18
+pad: inst=harp vol=0.25 every=4
+melody: inst=tin_whistle vol=0.35 density=0.45
+bell: inst=handbell vol=0.12 chance=0.02
+
+# The village after dark: F aeolian, dulcimer and a quiet whistle.
+@ambient village_night
+use: village night
+tempo: 60
+root: 53
+scale: 0 2 3 5 7 8 10
+pad: inst=dulcimer vol=0.22 every=6
+melody: inst=tin_whistle vol=0.28 density=0.25
+bell: inst=glass vol=0.12 chance=0.03
+
+# The mansion: C aeolian on the piano, a harpsichord in another room.
+@ambient mansion
+use: mansion
+tempo: 52
+root: 48
+scale: 0 2 3 5 7 8 10
+pad: inst=piano vol=0.25 every=6
+melody: inst=harpsichord vol=0.25 density=0.3
+bell: inst=tubular_bell vol=0.12 chance=0.015
+
+# The mansion's upper rooms at night: a music box, slowed and alone.
+@ambient nursery
+use: mansion night
+tempo: 40
+root: 57
+scale: 0 2 3 5 7 8 10
+melody: inst=music_box vol=0.35 density=0.3
+bell: inst=celesta vol=0.12 chance=0.03
+
+# Danger: the octatonic scale, timpani and tremulous strings.
+@ambient danger
+use: danger
+tempo: 96
+root: 38
+scale: 0 1 3 4 6 7 9 10
+drone: inst=organ_pedal vol=0.35
+pad: inst=strings vol=0.3 every=4
+melody: inst=pizzicato vol=0.4 density=0.6
+bell: inst=timpani vol=0.35 chance=0.15
+
+# A haunting: whole tone, the ghost's own voice and a slow glass bell.
+@ambient haunting
+use: danger night mansion
+tempo: 42
+root: 52
+scale: 0 2 4 6 8 10
+drone: inst=drone vol=0.25
+melody: inst=ghost_voice vol=0.3 density=0.2
+bell: inst=glass vol=0.2 chance=0.05
+
+# Love: A lydian, cello under a harp.
+@ambient love
+use: love
+tempo: 60
+root: 45
+scale: 0 2 4 6 7 9 11
+drone: inst=cello vol=0.2
+pad: inst=strings vol=0.22 every=8
+melody: inst=harp vol=0.4 density=0.4
+bell: inst=celesta vol=0.12 chance=0.03
+
+# The wreck and the open sea: D dorian, bagpipe drone and a chanter lament.
+@ambient sea
+use: docks lighthouse
+tempo: 50
+root: 50
+scale: 0 2 3 5 7 9 10
+drone: inst=bagpipe_drone vol=0.25
+melody: inst=chanter vol=0.3 density=0.2
+bell: inst=bell vol=0.15 chance=0.01

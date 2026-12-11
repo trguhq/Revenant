@@ -1,0 +1,228 @@
+# Revenant -- doom.txt
+# The catastrophe that ends the island when time runs out.
+# warn1 at three quarters of the time, warn2 at nine tenths, warn3 in the
+# last minutes; end is the final narration. sky and sfx set the scene.
+
+@doom storm
+title: The Great Storm
+warn1: The glass is falling, and the old men on the quay have stopped talking and begun to watch the west.
+warn1: A long greasy swell has come in from nowhere, though there is no wind; the gulls have all flown inland.
+warn1: The sky in the west has gone the colour of a bruise, and the boats are being hauled up past the high-water mark.
+warn2: The wind is rising, and the sea has begun to throw itself against the cliffs with a sound like distant guns.
+warn2: Shutters are being nailed across the windows of the village, and the church door has been barred; the first rain comes sideways, salt as tears.
+warn2: The barometer in the inn has fallen so low that the landlord has turned it to face the wall.
+warn3: The storm is upon the island: slates fly from the roofs like playing cards, and spray is breaking over the top of the lighthouse.
+warn3: The wind screams in every chimney. Whatever must be done must be done now, before the sea comes over the island.
+warn3: Lightning stands on the hill like a white tree, and the sea is coming up the village street.
+end: The storm came over {island} in the last hour of the night, and it did not leave. The sea rose up the cliffs and over them, and took the quay and the boats and the houses one by one, as a child takes sweets from a dish. In the morning the fishermen of the mainland saw only white water where the island had been, and a single light burning, briefly, where no light should be.
+end: The wind took the roofs, and the sea took the walls, and what the wind and the sea left the lightning took. No boat could live in such water, and no boat tried. They found wreckage along {region} for a month afterward: a door, a hymn-book, a child's shoe, and a long box, unopened, which no one would open.
+sky: storm
+sfx: thunder
+
+@doom flood
+title: The Drowning of the Island
+warn1: The spring tides are coming higher than any man on the island remembers; the sea has reached the churchyard wall.
+warn1: The wells have turned brackish, and in the low fields the water stands in the furrows and will not drain.
+warn1: The tide did not go out this morning as far as it should have, and it came in further.
+warn2: The sea is in the lower village now; the women have carried their chairs upstairs, and the men stand in the street in water to their knees.
+warn2: Coffins have floated up out of the old graves by the shore, and lie on the turf like boats drawn up for the winter.
+warn2: Each tide is higher than the last. The island is growing smaller, an hour at a time.
+warn3: Only the high ground is left above the water. The church tower stands up out of a grey sea like a drowning man's arm.
+warn3: The sea has come over the causeway and the marsh and the fields, and it is still coming. Hurry.
+warn3: Water laps at the doors of the last houses on the hill, and from beneath it the bell of the drowned church is ringing.
+end: The tide came in and did not turn. It rose over the fields and the churchyard as quietly as a mother drawing a blanket over a sleeping child, and by noon only the church tower stood out of the sea. By evening that too was gone. On still nights, they say, you may hear the bells of {island} ringing under the water, and the fishermen take off their hats when they pass.
+end: The sea simply came up, as if the island had sighed and decided to lie down. The houses went under, and the church, and the high hill last of all, and with them everything that had been left undone. Some weeks later a boat out of {town} passed over the place, and the crew saw, far down in the green, a lamp still burning in a window.
+sky: flood
+sfx: surf
+
+@doom fire
+title: The Burning
+warn1: There is a smell of smoke on the wind, and no one in the village will say where it comes from.
+warn1: The heather on the hill has caught; a line of orange creeps along the ridge, and the wind is behind it.
+warn1: It has not rained in a month and the thatch is dry as tinder; the old woman says the fire is coming for what it is owed.
+warn2: Fire has taken the woods. The sky at noon is brown, and ash falls on the village like grey snow.
+warn2: The burning has reached the first cottages. Men pass buckets up from the harbour in a long and hopeless line.
+warn2: Birds fly out of the smoke crying, and some of them are alight.
+warn3: The whole island is burning. The sea is the colour of brass in the firelight, and the heat comes in waves, like the opening of an oven door.
+warn3: The church roof has caught; the bells are falling through the tower one by one, ringing as they fall. There are only minutes left.
+warn3: Smoke fills every street; the very air is burning. Whatever you mean to do, do it now.
+end: The fire went through {island} from end to end in a single night, and the wind fed it, and the sea could not reach it. By morning nothing was left but black stone, white ash, and a few iron things the heat could not unmake: the church bells, a kettle, the gibbet chain. The mainland saw it all night as a red glow on the horizon, like a second sunset that would not end.
+end: Everything burned: the books, the letters, the portraits, the lies and the proofs of them, all together and impartially. The flames reached the sky, and for a moment the whole island stood up in fire like a soul leaving a body. When the smoke cleared there was nothing left to escape from. And there was no one left to escape.
+sky: fire
+sfx: fire
+
+@doom dead_rise
+title: The Rising of the Dead
+warn1: In the churchyard the turf over one of the newer graves has sunk, and over another it has risen.
+warn1: The dogs of the village howl all night at the churchyard wall, and in the morning will not go near it.
+warn1: Something has been walking in the churchyard by night; the dew shows footprints leading out of it, and none leading in.
+warn2: Headstones have fallen in the night, all of them outward, as if pushed from below.
+warn2: The sexton will not go into the churchyard any more; he says the ground there is warm, and that it moves.
+warn2: A drowned man was seen walking up from the beach at dusk, in the clothes he was buried in.
+warn3: The dead are coming up out of the ground. Their footsteps are in the lanes, slow and patient, and they are knocking at the doors of the houses where they lived.
+warn3: Every grave on the island is open. The night is full of the smell of earth and the sound of bare feet on stone.
+warn3: They are at the church door now, and at the inn, and at every window. The dead have come home, and there is very little time.
+end: At midnight the dead of {island} rose, all of them, out of the churchyard and the vaults and the sea, and walked up through the village to the houses that had been theirs. They did not hurry, and they did not speak. By dawn the living were gone, and the dead had sat down in their places by the cold hearths, to wait for whatever it is the dead wait for.
+end: The ground gave up what it held. The living ran, and there was nowhere to run, for every road on the island led to a graveyard. When at last a boat came from the mainland, the boatmen found the village full of quiet figures standing in the street, and rowed away without landing, and never spoke of it again.
+sky: dead
+sfx: ghost_wail
+
+@doom curse
+title: The Curse Fulfilled
+warn1: The milk has soured in every dairy on the island overnight, and the hens have stopped laying.
+warn1: The apple trees have dropped their fruit all at once, green, and every apple is black at the core.
+warn1: An old woman spat on the church step this morning and said that the hundred years were up.
+warn2: Every clock on the island has stopped at the same minute, and no hand can make them go again.
+warn2: The wells have turned bitter, the cows are dying in the fields, and the children dream every night of the same woman.
+warn2: The mirrors in the big house have all cracked in the night, from corner to corner.
+warn3: The curse is coming due. The grass is grey, the birds are gone, and every face you meet looks older than it did this morning.
+warn3: The air tastes of iron and ashes, and the words cut over the church door have begun to weep. Very little time remains.
+warn3: Whatever was promised long ago is being collected now; you can feel it in your bones, like the ache before rain.
+end: The curse that was laid upon {island} came due at last, to the very hour. The living withered where they stood, like grass in a dry summer, and the houses sank into the earth, and the earth into the sea. No one can now say what was done to deserve it, or whether it was deserved at all; only that someone, long ago, was wronged, and did not forget.
+end: The old words were fulfilled. The island did not burn or drown; it simply forgot itself, house by house and soul by soul, until there was nothing left of it but a name on old charts, and then not even that. Somewhere a woman who had waited a very long time closed her eyes, and was, at last, content.
+sky: plague
+sfx: heartbeat
+
+@doom fog
+title: The Fog
+warn1: A white bank of fog lies along the horizon, perfectly still, though the wind is blowing from that quarter.
+warn1: The foghorn on the point has begun to sound, though the day is clear; the keeper says it is sounding by itself.
+warn1: The fishermen will not put out today. There are voices in the fog off the point, they say, calling men by name.
+warn2: The fog has come in over the island. The far end of the village street has gone, and things are walking about in it.
+warn2: Sound is strange in the fog: a dog barks from three directions at once, and your own footsteps follow a moment behind you.
+warn2: Two men who went into the fog to fetch the cows have not come back, though their lanterns can still be seen, moving very slowly, a long way off.
+warn3: The fog is everywhere now, thick as wool and cold as a cellar. Shapes move in it, tall and silent, and they are coming closer.
+warn3: You cannot see your own hand. Something in the fog is breathing. There is almost no time left.
+warn3: The fog smells now of the sea-bottom and of old graves, and it is full of the sound of people being called away.
+end: The fog came in over {island} and did not lift. Those who went out into it did not come back, and those who stayed indoors heard their names called softly at the windows, one by one, in voices they had loved, until they too opened the door. When at last the fog drew back out to sea, the island was empty, every door open and every lamp still burning.
+end: The fog took the island quietly, as a tide takes a sandcastle. It filled the streets and the houses and the church, and the people in them simply walked away into it, smiling a little, as though they had been sent for. The keepers of the mainland light saw the fog bank go out to sea at dawn, very slowly, and said afterward that it seemed to be carrying something.
+sky: fog
+sfx: ship_horn
+
+@doom eclipse
+title: The Darkening of the Sun
+warn1: The sun rose pale this morning with a dark notch bitten from its edge, and the islanders kept their children indoors.
+warn1: The birds are restless and fly in circles, and the cattle stand in the fields facing east, as if waiting.
+warn1: The vicar has been searching his almanac, and will not say what he found there.
+warn2: The bite out of the sun is growing; the light has turned thin and strange, and every shadow has a sharp, cold edge.
+warn2: The day is going dim at noon. The cocks crow as if at dusk, and the bats are out over the churchyard.
+warn2: Stars are showing in the middle of the day, and the sea has gone the colour of lead.
+warn3: The sun is almost gone: a ring of white fire around a black hole in the sky. Something is coming through it.
+warn3: Darkness is falling at midday. The air grows cold, the birds are silent, and in the silence there is a sound like great wings.
+warn3: Only a thread of light remains around the black sun. When it closes, it will not open again.
+end: The moon passed over the sun, and the sun did not come back. The ring of fire narrowed to a thread, and the thread to nothing, and a long, cold, absolute night came down upon {island} like a lid closing on a box. The people lit their lamps and waited for the light, and their lamps went out one by one, and the island was never again seen in daylight by anyone living.
+end: At the moment of totality something stepped out of the black disc in the sky and came down over the island, and the darkness came with it. What happened then no one can say, for there was no one left to say it. When the sun returned to the rest of the world it did not return to {island}, and the place where it lay is still, to this day, a little darker than the sea around it.
+sky: eclipse
+sfx: heartbeat
+
+@doom blood_moon
+title: The Blood Moon
+warn1: The moon rose last night with a rusty tinge to it, and the old women covered their mirrors.
+warn1: Wolves have been heard on the island, where there have been no wolves for five hundred years.
+warn1: Every well on the island has a faint red tinge, and the water tastes of iron.
+warn2: The moon is redder tonight, and larger, and seems closer than it ought to be.
+warn2: The tide came in red this morning, and left a red line on the sand like the high-water mark of a wound.
+warn2: The dogs have gone wild and run in packs, and something has been at the sheep on the hill.
+warn3: The moon hangs low and enormous and the colour of blood, and the whole island is lit as by a fire seen through a curtain of skin.
+warn3: In the red light every face looks like a stranger's, and the howling is close now, all round the village. Minutes only remain.
+warn3: The moon is full and bleeding. Whatever it calls up is coming up now.
+end: The moon rose red over {island} and stood still, and in its light the islanders turned upon each other. Neighbour went against neighbour and lover against lover, and old grudges came up out of the ground like bones after rain. What was done that night is written nowhere; the few taken off by the mainland boat would say only that the moon had been watching, and had been pleased.
+end: When the blood moon reached the top of the sky the howling stopped all at once, and the silence was worse. In the morning the island was empty and the grass was red. On the church door someone had drawn with a finger a circle that was not quite the moon.
+sky: bloodmoon
+sfx: wolf
+
+@doom quake
+title: The Breaking of the Island
+warn1: The cups rattled on the dresser this morning, and a crack has opened in the church tower from the belfry to the porch.
+warn1: The wells have dropped and the springs have turned sulphurous; the beasts are restless and will not stay in their stalls.
+warn1: A deep sound like a far-off cannon comes up from under the island at intervals, and each time the windows tremble.
+warn2: The ground shook in the night; chimneys fell, and a long crack has opened across the high field like a mouth.
+warn2: Rocks are falling from the cliffs, and the sea is drawing back from the shore further than any tide.
+warn2: The church bell rang by itself when the earth moved: one stroke, like a knell.
+warn3: The island is shaking itself to pieces. The cliffs are going into the sea, the houses are falling, and the ground moves beneath your feet like the deck of a ship.
+warn3: A great wave is gathering itself out at sea, and the island is cracking open beneath you. There is no time.
+warn3: The earth groans, and the hill splits, and from the split comes a smell of sulphur and the heat of the deep places.
+end: With a roar like the end of the world, {island} broke apart. The cliffs fell into the sea and the sea rushed into the cracks, and the island went down in pieces, as a ship goes down, with all her lights still burning. An hour later a great wave broke upon the mainland and strewed the beaches with wreckage, and with some few things that were not wreckage, which no one could name.
+end: The ground opened and the island fell into itself, church and house and grave together. When the dust settled and the sea grew calm there was only a ring of foam on the water, a few broken spars, and a smell of brimstone that hung over the place for a week. The charts were amended. The island is now marked as a hazard to shipping.
+sky: quake
+sfx: thunder
+
+@doom plague
+title: The Pestilence
+warn1: A sailor off the last boat has taken to his bed with a fever, and the doctor went to see him and has not come back.
+warn1: There is a red cross chalked upon one door in the village, and the neighbours are keeping their distance.
+warn1: The rats are coming up out of the harbour in broad daylight, and dying in the street.
+warn2: The fever is in a dozen houses now. The church bell tolls each morning, and each morning it tolls more times.
+warn2: The doors of the sick are marked with crosses, and the sexton digs every day and does not catch up.
+warn2: The island has been put in quarantine; the mainland boats keep their distance, and a revenue cutter lies off the point.
+warn3: The pestilence is everywhere. The dead lie uncollected, the bell no longer tolls because the ringer is dead, and the air is sweet with corruption.
+warn3: Your own head aches, your skin burns, and the light hurts your eyes. There is very little time.
+warn3: There is no one left to dig and no one left to pray, and the fever is in the very stones. Make haste.
+end: The pestilence went through {island} like a scythe through hay. The living buried the dead until there were too few living to bury them, and then the dead lay where they fell. When the quarantine was lifted the mainland sent a boat, and the men in it found the church full of the dead, laid in rows before the altar, and a single living child asleep in the pulpit, who could tell them nothing.
+end: The fever took them all, the just and the unjust, the beloved and the hated, without distinction or apology. The authorities burned the village and put up a notice on the quay forbidding anyone to land. The notice is there still, though the paint has long since washed away.
+sky: plague
+sfx: bell_toll
+
+@doom ghost_ship
+title: The Ship of the Dead
+warn1: A ship has been seen off the point at dusk, all sails set though there is no wind, and no port on the coast knows her.
+warn1: The fishermen came home early and white-faced; a ship passed them in the night, they say, with no lights and no sound, and all her crew standing at the rail.
+warn1: A ship's bell was heard at sea last night, ringing the watches, where there was no ship.
+warn2: The ship is closer now. She lies off the island like a hawk hanging over a field, and her sails are grey as cobweb.
+warn2: The ship's figurehead has a face that some of the villagers know; one old woman has gone down to the beach to wait.
+warn2: The ship's boat was seen rowing in at dusk with muffled oars, and going away again fuller than it came.
+warn3: The ship of the dead has anchored in the bay. Her boats are coming ashore, and her crew walk up the beach with lanterns, calling names.
+warn3: The drowned sailors are in the village now, dripping and silent, knocking at the doors. You have only minutes.
+warn3: The ship's bell is ringing, and every soul on the island can hear it calling them aboard.
+end: At the turn of the tide the ship of the dead weighed anchor and stood out to sea, and every soul on {island} stood at her rail among the drowned, looking back with mild, incurious faces. She went over the horizon with all sails set and no wind, her bell ringing long after she was gone. On the beach in the morning there was nothing but a line of wet footprints, all leading down into the sea.
+end: The drowned came for their own, and took them, and found that everyone on the island was their own in one way or another. The ship sailed at dawn, low in the water, her decks crowded. They say she sails still, and that in certain weathers, off certain coasts, she may be seen. They say she is looking for one more.
+sky: ship
+sfx: bell_toll
+
+@doom sinking
+title: The Sinking of the Island
+warn1: The tide-marks on the harbour wall are a hand's breadth lower than they were; it is not the sea that is rising.
+warn1: The quay has tilted overnight, and the boats moored to it strain at their ropes as if trying to get away.
+warn1: Water is seeping up through the floors of the cottages nearest the shore, though the tide is out.
+warn2: The island is going down. The beach is gone and the sea has reached the first houses, and still the land is sinking.
+warn2: Each hour the sea stands a little higher up the church tower, and each hour the island groans like a ship taking water.
+warn2: The cliffs are lower than they were this morning; the sea is pouring into the marsh, and the marsh into the sea.
+warn3: The island is foundering like a holed ship. The sea is in the streets, the houses are tilting, and the last high ground is going under.
+warn3: There is a sucking, gurgling sound from under the island, as of a great drain unstopped. Minutes remain.
+warn3: The sea is closing over the island. Whatever must be done must be done now, while there is still ground beneath your feet.
+end: {Island} went down like a ship, with the sea coming in at all her seams. The church went last, its bell tolling as it sank, and then the sea closed over the tower with a sigh and was smooth. Fishermen say there is a reef there now that appears on no chart, and that their nets, when they cross it, come up full of slates and pewter and small white bones.
+end: The island sank as the old prophecy had said it would; those who had laughed at the prophecy went down laughing, and those who had believed it went down praying, and the sea made no distinction between them. Where it lay there is only open water now, and a bell-buoy that no one remembers putting there. The sea, having had what it wanted, has been very calm in that place ever since.
+sky: flood
+sfx: surf
+
+@doom thirteenth_bell
+title: The Thirteenth Bell
+warn1: Last night the church clock struck twelve, and then, after a long pause, a thirteenth time.
+warn1: The bell-ringers will not go into the tower. They say the bell rope moves when no one is pulling it.
+warn1: An old rhyme is on everyone's lips in the village, though no one will say its last line aloud.
+warn2: The clock struck thirteen again at noon, and at the stroke every candle in the church went out.
+warn2: Each time the bell sounds it is a little louder and a little closer, as if it were coming down the tower stair.
+warn2: People on the island have begun to count under their breath all day long, and they always stop at twelve.
+warn3: The great bell is ringing by itself, slowly, over and over, and its voice is no longer a bell's voice. When it reaches thirteen it will be too late.
+warn3: Twelve strokes have sounded. The island holds its breath. There is almost no time before the next.
+warn3: The bell has begun to toll for the island, and every soul on it knows, in its marrow, that the bell is counting them.
+end: The bell struck thirteen, and at the thirteenth stroke the island stopped: the waves on the beach, the birds in the air, the people where they stood. So {island} remains, they say, held for ever in the moment after the last stroke, waiting for a fourteenth. Passing boats can see its people in the street and its chimney smoke straight as pillars; none has ever tried to land.
+end: At the thirteenth stroke the church tower split from top to bottom and the bell fell, and when it struck the ground every grave on the island answered it. What happened afterward is told in the old rhyme, the one whose last line no one will say. And since no one will say it, it shall not be said here.
+sky: dead
+sfx: bell_toll
+
+@doom wild_hunt
+title: The Wild Hunt
+warn1: Hounds were heard baying in the sky last night, high up, going over the island from west to east.
+warn1: The old men say the Hunt rides when a debt is owed, and that someone on the island owes one.
+warn1: The horses have broken their halters in the night, and are found in the morning far up the hill, sweating and wild-eyed.
+warn2: The storm clouds are full of riders now; you can see them in the lightning, horned and hooded, with hounds at their heels.
+warn2: The baying comes again, closer, and the wind smells of horses, wet leather and old blood.
+warn2: A rider was seen on the hill at dusk, on a black horse, wearing antlers; he raised his horn to his lips and did not blow it.
+warn3: The Hunt is coming down out of the sky. Horns sound over the island, the hounds are in the lanes, and anyone out of doors is quarry.
+warn3: The riders circle the island in the storm, lower with every pass. The Huntsman is choosing. Very little time remains.
+warn3: The thunder of hooves is overhead and all around. The Hunt has found the scent.
+end: The Wild Hunt came down on {island} in a storm of horns and hooves and baying, and took every soul that was out of doors, and some that were not. They were last seen running before the hounds among the riders, high in the sky, their faces turned back toward the island in terrible joy. The Hunt rode on east over the sea and did not come back, and neither did they.
+end: The Huntsman lifted his horn and blew, and the whole island answered: men and women left their beds and their prayers and their dead and went out to follow, and the hounds ran among them like a flood. In the morning the island was empty, and the turf was torn as if by a thousand hooves. On the church door hung a single antler, and a horn that no one dared to touch.
+sky: storm
+sfx: wolf

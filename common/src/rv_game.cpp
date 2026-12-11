@@ -1,0 +1,2397 @@
+/* Revenant Arisen: the game being played: the player and the camera, the
+ * people of the island, the verbs, locks and puzzles, combat, the clock and
+ * the catastrophe, and the endings.
+ * GPL-3.0-or-later; see LICENSE.
+ */
+#include "rv_game.h"
+#include "rv_input.h"
+#include "rv_ui.h"
+#include "rv_model.h"
+#include "rv_audio.h"
+#include <stdarg.h>
+
+Game g_game;
+Sky g_sky;
+
+void open_riddle(int riddle, int npc, int h);
+
+namespace {
+
+Game &G = g_game;
+Story &S = g_story;
+World &W = g_world_data;
+
+const float REACH = 1.9f;
+const float WALK = 2.7f, RUN = 5.2f, SNEAK = 1.3f;
+
+float clampf(float v, float a, float b) { return v < a ? a : v > b ? b : v; }
+
+void sfx(const char *id, float vol = 1.0f) { snd_play(id, vol, 0, 1); }
+
+/* a line of a list, by the game's own wheel of chance */
+u32 chance_seed;
+
+/* the ambient sounds playing */
+struct Amb {
+    int surf, wind, rain, fire, crickets, stream;
+    float tick, oneshot;
+    const char *tag;
+} amb = {-1, -1, -1, -1, -1, -1, 0, 4, 0};
+const char *list_line(const char *id)
+{
+    const List *l = db_list(id);
+    if (!l || !l->n) return 0;
+    chance_seed = rv_hash32(chance_seed + 0x9e37u);
+    TextCtx c;
+    ctx_clear(&c, chance_seed);
+    return text_frame(l->e[chance_seed % (u32)l->n], &c);
+}
+
+void say(const char *list, const char *fallback)
+{
+    const char *s = list_line(list);
+    game_message(s ? s : fallback, UI_INK);
+}
+
+bool has_thing(int t)
+{
+    for (int i = 0; i < G.ninv; ++i)
+        if (G.inv[i] == t) return true;
+    return false;
+}
+
+int inv_index(int t)
+{
+    for (int i = 0; i < G.ninv; ++i)
+        if (G.inv[i] == t) return i;
+    return -1;
+}
+
+void step_done(int s);
+
+/* a kind of thing the story spends: fitted, given, laid down or made into something */
+bool used_up(int def)
+{
+    for (int s = 0; s < S.nstep; ++s) {
+        const Step &st = S.step[s];
+        int tm = st.tmpl;
+        if (tm != T_ASSEMBLE && tm != T_SUMMON && tm != T_TRADE && tm != T_PAY && tm != T_GIVE_GHOST && tm != T_COMBINE &&
+            tm != T_FILL)
+            continue;
+        if (st.need >= 0 && S.thing[st.need].def == def) return true;
+        if (st.need2 >= 0 && S.thing[st.need2].def == def) return true;
+    }
+    return false;
+}
+
+void inv_add(int t)
+{
+    if (t < 0 || has_thing(t) || G.ninv >= MAX_INV) return;
+    Thing &th = S.thing[t];
+    if (th.where == IN_HS && th.at >= 0) {
+        Hotspot &e = W.hs[th.at];
+        for (int i = 0; i < 4; ++i)
+            if (e.contents[i] == t) e.contents[i] = -1;
+        if (e.kind == HS_ITEM) e.flags |= HF_TAKEN;
+    }
+    th.where = IN_INV;
+    th.at = -1;
+    G.inv[G.ninv++] = t;
+    const ItemDef &d = item_def(th.def);
+    if (!th.quest && (d.kind == IK_TRINKET || d.kind == IK_TREASURE) && d.points > 0) {
+        G.score += d.points;
+        game_messagef("You found %s. (+%d)", thing_name(t), d.points);
+        sfx(d.kind == IK_TREASURE ? "score" : "pickup");
+    } else {
+        game_messagef("You take %s.", thing_name(t));
+        sfx("pickup");
+    }
+    if (th.step >= 0) step_done(th.step);
+    /* the story may want another of the same, not yet made: if it is a
+     * tool that is never used up, this one serves for both */
+    for (int k = 0; k < S.nthing && !used_up(th.def); ++k) {
+        Thing &o = S.thing[k];
+        if (k == t || o.def != th.def || o.where != IN_NOWHERE) continue;
+        o.where = IN_GONE;
+        if (o.step >= 0) step_done(o.step);
+        for (int s = 0; s < S.nstep; ++s) {
+            if (S.step[s].need == k) S.step[s].need = (short)t;
+            if (S.step[s].need2 == k) S.step[s].need2 = (short)t;
+        }
+        for (int h = 0; h < W.nhs; ++h)
+            if (W.hs[h].key == k) W.hs[h].key = (short)t;
+    }
+    rep(M_CURIOSITY, 0.5f);
+}
+
+void inv_remove(int t)
+{
+    int i = inv_index(t);
+    if (i < 0) return;
+    for (int k = i; k < G.ninv - 1; ++k) G.inv[k] = G.inv[k + 1];
+    --G.ninv;
+    if (G.held == t) G.held = -1;
+}
+
+void consume(int t)
+{
+    inv_remove(t);
+    if (t >= 0) { S.thing[t].where = IN_GONE; S.thing[t].at = -1; }
+}
+
+
+bool is_ghost(int n) { return S.npc[n].state == NS_GHOST; }
+
+/* --------------------------------------------------------------- goals */
+
+bool goal_complete(int kind)
+{
+    for (int g = 0; g < S.ngoal; ++g)
+        if (S.goal[g].kind == kind) return S.goal[g].done;
+    return false;
+}
+
+int goal_of(int kind)
+{
+    for (int g = 0; g < S.ngoal; ++g)
+        if (S.goal[g].kind == kind) return g;
+    return -1;
+}
+
+void know_goal(int kind)
+{
+    int g = goal_of(kind);
+    if (g >= 0 && !S.goal[g].known) {
+        S.goal[g].known = true;
+        sfx("quest");
+    }
+}
+
+void step_done(int s)
+{
+    if (s < 0 || s >= S.nstep) return;
+    Step &st = S.step[s];
+    if (st.flags & SF_DONE) return;
+    st.flags |= SF_DONE | SF_KNOWN;
+    if (st.goal != 0xff || st.tmpl != T_FOUND) {
+        G.score += st.points;
+        if (st.points >= 10) game_messagef("(+%d)", st.points);
+    }
+    /* a key or tool the story has no more use for is left where it served,
+     * so the bag holds only what is still wanted (lights are kept: the dark
+     * places stay dark) */
+    int needs[2] = {st.need, st.need2};
+    for (int k = 0; k < 2; ++k) {
+        int t = needs[k];
+        if (t < 0 || !has_thing(t) || !S.thing[t].quest || S.thing[t].note >= 0) continue;
+        if (item_tag(S.thing[t].def, "light")) continue;
+        bool wanted = false;
+        for (int o = 0; o < S.nstep && !wanted; ++o)
+            if (o != s && !(S.step[o].flags & SF_DONE) && (S.step[o].need == t || S.step[o].need2 == t)) wanted = true;
+        if (wanted) continue;
+        game_messagef("You leave %s behind; it has done its work.", thing_name(t));
+        consume(t);
+    }
+    rep(M_INTELLECT, st.tmpl == T_CONTAINER_CODE || st.tmpl == T_SEQUENCE || st.tmpl == T_RIDDLE ? 2.0f : 0.5f);
+    rep(M_WIT, st.tmpl == T_COMBINE ? 1.0f : 0.2f);
+    for (int g = 0; g < S.ngoal; ++g) {
+        Goal &gl = S.goal[g];
+        if (gl.final_step == s && !gl.done) {
+            gl.done = true;
+            sfx("quest");
+        }
+    }
+}
+
+/* ------------------------------------------------------------- people */
+
+
+void npc_bark(int n, const char *key)
+{
+    const Npc &np = S.npc[n];
+    TextCtx c;
+    ctx_clear(&c, rv_hash2(np.voice, (u32)(G.played * 10.0f)));
+    c.speaker = &np.p;
+    const char *s = rec_text(np.arch, key, &c);
+    if (s && s[0]) {
+        G.npc[n].bark = g_perm.dup(s);
+        G.npc[n].bark_t = 4.5f;
+    }
+}
+
+void npc_dies(int n);
+
+/* ----------------------------------------------------------- endings */
+
+void end_game(const char *ending)
+{
+    if (G.over) return;
+    G.over = true;
+    G.ending = ending;
+    const Rec *r = db_rec("ending", ending);
+    TextCtx c;
+    ctx_clear(&c, rv_hash2(S.ng.seed, rv_hash_str(ending)));
+    rv_strcpy(G.ending_title, r ? rec_text(r, "title", &c) : "The End", sizeof G.ending_title);
+    char body[1400];
+    body[0] = 0;
+    if (rv_streq(ending, "catastrophe") && S.doom) {
+        rv_strcpy(body, rec_text(S.doom, "end", &c), sizeof body);
+        rv_strcat(body, "\n\n", sizeof body);
+    }
+    if (G.pending_ending == 0 && (rv_streq(ending, "death"))) {
+    }
+    rv_strcat(body, r ? rec_text(r, "text", &c) : "", sizeof body);
+    rv_strcpy(G.ending_text, body, sizeof G.ending_text);
+    int bonus = ending_points(ending);
+    G.score += bonus;
+    G.popup = POP_ENDING;
+    G.dlg.open = false;
+    music_play(music_for(bonus > 0 ? "ending_good" : "ending_sad", S.ng.seed, true));
+}
+
+void die(const char *list)
+{
+    if (G.over || G.pending_ending) return;
+    const char *s = list_line(list);
+    if (s) game_message(s, UI_RED);
+    G.pending_ending = "death";
+    G.death_t = 3.5f;
+    G.pose.act = ACT_DEAD;
+    G.pose.t = 0;
+    sfx("death");
+}
+
+/* ------------------------------------------------------------- things in the world */
+
+void reveal(int h)
+{
+    Hotspot &e = W.hs[h];
+    e.flags |= HF_OPEN | HF_SEARCHED;
+    int got = 0;
+    for (int i = 0; i < 4; ++i) {
+        int t = e.contents[i];
+        if (t >= 0) { inv_add(t); ++got; }
+    }
+    if (!got) {
+        if (e.kind == HS_SPOT) say("look.empty", "There is nothing hidden here.");
+        else if (e.kind == HS_GRAVE) game_message("You turn the earth, and find only earth.", UI_DIM);
+        else game_message("It is empty.", UI_DIM);
+    }
+    /* any step that happens here is done when it opens */
+    for (int s = 0; s < S.nstep; ++s) {
+        const Step &st = S.step[s];
+        if (st.hs == h && st.thing < 0 && (st.tmpl == T_DOOR_KEY || st.tmpl == T_CONTAINER_KEY)) step_done(s);
+    }
+}
+
+void unlock(int h, const char *how)
+{
+    Hotspot &e = W.hs[h];
+    e.lock = LK_NONE;
+    if (how) game_message(how, UI_INK);
+    /* the door steps are done when the door gives */
+    for (int s = 0; s < S.nstep; ++s) {
+        const Step &st = S.step[s];
+        if (st.tmpl == T_DOOR_KEY && st.clue_hs >= 0 && W.hs[st.clue_hs].building == e.building && e.kind == HS_DOOR) {
+            /* every door of the building opens to the one key */
+            for (int i = 0; i < W.nhs; ++i)
+                if (W.hs[i].building == e.building && W.hs[i].kind == HS_DOOR && W.hs[i].lock == LK_KEY) W.hs[i].lock = LK_NONE;
+        }
+    }
+    if (e.kind == HS_DOOR && e.door >= 0) {
+        W.door[e.door].target = 1;
+        sfx("door_open");
+    } else if (e.kind != HS_DOOR) {
+        reveal(h);
+    }
+}
+
+const char *lock_words(int lock)
+{
+    switch (lock) {
+    case LK_KEY: return "It is locked.";
+    case LK_CODE: return "It is shut with a lock of numbered dials.";
+    case LK_FORCE: return "It is rusted fast. It would take a lever to shift it.";
+    case LK_DIG: return "Whatever is here is under the earth.";
+    case LK_REACH: return "It is out of reach, high above you.";
+    case LK_CUT: return "Brambles and old netting bind it shut; you would need a blade.";
+    case LK_BURN: return "It is choked with thorn and dead growth. Fire would clear it.";
+    case LK_FISH: return "Something glints far down in the water, out of reach of your hand.";
+    case LK_SEQ: return "There is some mechanism to it, waiting to be worked in the right order.";
+    case LK_RIDDLE: return "Words are carved upon it: a riddle.";
+    default: return "It will not open.";
+    }
+}
+
+void mark_seen_steps(int h, int npc)
+{
+    for (int s = 0; s < S.nstep; ++s) {
+        Step &st = S.step[s];
+        if ((h >= 0 && (st.hs == h || st.clue_hs == h)) || (npc >= 0 && st.npc == npc)) st.flags |= SF_SEEN;
+    }
+}
+
+void try_open(int h)
+{
+    Hotspot &e = W.hs[h];
+    mark_seen_steps(h, -1);
+    if (e.lock == LK_NONE) {
+        if (e.kind == HS_DOOR && e.door >= 0) {
+            Door &d = W.door[e.door];
+            d.target = d.target > 0.5f ? 0.0f : 1.0f;
+            sfx(d.target > 0.5f ? (d.gate ? "gate_creak" : "door_open") : "door_close");
+            return;
+        }
+        reveal(h);
+        sfx(e.kind == HS_CONTAINER ? "chest_open" : "latch");
+        return;
+    }
+    if (e.lock == LK_CODE) {
+        G.popup = POP_CODE;
+        G.pop_hs = h;
+        G.code_len = 0;
+        G.code_buf[0] = 0;
+        return;
+    }
+    if (e.lock == LK_SEQ && e.kind == HS_MECH && !(e.sub && rv_streq(e.sub, "stone"))) {
+        G.popup = POP_CODE;
+        G.pop_hs = h;
+        G.code_len = 0;
+        G.code_buf[0] = 0;
+        return;
+    }
+    if (e.lock == LK_RIDDLE) {
+        for (int s = 0; s < S.nstep; ++s)
+            if (S.step[s].hs == h && S.step[s].riddle >= 0) { open_riddle(S.step[s].riddle, -1, h); return; }
+        unlock(h, 0);
+        return;
+    }
+    game_message(lock_words(e.lock), UI_DIM);
+    sfx(e.lock == LK_KEY ? "door_locked" : "hit");
+}
+
+/* the stones of a circle, pressed in turn */
+void press_stone(int h)
+{
+    Hotspot &e = W.hs[h];
+    sfx("stone_grind");
+    if (G.seq_place != e.place) { G.seq_place = e.place; G.seq_buf[0] = 0; }
+    int n = rv_strlen(G.seq_buf);
+    if (n < 10) { G.seq_buf[n] = e.code[0]; G.seq_buf[n + 1] = 0; }
+    /* the altar of the circle holds the order */
+    for (int i = 0; i < W.nhs; ++i) {
+        Hotspot &a = W.hs[i];
+        if (a.place != e.place || a.lock != LK_SEQ || !a.code[0]) continue;
+        if (!rv_starts(a.code, G.seq_buf)) {
+            game_message("The stones fall silent. The order was wrong; you must begin again.", UI_DIM);
+            G.seq_buf[0] = 0;
+            return;
+        }
+        if (rv_streq(a.code, G.seq_buf)) {
+            G.seq_buf[0] = 0;
+            sfx("fairy");
+            game_message("A deep note runs through the ground, and something gives at the heart of the circle.", UI_GOLD);
+            for (int s = 0; s < S.nstep; ++s)
+                if (S.step[s].hs == i && S.step[s].tmpl == T_SEQUENCE) step_done(S.step[s].thing >= 0 ? S.thing[S.step[s].thing].step : s);
+            unlock(i, 0);
+            return;
+        }
+        game_message("The stone hums faintly under your hand.", UI_DIM);
+        return;
+    }
+    game_message("The stone is cold, and patient, and does nothing.", UI_DIM);
+}
+
+/* -------------------------------------------------------------- talking */
+
+void dlg_add(int kind, int topic, int tone, int arg, const char *text)
+{
+    Dialog &D = G.dlg;
+    if (D.nch >= 10) return;
+    Choice &c = D.ch[D.nch++];
+    c.kind = (u8)kind;
+    c.topic = (u8)topic;
+    c.tone = (u8)tone;
+    c.arg = (short)arg;
+    rv_strcpy(c.text, text, sizeof c.text);
+}
+
+}  // namespace
+
+bool npc_visible(int n)
+{
+    const NpcRt &r = G.npc[n];
+    if (r.flags & NF_HIDDEN) return false;
+    if ((r.flags & NF_FREED) && is_ghost(n)) return false;
+    return r.area == G.area;
+}
+
+/* ------------------------------------------------------------- shared */
+
+void game_message(const char *text, Col c)
+{
+    if (!text || !text[0]) return;
+    if (G.nmsg >= MAX_MSG) {
+        for (int i = 1; i < MAX_MSG; ++i) G.msg[i - 1] = G.msg[i];
+        G.nmsg = MAX_MSG - 1;
+    }
+    Msg &m = G.msg[G.nmsg++];
+    rv_strcpy(m.text, text, sizeof m.text);
+    m.t = (g_set.subtitles_slow ? 14.0f : 8.0f) + rv_strlen(text) * 0.03f;
+    m.col = c;
+}
+
+void game_messagef(const char *fmt, ...)
+{
+    char b[300];
+    va_list ap;
+    va_start(ap, fmt);
+    rv_vfmt(b, sizeof b, fmt, ap);
+    va_end(ap);
+    text_cap(b);
+    game_message(b, UI_INK);
+}
+
+void rep(int m, float amount)
+{
+    if (m < 0 || m >= M_COUNT) return;
+    G.metric[m] = clampf(G.metric[m] + amount, -30.0f, 30.0f);
+}
+
+float npc_regard(int n)
+{
+    const Npc &np = S.npc[n];
+    float a = np.base + G.npc[n].regard;
+    for (int m = 0; m < M_COUNT; ++m) a += np.like[m] * G.metric[m] * 1.5f;
+    if (np.role == R_LOVER) a += 15;
+    return a;
+}
+
+int npc_attitude(int n)
+{
+    if (G.npc[n].flags & NF_ANGRY) return ATT_HOSTILE;
+    float a = npc_regard(n);
+    return a < -20 ? ATT_HOSTILE : a < 20 ? ATT_NEUTRAL : a < 60 ? ATT_FRIENDLY : ATT_AFFECTION;
+}
+
+bool step_is_done(int s) { return s >= 0 && s < S.nstep && (S.step[s].flags & SF_DONE); }
+
+int ending_points(const char *id)
+{
+    static const char *const E[][2] = {{"escape", "100"}, {"escape_with", "300"}, {"reunion", "250"}, {"release", "250"},
+                                       {"rest", "250"}, {"bargain", "150"}, {"resurrection", "300"}, {"keeper", "200"}};
+    for (int i = 0; i < RV_COUNT(E); ++i)
+        if (rv_streq(E[i][0], id)) return rv_atoi(E[i][1]);
+    return 0;
+}
+
+int hint_cost(int level) { return level == 0 ? 2 : level == 1 ? 5 : 10; }
+
+bool game_has_light()
+{
+    for (int i = 0; i < G.ninv; ++i) {
+        int d = S.thing[G.inv[i]].def;
+        if (item_tag(d, "light") && item_tag(d, "fire")) return true;
+    }
+    return false;
+}
+
+bool game_dark_here() { return G.area != AREA_ISLAND && W.area[G.area].dark && !game_has_light(); }
+
+int game_place_at(V3 p)
+{
+    int best = -1;
+    float bd = 1e9f;
+    for (int i = 0; i < W.nplace; ++i) {
+        const Place &pl = W.place[i];
+        if (!pl.placed || pl.r <= 0) continue;
+        float d = dist2d(p, pl.pos) - pl.r;
+        if (d < bd) { bd = d; best = i; }
+    }
+    return bd < 12.0f ? best : -1;
+}
+
+const char *verb_label(int v)
+{
+    static const char *const L[V_COUNT] = {"Walk", "Look", "Take", "Open", "Search", "Use", "Talk", "Attack", "Read",
+                                           "Pray", "Go", "Light"};
+    return v >= 0 && v < V_COUNT ? L[v] : "?";
+}
+
+/* -------------------------------------------------------------- new game */
+
+bool game_new(const NewGame &ng) { return game_new_q(ng, settings_quality()); }
+
+bool game_new_q(const NewGame &ng, const Quality &q)
+{
+    game_free();
+    W.free_all();
+    g_world.reset();
+    g_frame.reset();
+    rv_memset(&G, 0, sizeof G);
+    Person pl;
+    rv_memset(&pl, 0, sizeof pl);
+    rv_strcpy(pl.first, g_char.first, sizeof pl.first);
+    rv_strcpy(pl.last, g_char.last, sizeof pl.last);
+    pl.sex = g_char.sex;
+    pl.age = g_char.age;
+    pl.job = calling_name(g_char.calling);
+    pl.home = -1;
+    pl.eyes = "grey";
+    pl.hair = "dark";
+    rv_strcpy(pl.title, pl.sex ? (g_char.calling == CALL_WIDOW ? "Mrs." : "Miss") :
+              g_char.calling == CALL_DOCTOR ? "Dr." : g_char.calling == CALL_CLERIC ? "Rev." :
+              g_char.calling == CALL_SAILOR ? "Mr." : "Mr.", sizeof pl.title);
+    if (pl.sex && g_char.calling == CALL_DOCTOR) rv_strcpy(pl.title, "Dr.", sizeof pl.title);
+    if (!story_make(ng, pl, g_char.look, g_char.calling, q)) return false;
+    G.quality = q;
+    G.who = g_char;
+    G.base_nhs = W.nhs;
+    G.active = true;
+    G.held = -1;
+    G.go_hs = G.go_npc = G.go_thing = -1;
+    G.hp = G.hp_max = 10;
+    G.area = AREA_ISLAND;
+    G.seq_place = -1;
+    G.last_place = -1;
+    chance_seed = rv_hash32(ng.seed ^ 0x5bd1e995u);
+    /* what the player's calling makes of them */
+    static const signed char CB[CALL_COUNT][M_COUNT] = {
+        /* cur kin int ste str wit cha pie cou hon */
+        {0, 1, 1, 0, 1, 1, 2, 0, 1, 1},    /* gentleman */
+        {2, 0, 3, 0, -1, 1, 0, 0, 0, 1},   /* scholar */
+        {1, 2, 2, 0, 0, 0, 0, 0, 1, 1},    /* doctor */
+        {0, 2, 1, 0, 0, 0, 0, 3, 0, 2},    /* cleric */
+        {2, 1, 0, 0, 0, 2, 2, 0, 0, 0},    /* artist */
+        {0, 0, 0, 1, 3, 1, 0, 0, 2, 0},    /* sailor */
+        {3, 0, 1, 1, 0, 0, 1, 1, 0, -1},   /* spiritualist */
+        {0, 2, 0, 1, 0, 0, 1, 2, 1, 1},    /* widow(er) */
+    };
+    for (int m = 0; m < M_COUNT; ++m) G.metric[m] = CB[rv_clamp((int)g_char.calling, 0, (int)CALL_COUNT - 1)][m];
+    /* the people */
+    for (int i = 0; i < S.nnpc; ++i) {
+        NpcRt &r = G.npc[i];
+        const Npc &n = S.npc[i];
+        r.pos = n.home_pos;
+        r.yaw = n.home_yaw;
+        r.area = n.area;
+        r.hp = n.hp_max;
+        r.flags = n.init_flags;
+        r.alpha = 1;
+        r.dest = n.home_pos;
+        r.think_t = (float)i * 0.37f;
+    }
+    /* the player wakes where the sea left them */
+    int start = W.find_place("beach");
+    if (start < 0) start = W.find_place("shipwreck");
+    if (start < 0) start = W.find_place("docks");
+    if (start < 0) start = 0;
+    const Place &sp = W.place[start];
+    V3 at = len(sp.entry) > 0.01f ? sp.entry : sp.pos;
+    /* step inland until dry */
+    V3 inland = norm(v3(-at.x, 0, -at.z) + v3(0.001f, 0, 0));
+    for (int k = 0; k < 40 && (W.T.height(at.x, at.z) < 0.5f || W.blocked(at, 0.35f, AREA_ISLAND)); ++k) at = at + inland * 1.5f;
+    at.y = W.ground(at + v3(0, 2, 0), AREA_ISLAND);
+    G.pos = at;
+    G.yaw = rv_atan2(inland.x, inland.z);
+    G.cam_yaw = G.yaw + RV_PI;
+    G.cam_pitch = 0.32f;
+    G.cam_dist = 7.0f;
+    char_build(&G.model, g_char.look);
+    G.model_ok = true;
+    /* the sky */
+    rv_memset(&g_sky, 0, sizeof g_sky);
+    g_sky.hour = S.start_hour;
+    g_sky.day_of_year = 1;
+    g_sky.moon_phase = (int)(S.ng.seed % 8);
+    Rng wr;
+    wr.seed(ng.seed, "weather");
+    int wx = wr.below(10);
+    g_sky.weather = wx < 4 ? WX_CLEAR : wx < 7 ? WX_OVERCAST : wx < 9 ? WX_MIST : WX_RAIN;
+    g_sky.fog_scale = g_set.fog == 0 ? 0.6f : g_set.fog == 2 ? 1.5f : 1.0f;
+    static const char *const DS[] = {"none", "storm", "flood", "fog", "fire", "plague", "eclipse", "bloodmoon", "quake", "dead", "ship"};
+    const char *dsk = S.doom ? S.doom->get_def("sky", "storm") : "storm";
+    for (int i = 0; i < RV_COUNT(DS); ++i)
+        if (rv_streq(dsk, DS[i])) g_sky.doom_sky = i;
+    G.clock = S.start_hour;
+    G.popup = POP_INTRO;
+    amb.tag = 0;
+    return true;
+}
+
+void game_free()
+{
+    snd_stop_all();
+    amb.surf = amb.wind = amb.rain = amb.fire = amb.crickets = amb.stream = -1;
+    amb.tag = 0;
+    if (G.model_ok) char_free(&G.model);
+    G.model_ok = false;
+    for (int i = 0; i < MAX_NPCS; ++i)
+        if (G.npc[i].model_ok) { char_free(&G.npc[i].model); G.npc[i].model_ok = false; }
+    G.active = false;
+}
+
+/* ----------------------------------------------------------- the camera */
+
+void game_camera(M4 *view, M4 *proj, int w, int h)
+{
+    V3 head = G.pos + v3(0, 1.55f, 0);
+    float dist = G.cam_dist;
+    int ib = W.inside(G.pos + v3(0, 0.5f, 0), G.area);
+    if (G.area != AREA_ISLAND) dist = rv_min(dist, 5.0f);
+    V3 dir = v3(rv_sin(G.cam_yaw) * rv_cos(G.cam_pitch), rv_sin(G.cam_pitch), rv_cos(G.cam_yaw) * rv_cos(G.cam_pitch));
+    V3 eye = head + dir * dist;
+    if (G.area == AREA_ISLAND) {
+        float g = W.T.height(eye.x, eye.z);
+        if (eye.y < g + 0.6f) eye.y = g + 0.6f;
+        (void)ib;
+    } else {
+        const Area &a = W.area[G.area];
+        eye.y = rv_min(eye.y, a.ceil_y - 0.3f);
+    }
+    if (G.shake > 0) eye = eye + v3(rv_sin(G.played * 47.0f), rv_sin(G.played * 61.0f), 0) * (G.shake * 0.08f);
+    G.cam_eye = eye;
+    G.cam_at = head;
+    *view = M4::lookat(eye, head, v3(0, 1, 0));
+    *proj = M4::perspective(55.0f * RV_DEG, (float)w / (float)(h > 0 ? h : 1), 0.25f, 2500.0f);
+}
+
+/* -------------------------------------------------------------- picking */
+
+Pick game_pick(float mx, float my, int w, int h)
+{
+    Pick p;
+    p.hs = p.npc = -1;
+    p.t = 1e9f;
+    p.has_ground = false;
+    M4 view, proj;
+    game_camera(&view, &proj, w, h);
+    M4 vp = proj * view, inv;
+    if (!vp.invert(inv)) return p;
+    float nx = mx / w * 2.0f - 1.0f, ny = 1.0f - my / h * 2.0f;
+    /* points at the near and far planes */
+    float a[4] = {nx, ny, -1, 1}, b[4] = {nx, ny, 1, 1};
+    V3 pa, pb;
+    {
+        float o[4];
+        for (int r = 0; r < 4; ++r) o[r] = inv.m[0 * 4 + r] * a[0] + inv.m[1 * 4 + r] * a[1] + inv.m[2 * 4 + r] * a[2] + inv.m[3 * 4 + r] * a[3];
+        pa = v3(o[0] / o[3], o[1] / o[3], o[2] / o[3]);
+        for (int r = 0; r < 4; ++r) o[r] = inv.m[0 * 4 + r] * b[0] + inv.m[1 * 4 + r] * b[1] + inv.m[2 * 4 + r] * b[2] + inv.m[3 * 4 + r] * b[3];
+        pb = v3(o[0] / o[3], o[1] / o[3], o[2] / o[3]);
+    }
+    V3 o = pa, d = norm(pb - pa);
+    bool dark = game_dark_here();
+    /* the ground or floor */
+    float tg = 1e9f;
+    if (G.area == AREA_ISLAND && W.inside(G.pos + v3(0, 0.5f, 0), G.area) < 0) {
+        V3 hit;
+        if (W.T.ray(o, d, 600.0f, &hit)) { tg = len(hit - o); p.ground = hit; p.has_ground = true; }
+    }
+    if (!p.has_ground && rv_fabs(d.y) > 1e-4f) {
+        float t = (G.pos.y - o.y) / d.y;
+        if (t > 0) { tg = t; p.ground = o + d * t; p.has_ground = true; }
+    }
+    /* people */
+    for (int n = 0; n < S.nnpc; ++n) {
+        if (!npc_visible(n) || dark) continue;
+        const NpcRt &r = G.npc[n];
+        float ox = o.x - r.pos.x, oz = o.z - r.pos.z;
+        float aa = d.x * d.x + d.z * d.z, bb = 2 * (ox * d.x + oz * d.z), cc = ox * ox + oz * oz - 0.45f * 0.45f;
+        float disc = bb * bb - 4 * aa * cc;
+        if (disc < 0 || aa < 1e-8f) continue;
+        float t = (-bb - rv_sqrt(disc)) / (2 * aa);
+        if (t < 0) continue;
+        float y = o.y + d.y * t;
+        if (y < r.pos.y || y > r.pos.y + S.npc[n].look.height + 0.1f) continue;
+        if (t < p.t) { p.t = t; p.npc = n; }
+    }
+    float th;
+    int h2 = W.pick(o, d, G.area, 200.0f, &th);
+    if (h2 >= 0 && th < p.t) {
+        if (!dark || W.hs[h2].kind == HS_STAIRS) { p.hs = h2; p.t = th; p.npc = -1; }
+    }
+    if (p.t > tg && (p.hs >= 0 || p.npc >= 0) && tg < p.t - 1.0f) { p.hs = p.npc = -1; }
+    return p;
+}
+
+const char *game_hs_label(int h, char *buf, int cap)
+{
+    const Hotspot &e = W.hs[h];
+    if (e.kind == HS_ITEM) {
+        for (int i = 0; i < 4; ++i)
+            if (e.contents[i] >= 0) { rv_strcpy(buf, thing_name(e.contents[i]), cap); text_cap(buf); return buf; }
+    }
+    rv_strcpy(buf, e.name ? e.name : "something", cap);
+    text_cap(buf);
+    return buf;
+}
+
+const char *game_npc_label(int n, char *buf, int cap)
+{
+    const NpcRt &r = G.npc[n];
+    const Npc &np = S.npc[n];
+    if (r.flags & NF_INTRO) person_name(&np.p, buf, cap);
+    else rv_strcpy(buf, np.arch->get_def("title", "a stranger"), cap);
+    if (r.flags & NF_DEAD) rv_strcat(buf, " (dead)", cap);
+    text_cap(buf);
+    return buf;
+}
+
+int game_verbs(int h, int n, int *out, int cap)
+{
+    int k = 0;
+#define ADD(v) do { if (k < cap) out[k++] = (v); } while (0)
+    if (n >= 0) {
+        if (!(G.npc[n].flags & NF_DEAD)) { ADD(V_TALK); ADD(V_LOOK); ADD(V_ATTACK); }
+        else ADD(V_LOOK);
+        if (is_ghost(n) && k < cap) ADD(V_PRAY);
+        return k;
+    }
+    if (h < 0) return 0;
+    const Hotspot &e = W.hs[h];
+    switch (e.kind) {
+    case HS_ITEM: ADD(V_TAKE); ADD(V_LOOK); break;
+    case HS_CONTAINER: ADD(V_OPEN); ADD(V_LOOK); break;
+    case HS_SPOT: ADD(V_SEARCH); ADD(V_LOOK); break;
+    case HS_DOOR: ADD(V_OPEN); ADD(V_LOOK); break;
+    case HS_MECH: ADD(V_USE); ADD(V_LOOK); break;
+    case HS_GRAVE: ADD(V_READ); ADD(V_SEARCH); ADD(V_PRAY); break;
+    case HS_SIGN: ADD(V_READ); break;
+    case HS_ALTAR: ADD(V_LOOK); ADD(V_PRAY); ADD(V_SEARCH); break;
+    case HS_FIRE: ADD(V_LOOK); ADD(V_LIGHT); break;
+    case HS_BOAT: ADD(V_USE); ADD(V_LOOK); break;
+    case HS_STAIRS: ADD(V_GO); ADD(V_LOOK); break;
+    case HS_WATER: ADD(V_LOOK); break;
+    default: ADD(V_LOOK); break;
+    }
+    if (e.flags & HF_STORY) { k = 0; ADD(V_USE); ADD(V_LOOK); }
+#undef ADD
+    return k;
+}
+
+/* --------------------------------------------------------- the verbs */
+
+namespace {
+
+void look_hs(int h)
+{
+    Hotspot &e = W.hs[h];
+    mark_seen_steps(h, -1);
+    e.flags |= HF_LOOKED;
+    rep(M_CURIOSITY, 0.3f);
+    TextCtx c;
+    ctx_clear(&c, rv_hash2(S.ng.seed, (u32)h));
+    if (e.kind == HS_ITEM) {
+        for (int i = 0; i < 4; ++i)
+            if (e.contents[i] >= 0) { game_message(item_def(S.thing[e.contents[i]].def).desc, UI_INK); return; }
+    }
+    if (e.kind == HS_GRAVE || (e.kind == HS_SIGN && e.sub && rv_streq(e.sub, "cross") == false && story_grave_person(h) >= 0)) {
+        int pi = story_grave_person(h);
+        if (pi >= 0) {
+            c.dead = &S.person[pi];
+            const List *l = db_list("epitaph");
+            const char *t = l && l->n ? l->e[rv_hash2(S.ng.seed, (u32)h) % (u32)l->n] : "Here lies {dead.full}.";
+            char b[400];
+            text_expand(b, sizeof b, t, &c);
+            game_message(b, UI_INK);
+            if (S.lover_grave == h) {
+                know_goal(G_LOVER);
+                if (S.theme->has("epitaph")) game_message(rec_text(S.theme, "epitaph", &c), UI_GOLD);
+            }
+            return;
+        }
+    }
+    if (e.flags & HF_STORY) {
+        /* the way off */
+        know_goal(G_ESCAPE);
+        for (int s = 0; s < S.nstep; ++s)
+            if (S.step[s].goal == 0 && (S.step[s].tmpl == T_ASSEMBLE || S.step[s].tmpl == T_SIGNAL)) S.step[s].flags |= SF_SEEN | SF_KNOWN;
+        c.seed = rv_hash2(S.ng.seed, 77);
+        game_message(rec_text(S.escape, "look", &c), UI_INK);
+        bool missing = false;
+        for (int s = 0; s < S.nstep; ++s) {
+            const Step &st = S.step[s];
+            if (st.tmpl == T_ASSEMBLE && st.goal == 0 && !(st.flags & SF_DONE) && st.need >= 0) {
+                if (!missing) game_message(rec_text(S.escape, "need", &c), UI_DIM);
+                missing = true;
+                game_messagef("It still wants %s.", thing_name(st.need));
+            }
+        }
+        if (!missing) game_message("Everything she needs is aboard.", UI_GOLD);
+        return;
+    }
+    if (e.lock != LK_NONE && e.kind != HS_WATER) { game_message(lock_words(e.lock), UI_DIM); return; }
+    const Rec *sp = e.sub ? db_rec("spot", e.sub) : 0;
+    if (sp && sp->has("look")) { game_message(rec_text(sp, "look", &c), UI_INK); return; }
+    if (e.kind == HS_WATER) { say(e.sub && rv_streq(e.sub, "pond") ? "look.pond" : "look.sea", "Dark water."); return; }
+    if (e.kind == HS_STAIRS) { game_message(e.sub && rv_streq(e.sub, "up") ? "Steps lead up." : "Steps lead down into the dark.", UI_INK); return; }
+    if (e.place >= 0 && (e.kind == HS_FEATURE || e.kind == HS_ALTAR)) {
+        const Rec *pr = W.place[e.place].rec;
+        if (pr && pr->has("look") && (h % 3) == 0) { game_message(rec_text(pr, "look", &c), UI_INK); return; }
+    }
+    game_messagef("%s.", e.name ? e.name : "Nothing remarkable");
+}
+
+void read_hs(int h)
+{
+    const Hotspot &e = W.hs[h];
+    if (e.kind == HS_GRAVE || story_grave_person(h) >= 0) { look_hs(h); return; }
+    TextCtx c;
+    ctx_clear(&c, rv_hash2(S.ng.seed, (u32)h * 3u));
+    /* a sign may carry a quotation */
+    const Rec *const *rs;
+    int n = db_recs("quote", &rs);
+    if (n) {
+        const Rec *q = rs[rv_hash2(S.ng.seed, (u32)h) % (u32)n];
+        char b[600];
+        text_expand(b, sizeof b, q->get_def("text", ""), &c);
+        game_message(b, UI_GOLD);
+        if (q->has("by")) game_messagef("-- %s", q->get("by"));
+        rep(M_INTELLECT, 0.5f);
+        return;
+    }
+    look_hs(h);
+}
+
+void go_stairs(int h)
+{
+    const Hotspot &e = W.hs[h];
+    int t = e.target;
+    if (t < 0) { game_message("The way is blocked by fallen stone.", UI_DIM); return; }
+    /* a locked door over the stairs keeps them */
+    if (e.lock != LK_NONE) { try_open(h); return; }
+    const Hotspot &to = W.hs[t];
+    int old = G.area;
+    G.area = to.area;
+    V3 f = v3(rv_sin(to.yaw), 0, rv_cos(to.yaw));
+    V3 at = to.pos + f * (to.r + 0.8f);
+    at.y = W.ground(at + v3(0, 1.0f, 0), G.area);
+    if (G.area != AREA_ISLAND && to.kind == HS_STAIRS && W.area[G.area].spawn.y != 0 && len(W.area[G.area].spawn) > 0.1f && old == AREA_ISLAND) {
+        at = W.area[G.area].spawn;
+    }
+    G.pos = at;
+    G.yaw = rv_atan2(f.x, f.z);
+    G.cam_yaw = G.yaw + RV_PI;
+    G.npath = 0;
+    sfx("step_stone");
+    if (G.area != AREA_ISLAND) {
+        G.dark_warned = 0;
+        if (game_dark_here()) game_message(list_line("cant.dark") ? list_line("cant.dark") : "It is too dark to see.", UI_DIM);
+    }
+    /* followers come too */
+    for (int n = 0; n < S.nnpc; ++n)
+        if (G.npc[n].flags & NF_FOLLOW) { G.npc[n].area = (u8)G.area; G.npc[n].pos = G.pos - f * 1.2f; }
+}
+
+void pray_at(int h, int n)
+{
+    rep(M_PIETY, 1.0f);
+    sfx("sigh");
+    if (n >= 0) {
+        npc_bark(n, is_ghost(n) ? "thanks" : "bark");
+        G.npc[n].regard += S.npc[n].like[M_PIETY] * 2.0f + 1.0f;
+        game_message("You say a prayer for the dead, quietly, as well as you remember it.", UI_INK);
+        return;
+    }
+    game_message(h >= 0 && W.hs[h].kind == HS_GRAVE ? "You bow your head over the grave. The wind takes the words."
+                                                    : "You kneel a moment. Something in the stillness listens.", UI_INK);
+}
+
+/* the departure: the last word before the boat goes */
+void depart_dialog();
+
+void use_on_vehicle(int t, int h)
+{
+    for (int s = 0; s < S.nstep; ++s) {
+        Step &st = S.step[s];
+        if (st.tmpl != T_ASSEMBLE || st.hs != h || (st.flags & SF_DONE) || st.need < 0) continue;
+        if (S.thing[st.need].def == S.thing[t].def) {
+            consume(t);
+            game_messagef("You fit %s to %s.", thing_name(t), W.hs[h].name);
+            sfx("hammer");
+            step_done(s);
+            return;
+        }
+    }
+    /* fire for the final step */
+    for (int s = 0; s < S.nstep; ++s) {
+        Step &st = S.step[s];
+        if (st.tmpl == T_SIGNAL && st.hs == h && !(st.flags & SF_DONE) && item_tag(S.thing[t].def, "fire")) {
+            if (!step_ready(s)) { game_message("Not yet: she is not ready.", UI_DIM); return; }
+            depart_dialog();
+            return;
+        }
+    }
+    game_messagef("%s is no use to %s.", thing_name(t), W.hs[h].name);
+}
+
+bool use_on_summon(int t, int h)
+{
+    for (int s = 0; s < S.nstep; ++s) {
+        Step &st = S.step[s];
+        if (st.tmpl != T_SUMMON || st.hs != h || (st.flags & SF_DONE)) continue;
+        bool fits = (st.need >= 0 && S.thing[st.need].def == S.thing[t].def) || (st.need2 >= 0 && S.thing[st.need2].def == S.thing[t].def);
+        if (!fits) continue;
+        /* lay it down; the rite needs everything */
+        consume(t);
+        game_messagef("You lay %s at %s.", thing_name(t), W.hs[h].name);
+        if (st.need >= 0 && S.thing[st.need].def == S.thing[t].def) st.need = (short)-2;
+        else st.need2 = (short)-2;
+        bool all = st.need < 0 && st.need2 < 0;
+        if (!all) { game_message("Something more is wanted.", UI_DIM); return true; }
+        step_done(s);
+        sfx("fairy");
+        G.shake = 1.0f;
+        int g = st.goal;
+        int kind = g < S.ngoal ? S.goal[g].kind : -1;
+        int n = st.npc;
+        if (kind == G_LOVER && n >= 0) {
+            G.npc[n].flags &= (u16)~NF_HIDDEN;
+            G.npc[n].pos = W.hs[h].pos + v3(0.0f, 0, 1.2f);
+            G.npc[n].pos.y = W.ground(G.npc[n].pos + v3(0, 1, 0), G.area);
+            G.npc[n].area = (u8)G.area;
+            game_message("The air grows cold. Someone is standing beside the grave who was not there before.", UI_GOLD);
+        } else if (kind == G_REST) {
+            G.rested = true;
+            game_message("The last words are said. All across the island, it seems to you, something lies down to sleep.", UI_GOLD);
+            if (n >= 0 && is_ghost(n)) G.npc[n].flags |= NF_FREED;
+        } else if (kind == G_RESURRECT && n >= 0) {
+            G.resurrected = true;
+            G.npc[n].flags &= (u16)~(NF_HIDDEN | NF_FREED);
+            /* back among the living, or near enough */
+            S.npc[n].state = NS_LIVING;
+            S.npc[n].look.skin = 0xa9b0abu;
+            if (G.npc[n].model_ok) { char_free(&G.npc[n].model); G.npc[n].model_ok = false; }
+            G.npc[n].alpha = 1;
+            G.npc[n].pos = W.hs[h].pos + v3(0.8f, 0, 0.8f);
+            G.npc[n].area = (u8)G.area;
+            g_sky.flash = 1.0f;
+            sfx("thunder");
+            game_message("Lightning, or something like it, runs down into the stone. And then a breath that is not your own.", UI_GOLD);
+        }
+        return true;
+    }
+    return false;
+}
+
+}  // namespace
+
+void game_use_thing(int t, int h, int n)
+{
+    if (t < 0 || !has_thing(t)) return;
+    const ItemDef &d = item_def(S.thing[t].def);
+    int def = S.thing[t].def;
+    if (n >= 0) {
+        /* giving, or striking */
+        if (d.kind == IK_WEAPON) { game_attack(n); return; }
+        G.dlg.open = false;
+        game_act(V_TALK, -1, n, -1);
+        /* offer it in the talk */
+        for (int i = 0; i < G.dlg.nch; ++i)
+            if (G.dlg.ch[i].kind == CH_GIVE && G.dlg.ch[i].arg == t) { game_dialog_choose(i); return; }
+        if (G.dlg.open) dlg_add(CH_GIVE, 0, 0, t, g_frame.fmt("Offer %s.", thing_name(t)));
+        return;
+    }
+    if (h < 0) return;
+    Hotspot &e = W.hs[h];
+    mark_seen_steps(h, -1);
+    if (e.flags & HF_STORY) { use_on_vehicle(t, h); return; }
+    if (use_on_summon(t, h)) return;
+    /* fill a vessel */
+    if (e.kind == HS_WATER && item_verb(def, "fill") && e.lock == LK_NONE) {
+        for (int s = 0; s < S.nstep; ++s) {
+            Step &st = S.step[s];
+            if (st.tmpl == T_FILL && st.hs == h && !(st.flags & SF_DONE) && st.thing >= 0) {
+                consume(t);
+                inv_add(st.thing);
+                sfx("bubble");
+                return;
+            }
+        }
+        char id[64];
+        rv_fmt(id, sizeof id, "%s_water", item_bare(d.id));
+        int wd = item_by_id(id);
+        if (wd < 0) { rv_fmt(id, sizeof id, "%s_water", d.id); wd = item_by_id(id); }
+        if (wd >= 0) {
+            bool holy = e.sub && (rv_streq(e.sub, "holy") || rv_streq(e.sub, "font"));
+            int hd = holy ? item_by_id("holy_water") : -1;
+            consume(t);
+            int nt = S.nthing < MAX_THINGS ? S.nthing++ : -1;
+            if (nt >= 0) {
+                S.thing[nt].def = (short)(hd >= 0 ? hd : wd);
+                S.thing[nt].where = IN_NOWHERE;
+                S.thing[nt].at = -1;
+                S.thing[nt].step = -1;
+                S.thing[nt].note = -1;
+                S.thing[nt].quest = false;
+                inv_add(nt);
+            }
+            sfx("bubble");
+            return;
+        }
+    }
+    /* light a fire */
+    if (e.kind == HS_FIRE && item_tag(def, "fire")) {
+        if (!(e.flags & HF_LIT)) {
+            e.flags |= HF_LIT;
+            for (int i = 0; i < W.nlight; ++i)
+                if (W.light[i].hs == h) W.light[i].on = true;
+            sfx("fire");
+            game_messagef("You light %s.", e.name);
+            rep(M_COURAGE, 0.3f);
+        } else {
+            game_message("It is already burning.", UI_DIM);
+        }
+        return;
+    }
+    /* keys and tools */
+    bool ok = false;
+    const char *how = 0;
+    switch (e.lock) {
+    case LK_KEY:
+        ok = e.key >= 0 && S.thing[e.key].def == def;
+        if (!ok && item_tag(def, "key")) { game_message("The key does not fit.", UI_DIM); sfx("door_locked"); return; }
+        how = "The key turns, stiffly, and the lock gives.";
+        if (ok) sfx("unlock");
+        break;
+    case LK_FORCE: ok = item_verb(def, "force"); how = "You set your weight against it, and with a shriek of iron it gives."; if (ok) { sfx("lever"); rep(M_STRENGTH, 1); } break;
+    case LK_DIG: ok = item_verb(def, "dig"); how = "You dig, and the blade strikes something that is not stone."; if (ok) { sfx("dig"); rep(M_STRENGTH, 0.5f); rep(M_COURAGE, 0.5f); } break;
+    case LK_CUT: ok = item_verb(def, "cut"); how = "You cut a way through."; if (ok) sfx("saw"); break;
+    case LK_BURN: ok = item_verb(def, "burn") || item_tag(def, "fire"); how = "The dry stuff catches, flares, and is gone."; if (ok) sfx("fire"); break;
+    case LK_REACH: ok = item_verb(def, "reach"); how = "At full stretch you just reach it."; if (ok) sfx("rope"); break;
+    case LK_FISH: ok = item_verb(def, "fish"); how = "You cast, and wait, and something heavy comes up on the line."; if (ok) sfx("splash"); break;
+    default: break;
+    }
+    if (ok) {
+        if (e.lock == LK_KEY && G.held == t) G.held = -1;
+        unlock(h, how);
+        /* the step for this lock */
+        for (int s = 0; s < S.nstep; ++s) {
+            const Step &st = S.step[s];
+            if (st.hs == h && st.thing < 0 && st.tmpl != T_SUMMON && st.tmpl != T_ASSEMBLE && st.tmpl != T_SIGNAL) step_done(s);
+        }
+        return;
+    }
+    if (e.lock != LK_NONE) { game_message(lock_words(e.lock), UI_DIM); return; }
+    if (e.kind == HS_ALTAR && item_tag(def, "holy")) { pray_at(h, -1); return; }
+    const char *s = list_line("cant.use");
+    game_message(s ? s : "That does nothing.", UI_DIM);
+}
+
+void game_combine(int a, int b)
+{
+    if (a < 0 || b < 0 || a == b) return;
+    int keep = -1;
+    int r = item_combine(S.thing[a].def, S.thing[b].def, &keep);
+    if (r < 0) {
+        const char *s = list_line("cant.combine");
+        game_message(s ? s : "They will not go together.", UI_DIM);
+        return;
+    }
+    /* the story's own thing of that kind, if there is one waiting: the one
+     * made from these very things, else one made from their like */
+    int nt = -1, best = -1;
+    for (int t = 0; t < S.nthing; ++t) {
+        const Thing &th = S.thing[t];
+        if (th.def != r || th.where != IN_NOWHERE || th.step < 0 || S.step[th.step].tmpl != T_COMBINE) continue;
+        const Step &st = S.step[th.step];
+        int score = 1;
+        if ((st.need == a && st.need2 == b) || (st.need == b && st.need2 == a)) score = 3;
+        else if (st.need >= 0 && st.need2 >= 0 &&
+                 ((S.thing[st.need].def == S.thing[a].def && S.thing[st.need2].def == S.thing[b].def) ||
+                  (S.thing[st.need].def == S.thing[b].def && S.thing[st.need2].def == S.thing[a].def)))
+            score = 2;
+        if (score > best) { best = score; nt = t; }
+    }
+    if (nt < 0 && S.nthing < MAX_THINGS) {
+        nt = S.nthing++;
+        S.thing[nt].def = (short)r;
+        S.thing[nt].step = -1;
+        S.thing[nt].note = -1;
+        S.thing[nt].quest = S.thing[a].quest || S.thing[b].quest;
+    }
+    if (nt < 0) return;
+    S.thing[nt].where = IN_NOWHERE;
+    S.thing[nt].at = -1;
+    if (S.thing[a].def != keep) consume(a);
+    if (S.thing[b].def != keep) consume(b);
+    G.held = -1;
+    sfx("combine");
+    game_messagef("You make %s.", item_def(r).name);
+    int before = G.ninv;
+    inv_add(nt);
+    (void)before;
+    rep(M_WIT, 1.0f);
+}
+
+void game_examine(int t)
+{
+    if (t < 0) return;
+    G.popup = S.thing[t].note >= 0 ? POP_NOTE : POP_EXAMINE;
+    G.pop_thing = t;
+    G.pop_note = S.thing[t].note;
+    rep(M_CURIOSITY, 0.3f);
+    if (S.thing[t].note >= 0) {
+        int ni = S.thing[t].note;
+        if (!G.note_read[ni]) {
+            G.note_read[ni] = 1;
+            G.score += 5;
+            rep(M_INTELLECT, 1.0f);
+            const Note &nt = S.note[ni];
+            if (nt.step >= 0) S.step[nt.step].flags |= SF_KNOWN | SF_SEEN;
+            const char *use = nt.rec->get_def("use", "");
+            if (rv_streq(use, "clue_witch")) know_goal(G_BARGAIN);
+            if (rv_streq(use, "clue_lover")) know_goal(G_LOVER);
+            if (rv_streq(use, "lore")) know_goal(G_REST);
+        }
+        sfx("paper");
+    }
+    if (item_tag(S.thing[t].def, "necro") || item_tag(S.thing[t].def, "galvanic")) know_goal(G_RESURRECT);
+}
+
+void game_drop(int t)
+{
+    if (t < 0 || !has_thing(t)) return;
+    int h = W.add_hotspot(HS_ITEM, G.pos + v3(rv_sin(G.yaw) * 0.6f, 0.25f, rv_cos(G.yaw) * 0.6f), 0.45f, 0.7f,
+                          thing_name(t), game_place_at(G.pos), G.area);
+    if (h < 0) { game_message("There is no room to put it down.", UI_DIM); return; }
+    inv_remove(t);
+    S.thing[t].where = IN_HS;
+    S.thing[t].at = (short)h;
+    W.hs[h].contents[0] = (short)t;
+    W.hs[h].building = (short)W.inside(G.pos, G.area);
+    game_messagef("You put down %s.", thing_name(t));
+}
+
+/* -------------------------------------------------------------- dialogue */
+
+namespace {
+
+const char *const TOPICS[] = {"greet", "ask_who", "ask_island", "ask_about", "ask_help", "ask_item", "give_item",
+                              "flirt", "comfort", "insult", "threaten", "pray", "bye"};
+enum { TP_GREET, TP_WHO, TP_ISLAND, TP_ABOUT, TP_HELP, TP_ITEM, TP_GIVE, TP_FLIRT, TP_COMFORT, TP_INSULT,
+       TP_THREATEN, TP_PRAY, TP_BYE };
+const char *const TONES[] = {"plain", "kind", "rude", "charm", "wit", "pious", "honest", "lie", "threat"};
+enum { TN_PLAIN, TN_KIND, TN_RUDE, TN_CHARM, TN_WIT, TN_PIOUS, TN_HONEST, TN_LIE, TN_THREAT };
+
+int tone_metric(int tone)
+{
+    switch (tone) {
+    case TN_KIND: return M_KINDNESS;
+    case TN_RUDE: return M_KINDNESS;
+    case TN_CHARM: return M_CHARM;
+    case TN_WIT: return M_WIT;
+    case TN_PIOUS: return M_PIETY;
+    case TN_HONEST: return M_HONESTY;
+    case TN_LIE: return M_HONESTY;
+    case TN_THREAT: return M_STRENGTH;
+    default: return -1;
+    }
+}
+
+float tone_sign(int tone) { return tone == TN_RUDE || tone == TN_LIE ? -1.0f : 1.0f; }
+
+int subject_npc;   /* who ask_about speaks of */
+
+const char *player_line(int topic, int tone)
+{
+    const Rec *r = db_rec("talk", TOPICS[topic]);
+    if (!r) return TOPICS[topic];
+    const char *k = TONES[tone];
+    if (!r->has(k)) k = "plain";
+    if (!r->has(k)) return TOPICS[topic];
+    TextCtx c;
+    ctx_clear(&c, rv_hash3(S.ng.seed, (u32)topic * 31u + (u32)tone, (u32)(G.played / 30.0f)));
+    if (subject_npc >= 0) c.subject = &S.npc[subject_npc].p;
+    if (G.dlg.npc >= 0 && S.npc[G.dlg.npc].want >= 0) c.want = item_def(S.npc[G.dlg.npc].want).name;
+    return rec_text(r, k, &c);
+}
+
+void dlg_line(const char *s)
+{
+    char *l = G.dlg.line;
+    if (l[0]) rv_strcat(l, " ", sizeof G.dlg.line);
+    rv_strcat(l, s, sizeof G.dlg.line);
+}
+
+void npc_say(int n, const char *key)
+{
+    const Npc &np = S.npc[n];
+    TextCtx c;
+    ctx_clear(&c, rv_hash3(np.voice, rv_hash_str(key), (u32)(G.played / 20.0f)));
+    c.speaker = &np.p;
+    if (subject_npc >= 0) c.subject = &S.npc[subject_npc].p;
+    if (np.want >= 0) c.want = item_def(np.want).name;
+    const char *s = rec_text(np.arch, key, &c);
+    if (s && s[0]) dlg_line(s);
+}
+
+const char *att_key(int a)
+{
+    return a == ATT_HOSTILE ? "greet.hostile" : a == ATT_NEUTRAL ? "greet.neutral" : a == ATT_FRIENDLY ? "greet.friendly" : "greet.affection";
+}
+
+bool escape_ready()
+{
+    int g = goal_of(G_ESCAPE);
+    if (g < 0) return false;
+    int f = S.goal[g].final_step;
+    if (f < 0) return false;
+    /* everything but the final step itself, and the fire it may want */
+    const Step &st = S.step[f];
+    for (int i = 0; i < st.npre; ++i)
+        if (!(S.step[st.pre[i]].flags & SF_DONE)) return false;
+    return true;
+}
+
+void build_choices(int n)
+{
+    Dialog &D = G.dlg;
+    D.nch = 0;
+    const Npc &np = S.npc[n];
+    const NpcRt &r = G.npc[n];
+    int att = npc_attitude(n);
+    Rng cr;
+    cr.seed(rv_hash3(np.voice, (u32)(G.played * 3.0f), (u32)D.nch), "tones");
+    static const int ASK_TONES[] = {TN_PLAIN, TN_KIND, TN_CHARM, TN_WIT, TN_HONEST, TN_RUDE};
+    /* the special words first */
+    if (np.role == R_LOVER && (r.flags & NF_FREED) == 0) {
+        int lg = goal_of(G_LOVER);
+        if (is_ghost(n) && lg >= 0 && S.goal[lg].done) {
+            if (rv_word_in(S.theme->get_def("endings", ""), "reunion"))
+                dlg_add(CH_ENDING, 0, 0, 0, g_frame.fmt("\"I will not leave you again. Take me with you, %s.\"", np.p.first));
+            if (rv_word_in(S.theme->get_def("endings", ""), "release"))
+                dlg_add(CH_RELEASE, 0, 0, 0, "\"Go. Be at peace. I will be all right.\"");
+        }
+        if (!is_ghost(n) && lg >= 0 && S.goal[lg].done && !(r.flags & NF_FOLLOW))
+            dlg_add(CH_FOLLOW, 0, 0, 0, g_frame.fmt("\"Come with me, %s. We are leaving this place.\"", np.p.first));
+    }
+    if (G.resurrected && np.role == R_LOVER && !(r.flags & NF_FOLLOW))
+        dlg_add(CH_FOLLOW, 0, 0, 0, "\"Come. Lean on me. We are going home.\"");
+    int bg = goal_of(G_BARGAIN);
+    if (bg >= 0 && S.goal[bg].done && S.step[S.goal[bg].final_step].npc == n && !G.bargained)
+        dlg_add(CH_ENDING, 1, 0, 0, "\"Very well. I will make your bargain.\"");
+    if (np.role == R_HELPER && escape_ready() && !(r.flags & NF_ANGRY))
+        dlg_add(CH_LEAVE, 0, 0, 0, "\"She's ready. Take me off this island.\"");
+    /* things to give */
+    for (int i = 0; i < G.ninv && D.nch < 7; ++i) {
+        int t = G.inv[i];
+        int d = S.thing[t].def;
+        bool want = np.want >= 0 && np.want == d;
+        if (want || ((item_def(d).kind == IK_GIFT || item_def(d).kind == IK_FOOD) && !is_ghost(n) && D.nch < 5))
+            dlg_add(CH_GIVE, TP_GIVE, TN_KIND, t, g_frame.fmt("[Give %s]", item_def(d).name));
+    }
+    /* talk */
+    int who_tone = ASK_TONES[cr.below(6)];
+    if (!(r.flags & NF_INTRO)) dlg_add(CH_TOPIC, TP_WHO, who_tone, 0, player_line(TP_WHO, who_tone));
+    int it = ASK_TONES[cr.below(5)];
+    dlg_add(CH_TOPIC, TP_ISLAND, it, 0, player_line(TP_ISLAND, it));
+    /* someone to ask about */
+    subject_npc = -1;
+    static const int ROLES[] = {R_LOVER, R_HELPER, R_WITCH, R_VILLAIN, R_GHOST, R_ELDER};
+    for (int k = 0; k < 6 && subject_npc < 0; ++k) {
+        int ri = ROLES[(k + (int)(G.played / 40.0f)) % 6];
+        int si = S.role[ri];
+        if (si >= 0 && si != n) subject_npc = si;
+    }
+    if (subject_npc >= 0) {
+        int at = ASK_TONES[cr.below(5)];
+        dlg_add(CH_TOPIC, TP_ABOUT, at, subject_npc, player_line(TP_ABOUT, at));
+    }
+    int ht = att >= ATT_FRIENDLY ? TN_KIND : ASK_TONES[cr.below(5)];
+    dlg_add(CH_TOPIC, TP_HELP, ht, 0, player_line(TP_HELP, ht));
+    if (np.role == R_LOVER || att >= ATT_FRIENDLY) dlg_add(CH_TOPIC, TP_FLIRT, TN_CHARM, 0, player_line(TP_FLIRT, TN_CHARM));
+    if (is_ghost(n) || rv_streq(np.arch->id, "widow") || att == ATT_HOSTILE)
+        dlg_add(CH_TOPIC, is_ghost(n) ? TP_PRAY : TP_COMFORT, is_ghost(n) ? TN_PIOUS : TN_KIND, 0,
+                player_line(is_ghost(n) ? TP_PRAY : TP_COMFORT, is_ghost(n) ? TN_PIOUS : TN_KIND));
+    if (cr.chance(0.5f)) dlg_add(CH_TOPIC, TP_INSULT, TN_RUDE, 0, player_line(TP_INSULT, TN_RUDE));
+    else dlg_add(CH_TOPIC, TP_THREATEN, TN_THREAT, 0, player_line(TP_THREATEN, TN_THREAT));
+    dlg_add(CH_BYE, TP_BYE, TN_PLAIN, 0, player_line(TP_BYE, TN_PLAIN));
+}
+
+void react(int n, int tone)
+{
+    int m = tone_metric(tone);
+    if (m < 0) return;
+    float sign = tone_sign(tone);
+    rep(m, 0.6f * sign);
+    if (tone == TN_THREAT) { rep(M_KINDNESS, -0.6f); rep(M_COURAGE, 0.3f); }
+    if (tone == TN_LIE) rep(M_WIT, 0.3f);
+    float like = S.npc[n].like[m] * sign;
+    if (tone == TN_RUDE || tone == TN_THREAT) like -= 1.5f;
+    if (tone == TN_KIND) like += 0.5f;
+    G.npc[n].regard += like * 3.0f;
+    const Rec *rr = db_rec("react", TONES[tone]);
+    if (!rr) return;
+    const char *key = like > 0.4f ? (tone == TN_WIT || tone == TN_CHARM ? "amused" : tone == TN_PIOUS || tone == TN_HONEST ? "moved" : "pleased")
+                    : like < -0.4f ? "annoyed" : 0;
+    if (key) {
+        TextCtx c;
+        ctx_clear(&c, rv_hash2(S.npc[n].voice, (u32)(G.played * 7.0f)));
+        c.speaker = &S.npc[n].p;
+        dlg_line(rec_text(rr, key, &c));
+    }
+}
+
+/* the business the story has with someone, not yet done */
+int npc_open_step(int n)
+{
+    int s = S.npc[n].step;
+    if (s >= 0 && !(S.step[s].flags & SF_DONE)) return s;
+    for (int k = 0; k < S.nstep; ++k)
+        if (S.step[k].npc == n && !(S.step[k].flags & SF_DONE) && S.step[k].tmpl != T_SUMMON) return k;
+    return s;
+}
+
+/* asking for help: what the story has them do */
+void ask_help(int n)
+{
+    Npc &np = S.npc[n];
+    NpcRt &r = G.npc[n];
+    int att = npc_attitude(n);
+    int s = npc_open_step(n);
+    TextCtx c;
+    ctx_clear(&c, rv_hash2(np.voice, (u32)(G.played / 10.0f)));
+    c.speaker = &np.p;
+    if (np.role == R_HELPER && S.escape) {
+        c.seed ^= 0x55u;
+        dlg_line(rec_text(S.escape, "helper", &c));
+        know_goal(G_ESCAPE);
+        for (int k = 0; k < S.nstep; ++k)
+            if (S.step[k].tmpl == T_ASSEMBLE) S.step[k].flags |= SF_KNOWN | SF_SEEN;
+    }
+    if (s < 0 || (S.step[s].flags & SF_DONE)) {
+        if (np.role != R_HELPER) npc_say(n, att >= ATT_FRIENDLY ? "island" : "refuse");
+        return;
+    }
+    Step &st = S.step[s];
+    st.flags |= SF_SEEN | SF_KNOWN;
+    switch (st.tmpl) {
+    case T_PERSUADE: {
+        bool keeper = st.goal < S.ngoal && S.goal[st.goal].kind == G_KEEPER;
+        int need = keeper ? ATT_AFFECTION : (np.role == R_HELPER ? ATT_NEUTRAL : ATT_FRIENDLY);
+        if (att >= need) {
+            npc_say(n, "thanks");
+            if (st.thing >= 0) inv_add(st.thing);
+            if (np.gives == st.thing) np.gives = -1;
+            if (keeper) dlg_line("\"Someone must keep the island when I am gone. I think it might be you.\"");
+            step_done(s);
+            if (np.role == R_LOVER) dlg_line("\"Yes. Yes -- take me away from here.\"");
+        } else {
+            npc_say(n, "refuse");
+        }
+        break;
+    }
+    case T_TRADE: case T_PAY: case T_GIVE_GHOST:
+        r.flags |= NF_WANT_KNOWN;
+        if (np.want >= 0) { npc_say(n, "want"); }
+        else npc_say(n, "refuse");
+        break;
+    case T_RIDDLE:
+        if (np.riddle >= 0) { open_riddle(np.riddle, n, -1); return; }
+        break;
+    default:
+        npc_say(n, "island");
+        break;
+    }
+}
+
+void give(int n, int t)
+{
+    Npc &np = S.npc[n];
+    NpcRt &r = G.npc[n];
+    int d = S.thing[t].def;
+    if (np.want >= 0 && np.want == d && np.step >= 0 && !(S.step[np.step].flags & SF_DONE)) {
+        consume(t);
+        npc_say(n, "thanks");
+        r.regard += 15;
+        rep(M_KINDNESS, 1);
+        Step &st = S.step[np.step];
+        if (np.gives >= 0) {
+            inv_add(np.gives);
+            np.gives = -1;
+        }
+        step_done(np.step);
+        if (np.role == R_LOVER) { r.flags |= NF_FREED; dlg_line("\"I can breathe again. Oh, I can breathe.\""); }
+        (void)st;
+        np.want = -1;
+        return;
+    }
+    const ItemDef &id = item_def(d);
+    if (id.kind == IK_GIFT || id.kind == IK_FOOD || id.kind == IK_TREASURE || id.kind == IK_TRINKET) {
+        consume(t);
+        r.regard += id.kind == IK_TREASURE ? 25.0f : 12.0f;
+        rep(M_KINDNESS, 1.5f);
+        npc_say(n, "thanks");
+        return;
+    }
+    dlg_line("\"What would I want with that?\"");
+}
+
+}  // namespace
+
+void game_dialog_open(int n);
+
+namespace {
+
+void talk_to(int n)
+{
+    Dialog &D = G.dlg;
+    NpcRt &r = G.npc[n];
+    const Npc &np = S.npc[n];
+    rv_memset(&D, 0, sizeof D);
+    D.open = true;
+    D.npc = n;
+    D.hs = -1;
+    D.riddle = -1;
+    r.flags |= NF_MET;
+    mark_seen_steps(-1, n);
+    if (np.role == R_GHOST || np.role == R_WITCH) know_goal(np.role == R_GHOST ? G_REST : G_BARGAIN);
+    if (np.role == R_ELDER) know_goal(G_KEEPER);
+    if (np.role == R_HELPER) know_goal(G_ESCAPE);
+    game_npc_label(n, D.who, sizeof D.who);
+    if (r.flags & NF_DEAD) { rv_strcpy(D.line, "They will never speak again.", sizeof D.line); D.nch = 0; dlg_add(CH_BYE, TP_BYE, 0, 0, "[Leave]"); return; }
+    int att = npc_attitude(n);
+    npc_say(n, att_key(att));
+    if (np.role == R_LOVER && !(r.flags & NF_INTRO)) {
+        const char *l = rec_text(S.theme, "lover_line", 0);
+        TextCtx c;
+        ctx_clear(&c, np.voice);
+        c.speaker = &np.p;
+        l = rec_text(S.theme, "lover_line", &c);
+        if (l[0]) dlg_line(g_frame.fmt("\"%s\"", l));
+        r.flags |= NF_INTRO;
+    } else if ((np.role == R_GHOST || np.role == R_WITCH || np.role == R_VILLAIN) && !(r.flags & NF_INTRO)) {
+        const char *k = np.role == R_GHOST ? "ghost_line" : np.role == R_WITCH ? "witch_line" : "villain_line";
+        TextCtx c;
+        ctx_clear(&c, np.voice);
+        c.speaker = &np.p;
+        const char *l = rec_text(S.theme, k, &c);
+        if (l[0]) dlg_line(g_frame.fmt("\"%s\"", l));
+    }
+    build_choices(n);
+    sfx("ui_open");
+}
+
+}  // namespace
+
+void game_dialog_open(int n) { talk_to(n); }
+
+void open_riddle(int riddle, int npc, int h)
+{
+    Dialog &D = G.dlg;
+    rv_memset(&D, 0, sizeof D);
+    D.open = true;
+    D.npc = npc;
+    D.hs = h;
+    D.riddle = riddle;
+    const Rec *const *rs;
+    int n = db_recs("riddle", &rs);
+    if (riddle < 0 || riddle >= n) { D.open = false; return; }
+    const Rec *r = rs[riddle];
+    rv_strcpy(D.who, npc >= 0 ? game_npc_label(npc, D.who, sizeof D.who) : (h >= 0 ? W.hs[h].name : "A riddle"), sizeof D.who);
+    text_cap(D.who);
+    if (npc >= 0) dlg_line("\"Answer me this, then:\"");
+    for (int i = 0; i < r->count("q"); ++i) {
+        char b[300];
+        text_expand(b, sizeof b, r->get("q", i), 0);
+        rv_strcat(D.line, i ? "\n" : (npc >= 0 ? "\n" : ""), sizeof D.line);
+        rv_strcat(D.line, b, sizeof D.line);
+    }
+    /* the answer among the wrong ones */
+    int nw = rv_min(3, r->count("w"));
+    int pos = (int)(rv_hash2(S.ng.seed, (u32)riddle) % (u32)(nw + 1));
+    int wi = 0;
+    for (int i = 0; i <= nw; ++i) {
+        if (i == pos) { dlg_add(CH_ANSWER, 0, 0, 1, r->get_def("a", "?")); D.answer = i; }
+        else dlg_add(CH_ANSWER, 0, 0, 0, r->get("w", wi++));
+    }
+    dlg_add(CH_BYE, TP_BYE, 0, 0, "[Think on it, and come back later]");
+}
+
+namespace {
+
+void depart_dialog()
+{
+    Dialog &D = G.dlg;
+    rv_memset(&D, 0, sizeof D);
+    D.open = true;
+    D.npc = S.role[R_HELPER];
+    D.hs = -1;
+    D.riddle = -1;
+    rv_strcpy(D.who, S.escape ? item_bare(rec_text(S.escape, "name", 0)) : "The boat", sizeof D.who);
+    text_cap(D.who);
+    TextCtx c;
+    ctx_clear(&c, S.ng.seed);
+    rv_strcpy(D.line, S.escape ? rec_text(S.escape, "ready", &c) : "She is ready.", sizeof D.line);
+    dlg_add(CH_ENDING, 2, 0, 0, g_frame.fmt("[Leave %s]", S.island));
+    if (goal_complete(G_KEEPER)) dlg_add(CH_ENDING, 3, 0, 0, "[Stay, and keep the island]");
+    dlg_add(CH_BYE, TP_BYE, 0, 0, "[Not yet]");
+}
+
+void leave_island()
+{
+    /* the helper must be alive and willing */
+    int h = S.role[R_HELPER];
+    if (h >= 0 && (G.npc[h].flags & NF_DEAD)) { end_game("murderer"); return; }
+    int lv = S.role[R_LOVER];
+    bool with = lv >= 0 && (G.npc[lv].flags & NF_FOLLOW) && !(G.npc[lv].flags & NF_DEAD);
+    int f = S.goal[goal_of(G_ESCAPE)].final_step;
+    step_done(f);
+    if (with && G.resurrected) end_game("resurrection");
+    else if (with) end_game("escape_with");
+    else if (G.released) end_game("release");
+    else if (G.rested) end_game("rest");
+    else end_game("escape");
+}
+
+}  // namespace
+
+void game_dialog_choose(int i)
+{
+    Dialog &D = G.dlg;
+    if (!D.open || i < 0 || i >= D.nch) return;
+    Choice ch = D.ch[i];
+    int n = D.npc;
+    sfx("ui_click");
+    if (ch.kind == CH_BYE) {
+        if (n >= 0 && D.riddle < 0 && !(G.npc[n].flags & NF_DEAD)) npc_bark(n, "bye");
+        D.open = false;
+        return;
+    }
+    if (ch.kind == CH_ANSWER) {
+        int h = D.hs;
+        if (ch.arg == 1) {
+            sfx("fairy");
+            if (h >= 0) {
+                D.open = false;
+                unlock(h, "Something clicks within, as if in approval.");
+                for (int s = 0; s < S.nstep; ++s)
+                    if (S.step[s].hs == h && S.step[s].tmpl == T_RIDDLE && S.step[s].thing >= 0) {
+                        Thing &t = S.thing[S.step[s].thing];
+                        if (t.where != IN_INV) inv_add(S.step[s].thing);
+                    }
+            } else if (n >= 0) {
+                G.npc[n].flags |= NF_RIDDLE_OK;
+                G.npc[n].regard += 10;
+                rv_strcpy(D.line, "\"So. You are cleverer than you look.\"", sizeof D.line);
+                if (S.npc[n].gives >= 0) { inv_add(S.npc[n].gives); S.npc[n].gives = -1; }
+                if (S.npc[n].step >= 0) step_done(S.npc[n].step);
+                D.nch = 0;
+                D.riddle = -1;
+                dlg_add(CH_BYE, TP_BYE, 0, 0, "[Leave]");
+            }
+            rep(M_INTELLECT, 2);
+        } else {
+            sfx("error");
+            rep(M_INTELLECT, -0.5f);
+            if (n >= 0) G.npc[n].regard -= 4;
+            rv_strcpy(D.line, n >= 0 ? "\"No. That is not it.\"" : "Nothing happens. The words seem to mock you.", sizeof D.line);
+            D.nch = 0;
+            dlg_add(CH_BYE, TP_BYE, 0, 0, "[Leave]");
+        }
+        return;
+    }
+    if (ch.kind == CH_ENDING) {
+        D.open = false;
+        if (ch.topic == 0) end_game("reunion");
+        else if (ch.topic == 1) { G.bargained = true; end_game("bargain"); }
+        else if (ch.topic == 2) leave_island();
+        else if (ch.topic == 3) end_game("keeper");
+        return;
+    }
+    if (ch.kind == CH_RELEASE && n >= 0) {
+        G.released = true;
+        G.npc[n].flags |= NF_FREED;
+        G.score += 40;
+        D.open = false;
+        game_message("The cold goes out of the air. Where they stood there is only morning, or something like it.", UI_GOLD);
+        sfx("fairy");
+        return;
+    }
+    if (ch.kind == CH_FOLLOW && n >= 0) {
+        G.npc[n].flags |= NF_FOLLOW;
+        D.line[0] = 0;
+        npc_say(n, "thanks");
+        D.nch = 0;
+        dlg_add(CH_BYE, TP_BYE, 0, 0, "[Go]");
+        return;
+    }
+    if (ch.kind == CH_LEAVE) {
+        int f = S.goal[goal_of(G_ESCAPE)].final_step;
+        const Step &st = S.step[f];
+        if (st.need >= 0 && !has_thing(st.need)) {
+            bool fire = false;
+            for (int k = 0; k < G.ninv; ++k) fire = fire || item_tag(S.thing[G.inv[k]].def, "fire");
+            if (!fire) {
+                rv_strcpy(D.line, "\"Not without fire, we don't. Bring something to light her with.\"", sizeof D.line);
+                D.nch = 0;
+                dlg_add(CH_BYE, TP_BYE, 0, 0, "[Leave]");
+                return;
+            }
+        }
+        depart_dialog();
+        return;
+    }
+    if (n < 0) { D.open = false; return; }
+    D.line[0] = 0;
+    if (ch.kind == CH_GIVE) {
+        give(n, ch.arg);
+    } else {
+        react(n, ch.tone);
+        NpcRt &r = G.npc[n];
+        switch (ch.topic) {
+        case TP_WHO: npc_say(n, "intro"); r.flags |= NF_INTRO; game_npc_label(n, D.who, sizeof D.who); break;
+        case TP_ISLAND: npc_say(n, "island"); break;
+        case TP_ABOUT: subject_npc = ch.arg; npc_say(n, "gossip"); break;
+        case TP_HELP: ask_help(n); if (D.riddle >= 0) return; break;
+        case TP_FLIRT: rep(M_CHARM, 0.5f); npc_say(n, npc_attitude(n) >= ATT_FRIENDLY ? "greet.affection" : "refuse"); break;
+        case TP_COMFORT: case TP_PRAY: rep(ch.topic == TP_PRAY ? M_PIETY : M_KINDNESS, 0.8f); r.regard += 3; npc_say(n, "thanks"); break;
+        case TP_INSULT: r.regard -= 8; npc_say(n, "attacked"); break;
+        case TP_THREATEN: {
+            const Npc &np = S.npc[n];
+            if (!is_ghost(n) && G.metric[M_STRENGTH] >= 4 && np.step >= 0 && S.step[np.step].tmpl == T_PERSUADE && np.gives >= 0) {
+                npc_say(n, "refuse");
+                dlg_line("\"All right! All right -- take it, and leave me be.\"");
+                inv_add(np.gives);
+                S.npc[n].gives = -1;
+                step_done(np.step);
+                r.regard -= 30;
+            } else {
+                r.regard -= 12;
+                npc_say(n, "attacked");
+                if (np.aggressive && npc_attitude(n) == ATT_HOSTILE) r.flags |= NF_ANGRY;
+            }
+            break;
+        }
+        default: break;
+        }
+    }
+    if (!D.line[0]) npc_say(n, "bark");
+    build_choices(n);
+}
+
+/* ----------------------------------------------------------- the code panel */
+
+void game_code_key(int ch)
+{
+    if (G.popup != POP_CODE) return;
+    if (ch == 8) { if (G.code_len > 0) G.code_buf[--G.code_len] = 0; return; }
+    if (G.code_len >= 10) return;
+    G.code_buf[G.code_len++] = (char)rv_toupper(ch);
+    G.code_buf[G.code_len] = 0;
+    sfx("clock_tick");
+    const Hotspot &e = W.hs[G.pop_hs];
+    if (G.code_len >= rv_strlen(e.code)) game_code_submit();
+}
+
+void game_code_submit()
+{
+    if (G.popup != POP_CODE) return;
+    int h = G.pop_hs;
+    Hotspot &e = W.hs[h];
+    if (rv_streq(G.code_buf, e.code)) {
+        G.popup = POP_NONE;
+        sfx("unlock");
+        unlock(h, e.lock == LK_SEQ ? "Something shifts inside with a sound like a held breath let go." : "The last dial clicks home, and the lock falls open.");
+        rep(M_INTELLECT, 1.5f);
+        for (int s = 0; s < S.nstep; ++s)
+            if (S.step[s].hs == h && (S.step[s].tmpl == T_CONTAINER_CODE || S.step[s].tmpl == T_SEQUENCE) && S.step[s].thing < 0) step_done(s);
+    } else {
+        sfx("error");
+        game_message("Nothing happens.", UI_DIM);
+        G.code_len = 0;
+        G.code_buf[0] = 0;
+    }
+}
+
+void game_close_popup()
+{
+    if (G.popup == POP_ENDING) return;
+    G.popup = POP_NONE;
+}
+
+/* ---------------------------------------------------------------- combat */
+
+namespace {
+
+void npc_dies(int n)
+{
+    NpcRt &r = G.npc[n];
+    r.flags |= NF_DEAD;
+    r.hp = 0;
+    r.pose.act = ACT_DEAD;
+    r.pose.t = 0;
+    sfx("death");
+    rep(M_KINDNESS, -10);
+    rep(M_STRENGTH, 3);
+    char nm[80];
+    game_messagef("%s is dead.", game_npc_label(n, nm, sizeof nm));
+    /* word goes round */
+    for (int k = 0; k < S.nnpc; ++k)
+        if (k != n && !is_ghost(k)) G.npc[k].regard -= 25;
+    if (S.npc[n].gives >= 0) { inv_add(S.npc[n].gives); S.npc[n].gives = -1; }
+    if (n == S.role[R_HELPER]) {
+        game_message("With a sick certainty you understand what you have done: there is no one now to take you off the island.", UI_RED);
+        G.pending_ending = "murderer";
+        G.death_t = 8.0f;
+    }
+    if (n == S.role[R_LOVER]) {
+        game_message("You kneel beside the one you came to save, and the island is very quiet.", UI_RED);
+    }
+}
+
+int best_weapon()
+{
+    if (G.held >= 0 && item_def(S.thing[G.held].def).damage > 0) return G.held;
+    int best = -1, bd = 0;
+    for (int i = 0; i < G.ninv; ++i) {
+        int d = item_def(S.thing[G.inv[i]].def).damage;
+        if (d > bd && item_def(S.thing[G.inv[i]].def).kind == IK_WEAPON) { bd = d; best = G.inv[i]; }
+    }
+    return best;
+}
+
+}  // namespace
+
+void game_attack(int n)
+{
+    if (n < 0 || (G.npc[n].flags & NF_DEAD)) return;
+    NpcRt &r = G.npc[n];
+    float d = dist2d(G.pos, r.pos);
+    if (d > 2.0f) { game_act(V_ATTACK, -1, n, -1); return; }
+    G.dlg.open = false;
+    int w = best_weapon();
+    int dmg = w >= 0 ? rv_max(1, item_def(S.thing[w].def).damage) : 1;
+    G.pose.act = w >= 0 ? ACT_SWING : ACT_PUNCH;
+    G.pose.t = 0;
+    G.yaw = rv_atan2(r.pos.x - G.pos.x, r.pos.z - G.pos.z);
+    rep(M_STRENGTH, 0.5f);
+    rep(M_KINDNESS, -1.0f);
+    if (is_ghost(n)) {
+        sfx("ghost_moan");
+        if (r.flags & NF_STRUCK) {
+            game_message("The cold closes round your heart like a fist.", UI_RED);
+            die("death.ghost");
+            return;
+        }
+        r.flags |= NF_STRUCK | NF_ANGRY;
+        G.hp -= 4;
+        game_message(w >= 0 ? g_frame.fmt("%s passes through it as through smoke, and a terrible cold comes back along it into your arm.", thing_name(w))
+                            : "Your fist passes through nothing, and the nothing turns to look at you.", UI_RED);
+        npc_bark(n, "attacked");
+        return;
+    }
+    if (S.npc[n].state == NS_WITCH && !(r.flags & NF_STRUCK)) {
+        r.flags |= NF_STRUCK | NF_ANGRY;
+        G.hp -= 3;
+        sfx("fairy");
+        game_message("The blow never lands. Your arm drops, numb and heavy, and she smiles.", UI_RED);
+        npc_bark(n, "attacked");
+        return;
+    }
+    sfx(w >= 0 ? "hit" : "punch");
+    r.hp -= (float)dmg;
+    r.flags |= NF_STRUCK;
+    r.regard -= 35;
+    if (S.npc[n].aggressive || S.npc[n].state == NS_UNDEAD) r.flags |= NF_ANGRY;
+    npc_bark(n, "attacked");
+    if (r.hp <= 0) npc_dies(n);
+}
+
+/* ---------------------------------------------------------------- acting */
+
+namespace {
+
+void perform(int verb, int h, int n, int thing)
+{
+    G.go_hs = G.go_npc = G.go_thing = -1;
+    if (thing >= 0) { game_use_thing(thing, h, n); return; }
+    if (n >= 0) {
+        G.yaw = rv_atan2(G.npc[n].pos.x - G.pos.x, G.npc[n].pos.z - G.pos.z);
+        switch (verb) {
+        case V_ATTACK: game_attack(n); break;
+        case V_LOOK: {
+            char nm[80];
+            const Npc &np = S.npc[n];
+            TextCtx c;
+            ctx_clear(&c, np.voice);
+            c.subject = &np.p;
+            game_messagef("%s: %s, %s-eyed, %s.", game_npc_label(n, nm, sizeof nm), np.arch->get_def("title", "a stranger"),
+                          np.p.eyes, is_ghost(n) ? "and you can see the wall through them" : npc_attitude(n) == ATT_HOSTILE ? "watching you with dislike" : npc_attitude(n) >= ATT_FRIENDLY ? "with a friendly look" : "wary");
+            break;
+        }
+        case V_PRAY: pray_at(-1, n); break;
+        default: talk_to(n); break;
+        }
+        return;
+    }
+    if (h < 0) return;
+    Hotspot &e = W.hs[h];
+    V3 d = e.pos - G.pos;
+    if (dist2d(e.pos, G.pos) > 0.2f) G.yaw = rv_atan2(d.x, d.z);
+    switch (verb) {
+    case V_LOOK: look_hs(h); break;
+    case V_READ: read_hs(h); break;
+    case V_PRAY: pray_at(h, -1); break;
+    case V_GO: go_stairs(h); break;
+    case V_TAKE:
+        for (int i = 0; i < 4; ++i)
+            if (e.contents[i] >= 0) inv_add(e.contents[i]);
+        G.pose.act = ACT_KNEEL;
+        G.pose.t = 0;
+        break;
+    case V_LIGHT: {
+        int f = -1;
+        for (int i = 0; i < G.ninv && f < 0; ++i)
+            if (item_tag(S.thing[G.inv[i]].def, "fire")) f = G.inv[i];
+        if (f < 0) { game_message("You have nothing to light it with.", UI_DIM); break; }
+        game_use_thing(f, h, -1);
+        break;
+    }
+    case V_USE:
+        if (e.flags & HF_STORY) {
+            look_hs(h);
+            if (escape_ready()) {
+                int f = S.goal[goal_of(G_ESCAPE)].final_step;
+                const Step &st = S.step[f];
+                bool fire_ok = st.need < 0;
+                for (int i = 0; i < G.ninv && !fire_ok; ++i) fire_ok = item_tag(S.thing[G.inv[i]].def, "fire");
+                if (fire_ok) depart_dialog();
+                else game_message("She is ready -- but she wants fire before she will go.", UI_GOLD);
+            }
+            break;
+        }
+        if (e.kind == HS_MECH && e.sub && rv_streq(e.sub, "stone")) { press_stone(h); break; }
+        if (e.kind == HS_MECH && e.lock == LK_SEQ) { try_open(h); break; }
+        if (e.kind == HS_MECH) {
+            sfx(e.sub && rv_streq(e.sub, "bells") ? "bell_toll" : e.sub && (rv_streq(e.sub, "organ") || rv_streq(e.sub, "piano")) ? "organ" : "lever");
+            look_hs(h);
+            break;
+        }
+        try_open(h);
+        break;
+    case V_SEARCH:
+        G.pose.act = ACT_KNEEL;
+        G.pose.t = 0;
+        if (e.kind == HS_GRAVE && e.lock == LK_DIG) { game_message(lock_words(LK_DIG), UI_DIM); mark_seen_steps(h, -1); break; }
+        if (e.kind == HS_ALTAR && e.lock != LK_NONE) { try_open(h); break; }
+        try_open(h);
+        break;
+    case V_OPEN:
+    default:
+        try_open(h);
+        break;
+    }
+}
+
+float reach_of(int h, int n)
+{
+    if (n >= 0) return 1.8f;
+    const Hotspot &e = W.hs[h];
+    return e.r + (e.kind == HS_BOAT ? 3.5f : e.kind == HS_WATER || e.kind == HS_FIRE ? 2.2f : REACH);
+}
+
+V3 target_pos(int h, int n) { return n >= 0 ? G.npc[n].pos : W.hs[h].pos; }
+
+}  // namespace
+
+void game_walk_to(V3 p)
+{
+    G.go_hs = G.go_npc = G.go_thing = -1;
+    G.npath = W.find_path(G.pos, p, G.area, G.path, 64);
+    G.ipath = 0;
+    G.stuck = 0;
+}
+
+void game_act(int verb, int h, int n, int thing)
+{
+    if (G.over || G.pending_ending) return;
+    if (h < 0 && n < 0) return;
+    V3 tp = target_pos(h, n);
+    float reach = reach_of(h, n);
+    /* things above the head are reached from below */
+    float d = dist2d(G.pos, tp);
+    if (d <= reach && rv_fabs(tp.y - G.pos.y) < 4.5f + (h >= 0 && W.hs[h].kind == HS_BOAT ? 3 : 0)) {
+        perform(verb, h, n, thing);
+        return;
+    }
+    /* walk to a point short of it, on our side */
+    V3 dir = norm(flat(G.pos - tp) + v3(0.001f, 0, 0));
+    if (h >= 0 && W.hs[h].kind != HS_ITEM) {
+        const Hotspot &e = W.hs[h];
+        V3 f = v3(rv_sin(e.yaw), 0, rv_cos(e.yaw));
+        if (e.kind == HS_DOOR || e.kind == HS_CONTAINER || e.kind == HS_FIRE) dir = dot(f, dir) >= 0 ? f : f * -1.0f;
+    }
+    V3 at = tp + dir * (reach * 0.7f);
+    game_walk_to(at);
+    G.go_hs = h;
+    G.go_npc = n;
+    G.go_verb = verb;
+    G.go_thing = thing;
+}
+
+/* ---------------------------------------------------------------- updating */
+
+namespace {
+
+void move_player(float dt)
+{
+    bool block = g_ui.focus != 0 || G.dlg.open || (G.popup != POP_NONE) || G.pending_ending || G.over;
+    float fx = 0, fz = 0;
+    if (!block) {
+        if (g_in.down['W'] || g_in.down[KEY_UP]) fz += 1;
+        if (g_in.down['S'] || g_in.down[KEY_DOWN]) fz -= 1;
+        if (g_in.down['A']) fx -= 1;
+        if (g_in.down['D']) fx += 1;
+        if (g_in.down[KEY_LEFT]) G.cam_yaw += dt * 1.8f;
+        if (g_in.down[KEY_RIGHT]) G.cam_yaw -= dt * 1.8f;
+        if (g_in.down['Q']) G.cam_yaw += dt * 1.8f;
+        if (g_in.down['E']) G.cam_yaw -= dt * 1.8f;
+        if (g_in.pressed['C']) { G.sneak = !G.sneak; game_message(G.sneak ? "You go carefully, keeping to the shadows." : "You walk openly.", UI_DIM); }
+    }
+    G.run = g_in.down[KEY_SHIFT] && !G.sneak;
+    float speed = G.sneak ? SNEAK : G.run ? RUN : WALK;
+    if (G.hp < 3) speed *= 0.7f;
+    V3 move = v3(0, 0, 0);
+    if (fx != 0 || fz != 0) {
+        G.npath = 0;
+        G.go_hs = G.go_npc = -1;
+        V3 fwd = v3(-rv_sin(G.cam_yaw), 0, -rv_cos(G.cam_yaw));
+        V3 right = v3(-fwd.z, 0, fwd.x);
+        move = norm(fwd * fz + right * fx * -1.0f) * speed;
+    } else if (G.npath > 0 && G.ipath < G.npath) {
+        V3 t = G.path[G.ipath];
+        V3 d = flat(t - G.pos);
+        float l = len(d);
+        if (l < 0.35f) {
+            ++G.ipath;
+        } else {
+            move = d * (speed / l);
+        }
+        if (G.ipath >= G.npath) G.npath = 0;
+    }
+    if (G.npath == 0 && (G.go_hs >= 0 || G.go_npc >= 0)) {
+        int h = G.go_hs, n = G.go_npc;
+        float d = dist2d(G.pos, target_pos(h, n));
+        if (d <= reach_of(h, n) + 0.8f) perform(G.go_verb, h, n, G.go_thing);
+        else { G.go_hs = G.go_npc = -1; game_message("You cannot find a way there.", UI_DIM); }
+    }
+    if (len(move) > 0.01f) {
+        V3 old = G.pos;
+        V3 np = G.pos + move * dt;
+        float g0 = G.pos.y;
+        W.collide(&np, 0.32f, G.area);
+        bool on_floor;
+        float g = W.ground(np + v3(0, 0.6f, 0), G.area, &on_floor);
+        bool steep = G.area == AREA_ISLAND && !on_floor && g - g0 > 0.0f && W.T.slope(np.x, np.z) > 0.6f;
+        if (g - g0 > 0.65f || steep) {
+            np = old;
+            G.stuck += dt;
+        } else {
+            np.y = g;
+            G.stuck = 0;
+        }
+        G.pos = np;
+        float want = rv_atan2(move.x, move.z);
+        float dy = rv_wrap_angle(want - G.yaw);
+        G.yaw += dy * clampf(dt * 10.0f, 0, 1);
+        float moved = dist2d(old, np);
+        G.pose.phase += moved / (G.run ? 1.8f : 1.3f);
+        if (G.pose.phase > 1) G.pose.phase -= (float)(int)G.pose.phase;
+        int want_act = G.sneak ? ACT_SNEAK : G.run ? ACT_RUN : ACT_WALK;
+        if (G.pose.act != want_act && G.pose.act != ACT_DEAD) { G.pose.act = want_act; G.pose.t = 0; }
+        /* footsteps */
+        static float step_acc;
+        step_acc += moved;
+        if (step_acc > (G.run ? 1.1f : 0.8f)) {
+            step_acc = 0;
+            int bio = G.area == AREA_ISLAND ? W.T.biome(G.pos.x, G.pos.z) : -1;
+            const char *fs = on_floor ? "step_wood" : G.area != AREA_ISLAND ? "step_stone" : bio == BIO_SAND ? "step_sand" :
+                             bio == BIO_SHINGLE ? "step_gravel" : bio == BIO_PATH ? "step_gravel" : bio == BIO_MARSH ? "step_mud" : "step_grass";
+            snd_play(fs, G.sneak ? 0.25f : 0.5f, 0, 1);
+        }
+        if (G.stuck > 1.0f && G.npath > 0) { G.npath = 0; G.stuck = 0; }
+    } else if (G.pose.act == ACT_WALK || G.pose.act == ACT_RUN || G.pose.act == ACT_SNEAK) {
+        G.pose.act = ACT_IDLE;
+        G.pose.t = 0;
+    }
+    if ((G.pose.act == ACT_KNEEL || G.pose.act == ACT_PUNCH || G.pose.act == ACT_SWING) && G.pose.t > 1.0f) G.pose.act = ACT_IDLE;
+    /* doors open before the walker */
+    for (int i = 0; i < W.ndoor; ++i) {
+        Door &d = W.door[i];
+        if (d.area != G.area || d.target > 0.5f) continue;
+        if (dist2d(d.hinge, G.pos) > d.width + 0.9f) continue;
+        if (G.npath == 0 && len(move) < 0.01f) continue;
+        int h = d.hs;
+        if (h >= 0 && W.hs[h].lock != LK_NONE) continue;
+        d.target = 1;
+        sfx(d.gate ? "gate_creak" : "door_open", 0.6f);
+    }
+    /* the sea */
+    if (G.area == AREA_ISLAND && W.deep_water(G.pos, G.area)) {
+        G.wade += dt;
+        if (G.wade > 0.6f && G.warned_sea < 1) {
+            char id[40];
+            rv_fmt(id, sizeof id, "menace.%s", S.menace_id);
+            say(id, "Something moves in the deep water. Get out.");
+            G.warned_sea = 1;
+            sfx("splash");
+        }
+        if (G.wade > 4.0f) {
+            char id[40];
+            rv_fmt(id, sizeof id, "death.%s", S.menace_id);
+            die(id);
+        }
+    } else {
+        G.wade = rv_max(0.0f, G.wade - dt * 0.5f);
+        if (G.wade <= 0) G.warned_sea = 0;
+    }
+}
+
+void update_npc(int n, float dt)
+{
+    NpcRt &r = G.npc[n];
+    const Npc &np = S.npc[n];
+    r.pose.t += dt;
+    if (r.bark_t > 0) r.bark_t -= dt;
+    if (r.flags & NF_DEAD) { r.pose.act = ACT_DEAD; return; }
+    if (r.flags & NF_HIDDEN) return;
+    float target_alpha = is_ghost(n) ? 0.35f + 0.25f * g_sky.darkness + 0.08f * rv_sin(G.played * 2.1f + n) : 1.0f;
+    if ((r.flags & NF_FREED) && is_ghost(n)) target_alpha = 0;
+    r.alpha += (target_alpha - r.alpha) * clampf(dt * 2.0f, 0, 1);
+    V3 to_p = G.pos - r.pos;
+    float dp = len(flat(to_p));
+    bool same = r.area == G.area;
+    V3 goal = np.home_pos;
+    float speed = 1.4f;
+    bool chase = same && (r.flags & NF_ANGRY) && (np.aggressive || np.state == NS_UNDEAD || is_ghost(n)) && dp < 25.0f;
+    if (r.flags & NF_FOLLOW) {
+        if (!same) { r.area = (u8)G.area; r.pos = G.pos - v3(rv_sin(G.yaw), 0, rv_cos(G.yaw)) * 1.5f; }
+        goal = G.pos - norm(flat(to_p) + v3(0.001f, 0, 0)) * 1.6f;
+        speed = dp > 6 ? 5.0f : 2.8f;
+    } else if (chase) {
+        goal = G.pos;
+        speed = is_ghost(n) ? 3.5f : 3.6f;
+    }
+    V3 d = flat(goal - r.pos);
+    float l = len(d);
+    bool moving = false;
+    if (l > (chase ? 1.1f : 0.4f) && !(G.dlg.open && G.dlg.npc == n)) {
+        V3 np2 = r.pos + d * (rv_min(speed * dt, l) / l);
+        if (!is_ghost(n)) W.collide(&np2, 0.32f, r.area);
+        np2.y = W.ground(np2 + v3(0, 0.6f, 0), r.area);
+        if (is_ghost(n)) np2.y += 0.08f + 0.05f * rv_sin(G.played * 1.7f + n);
+        float moved = dist2d(np2, r.pos);
+        r.pos = np2;
+        r.yaw = rv_atan2(d.x, d.z);
+        r.pose.phase += moved / 1.3f;
+        if (r.pose.phase > 1) r.pose.phase -= (float)(int)r.pose.phase;
+        moving = moved > 0.001f;
+    }
+    int act = is_ghost(n) ? ACT_FLOAT : moving ? (speed > 3 ? ACT_RUN : ACT_WALK) : (G.dlg.open && G.dlg.npc == n ? ACT_TALK : ACT_IDLE);
+    if (r.pose.act != act && !(r.pose.act == ACT_PUNCH && r.pose.t < 0.6f)) { r.pose.act = act; r.pose.t = 0; }
+    /* turn to the player when near */
+    if (!moving && same && dp < 7.0f) {
+        float want = rv_atan2(to_p.x, to_p.z);
+        r.yaw += rv_wrap_angle(want - r.yaw) * clampf(dt * 3.0f, 0, 1);
+    }
+    /* blows */
+    if (chase && dp < 1.4f && !G.pending_ending) {
+        r.attack_t -= dt;
+        if (r.attack_t <= 0) {
+            r.attack_t = 1.6f;
+            r.pose.act = ACT_PUNCH;
+            r.pose.t = 0;
+            float dmg = is_ghost(n) ? 3.0f : np.state == NS_UNDEAD ? 3.0f : 1.0f + np.hp_max * 0.15f;
+            G.hp -= dmg;
+            G.shake = 0.6f;
+            sfx(is_ghost(n) ? "ghost_moan" : "punch");
+            if (G.hp <= 0) die(is_ghost(n) ? "death.ghost" : np.state == NS_WITCH ? "death.witch" : "death.villain");
+        }
+    }
+    if (chase && dp > 22.0f) r.flags &= (u16)~NF_ANGRY;
+    /* idle words */
+    r.think_t -= dt;
+    if (r.think_t <= 0) {
+        r.think_t = 9.0f + (float)((n * 7 + (int)G.played) % 11);
+        if (same && dp < 9.0f && !G.dlg.open && !(r.flags & NF_FOLLOW)) npc_bark(n, npc_attitude(n) == ATT_HOSTILE ? "greet.hostile" : "bark");
+    }
+    /* a thief seen */
+    (void)np;
+}
+
+/* --------------------------------------------------------------- sound */
+
+
+void amb_set(int *h, const char *id, float vol)
+{
+    if (vol <= 0.01f) {
+        if (*h >= 0) { snd_stop(*h); *h = -1; }
+        return;
+    }
+    if (*h < 0 || !snd_playing(*h)) *h = snd_loop(id, vol, 0);
+    else snd_set(*h, vol, 0);
+}
+
+const char *place_tag(int pl)
+{
+    if (pl < 0) return 0;
+    const char *t = W.place[pl].type;
+    static const char *const MAP[][2] = {
+        {"church", "church"}, {"ruined_church", "church"}, {"chapel", "church"}, {"abbey", "church"},
+        {"cemetery", "cemetery"}, {"graveyard", "cemetery"}, {"crypt", "crypt"}, {"mausoleum", "crypt"},
+        {"tomb", "crypt"}, {"barrow", "crypt"}, {"witch_hut", "witch"}, {"fairy_circle", "fairy"},
+        {"stone_circle", "fairy"}, {"castle", "castle"}, {"cave", "cave"}, {"grotto", "cave"},
+        {"lighthouse", "lighthouse"}, {"docks", "docks"}, {"boathouse", "docks"}, {"shipwreck", "docks"},
+        {"mansion", "mansion"}, {"garden", "mansion"}, {"village", "village"}, {"inn", "village"},
+    };
+    for (int i = 0; i < RV_COUNT(MAP); ++i)
+        if (rv_streq(t, MAP[i][0])) return MAP[i][1];
+    return 0;
+}
+
+void update_sound(float dt, int pl)
+{
+    amb.tick -= dt;
+    amb.oneshot -= dt;
+    if (amb.tick > 0) return;
+    amb.tick = 0.5f;
+    bool out = G.area == AREA_ISLAND && W.inside(G.pos + v3(0, 0.5f, 0), G.area) < 0;
+    bool night = g_sky.darkness > 0.5f;
+    /* the sea: loud on the strand */
+    float h = W.T.height(G.pos.x, G.pos.z);
+    float surf = G.area == AREA_ISLAND ? clampf(1.0f - h / 14.0f, 0, 1) * 0.55f : 0;
+    if (!out) surf *= 0.35f;
+    amb_set(&amb.surf, "surf", surf);
+    bool storm = g_sky.weather == WX_STORM;
+    amb_set(&amb.wind, storm ? "wind_howl" : "wind", G.area == AREA_ISLAND ? (out ? 0.12f + clampf(h / 50.0f, 0, 0.25f) + (storm ? 0.3f : 0) : 0.05f) : 0);
+    bool wet = g_sky.weather == WX_RAIN || storm;
+    amb_set(&amb.rain, storm ? "rain_heavy" : "rain", wet && G.area == AREA_ISLAND ? (out ? 0.45f : 0.2f) : 0);
+    amb_set(&amb.crickets, "crickets", night && out && !wet && S.season[0] != 'w' ? 0.12f : 0);
+    /* a fire near */
+    float fd = 99;
+    for (int i = 0; i < W.nlight; ++i)
+        if (W.light[i].on && W.light[i].flicker && W.light[i].area == G.area) fd = rv_min(fd, dist(W.light[i].pos, G.pos));
+    amb_set(&amb.fire, "fire", fd < 8 ? (1.0f - fd / 8) * 0.35f : 0);
+    /* now and then, something */
+    if (amb.oneshot <= 0) {
+        chance_seed = rv_hash32(chance_seed + 17u);
+        float r = rv_hashf(chance_seed);
+        amb.oneshot = 9.0f + r * 18.0f;
+        const char *id = 0;
+        if (G.area != AREA_ISLAND) id = r < 0.6f ? "drip" : r < 0.8f ? "rat" : "bat";
+        else if (night) id = r < 0.35f ? "owl" : r < 0.55f ? "wolf" : r < 0.75f ? "bell_buoy" : "raven";
+        else if (surf > 0.25f) id = r < 0.6f ? "gull" : "seal";
+        else id = r < 0.4f ? "crow" : r < 0.6f ? "raven" : r < 0.8f ? "dog" : "horse";
+        snd_play(id, 0.25f + rv_hashf(chance_seed ^ 9u) * 0.2f, rv_hashf(chance_seed ^ 3u) * 1.6f - 0.8f, 0.9f + r * 0.2f);
+    }
+    /* the music of the place, or of the hour */
+    const char *tag = G.doom_stage >= 2 ? "danger" : place_tag(pl);
+    if (!tag) tag = G.area != AREA_ISLAND ? "crypt" : night ? "night" : "day";
+    if (!amb.tag || !rv_streq(tag, amb.tag)) {
+        amb.tag = tag;
+        const char *m = music_for(tag, rv_hash2(S.ng.seed, rv_hash_str(tag)), false);
+        if (m && m[0]) music_play(m);
+    }
+}
+
+void update_doom(float dt)
+{
+    (void)dt;
+    float frac = G.played / rv_max(60.0f, S.limit);
+    g_sky.doom = clampf((frac - 0.6f) / 0.4f, 0, 1);
+    static const float STAGE[] = {0.75f, 0.90f, 0.97f};
+    static const char *const KEY[] = {"warn1", "warn2", "warn3"};
+    while (G.doom_stage < 3 && frac >= STAGE[G.doom_stage]) {
+        TextCtx c;
+        ctx_clear(&c, rv_hash2(S.ng.seed, (u32)G.doom_stage));
+        if (S.doom) game_message(rec_text(S.doom, KEY[G.doom_stage], &c), UI_RED);
+        const char *fx = S.doom ? S.doom->get("sfx") : 0;
+        if (fx) sfx(fx);
+        ++G.doom_stage;
+        if (G.doom_stage >= 2 && g_sky.weather < WX_STORM && g_sky.doom_sky == 1) g_sky.weather = G.doom_stage == 2 ? WX_RAIN : WX_STORM;
+    }
+    if (frac >= 1.0f && !G.over) end_game("catastrophe");
+}
+
+}  // namespace
+
+void game_update(float dt)
+{
+    if (!G.active) return;
+    if (dt > 0.1f) dt = 0.1f;
+    for (int i = 0; i < G.nmsg;) {
+        G.msg[i].t -= dt;
+        if (G.msg[i].t <= 0) {
+            for (int k = i + 1; k < G.nmsg; ++k) G.msg[k - 1] = G.msg[k];
+            --G.nmsg;
+        } else ++i;
+    }
+    if (G.over) return;
+    bool paused = G.popup == POP_INTRO;
+    if (!paused) G.played += dt;
+    G.clock = S.start_hour + G.played / 3600.0f;
+    while (G.clock >= 24) G.clock -= 24;
+    G.pose.t += dt;
+    if (G.shake > 0) G.shake = rv_max(0.0f, G.shake - dt * 1.5f);
+    if (G.pending_ending) {
+        G.death_t -= dt;
+        if (G.death_t <= 0) end_game(G.pending_ending);
+        return;
+    }
+    if (paused) return;
+    move_player(dt);
+    for (int n = 0; n < S.nnpc; ++n) update_npc(n, dt);
+    W.update(dt);
+    /* healing, slowly */
+    if (G.hp < G.hp_max) G.hp = rv_min(G.hp_max, G.hp + dt * 0.08f);
+    if (G.hp <= 0 && !G.pending_ending) die("death.villain");
+    /* where the player is */
+    int pl = G.area == AREA_ISLAND ? game_place_at(G.pos) : W.area[G.area].place;
+    if (pl >= 0 && pl < MAX_PLACES && pl != G.last_place) {
+        G.last_place = pl;
+        if (!G.visited[pl]) {
+            G.visited[pl] = 1;
+            rep(M_CURIOSITY, 1.0f);
+            rep(M_COURAGE, G.area != AREA_ISLAND ? 1.0f : 0.2f);
+            const Rec *pr = W.place[pl].rec;
+            TextCtx c;
+            ctx_clear(&c, rv_hash2(S.ng.seed, (u32)pl * 13u));
+            game_message(W.place[pl].name, UI_GOLD);
+            if (pr) {
+                const char *k = g_sky.darkness > 0.6f && pr->has("night") ? "night" : "look";
+                game_message(rec_text(pr, k, &c), UI_INK);
+            }
+        }
+    }
+    if (pl < 0) G.last_place = -1;
+    if (G.area != AREA_ISLAND && game_dark_here() && !G.dark_warned) {
+        G.dark_warned = 1;
+        game_message("It is pitch dark. You will see nothing down here without a light.", UI_DIM);
+    }
+    /* the sky */
+    g_sky.hour = G.clock;
+    g_sky.underground = G.area != AREA_ISLAND;
+    if (g_sky.weather == WX_STORM && ((int)(G.played * 7.0f) % 97) == 0 && g_sky.flash <= 0) {
+        g_sky.flash = 1.0f;
+        sfx("thunder");
+    }
+    g_sky.update(dt, S.ng.seed);
+    update_sound(dt, pl);
+    update_doom(dt);
+}
+
+/* ---------------------------------------------------------------- drawing */
+
+namespace {
+
+MB fx;
+bool fx_ok;
+
+void draw_person(const CharModel *cm, V3 pos, float yaw, const Pose &p, float alpha, bool ghost)
+{
+    M4 m = M4::translate(pos.x, pos.y, pos.z) * M4::rot_y(yaw);
+    float tint[4] = {1, 1, 1, 1};
+    int flags = 0;
+    if (ghost) {
+        tint[0] = 0.75f; tint[1] = 0.88f; tint[2] = 1.1f; tint[3] = alpha;
+        flags = RV_BLEND | RV_ADDITIVE * 0;
+    }
+    char_draw(cm, m, p, flags, ghost ? tint : 0);
+}
+
+}  // namespace
+
+void game_draw(int w, int h)
+{
+    if (!G.active) return;
+    M4 view, proj;
+    game_camera(&view, &proj, w, h);
+    if (!fx_ok) { fx.init(&g_perm, 4000, 12000); fx_ok = true; }
+    plat_viewport(0, 0, w, h);
+    float *fog = g_sky.L.fog;
+    if (G.area != AREA_ISLAND) plat_clear(0.01f, 0.01f, 0.012f, 1, 1);
+    else plat_clear(fog[0], fog[1], fog[2], 1, 1);
+    plat_camera(view.m, proj.m);
+    /* the lights: the player's own, then the nearest lamps */
+    RvLights L = g_sky.L;
+    if (G.area != AREA_ISLAND) {
+        const Area &a = W.area[G.area];
+        for (int i = 0; i < 3; ++i) { L.sky[i] = a.ambient[i] + 0.02f; L.ground[i] = a.ambient[i] * 0.5f; L.sun[i] = 0; }
+        L.fog[0] = L.fog[1] = L.fog[2] = 0.0f;
+        L.fog_near = 2.0f;
+        L.fog_far = game_has_light() ? 26.0f : 9.0f;
+    }
+    L.npoint = 0;
+    bool lamp = game_has_light() && (G.area != AREA_ISLAND || g_sky.darkness > 0.35f);
+    if (lamp) {
+        float fl = 0.92f + 0.08f * rv_sin(G.played * 13.0f) * rv_sin(G.played * 7.3f);
+        L.ppos[0][0] = G.pos.x; L.ppos[0][1] = G.pos.y + 1.4f; L.ppos[0][2] = G.pos.z;
+        L.pcol[0][0] = 1.0f * fl; L.pcol[0][1] = 0.78f * fl; L.pcol[0][2] = 0.45f * fl;
+        L.prange[0] = 11.0f;
+        L.npoint = 1;
+    }
+    {
+        int best[4] = {-1, -1, -1, -1};
+        float bd[4] = {1e9f, 1e9f, 1e9f, 1e9f};
+        for (int i = 0; i < W.nlight; ++i) {
+            const Light &l = W.light[i];
+            if (l.area != G.area || !l.on) continue;
+            float d = dist(l.pos, G.pos);
+            if (d > l.range + 25.0f) continue;
+            for (int k = 0; k < 4; ++k)
+                if (d < bd[k]) {
+                    for (int j = 3; j > k; --j) { bd[j] = bd[j - 1]; best[j] = best[j - 1]; }
+                    bd[k] = d; best[k] = i;
+                    break;
+                }
+        }
+        for (int k = 0; k < 4 && L.npoint < RV_MAX_POINT_LIGHTS; ++k) {
+            if (best[k] < 0) break;
+            const Light &l = W.light[best[k]];
+            float fl = l.flicker ? 0.85f + 0.15f * rv_sin(G.played * 9.0f + (float)best[k]) : 1.0f;
+            int j = L.npoint++;
+            L.ppos[j][0] = l.pos.x; L.ppos[j][1] = l.pos.y; L.ppos[j][2] = l.pos.z;
+            L.pcol[j][0] = l.col[0] * fl; L.pcol[j][1] = l.col[1] * fl; L.pcol[j][2] = l.col[2] * fl;
+            L.prange[j] = l.range;
+        }
+    }
+    plat_lights(&L);
+    if (G.area == AREA_ISLAND) {
+        fx.dyn_begin(RV_UNLIT | RV_NOFOG | RV_NODEPTH | RV_BLEND);
+        g_sky.draw(fx, G.cam_eye);
+        fx.dyn_end();
+    }
+    V3 look = norm(G.cam_at - G.cam_eye);
+    int ib = W.inside(G.pos + v3(0, 0.5f, 0), G.area);
+    W.draw(G.cam_eye, look, G.area, g_sky, G.played, ib);
+    /* things lying about */
+    if (!game_dark_here() || G.area == AREA_ISLAND) {
+        for (int i = 0; i < W.nhs; ++i) {
+            const Hotspot &e = W.hs[i];
+            if (e.kind != HS_ITEM || e.area != G.area || (e.flags & HF_TAKEN)) continue;
+            if (dist(e.pos, G.cam_eye) > 60.0f) continue;
+            int t = -1;
+            for (int k = 0; k < 4 && t < 0; ++k) t = e.contents[k];
+            if (t < 0) continue;
+            Model *m = model_get(item_def(S.thing[t].def).model);
+            if (!m) continue;
+            float sc = 0.45f / rv_max(0.1f, m->radius);
+            if (sc > 1.0f) sc = 1.0f;
+            float y0 = e.pos.y - 0.25f - m->bmin.y * sc;
+            M4 mm = M4::translate(e.pos.x, y0, e.pos.z) * M4::rot_y(e.yaw + G.played * 0.4f) * M4::scale(sc, sc, sc);
+            m->g.draw(&mm, 0);
+        }
+    }
+    /* people */
+    for (int n = 0; n < S.nnpc; ++n) {
+        NpcRt &r = G.npc[n];
+        if (!npc_visible(n) && !((r.flags & NF_FREED) && r.alpha > 0.02f && r.area == G.area)) continue;
+        if (dist(r.pos, G.cam_eye) > 90.0f) continue;
+        if (game_dark_here() && dist(r.pos, G.pos) > 3.0f) continue;
+        if (!r.model_ok) { char_build(&r.model, S.npc[n].look); r.model_ok = true; }
+        draw_person(&r.model, r.pos, r.yaw, r.pose, r.alpha, is_ghost(n));
+    }
+    if (G.model_ok) draw_person(&G.model, G.pos, G.yaw, G.pose, 1, false);
+}

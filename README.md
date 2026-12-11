@@ -1,0 +1,111 @@
+# Revenant Arisen
+
+A procedurally generated, open-world island escape in the Victorian gothic
+manner. Every island is made from a seed. The same seed always makes the same
+island, the same people and the same story.
+
+You come ashore on an island that you cannot swim away from: something in the
+water sees to that. You have to find your own way off it. There is always a way
+to leave, but leaving is not the only way for the story to end. You might lay a
+ghost to rest, strike a bargain with a witch, bring the dead back, or take the
+lighthouse keeper's place. You might also fail: you can kill the one person who
+could have got you off.
+
+The game is written for 1990s 3D hardware. The real target is Sun XGL on a
+60 MHz SPARCstation 10 with ZX graphics, following what
+[XGLQuake](https://github.com/trguhq/XGLQuake) learned about it. The first build
+runs in the browser with WebGL from the same C++ sources. There is no texture
+mapping: everything is flat or smooth-shaded 24-bit colour, z-buffered and
+alpha-blended (glass, water and ghosts), with modest polygon counts.
+
+**Play:** https://trguhq.github.io/Revenant/web/ (published from `main` by the
+workflow in `.github/workflows/pages.yml`).
+
+## What is in it
+
+- **Islands:** coastline, hills, marsh, woods, ponds, streams and paths come
+  from the seed. Places are worked into the landscape, among them a church, a
+  ruined church, an abbey, a cemetery, a crypt, a sea cave, a fairy ring, a stone circle, a
+  witch's hut, a mansion, a village and inn, docks, a lighthouse, a shipwreck,
+  castle ruins, a windmill, and a fisher's hut by a pond (39 kinds in all).
+  Buildings are put together from basic shapes.
+- **Stories:** 23 themes, among them the drowned bride, the resurrectionist,
+  the witch of the hollow, the seance, the ghost ship and the unfading
+  portrait. A theme casts the island's living, dead and undead in roles, then
+  builds the puzzles that stand between you and each goal. The puzzles are of
+  the point-and-click kind: keys and locks, combinations hidden in clues,
+  sequences, riddles, trades, things to combine, fill, light, dig up or lay
+  down. You never need to carry more than eight quest items at once. Good and
+  evil are left ambiguous.
+- **Endings:** escape alone, escape with someone, reunion with the dead,
+  release, rest, a bargain, resurrection, staying as keeper, the catastrophe
+  that ends the island when its time runs out, death, and murder. Each island
+  allows from 2 to 8 hours of real time, chosen by the seed or by you.
+- **People:** a character generator makes everyone on the island, and you
+  design your own character, who is kept between games. Each person has
+  hidden tastes. Your curiosity, kindness, wit, courage, honesty, stealth and
+  the rest are counted as you act, and people become hostile, neutral,
+  friendly or affectionate according to them. Dialogue opens in pop-up panels
+  with numbered choices. Fighting is possible but rarely wise; striking a
+  ghost is usually the last thing you do.
+- **Interface:** an old clock face showing the island's time, with the score
+  beneath it and no label. A quest tracker you can hide with T, where the ?
+  beside each line gives three hints, each plainer than the last. An
+  inventory bar of turning 3D models, where you examine, use and combine
+  things. A map (M), and a menu with New, Load, Save, Character, Settings,
+  Help and About. Games save in the browser, and you can export them to a
+  file and import them again.
+- **Sound:** software FM synthesis, as in xglbench's cgsixdemo. There are 145
+  sound effects, 37 instruments, 28 songs (public-domain hymns, ballads and
+  airs, as well as ambient pieces) and 20 ambient beds, with separate volumes
+  for music and effects.
+
+## Controls
+
+| | |
+| --- | --- |
+| Click | walk there, or do the obvious thing with what you point at |
+| Right-click | everything you could do with it |
+| W A S D | walk; Shift runs, C creeps |
+| Q E, right-drag | turn the view; the wheel zooms |
+| F | the obvious thing with whatever or whoever is nearest |
+| 1-9 | choose in a conversation |
+| T / M / Esc | tracker / map / menu |
+
+## Building
+
+```
+make            # web/revenant.wasm (clang with the wasm32 target, and wasm-ld)
+make test       # makes 25 islands and plays each one to an ending, headless
+make serve      # http://localhost:8000/web/
+make meshview   # renders models, props and people to PNG files
+make audiotest  # renders every sound and song to WAV files in build/audio
+```
+
+`tools/rvtest -n 150 -p` is the full check. For each seed it builds the
+island and story and confirms the story can be solved. It plays the escape
+through, using the game's own actions. It saves and loads in the middle of the
+game and compares the state. It also checks that the mouse can pick what is on
+screen.
+
+## Layout
+
+| Path | |
+| --- | --- |
+| `common/src/` | the game: C++98 with no standard library, exceptions or RTTI, shared by every platform |
+| `common/data/` | the database as plain text: themes, places, people, names, items and models, notes, riddles, quotations, endings, sounds and music |
+| `web/` | the WebGL/WebAudio platform layer and the page that is published |
+| `tools/` | headless tests and viewers |
+| `docs/` | the [data format](docs/data-format.md) and the [design](docs/design.md) |
+
+The core talks to a platform only through `common/src/rv_plat.h`: meshes,
+lights, camera, draw calls, storage and audio. An XGL port supplies the same
+functions with Sun's XGL and audio device, and builds the same sources with
+g++ 4.x.
+
+## About
+
+By trguhq, https://github.com/trguhq/Revenant. Free software under the GNU
+General Public License, version 3 or later (see LICENSE). The quotations and
+songs are from public-domain works. The stroke fonts are the public-domain
+Hershey fonts.

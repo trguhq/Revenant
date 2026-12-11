@@ -1,0 +1,461 @@
+# Revenant -- regions.txt
+# Where a story may be set. Each region names its coast, sea, mainland
+# ports, the peoples who live there (weighted), how its islands are named,
+# the years a story there may fall in, what grows there, and what swims
+# in the water around it. Saints come from @list saint.<region id> in
+# names.txt; island name lists are there too.
+
+@region cornwall
+name: Cornwall
+coast: the Cornish coast
+sea: the Celtic Sea
+town: Penzance
+town: Falmouth
+town: St. Ives
+town: Padstow
+town: Fowey
+culture: cornish 6
+culture: english 3
+culture: irish 1
+culture: romani 1
+island: St. {saint}'s Isle
+island: {list:isle.cornish}
+island: {list:isle.cornish}
+island: {list:isle.cornish}
+island: Enys {saint}
+years: 1837 1899
+flora: oak hawthorn gorse heather bramble fern cypress apple
+menace: sharks
+menace: drowned
+menace: sirens
+
+@region devon
+name: Devon and the Bristol Channel
+coast: the Bristol Channel
+sea: the Bristol Channel
+town: Bideford
+town: Ilfracombe
+town: Barnstaple
+town: Bristol
+town: Minehead
+culture: english 7
+culture: cornish 1
+culture: welsh 1
+culture: irish 1
+culture: romani 1
+culture: african 1
+culture: italian 1
+island: {list:isle.english}
+island: {list:isle.english}
+island: St. {saint}'s Holm
+island: {list:isle.english}
+years: 1837 1899
+flora: oak yew hawthorn apple bramble fern gorse willow
+menace: drowned
+menace: eels
+menace: sharks
+
+@region pembroke
+name: Pembrokeshire
+coast: the Pembrokeshire coast
+sea: St. George's Channel
+town: Milford Haven
+town: Fishguard
+town: Tenby
+town: Pembroke Dock
+town: Haverfordwest
+culture: welsh 7
+culture: english 3
+culture: irish 1
+culture: romani 1
+island: {list:isle.welsh}
+island: {list:isle.welsh}
+island: Ynys {saint}
+island: St. {saint}'s Island
+island: {list:isle.welsh}
+years: 1837 1899
+flora: oak hawthorn gorse heather bramble fern willow
+menace: drowned
+menace: sirens
+menace: eels
+
+@region hebrides
+name: the Hebrides
+coast: the Hebridean coast
+sea: the Minch
+town: Stornoway
+town: Oban
+town: Tobermory
+town: Portree
+town: Lochmaddy
+culture: scottish 10
+culture: irish 1
+culture: norse 1
+culture: english 1
+island: {list:isle.gaelic}
+island: {list:isle.gaelic}
+island: {list:isle.gaelic}
+island: Eilean {saint}
+island: Isle of St. {saint}
+years: 1790 1899
+flora: birch willow heather fern reed hawthorn
+menace: kelpie
+menace: drowned
+menace: serpent
+menace: orca
+
+@region orkney
+name: Orkney and Shetland
+coast: the Northern Isles
+sea: the North Sea
+town: Kirkwall
+town: Stromness
+town: Lerwick
+town: Scalloway
+culture: scottish 6
+culture: norse 4
+culture: english 1
+island: {list:isle.norse}
+island: {list:isle.norse}
+island: {list:isle.norse}
+island: St. {saint}'s Holm
+years: 1837 1899
+flora: heather reed fern willow birch
+menace: orca
+menace: serpent
+menace: kelpie
+menace: sirens
+menace: drowned
+
+@region connemara
+name: the West of Ireland
+coast: the coast of Connemara
+sea: the Atlantic
+town: Galway
+town: Clifden
+town: Westport
+town: Roundstone
+town: Kilronan
+culture: irish 10
+culture: english 1
+culture: scottish 1
+island: {list:isle.irish}
+island: {list:isle.irish}
+island: {list:isle.irish}
+island: Inis {saint}
+island: St. {saint}'s Island
+years: 1837 1899
+flora: hawthorn heather fern reed willow gorse bramble
+menace: drowned
+menace: kelpie
+menace: sirens
+menace: sharks
+
+@region mann
+name: the Isle of Man
+coast: the Manx coast
+sea: the Irish Sea
+town: Douglas
+town: Peel
+town: Ramsey
+town: Castletown
+town: Port St. Mary
+culture: manx 7
+culture: english 2
+culture: scottish 1
+culture: irish 1
+island: {list:isle.manx}
+island: {list:isle.manx}
+island: Ellan {saint}
+island: St. {saint}'s Isle
+years: 1837 1899
+flora: gorse heather fern hawthorn bramble oak
+menace: kelpie
+menace: drowned
+menace: sirens
+
+@region channel
+name: the Channel Islands
+coast: the coast of the Channel Islands
+sea: the English Channel
+town: St. Peter Port
+town: St. Helier
+town: St. Anne
+town: Granville
+culture: french 5
+culture: english 4
+culture: breton 1
+culture: jewish 1
+culture: italian 1
+island: {list:isle.channel}
+island: {list:isle.channel}
+island: Ile St. {saint}
+island: {list:isle.channel}
+years: 1837 1899
+flora: oak apple cypress gorse bramble fern hawthorn
+menace: drowned
+menace: eels
+menace: sharks
+
+@region brittany
+name: Brittany
+coast: the Breton coast
+sea: the Iroise Sea
+town: Brest
+town: Morlaix
+town: Roscoff
+town: Douarnenez
+town: Quimper
+town: Saint-Malo
+culture: breton 8
+culture: french 3
+culture: romani 1
+island: {list:isle.breton}
+island: {list:isle.breton}
+island: {list:isle.breton}
+island: Ile Saint-{saint}
+island: Enez {saint}
+years: 1795 1899
+flora: oak apple gorse heather cypress fern hawthorn bramble
+menace: drowned
+menace: sirens
+menace: eels
+
+@region normandy
+name: Normandy
+coast: the Norman coast
+sea: the English Channel
+town: Cherbourg
+town: Granville
+town: Barfleur
+town: Honfleur
+town: Dieppe
+culture: french 9
+culture: breton 1
+culture: english 1
+culture: jewish 1
+island: {list:isle.norman}
+island: {list:isle.norman}
+island: Ile Saint-{saint}
+years: 1837 1899
+flora: apple oak willow hawthorn cypress bramble reed
+menace: drowned
+menace: eels
+menace: sharks
+
+@region frisia
+name: the Frisian coast
+coast: the Frisian shore
+sea: the Wadden Sea
+town: Harlingen
+town: Den Helder
+town: Emden
+town: Delfzijl
+culture: dutch 7
+culture: german 2
+culture: jewish 1
+culture: norse 1
+island: {list:isle.frisian}
+island: {list:isle.frisian}
+island: {list:isle.frisian}
+island: Hallig Sankt {saint}
+years: 1837 1899
+flora: willow reed birch apple bramble
+menace: drowned
+menace: eels
+menace: sirens
+
+@region heligoland
+name: Heligoland and the German Bight
+coast: the coast of the German Bight
+sea: the German Ocean
+town: Cuxhaven
+town: Bremerhaven
+town: Husum
+town: Hamburg
+culture: german 7
+culture: dutch 1
+culture: english 2
+culture: norse 1
+culture: jewish 1
+island: {list:isle.german}
+island: {list:isle.german}
+island: Sankt {saint}-Sand
+years: 1837 1899
+flora: reed willow birch bramble pine
+menace: drowned
+menace: serpent
+menace: sharks
+
+@region denmark
+name: the Danish islands
+coast: the Danish coast
+sea: the Kattegat
+town: Copenhagen
+town: Helsingor
+town: Aarhus
+town: Svendborg
+town: Frederikshavn
+culture: norse 8
+culture: german 2
+culture: jewish 1
+culture: dutch 1
+island: {list:isle.danish}
+island: {list:isle.danish}
+island: {list:isle.danish}
+island: Sankt {saint}s Holm
+years: 1837 1899
+flora: oak birch willow apple reed hawthorn bramble
+menace: drowned
+menace: sirens
+menace: eels
+
+@region norway
+name: the Norwegian fjords
+coast: the Norwegian coast
+sea: the Norwegian Sea
+town: Bergen
+town: Alesund
+town: Stavanger
+town: Trondheim
+town: Kristiansund
+culture: norse 10
+culture: scottish 1
+culture: german 1
+culture: romani 1
+island: {list:isle.norwegian}
+island: {list:isle.norwegian}
+island: {list:isle.norwegian}
+island: Sankt {saint}s Oy
+years: 1837 1899
+flora: pine fir birch heather fern reed
+menace: drowned
+menace: serpent
+menace: orca
+menace: kelpie
+
+@region sweden
+name: the Swedish archipelago
+coast: the Swedish skerries
+sea: the Baltic
+town: Stockholm
+town: Kalmar
+town: Gothenburg
+town: Visby
+town: Karlskrona
+culture: norse 10
+culture: german 1
+culture: romani 1
+culture: jewish 1
+island: {list:isle.swedish}
+island: {list:isle.swedish}
+island: {list:isle.swedish}
+island: Sankt {saint}s Holme
+years: 1837 1899
+flora: pine fir birch heather reed fern apple
+menace: drowned
+menace: kelpie
+menace: sirens
+menace: eels
+
+@region maine
+name: Maine
+coast: the coast of Maine
+sea: the Gulf of Maine
+town: Portland
+town: Bath
+town: Rockland
+town: Castine
+town: Bar Harbor
+culture: yankee 8
+culture: irish 2
+culture: canadian 1
+culture: african 1
+culture: scottish 1
+island: {list:isle.maine}
+island: {list:isle.maine}
+island: {list:isle.maine}
+island: St. {saint}'s Island
+years: 1837 1899
+flora: pine fir birch oak apple fern bramble
+menace: sharks
+menace: serpent
+menace: drowned
+menace: orca
+
+@region nantucket
+name: Nantucket and the Massachusetts shore
+coast: the Massachusetts shore
+sea: Nantucket Sound
+town: New Bedford
+town: Nantucket Town
+town: Salem
+town: Edgartown
+town: Provincetown
+culture: yankee 8
+culture: irish 2
+culture: african 1
+culture: portuguese 2
+culture: english 1
+culture: romani 1
+culture: jewish 1
+island: {list:isle.nantucket}
+island: {list:isle.nantucket}
+island: {list:isle.nantucket}
+years: 1837 1899
+flora: oak pine heather apple bramble reed willow
+menace: sharks
+menace: orca
+menace: drowned
+menace: serpent
+
+@region novascotia
+name: Nova Scotia and Newfoundland
+coast: the Maritime coast
+sea: the North Atlantic
+town: Halifax
+town: Lunenburg
+town: Yarmouth
+town: Louisbourg
+town: St. John's
+culture: canadian 5
+culture: scottish 3
+culture: irish 3
+culture: english 2
+culture: african 1
+culture: german 1
+island: {list:isle.novascotia}
+island: {list:isle.novascotia}
+island: {list:isle.novascotia}
+island: Ile St. {saint}
+years: 1837 1899
+flora: fir pine birch apple fern heather bramble
+menace: drowned
+menace: serpent
+menace: sharks
+menace: orca
+
+@region greatlakes
+name: the Great Lakes
+coast: the shore of Lake Michigan
+sea: Lake Michigan
+town: Mackinac
+town: Chicago
+town: Detroit
+town: Sault Ste. Marie
+town: Port Huron
+culture: yankee 4
+culture: canadian 3
+culture: irish 3
+culture: german 2
+culture: norse 1
+culture: dutch 1
+island: {list:isle.lakes}
+island: {list:isle.lakes}
+island: {list:isle.lakes}
+island: Ile St. {saint}
+years: 1837 1899
+flora: pine fir birch oak apple willow reed fern
+menace: drowned
+menace: serpent
+menace: eels

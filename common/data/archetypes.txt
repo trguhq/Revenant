@@ -1,0 +1,2679 @@
+# Revenant -- character archetypes.
+# @npc <id>: see docs/data-format.md. Ids are fixed by the code.
+# Pronoun fields are written in their male form ({subject.he}); the game
+# substitutes. {speaker} is the character talking, {subject} the one talked
+# about, {want} what the speaker is asking for.
+
+# ---------------------------------------------------------------- living
+
+@npc vicar
+title: the vicar
+job: vicar
+sex: m
+age: 40 75
+state: living
+era: victorian
+dress: cassock
+hat: none
+hat: top
+home: church
+like: piety 2 kindness 2 honesty 2 intellect 1 stealth -1 strength -1
+aggressive: 0
+hp: 3
+greet.hostile: I will pray for you, though I confess I would rather do it from a distance.
+greet.hostile: You are not welcome in this house of God while you carry yourself so.
+greet.hostile: Say what you must and go. Patience is a Christian virtue, not a bottomless one.
+greet.neutral: Good day to you. You will be the survivor of the {ship}, I think.
+greet.neutral: Welcome to {church}. The roof leaks, but the welcome does not.
+greet.neutral: Ah. A stranger. We see few, and fewer still by choice.
+greet.friendly: Ah, {player.name}! Come in out of the wind.
+greet.friendly: There you are. I had been hoping you would call.
+greet.friendly: Come, sit. The kettle is a better comforter than I am.
+greet.affection: {player.first}, my friend. You are the answer to a prayer I had not finished saying.
+greet.affection: God be thanked, you are well. I lay awake last night thinking of you on those cliffs.
+greet.affection: Here is my good friend. Sit; I have saved you the last of the seed cake.
+intro: I am {speaker.name}, vicar of {church}. I christen them, marry them and bury them, and on {island} the last keeps me busiest.
+intro: {speaker.name}, at your service and the Lord's -- in that order of punctuality, if not of importance.
+intro: I have the cure of souls on {island}. It is a small parish, but souls do not come smaller for that.
+island: {Island} is a hard place to love and a harder one to leave. Ask anyone buried here.
+island: The island keeps its own calendar. Saints' days, drowning days, and the days we do not speak of.
+island: There was a chapel here before there was a church, and a stone before there was a chapel. I preach on top of a great deal of old belief.
+gossip: {subject.name} is a good soul, I think, though {subject.he} has not darkened my door since Michaelmas.
+gossip: The {subject.job}? I pray for {subject.him} on Sundays. Whether {subject.he} prays for {subject.himself} is between {subject.him} and God.
+gossip: Judge not, the Book says. But I would not lend {subject.name} my umbrella.
+gossip: {subject.name} came to me once at midnight wanting to know whether the dead can hear us. I said yes. I wish I had said no.
+want: If you should come upon {want}, I would be glad of it. For the parish, you understand.
+want: I hesitate to ask, but I have need of {want}. The Lord provides, but He seems to prefer intermediaries.
+want: Bring me {want} and I shall do what I can for you. Charity runs both ways along a road.
+thanks: Bless you. Truly.
+thanks: The widow's mite was never so welcome. Thank you.
+thanks: You are kinder than this island deserves. I shall remember you in my prayers, by name.
+refuse: No. I am sorry, but no. There are things even a parson cannot countenance.
+refuse: I cannot help you in that. My conscience is a narrow gate.
+refuse: Ask me again when you have thought better of it.
+attacked: In God's name, stop!
+attacked: I will turn the other cheek, but I warn you, I have only the two.
+attacked: Help! Help in the church!
+theft: Thou shalt not steal. I had thought that one went without saying.
+theft: Put that back. The poor box is for the poor, and you are merely desperate.
+theft: I saw that. So, I think, did Someone else.
+bark: Ashes to ashes... and the sea takes the rest.
+bark: Must mend the lych-gate before the next funeral.
+bark: Where did I put my sermon? Ecclesiastes, again.
+bark: The candles burn down faster on this island. I have never understood it.
+bye: Go with God.
+bye: The Lord keep you. And keep off the cliff path after dark.
+bye: Good day. Come to evensong, if you like; it is very quiet.
+
+@npc curate
+title: the curate
+job: curate
+sex: m
+age: 23 35
+state: living
+era: victorian
+dress: cassock
+hat: none
+hat: top
+home: church chapel cottage
+like: piety 2 kindness 1 intellect 1 charm 1 honesty 1 strength -1
+aggressive: 0
+hp: 2
+greet.hostile: I -- I must ask you to leave. The vicar would say the same.
+greet.hostile: Do not come nearer. I am a man of peace, but I have a candlestick.
+greet.hostile: You have the look of someone the Lord is still deciding about.
+greet.neutral: Oh! Good day. I am afraid the vicar is out -- he generally is, when anyone comes.
+greet.neutral: Good day. Have you come about the bell? No? Nobody ever comes about the bell.
+greet.neutral: Welcome, welcome. Mind the third step; it has opinions.
+greet.friendly: It is good to see a face from the mainland. Even a battered one.
+greet.friendly: Ah, you have come back. I was hoping someone would.
+greet.friendly: Come in! I have been reading the most extraordinary sermon on the resurrection of the body.
+greet.affection: {player.first}! I confess I have been watching the path for you.
+greet.affection: You are the one bright thing on this island. Forgive me; that was not very clerical.
+greet.affection: Sit with me a while. I find my faith comes easier when you are near.
+intro: I am {speaker.name}, curate. I came from Oxford with a head full of Greek and found the island speaks something older.
+intro: {speaker.name}. Curate. Assistant to the vicar, to the sexton, and on wet days to the roof.
+intro: I was sent to {island} as a penance, I think, though no one will tell me for what.
+island: The parish register has pages cut out. Whole years. I have asked. I am told it was the damp.
+island: At night the bells sound from under the water. The vicar says it is the wind in the tower. The tower has no wind in it.
+island: It is beautiful, in the way a drowned face is beautiful. I am sorry. I have been here too long.
+gossip: {subject.name} frightens me rather, which I expect is a failing in me and not in {subject.him}.
+gossip: I tried to call on {subject.name}. {Subject.he} only looked at me as though I were already dead.
+gossip: They say the {subject.job} was not always so. Something happened, the year before I came.
+want: I don't suppose you have {want}? I would never ask, only... I am rather desperate.
+want: If you could find {want}, I should be in your debt for life. Which on this island may not be long.
+want: The vicar must not know, but I need {want}.
+thanks: Oh! Thank you. Thank you very much indeed.
+thanks: I shall mention you in my prayers. Twice.
+thanks: You are very good. Far too good for this place.
+refuse: I daren't. The vicar would have my collar.
+refuse: I am sorry. I am a coward, I know it, but I cannot.
+refuse: No -- please don't ask me that again.
+attacked: Ow! Good Lord!
+attacked: Why would you -- I've done nothing!
+attacked: Blessed are the meek -- ouch -- for they shall have bruises!
+theft: That belongs to the church! I think. Put it back, please.
+theft: I saw that! I shan't tell. But I saw it.
+theft: Is nothing sacred to you? No, wait -- that is quite literally sacred.
+bark: Kyrie eleison. Kyrie eleison. Do stop that knocking.
+bark: Eleven pages missing. Eleven.
+bark: I'll write to the bishop. Tomorrow. Perhaps.
+bark: Was that the bell?
+bye: God bless. Do be careful.
+bye: Goodbye! Mind the third step.
+bye: Pax tecum. That means 'mind how you go.'
+
+@npc sexton
+title: the sexton
+job: sexton
+sex: m
+age: 45 80
+state: living
+era: victorian
+dress: workman
+hat: cap
+hat: none
+home: church cemetery cottage
+like: piety 1 honesty 1 courage 1 stealth -2 curiosity -1
+aggressive: 0
+hp: 4
+greet.hostile: Off wi' thee. Churchyard's no place for thy sort.
+greet.hostile: I've buried better than thee, and I'll bury thee an' all.
+greet.hostile: Keys stay wi' me. Thee stays out.
+greet.neutral: Aye?
+greet.neutral: Mind the graves. They don't like being stood on.
+greet.neutral: Morning. Or evening. All one, in my trade.
+greet.friendly: Ah, it's thee. Come and hold this lantern.
+greet.friendly: Good to see thee upright. Most folk I meet are lying down.
+greet.friendly: Sit on the wall, if tha likes. Old Tom underneath won't mind.
+greet.affection: Here's my friend. I've kept a good dry spot for thee -- for sitting, mind, not lying.
+greet.affection: Tha's a good 'un. I don't say that to the living often.
+greet.affection: Come by, come by. I've a flask of summat for the cold.
+intro: {speaker.name}. Sexton. I keep the keys, ring the bell, and dig when the gravedigger's too far gone to.
+intro: Sexton o' {church}, forty year. I know every bone in this yard by its Christian name.
+intro: I'm {speaker.name}. I ring 'em in and I ring 'em out.
+island: Island buries its own. Sea buries the rest, and gives some of 'em back, after.
+island: There's more folk under {island} than on it. Always has been.
+island: Don't count the graves. Tha'll come out one short, and that one's waiting for somebody.
+gossip: {subject.name}? I've the plot measured for {subject.him}. Not that I'm wishing.
+gossip: {Subject.he}'s been at the churchyard at night. Not visiting. Looking.
+gossip: The {subject.job}'s got a debt in this yard, and it's not paid in money.
+want: Fetch me {want} and I'll say no more about it.
+want: I'll want {want} for that, and no haggling.
+want: Bring me {want}, and the keys might find their way to thy hand.
+thanks: Hm. Ta.
+thanks: That'll do. That'll do nicely.
+thanks: Well now. Not many give the sexton owt but trouble.
+refuse: No.
+refuse: I keep the keys for a reason.
+refuse: Not for thee nor the bishop.
+attacked: Ah! Tha'll pay for that, in this world or t'other.
+attacked: Strike a sexton? Tha'll want me one day.
+attacked: Help! Murder in the yard!
+theft: I saw that. I see everything in this yard.
+theft: Thief. And in God's acre, too.
+theft: Put it down. Dead folk count their things.
+bark: One for the bell, two for the grave...
+bark: Ground's soft this year. Too soft.
+bark: Lych-gate wants oiling. They can hear it, down there.
+bark: Thirteen strokes last night. I only pulled twelve.
+bye: Aye.
+bye: Mind the graves.
+bye: Off wi' thee, then. Come back upright.
+
+@npc gravedigger
+title: the gravedigger
+job: gravedigger
+sex: m
+age: 30 70
+state: living
+era: victorian
+dress: workman
+hat: cap
+hat: bowler
+home: cemetery cottage
+like: wit 2 strength 1 courage 1 piety -1 charm -1
+aggressive: 1
+hp: 5
+greet.hostile: Come closer and I'll measure you for a box.
+greet.hostile: I've a spade, friend, and a hole that wants filling.
+greet.hostile: Get on, or get under. Your choice.
+greet.neutral: Morning. Dead folk don't dig themselves in, more's the pity.
+greet.neutral: What's wanted? Hole, coffin or conversation?
+greet.neutral: Stand back -- I'm a man at work, and this work is deep.
+greet.friendly: Ah! The one that came out of the sea. Most go in the other direction.
+greet.friendly: Good to see you. Here's a riddle: who builds stronger than the mason? Me. Mine last till doomsday.
+greet.friendly: Pull up a headstone.
+greet.affection: My favourite customer -- that's not yet a customer!
+greet.affection: Here, you're a sight better than my usual company.
+greet.affection: I'd dig a hole for you any day. Not that sort. A good hole. You know what I mean.
+intro: {speaker.name}, gravedigger, and the houses I make are let for ever.
+intro: I dig. It's honest. Nobody ever complained of my work after.
+intro: Some men plough, some men fish. I plant.
+island: Thin soil, this. Rock a spade down. That's why some of 'em don't stay buried.
+island: Island's a grave with grass on. Lovely in spring.
+island: Ever notice the graves all face the sea? So they can see who's coming.
+gossip: {subject.name}? Fine figure. Six foot of trouble wanting six foot of earth.
+gossip: I'd not drink with {subject.name}. {Subject.he} pays in promises.
+gossip: The {subject.job} came to me once and asked how deep's deep enough. Didn't say for what.
+want: Get me {want} and I'll dig wherever you point.
+want: Now, if a body had {want}, a body might be helped.
+want: {Want}. That's my price. That and a drop of gin.
+thanks: Ta. You'll get a good deep plot for that.
+thanks: Generous! I'll remember that when I come to bury you.
+thanks: Very nice. Very nice indeed.
+refuse: Not for all the bones in the boneyard.
+refuse: I dig holes; I don't climb into other people's.
+refuse: No. And that's my last word, and I've buried a lot of last words.
+attacked: Oi! I've hit harder roots than you!
+attacked: Careful -- I know exactly where to put you.
+attacked: That's it -- spade's out!
+theft: Thief! Grave robbers end up in my trade too, you know.
+theft: Put that back or I'll put you back.
+theft: Light-fingered, eh? Lightest fingers I know are in the yard, and they're bones.
+bark: Six feet, and a bit for luck.
+bark: Alas, poor whoever-you-were.
+bark: Wet again. Graves fill up like rain-barrels.
+bark: Pay's poor, but the customers never complain.
+bye: Mind how you go. I'd hate to see you professionally.
+bye: Cheerio, then.
+bye: Off you go. Don't fall in anything.
+
+@npc fisherman
+title: the fisherman
+job: fisherman
+sex: m
+age: 18 70
+state: living
+era: victorian
+dress: fisher
+hat: souwester
+hat: cap
+home: fisher_hut docks cottage
+like: strength 2 courage 2 honesty 1 intellect -1 charm -1
+aggressive: 1
+hp: 5
+greet.hostile: Get 'long, or I'll gut 'ee like a pilchard.
+greet.hostile: You'm no friend of mine. Off my quay.
+greet.hostile: I've weathered worse than you, and I didn't care for that neither.
+greet.neutral: Afternoon. Fish aren't biting. Nothing is, 'cept the cold.
+greet.neutral: Dreckly, dreckly. What is it?
+greet.neutral: You'm the one the sea spat up. Didn't want 'ee, I reckon.
+greet.friendly: Alright, my 'ansum? Come and mend nets with me.
+greet.friendly: There's a pasty going spare, if 'ee want it.
+greet.friendly: Proper glad to see 'ee. Sit down on that crab pot.
+greet.affection: There's my 'ansum. I been saving 'ee the best of the catch.
+greet.affection: Wouldn't be a proper day without 'ee wandering by.
+greet.affection: Come here and warm yerself, my lover. That's how we say it here; don't 'ee blush.
+intro: {speaker.name}. I fish. My father fished, and his father, and the sea had 'em both in the end.
+intro: Fisherman, born and bred. I know every rock off {island} by its teeth.
+intro: Name's {speaker.first}. Pilchards, mackerel, crab -- whatever the tide gives.
+island: Don't whistle on the water, don't say 'pig' in the boat, and don't go round the point after dark.
+island: There's a bell rings under the sea off the north reef. My grandfer heard it the night he drowned.
+island: {Island}'s good to them as respects her. T'others she keeps.
+gossip: {subject.name}? Proper strange, that one. Walks the strand at night talking to the gulls.
+gossip: I'll tell 'ee what I know of {subject.name}: {subject.he} never once bought a fish, nor caught one neither.
+gossip: The {subject.job} owes me three shillin' and a pint since Lady Day.
+want: Bring us {want} and I'll take 'ee out past the reef.
+want: I'm short of {want}, see. Sea's hard on a man's tackle.
+want: Find me {want}, my 'ansum, and we'll talk.
+thanks: Ess! That's proper, that is.
+thanks: Thank 'ee kindly.
+thanks: Well, I'm blessed. Thank 'ee.
+refuse: Not dreckly, not ever.
+refuse: No. Sea's too high and my head's too sensible.
+refuse: I'll not. Ask me again and I'll still not.
+attacked: Ow! You'm mazed!
+attacked: Hit a fisherman, would 'ee? Come on, then!
+attacked: Help! This one's gone mazed!
+theft: Thief! That's my living you've got there!
+theft: Put un back, or I'll put 'ee in the harbour.
+theft: Pilfering from a fisherman. You've no shame.
+bark: Fair wind, foul sea...
+bark: Pilchards gone again.
+bark: Don't whistle. Don't whistle.
+bark: Grandfer's bell. Hear un?
+bye: Dreckly, then.
+bye: Mind the tide.
+bye: Go careful, my 'ansum.
+
+@npc fishwife
+title: the fishwife
+job: fishwife
+sex: f
+age: 25 70
+state: living
+era: victorian
+dress: apron
+hat: bonnet
+hat: none
+home: docks village fisher_hut
+like: wit 2 honesty 2 strength 1 charm -1 piety -1
+aggressive: 0
+hp: 4
+greet.hostile: Shift yersel', or I'll skelp ye wi' a cod.
+greet.hostile: I've gutted bigger fish than you before breakfast.
+greet.hostile: Away! Ye're ill luck on two legs.
+greet.neutral: Herrin'! Fresh herrin'! Oh, it's you. Ye'll not be buyin'.
+greet.neutral: What d'ye want, pet? Mind the scales.
+greet.neutral: Stand back from the creel, hinny. It's for payin' folk.
+greet.friendly: Eeh, it's you! Come here and tell us all your news.
+greet.friendly: There's my bonny castaway. Have a kipper.
+greet.friendly: Come stand by the brazier, pet. Ye look half drowned. Well -- ye were.
+greet.affection: Ma hinny! I've kept back the best of the catch for ye.
+greet.affection: There's ma favourite. I'll forgive the smell of ye, just this once.
+greet.affection: Oh, pet. I was that worried when I heard ye'd gone up the cliff.
+intro: {speaker.first}, fishwife, and the loudest voice on {island}. Ask anybody.
+intro: I sell what the men catch, and I hear what the men say. Both keep, if ye salt them.
+intro: Name's {speaker.name}. Three husbands: two drowned, one worse.
+island: Island's all talk and tide, pet. I know the both.
+island: Ye'll hear tales of the drowned walkin'. Well, I've seen 'em. Walked straight past my stall wi'out buyin'.
+island: Nobody leaves {island}. Some go, mind. That's different.
+gossip: {subject.name}? Oh, don't get me started. ...Well, since ye ask.
+gossip: {subject.name} came down to the shore at midnight wi' a lantern and a spade, and it wasn't for cockles.
+gossip: The {subject.job} has a secret. Everybody does. But {subject.his} is heavier than most.
+want: Bring me {want}, pet, and I'll tell ye something worth the knowin'.
+want: I'm needin' {want}, and nobody's bringin' it.
+want: {Want}. That's what I want. Get it and we're friends.
+thanks: Ta, pet!
+thanks: Eeh, you're a good 'un.
+thanks: Well! That's put a smile on an old face.
+refuse: Not likely, hinny.
+refuse: I'll not, and that's flat.
+refuse: Ye can ask till the herrin' come home.
+attacked: Ye great lump! I'll have ye!
+attacked: Help! Help! I'm bein' murdered for my kippers!
+attacked: Hit a woman wi' a gutting knife in her hand? Ye're daft.
+theft: Thief! Thief at the stall!
+theft: I saw that! Hand it ower!
+theft: Robbin' a fishwife. Ye've no shame at all.
+bark: Herrin'! Caller herrin'!
+bark: Who's buyin'? Nobody's buyin'.
+bark: Wind's backin'. Somebody'll drown.
+bark: Three husbands. Three!
+bye: Ta-ra, pet.
+bye: Away ye go, then.
+bye: Mind yersel', hinny.
+
+@npc widow
+title: the widow
+job: widow
+sex: f
+age: 25 80
+state: living
+era: victorian
+dress: mourning
+hat: veil
+hat: bonnet
+home: cottage village
+like: kindness 2 piety 1 honesty 1 charm -2 wit -1
+aggressive: 0
+hp: 2
+greet.hostile: Leave me to my grief. I have no room for anything else.
+greet.hostile: You come here with that face? Go.
+greet.hostile: I have buried a husband. I am not afraid of you.
+greet.neutral: Good day. Forgive me; I do not receive many callers.
+greet.neutral: You must excuse the black. I have worn it so long I forget.
+greet.neutral: Good day. Are you from the mainland? Do they still speak of the {ship}?
+greet.friendly: Come in. The house is quieter than it ought to be; a voice helps.
+greet.friendly: I am glad you came. Will you take tea? He always took two sugars.
+greet.friendly: Sit, please. I have kept his chair, but you may have mine.
+greet.affection: You are the first person since he died who makes the clock seem to go faster.
+greet.affection: {player.first}. I set out two cups before I knew it was you. Perhaps I did know.
+greet.affection: Come here, my dear. You have been so good to a foolish widow.
+intro: I am {speaker.name}. I was a wife for four years, and I have been a widow ever since.
+intro: My husband went out with the boats one {season} and the sea kept him. I keep everything else.
+intro: I am the widow of the house by the shore. That is who I am now; I have forgotten who I was.
+island: I walk the strand every evening. He promised he would come home, and he was a man of his word.
+island: The island is very beautiful. I cannot bear to look at it.
+island: At the full moon the drowned come up the beach. I have never seen him among them. I look.
+gossip: {subject.name} was kind to me after the funeral. I have not forgotten it.
+gossip: I do not like to speak ill. But {subject.name} watched me at the graveside as if {subject.he} were taking my measure.
+gossip: The {subject.job} knows something of how my husband died. I am sure of it.
+want: If you could find {want}... it was his, you see. Or as good as.
+want: I need {want}. I cannot say why; you would think me mad.
+want: Bring me {want}, and I will tell you what I saw the night the boats went down.
+thanks: Thank you. You do not know what it means.
+thanks: Oh. Oh, that is kind.
+thanks: He would have liked you. Thank you.
+refuse: No. I have lost enough.
+refuse: I cannot. Please do not ask me.
+refuse: That is his. It stays where he left it.
+attacked: Have I not suffered enough?
+attacked: Go on, then. You cannot hurt me worse than the sea did.
+attacked: Help -- someone -- help!
+theft: That was his. That was HIS.
+theft: You would rob a widow's house? You are worse than the tide.
+theft: Put it down. Please. It is all I have of him.
+bark: Four years. Four years and a {season}.
+bark: Come home. Come home.
+bark: The tide is turning. He liked the turn of the tide.
+bark: Two cups. Only one now.
+bye: Good day. Do come again.
+bye: God keep you dry.
+bye: Goodbye. I shall watch the sea a while.
+
+@npc keeper
+title: the lighthouse keeper
+job: lighthouse keeper
+sex: any
+age: 30 70
+state: living
+era: victorian
+dress: keeper
+hat: cap
+hat: souwester
+home: lighthouse
+like: honesty 2 courage 1 intellect 1 kindness 1 charm -1 stealth -1
+aggressive: 0
+hp: 4
+greet.hostile: Off my rock. The light needs no visitors.
+greet.hostile: I log everything. I'll log you, too, under 'hazards'.
+greet.hostile: Stay back from the lamp room. I'll not say it twice.
+greet.neutral: Wind sou'westerly, sea moderate, one visitor. Good day.
+greet.neutral: You'll want something. Everyone wants something from a lighthouse.
+greet.neutral: Watch the stairs. Ninety-nine of them, and one that isn't there.
+greet.friendly: Ah, it's you. Come up; the view's the only thing I've got to give.
+greet.friendly: Good. A sane face. They're scarcer than oil out here.
+greet.friendly: Come in, come in. Kettle's on the lamp-room stove.
+greet.affection: I've been watching the path for your lantern. Logged it, too.
+greet.affection: You're the best thing this light has shone on in years.
+greet.affection: Come up. I put your name in the log, under 'fair weather'.
+intro: {speaker.name}, keeper of the {island} light. I trim the wick, I wind the clockwork, and I keep the log.
+intro: I keep the light. Somebody has to, or the sea gets the ships. It gets enough as it is.
+intro: Keeper, eleven years. I've missed the lighting once, and I'll not tell you what it cost.
+island: From the gallery you can see the whole of {island}, and some of what's under the water.
+island: Ships see the light and steer away. Other things see it and come closer.
+island: There's a light out on the reef some nights that isn't mine. I log it. It's always there at the same hour.
+gossip: {subject.name} comes up the rock sometimes, just to look out. Never says at what.
+gossip: I've seen {subject.name}'s lantern out on the marsh after midnight. I logged it.
+gossip: The {subject.job}? Regular as clockwork, that one -- except on the night of the wreck.
+want: I'm short of {want}. The light can't wait on the supply boat.
+want: Bring me {want} and I'll show you what I've seen from the gallery.
+want: {Want}. Fetch it, and you'll have a friend on the rock.
+thanks: Logged, with thanks.
+thanks: Good. Very good. Thank you.
+thanks: That'll keep the light burning. You don't know what that means.
+refuse: No. The light comes first, and then the light, and after that the light.
+refuse: I'll not leave the rock. Not for you, not for anyone.
+refuse: Can't. Won't. Same thing, out here.
+attacked: Not near the lamp, you fool!
+attacked: Ah! I'll put you down the stair!
+attacked: You'd strike the keeper? Then who'll keep the light?
+theft: That's lighthouse property. Board of Trade property.
+theft: Thief. I'll log that.
+theft: Put it back. Everything here has its place, and its place is not your pocket.
+bark: Wick trimmed. Clock wound. Glass clean.
+bark: Ninety-nine steps. Ninety-nine.
+bark: There it is again. The other light.
+bark: Log: wind backing, glass falling.
+bye: Keep to the path. The light'll watch you home.
+bye: Mind the ninety-ninth step.
+bye: Good night. It's always night, up here.
+
+@npc ferryman
+title: the ferryman
+job: ferryman
+sex: m
+age: 40 85
+state: living
+era: victorian
+dress: cloak
+hat: souwester
+hat: hood
+home: docks boathouse fisher_hut
+like: honesty 2 piety 1 courage 1 wit -1 charm -2
+aggressive: 0
+hp: 4
+greet.hostile: No fare, no ferry. And no ferry for you at any fare.
+greet.hostile: Stand off the jetty.
+greet.hostile: I've rowed worse than you across. Not many.
+greet.neutral: Fare's a shilling. The crossing's longer than it looks.
+greet.neutral: Mm.
+greet.neutral: Tide's wrong. Tide's always wrong when you're in a hurry.
+greet.friendly: Ah. You. Sit in the stern if you like; it's dry, for once.
+greet.friendly: You're the one with manners. Come aboard, then, just to sit.
+greet.friendly: Good day to you. Fog's lifting, a little.
+greet.affection: For you I'd row against the tide. Not happily. But I would.
+greet.affection: I've kept the coin you gave me. Didn't spend it. Odd, that.
+greet.affection: There you are. I'd started to think you'd crossed without me.
+intro: {speaker.name}. I row the crossing. Forty years. Never lost a passenger -- not one that paid.
+intro: Ferryman. They call me other things behind my back.
+intro: I take folk over and I bring folk back. Mostly over.
+island: No bridge to {island}. Never was. Some places you're meant to row to.
+island: The crossing to {town} looks short in sunlight. Try it in the fog.
+island: There's a channel off the point where the water goes black and still. I row wide of it.
+gossip: {subject.name} crossed with me once, years back, and paid in a coin I'd never seen.
+gossip: I'd not take {subject.name} over. {Subject.he} looks at the water as if it owed {subject.him} something.
+gossip: The {subject.job}'s been asking when the ferry runs. I told {subject.him}: when I say.
+want: Ferry's not free. Bring me {want}.
+want: {Want}. That's the fare today.
+want: I'll want {want} before I take an oar in hand.
+thanks: That'll do.
+thanks: Fair fare.
+thanks: Mm. Thank you.
+refuse: No.
+refuse: Not in this weather. Not in any weather, for that.
+refuse: The ferry's not running. Not for you.
+attacked: You'll swim, now.
+attacked: Hit the ferryman? That's a long walk home across the water.
+attacked: Back. Or in you go.
+theft: Pay or put it down.
+theft: Thief. The water remembers thieves.
+theft: I saw that. I see everything from the stern.
+bark: Tide's turning.
+bark: Fog coming in off {sea}.
+bark: One shilling, one crossing.
+bark: Pull... and pull...
+bye: Mind the step.
+bye: Fog's coming.
+bye: Good day. Don't look over the side.
+
+@npc boatwright
+title: the boatwright
+job: boatwright
+sex: m
+age: 30 70
+state: living
+era: victorian
+dress: workman
+hat: cap
+hat: none
+home: boathouse docks
+like: strength 2 intellect 1 honesty 1 curiosity 1 wit -1
+aggressive: 0
+hp: 5
+greet.hostile: Mind my timbers, or I'll plane the cheek off you.
+greet.hostile: Out of my shed. I've no time for fools and no wood to spare for their coffins.
+greet.hostile: Touch that hull and you'll wear the adze.
+greet.neutral: Morning. Stand clear of the steam box.
+greet.neutral: You want a boat? Everybody wants a boat, now. Nobody wants to wait for one.
+greet.neutral: Oak for the keel, elm below the waterline. What can I do for you?
+greet.friendly: Come and see her. Clinker-built, and sweet as a fiddle.
+greet.friendly: Ah, it's the castaway. Hand me that mallet, would you.
+greet.friendly: Good to see you. You've the hands of someone who could learn this.
+greet.affection: You're good company in a shed. I don't say that lightly; I like my shed.
+greet.affection: I've named a dinghy after you. Don't laugh -- she's the best I've built.
+greet.affection: There's my friend. Pull up a trestle.
+intro: {speaker.name}, boatwright. I build what floats, mend what sinks, and burn what's past mending.
+intro: I've built boats on {island} for twenty year. Every one still afloat or honestly drowned.
+intro: Boatwright. Seasoned timber and seasoned temper, both.
+island: Wrecks wash in on the north beach. Good oak in them, if you don't mind whose.
+island: No proper timber on {island}. Everything I build was something else first.
+island: The island's like an old hull: sound to look at, rot under the paint.
+gossip: {subject.name} brought me a boat to mend once. The hole in her was made from the inside.
+gossip: Never trust anyone who can't tie a bowline. {subject.name} can't.
+gossip: The {subject.job}? {Subject.he}'s like green wood -- warps when the weather changes.
+want: I can't finish her without {want}.
+want: Bring me {want} and she'll swim by morning.
+want: It's {want} I need. Can't make that out of driftwood.
+thanks: Good. That's proper stuff.
+thanks: Thank you. She'll thank you too, when she floats.
+thanks: That'll serve. Much obliged.
+refuse: No. A boat built in a hurry is a coffin with a sail.
+refuse: I'll not. She's not ready, and neither are you.
+refuse: Can't do it. Won't do it badly.
+attacked: Ah! You'll answer to my mallet!
+attacked: Steady! I've an adze in my hand, you fool!
+attacked: Out! Out of my shed!
+theft: Put down my tools. A craftsman's tools are his hands.
+theft: Thief! I'll caulk your seams for you!
+theft: That's mine. I'd know it in the dark.
+bark: Oak and elm, oak and elm.
+bark: Caulk, pitch, pray.
+bark: Replace every plank and is she the same boat? Course she is. I'd know her anywhere.
+bark: She's taking on water. They all take on water.
+bye: Mind the shavings.
+bye: Fair winds.
+bye: Back to it, then.
+
+@npc engineer
+title: the engineer
+job: engineer
+sex: m
+age: 22 55
+state: living
+era: victorian
+dress: workman
+hat: cap
+hat: bowler
+home: docks boathouse windmill
+like: intellect 2 curiosity 2 courage 1 piety -1 charm -1
+aggressive: 0
+hp: 4
+greet.hostile: Stand off. I've a boiler at two hundred pounds and no patience at all.
+greet.hostile: You're an obstruction, and I remove obstructions.
+greet.hostile: Lay a finger on the engine and I'll scald you myself.
+greet.neutral: Mind the flywheel.
+greet.neutral: Good day. If you've come to tell me the island's haunted, I've heard it, and I'm unpersuaded.
+greet.neutral: Yes? Be brief. Steam waits for no one.
+greet.friendly: Ah, a rational being! Come and look at this valve gear.
+greet.friendly: Good to see you. Hand me that spanner -- the three-eighths.
+greet.friendly: You've a mechanical turn of mind; I can tell. Come in.
+greet.affection: There you are. The engine runs sweeter when you're about; I'll not attempt to explain it.
+greet.affection: My friend! I've been saving a problem for you.
+greet.affection: Sit by the firebox. It's the warmest place on the island, and the most honest.
+intro: {speaker.name}, engineer. I came to set the island's pumps to rights and stayed to mend everything else.
+intro: I'm an engineer. I believe in pressure, temperature and Mr. Newton, in that order.
+intro: Brought here to run the steam launch. The launch runs. The island doesn't.
+island: Superstition, damp and bad drainage. Mend the drains and you'd mend half the ghosts.
+island: Funny thing: the compass swings off true by the north cliffs. Iron in the rock, I expect. I expect.
+island: This island wants a railway and a gasworks. It's got a graveyard and a witch instead.
+gossip: {subject.name} asked me if a machine could make a dead heart beat. I said no. {Subject.he} didn't believe me.
+gossip: The {subject.job} has no head for figures and a great head for grudges.
+gossip: I like {subject.name}. Practical. Doesn't cross {subject.himself} every time the wind moans.
+want: I need {want}. The engine won't run on hope.
+want: Find me {want} and I'll have her raising steam by nightfall.
+want: Without {want}, she's a very handsome lump of iron.
+thanks: Capital! Capital.
+thanks: Just the article. Thank you.
+thanks: Good. Now we're getting somewhere.
+refuse: No. It's not safe, and I don't do unsafe things twice.
+refuse: Impossible. I've done the sums.
+refuse: I'll not run her without a full head of steam. People die that way.
+attacked: You lunatic! Mind the gauges!
+attacked: Assault! I'll have the law on you -- if there's any law here.
+attacked: Back off, or I'll open the steam cock.
+theft: That's a precision instrument! Put it down!
+theft: Thief. And a clumsy one.
+theft: Do you even know what that's for? Then put it back.
+bark: Pressure's dropping. Why is pressure dropping?
+bark: Rivets, rivets, rivets.
+bark: Ghosts. Ha. Draughts.
+bark: Somebody's been at the coal.
+bye: Good day. Mind the steam.
+bye: Off you go. I've work.
+bye: Progress waits for no one. Nor do I.
+
+@npc innkeeper
+title: the innkeeper
+job: innkeeper
+sex: any
+age: 30 70
+state: living
+era: victorian
+dress: apron
+hat: none
+hat: cap
+home: inn village
+like: charm 2 wit 2 curiosity 1 kindness 1 strength -1 piety -1
+aggressive: 0
+hp: 4
+greet.hostile: No rooms. No ale. No welcome.
+greet.hostile: I've thrown out bigger trouble than you, and bloodied the step doing it.
+greet.hostile: Out, before I fetch the cudgel.
+greet.neutral: Room's a shilling, supper's sixpence, and the ghost's free.
+greet.neutral: What'll it be? We've ale, and ale, and something the smugglers call brandy.
+greet.neutral: Wipe your feet. The floor's seen enough mud.
+greet.friendly: There's my favourite lodger! Your usual corner's free.
+greet.friendly: Sit you down; I'll draw you one on the house.
+greet.friendly: Come in out of it! Fire's lit, pie's hot.
+greet.affection: For you, the good brandy. Don't tell the others.
+greet.affection: My dear, the place is brighter with you in it.
+greet.affection: I've aired your bed and warmed the brick. Don't say I never do anything.
+intro: {speaker.name}, keeper of the only inn on {island}, which makes it the best.
+intro: I keep the inn. I keep the peace. I keep my mouth shut, mostly.
+intro: Innkeeper. I've heard every story on this island and believed about a third.
+island: Folk drink to forget on {island}. It doesn't work, but it keeps me in business.
+island: There's a room upstairs we don't let. Don't ask. Well -- since you ask: somebody's still in it.
+island: Everyone on the island ends up in my parlour sooner or later. Or in the churchyard. Sometimes both, the same night.
+gossip: Now, {subject.name}. Between ourselves? {Subject.he} drinks alone, and pays in old coin.
+gossip: The {subject.job} comes in Thursdays, sits by the window and watches the sea. Never touches a drop.
+gossip: I'll tell you something about {subject.name} for a shilling. Two, and I'll tell you the truth.
+want: Bring me {want} and I'll stand you supper.
+want: I'm out of {want}. The cellar's empty as a promise.
+want: Find me {want}, and you'll drink free till the Second Coming.
+thanks: Much obliged, much obliged!
+thanks: Now that's the spirit.
+thanks: Have one on the house. Have two.
+refuse: Not my business. I make it a rule to keep out of business.
+refuse: No. A landlord who takes sides soon has no customers.
+refuse: I can't. The smugglers drink here too, you know.
+attacked: Not in my house!
+attacked: Help! Brawl in the parlour!
+attacked: That's it -- out you go, through the window if need be.
+theft: That's the inn's! Put it back!
+theft: Light-fingered lodgers pay double.
+theft: Oi! I count my spoons, you know.
+bark: Another empty barrel.
+bark: Who's been sitting in the cold chair?
+bark: Ale for the living, gin for the grieving.
+bark: Last orders! Not that anyone ever leaves.
+bye: Mind the step on your way out.
+bye: Come back soon. Everyone does.
+bye: Good night, and don't open the door to the third knock.
+
+@npc lord
+title: the lord of the manor
+job: squire
+sex: m
+age: 25 80
+state: living
+era: victorian
+dress: gentleman
+hat: top
+hat: none
+home: mansion castle
+like: charm 2 intellect 1 courage 1 honesty -1 kindness -1 strength -1
+aggressive: 0
+hp: 3
+greet.hostile: Remove yourself from my sight, or I'll have you removed.
+greet.hostile: You are trespassing on land my family has held since the Conquest.
+greet.hostile: Do you know whom you address? Evidently not.
+greet.neutral: Hm. One of the shipwrecked. How very inconvenient.
+greet.neutral: You may speak. Briefly.
+greet.neutral: Good day. I suppose you'll want something. They always do.
+greet.friendly: Ah, the intriguing stranger. Do come in; I am perishing of my own company.
+greet.friendly: You have breeding, I think, under the salt-stains.
+greet.friendly: Join me in a glass. The cellar is the only thing on {island} that improves with age.
+greet.affection: My dear friend. You are the only person on this rock I would trust with the decanter.
+greet.affection: Sit, sit. I have had the blue room made up for you.
+greet.affection: You've a way of making this mouldering house seem almost a home.
+intro: I am {speaker.name}. {Island} is mine: its rents, its rocks and, regrettably, its tenants.
+intro: The {speaker.last}s built the house, the church and the gibbet. We are a thorough family.
+intro: I am master of {island}. Master, at least, of what will consent to be mastered.
+island: My great-grandfather drained the marsh, and something in it has resented us ever since.
+island: The island is entailed. I cannot sell it, I cannot leave it, and it cannot leave me.
+island: A beautiful estate. One simply doesn't go into the east wing.
+gossip: {subject.name}? A tenant. One doesn't gossip about tenants. One raises their rent.
+gossip: I have it on good authority that {subject.name} was seen at the stone circle with a lantern. Most irregular.
+gossip: The {subject.job} is insolent, but useful. I tolerate the one for the sake of the other.
+want: Procure me {want}, and you will find me generous.
+want: I require {want}. Do not ask why; a gentleman does not explain himself.
+want: Bring {want} to the house. The butler will receive it.
+thanks: Adequate. Thank you.
+thanks: You surprise me. Pleasantly, for once.
+thanks: My family does not forget a service. Nor a slight.
+refuse: Certainly not.
+refuse: Out of the question.
+refuse: Do not presume.
+attacked: How dare you! Somebody fetch the dogs!
+attacked: You'll hang for that, on my own gibbet.
+attacked: Assault upon a gentleman of {island}! I'll see you transported!
+theft: Thief! In my own house!
+theft: That is an heirloom, you guttersnipe.
+theft: Put that down. It was in the family before your family had a name.
+bark: Damnable damp.
+bark: The east wing. Always the east wing.
+bark: Where is that butler?
+bark: Ancestors. Nothing but ancestors.
+bye: You may go.
+bye: Good day. The butler will show you out.
+bye: We shall speak again, no doubt.
+
+@npc lady
+title: the lady of the house
+job: lady of the house
+sex: f
+age: 20 75
+state: living
+era: victorian
+dress: lady
+hat: bonnet
+hat: none
+home: mansion orangery garden
+like: charm 2 kindness 1 piety 1 wit 1 strength -2
+aggressive: 0
+hp: 2
+greet.hostile: I shall ring for someone to show you out. Permanently.
+greet.hostile: You smell of the sea and of bad intentions.
+greet.hostile: Do not come one step nearer, or I shall scream, and I scream very well.
+greet.neutral: Good afternoon. You must be the person from the wreck. How dreadful for you.
+greet.neutral: Do sit. Not there -- that chair was my mother's.
+greet.neutral: Ah. A visitor. One forgets the form.
+greet.friendly: How lovely! Do come in; you're the first interesting thing to happen in months.
+greet.friendly: Sit by me. Tell me everything about the mainland. Do they still dance?
+greet.friendly: You are welcome here. More welcome than you know.
+greet.affection: My dear, I have been at the window all morning, waiting.
+greet.affection: There you are. The house breathes easier when you're in it.
+greet.affection: Come, sit close. I'll tell you secrets I've told no one.
+intro: I am {speaker.name}. I came to {island} as a bride. I have been here a very long time since.
+intro: Mistress of the house, they call me, as though it were not the other way about.
+intro: {speaker.name}. I paint a little, I play a little, and I watch the sea a very great deal.
+island: It is like living inside a seashell: one hears the sea in every room.
+island: There are portraits in the gallery whose eyes follow you. One of them used to be mine.
+island: I was told {island} was healthful. It is, if one is a lichen.
+gossip: {subject.name}? A dear, in small doses.
+gossip: One hears that {subject.name} has a past. One hopes it is an interesting one.
+gossip: The {subject.job} looks at me as though I were already a portrait.
+want: Could you find me {want}? I'd be ever so grateful.
+want: I need {want}. My husband must not know.
+want: Bring me {want}, and I'll tell you what is in the locked room.
+thanks: How very kind!
+thanks: You are a treasure.
+thanks: Thank you. I shan't forget it.
+refuse: I'm afraid not.
+refuse: No. I may be a prisoner, but I choose my own chains.
+refuse: I cannot, and I'd thank you not to ask again.
+attacked: Help! Murder!
+attacked: You brute!
+attacked: Oh -- how dare you!
+theft: Is that my brooch? Put it back at once!
+theft: Thief! And I was beginning to like you.
+theft: Everything in this house is counted. Even you, now.
+bark: Another grey day.
+bark: Who moved the portrait?
+bark: Tea at four. Always tea at four.
+bark: I heard the piano again. Nobody plays the piano.
+bye: Good day. Do call again.
+bye: Go carefully. The stairs are treacherous after dusk.
+bye: Farewell. Shut the door; the draught gets in.
+
+@npc butler
+title: the butler
+job: butler
+sex: m
+age: 40 75
+state: living
+era: victorian
+dress: servant
+hat: none
+home: mansion
+like: honesty 1 piety 1 intellect 1 stealth -2 strength -1 wit -1
+aggressive: 0
+hp: 3
+greet.hostile: I must ask you to leave the premises, {player.sir}. Now.
+greet.hostile: The family is not at home. To you, they will never be at home.
+greet.hostile: I am obliged to remind you that the gamekeeper keeps a gun.
+greet.neutral: Good day, {player.sir}. Whom shall I say is calling?
+greet.neutral: The family is not receiving. I may take a message.
+greet.neutral: Kindly wipe your boots, {player.sir}.
+greet.friendly: Ah, {player.sir}. A pleasure, if I may say so.
+greet.friendly: Good afternoon. Cook has left some cold mutton, should {player.sir} be peckish.
+greet.friendly: Come in, {player.sir}. The fire in the library is lit.
+greet.affection: If I may be so bold, {player.sir}, the house has been the better for your visits.
+greet.affection: I have taken the liberty of airing your room, {player.sir}.
+greet.affection: Welcome back. I confess I listened for the bell.
+intro: {speaker.name}, {player.sir}. I have served the family thirty years, and their fathers before them.
+intro: I am the butler. I see to the silver, the wine and the silences.
+intro: I keep the keys, the cellar book and the family's secrets, in ascending order of weight.
+island: The island is quiet, {player.sir}. Too quiet, in the servants' opinion.
+island: We don't go into the east wing after dark. The household is very firm on that point.
+island: It is a fine old house. The foundations are older still, and not all of them are foundations.
+gossip: It is not my place to say, {player.sir}. But {subject.name} was seen leaving the cellar at three in the morning.
+gossip: {subject.name} is of good family. I could not say which family.
+gossip: The {subject.job}? A person of irregular habits, {player.sir}.
+want: Should {player.sir} come across {want}, the household would be most obliged.
+want: I am in want of {want}. The master must not hear of it.
+want: If you could procure {want}, {player.sir}, I might find a key that has gone astray.
+thanks: Most kind, {player.sir}.
+thanks: Thank you. I shall see it is put to good use.
+thanks: Very good, {player.sir}.
+refuse: I'm afraid that will not be possible.
+refuse: That would be most irregular, {player.sir}.
+refuse: No, {player.sir}. Not while I have breath.
+attacked: Really, {player.sir}!
+attacked: This is most improper!
+attacked: Help! Help in the hall!
+theft: I believe {player.sir} has picked up the family's silver by mistake.
+theft: The plate is counted twice nightly, {player.sir}.
+theft: Put that back, if you please. I shall say nothing further.
+bark: Silver, linen, cellar, locks.
+bark: The clock in the hall has stopped again.
+bark: Someone has been in the chapel.
+bark: Very good. Very good.
+bye: Good day, {player.sir}.
+bye: Allow me to see you out.
+bye: Mind the third stair, {player.sir}; it creaks.
+
+@npc maid
+title: the maid
+job: maid
+sex: f
+age: 14 40
+state: living
+era: victorian
+dress: servant
+hat: cap
+home: mansion inn
+like: kindness 2 charm 1 piety 1 strength -2
+aggressive: 0
+hp: 2
+greet.hostile: Get away from me! I'll scream the house down!
+greet.hostile: Don't you come near, or I'll tell the master.
+greet.hostile: Out of my kitchen! Go on!
+greet.neutral: Oh! You gave me a fright, so you did.
+greet.neutral: Morning, {player.sir}. Mind the bucket.
+greet.neutral: Sure and I can't stop; there's grates to black.
+greet.friendly: Ah, 'tis you! Come in, I'll find you a heel of bread.
+greet.friendly: Hello again! Don't tell Cook I'm talking.
+greet.friendly: I'm glad you came. It's lonesome below stairs.
+greet.affection: There you are! I was praying you'd come by.
+greet.affection: I've kept you a sup of tea in the warm, so I have.
+greet.affection: You're a sight for sore eyes, and mine are very sore.
+intro: I'm {speaker.first}, the maid of all work. All of it, and then some.
+intro: {speaker.first}, {player.sir}. I came over from {town} at fourteen. I'll go back one day. I will.
+intro: I'm only the maid. Nobody notices the maid. That's how I know everything.
+island: God save us, there's things in this house. I hear them on the back stairs.
+island: I'd leave tomorrow if the ferry would take me. It won't. It never does.
+island: I put salt on the windowsills every night. Cook laughs. Cook doesn't sleep in the attic.
+gossip: I shouldn't say, but {subject.name} cries in the night. I hear it through the floor.
+gossip: Don't trust {subject.name}. {Subject.he} pinches.
+gossip: The {subject.job} gave me a ribbon once. I never wear it. It smells of the grave.
+want: Would you ever find me {want}? I'd be that grateful.
+want: If I had {want}, I'd be safe, so I would.
+want: I need {want}. Please. Don't tell anyone.
+thanks: Oh, thank you! God bless you!
+thanks: You're very good to me.
+thanks: Sure and nobody ever gives the maid anything.
+refuse: I can't! I'd lose my place!
+refuse: No, no, I daren't.
+refuse: Don't ask me that. Please.
+attacked: Ah! Help! Mother of God!
+attacked: Don't hit me! I'll tell!
+attacked: Leave me be!
+theft: That's not yours! They'll blame me!
+theft: Put it back or I'll be dismissed!
+theft: Ah, no. They'll say it was me.
+bark: Grates, beds, slops, stairs...
+bark: Salt on the sills. Salt on the sills.
+bark: Who's that on the stair?
+bark: Holy Mary, mother of God...
+bye: Mind how you go!
+bye: God keep you.
+bye: I'd best get back before Cook misses me.
+
+@npc governess
+title: the governess
+job: governess
+sex: f
+age: 20 40
+state: living
+era: victorian
+dress: dress
+hat: bonnet
+hat: none
+home: mansion cottage
+like: intellect 2 honesty 1 piety 1 kindness 1 charm -1
+aggressive: 0
+hp: 3
+greet.hostile: You will not come near the child. I'll see to that.
+greet.hostile: I have dealt with worse than you. I was a charity scholar.
+greet.hostile: Leave. I have nothing to say to you, and I say it very clearly.
+greet.neutral: Good day. Please lower your voice; the child is at lessons.
+greet.neutral: You are the stranger from the wreck. I have been curious about you.
+greet.neutral: Good day. I am not a servant, you understand, but I am not quite family either.
+greet.friendly: Ah, a person who reads! I can tell by your eyes.
+greet.friendly: Do come and sit. I have had no adult conversation in weeks.
+greet.friendly: Good. You've come. I want an honest opinion, and nobody here keeps one.
+greet.affection: I find I look for you at every window. I ought to be ashamed of it, and I am not.
+greet.affection: You are the one person here I need not be careful with.
+greet.affection: There you are. Sit beside me; I'll read to you, if you like.
+intro: I am {speaker.name}, governess. I teach French, the globes and deportment, and I keep the child safe.
+intro: Governess. Poor, plain and educated -- the three things a woman may be without permission.
+intro: I came by advertisement. 'Remote situation, sound references, no curiosity.' I had the first two.
+island: The child sees people on the lawn who are not there. Lately, so do I.
+island: {Island} is a closed book, written in a language no one will teach me.
+island: I keep a journal. On {island} I have begun to find entries in it I did not write.
+gossip: {subject.name} is not what {subject.he} pretends. I have watched.
+gossip: The child is frightened of {subject.name}. Children are rarely wrong about such things.
+gossip: The {subject.job} told me never to walk by the lake. Then I saw {subject.him} there at midnight.
+want: I need {want}, for the child's sake.
+want: Could you bring me {want}? I can trust no one else with the errand.
+want: If you find {want}, bring it to me and no one else.
+thanks: Thank you. That was well done.
+thanks: I shan't forget this.
+thanks: You are kind. It is rarer than cleverness.
+refuse: No. My first duty is to the child.
+refuse: I cannot. I am in no position to, and I would not if I were.
+refuse: Do not ask me again.
+attacked: How dare you! Get back!
+attacked: I have a hatpin and I am not afraid to use it.
+attacked: Help -- not near the child!
+theft: That is not yours. I saw it plainly.
+theft: Put it back. I will not lie for you.
+theft: A thief. I had thought better of you.
+bark: Amo, amas, amat...
+bark: Who was that on the tower?
+bark: Lessons at nine. Prayers at eight. Fear at all hours.
+bark: She mustn't go near the water.
+bye: Good day.
+bye: Go carefully. And speak to no one on the lawn.
+bye: Until tomorrow, then.
+
+@npc child
+title: the child
+job: child
+sex: any
+age: 6 13
+state: living
+era: victorian
+dress: child
+hat: none
+hat: cap
+home: mansion cottage village
+like: kindness 2 curiosity 2 wit 1 courage 1 strength -2 piety -1
+aggressive: 0
+hp: 1
+greet.hostile: Go away! I'll set the dog on you. We haven't a dog, but I'll find one.
+greet.hostile: You're horrid. The lady in the water says so too.
+greet.hostile: I'm not talking to you. Not ever.
+greet.neutral: Are you a ghost? You look a bit like one.
+greet.neutral: Hello. Do you want to see a dead crab?
+greet.neutral: Nurse says not to talk to strangers. You're very strange.
+greet.friendly: It's you! Come and play hide-and-seek. I always win.
+greet.friendly: I found a skull on the beach! Only a sheep's. Probably.
+greet.friendly: Hullo! Will you push me on the swing?
+greet.affection: You came back! I knew you would. I told the lady you would.
+greet.affection: You're my best friend. Even better than the one under the stairs.
+greet.affection: Stay and play. Please. Just till dark.
+intro: I'm {speaker.first}. I'm {speaker.age}. I know every hiding place on {island}.
+intro: I'm {speaker.first}. I live here. I'm not supposed to be out.
+intro: My name's {speaker.first}, and I can hold my breath for a whole minute.
+island: There's a lady in the water who sings. Nurse says I made her up. I didn't.
+island: I know a secret way into the crypt. I'll show you if you swear.
+island: At night the church bell rings by itself. Thirteen times, once.
+gossip: {subject.name} is a grown-up, so {subject.he} doesn't see things.
+gossip: I don't like {subject.name}. {Subject.his} hands are always cold.
+gossip: The {subject.job} told me a story about a drowned man and then cried. Grown-ups are queer.
+want: If you find {want}, can I have it? Please? I'll give you my best shell.
+want: I want {want}. Everybody says no.
+want: Get me {want} and I'll show you the secret.
+thanks: Thank you! Thank you!
+thanks: Ooh! For me?
+thanks: I'm going to keep it for ever.
+refuse: Shan't.
+refuse: No. It's a secret and you can't have it.
+refuse: I'm not allowed. And I don't want to.
+attacked: Ow! I'm telling!
+attacked: Waaah!
+attacked: You hit me! You're a monster!
+theft: That's mine! Give it back!
+theft: Thief, thief, your nose will grow!
+theft: I saw! I saw! I'm telling!
+bark: One for sorrow, two for joy...
+bark: Ready or not, here I come!
+bark: Ring-a-ring o' roses...
+bark: Shh. She's singing again.
+bye: Bye! Come back tomorrow!
+bye: Bye-bye! Don't step on the cracks!
+bye: Ta-ta! Watch out for the lady!
+
+@npc doctor
+title: the doctor
+job: doctor
+sex: m
+age: 30 70
+state: living
+era: victorian
+dress: doctor
+hat: top
+hat: bowler
+home: village cottage mansion
+like: intellect 2 honesty 1 courage 1 kindness 1 piety -1
+aggressive: 0
+hp: 3
+greet.hostile: Unless you are bleeding, leave. And if you are bleeding, leave slowly.
+greet.hostile: I have no remedy for insolence.
+greet.hostile: Stand back. I have a scalpel and no particular fondness for you.
+greet.neutral: Good day. Any fever? Chills? Visions? No? Then you're the healthiest person here.
+greet.neutral: You came off the wreck. Let me see your eyes. Hm. You'll live, probably.
+greet.neutral: Yes? Be quick; I've a patient who won't wait, or won't last.
+greet.friendly: Ah! Come in and let me look at that cut.
+greet.friendly: Good to see you. A sane pulse is a comfort.
+greet.friendly: Sit. I've a little brandy for medicinal purposes. Purely medicinal.
+greet.affection: My dear friend. You're the best tonic on {island}.
+greet.affection: You've colour in your cheeks. Good. I worry, you know.
+greet.affection: Come in. Let me look at you. No, just look.
+intro: {speaker.name}, physician. I came for a year of sea air. That was some time ago.
+intro: I'm the island's doctor. I deliver them, I physic them and I sign the certificates.
+intro: Edinburgh-trained, island-ruined. At your service.
+island: I've signed more death certificates here than birth ones. The causes don't always agree with the bodies.
+island: There's a fever on {island} that comes in with the fog and goes out with the dead.
+island: Three men drowned last spring. Their lungs were dry. Make of that what you will; I can't.
+gossip: {subject.name}'s heart is weak. I've told {subject.him} so. {Subject.he} laughed.
+gossip: I've treated {subject.name} for nerves. The nerves were right, I think.
+gossip: The {subject.job} came asking how long a body keeps. Professional curiosity, {subject.he} said.
+want: I need {want}. There's a patient who can't wait.
+want: If you find {want}, bring it to the surgery.
+want: Without {want}, I can do nothing but sit by the bed and watch.
+thanks: Thank you. That's a life, very possibly.
+thanks: Good. Very good.
+thanks: Much obliged. Now go and rest.
+refuse: No. I've sworn an oath, and it's not that one.
+refuse: I will not. Not for any fee.
+refuse: Medicine has limits. So do I.
+attacked: You're unwell. Sit down. SIT DOWN.
+attacked: That's a broken knuckle you'll be wanting set.
+attacked: Help! The patient's violent!
+theft: Put that back; it's laudanum, and it'll kill you.
+theft: Thief. I'll be stitching you next.
+theft: That's not a sweetmeat. Put it down.
+bark: Pulse, temperature, tongue.
+bark: Another one. Another dry drowning.
+bark: Where's the laudanum? Ah.
+bark: Sea air. Ha.
+bye: Keep warm. Keep dry.
+bye: Good day. Avoid the fog.
+bye: Come back if anything bleeds.
+
+@npc mad_scientist
+title: the natural philosopher
+job: natural philosopher
+sex: any
+age: 25 65
+state: living
+era: victorian
+dress: doctor
+hat: none
+hat: top
+home: folly mansion windmill lighthouse
+like: curiosity 2 intellect 2 courage 1 piety -2 kindness -1
+aggressive: 0
+hp: 3
+greet.hostile: Get out! You'll spoil the experiment!
+greet.hostile: You'd make an excellent specimen. Don't tempt me.
+greet.hostile: Leave, or become a footnote.
+greet.neutral: Mm? Hold this jar. Don't drop it. Don't look in it.
+greet.neutral: Ah, the survivor. Fascinating. How long were you under the water?
+greet.neutral: Yes, yes, what is it? I am on the very verge.
+greet.friendly: Come in! I've had the most marvellous result with a frog.
+greet.friendly: Ah, you. A rational mind. Look at this.
+greet.friendly: Sit, sit! Not on that; that's someone's... never mind. Sit.
+greet.affection: My friend! You are the only one who doesn't look at me as though I were a monster.
+greet.affection: I've named a principle after you. It's very elegant.
+greet.affection: Stay. Watch the storm with me. Something wonderful is coming.
+intro: {speaker.name}. I study the boundary between life and death, and I am close -- so very close -- to stepping over it.
+intro: Natural philosopher. Galvanist. Others say worse.
+intro: I came to {island} for the storms. Lightning is cheaper here than in Geneva.
+island: The storms here are magnificent. Pure power, falling from heaven, and nobody to waste it on.
+island: There is a graveyard here with a sexton who asks no questions. I find that useful.
+island: The island is a laboratory, and the dead are its most patient assistants.
+gossip: {subject.name} has excellent bone structure. I've noticed.
+gossip: I asked {subject.name} for {subject.his} body -- after death, of course. {Subject.he} took it badly.
+gossip: The {subject.job}? Superstitious. Useful, but superstitious.
+want: I need {want}. Science demands it.
+want: Bring me {want} and I'll show you something no one has seen since Lazarus.
+want: Find me {want}. Quickly. The storm won't wait.
+thanks: Excellent! Excellent!
+thanks: Yes -- yes, this is exactly it!
+thanks: You've advanced the cause of science. And mine.
+refuse: No! It's far too delicate.
+refuse: I cannot. I am too near.
+refuse: Absolutely not. Bring me what I asked for.
+attacked: Fool! You'll upset the Leyden jars!
+attacked: Violence! How primitive.
+attacked: Get back -- I've a scalpel and a steady hand!
+theft: My notes! Give them back!
+theft: Thief! That's years of work!
+theft: That jar is not a souvenir.
+bark: More current...
+bark: Life! Almost... almost.
+bark: Fresh. It must be fresh.
+bark: Galvani lacked nerve. I do not.
+bye: Yes, yes, goodbye.
+bye: Go. Come back in a storm.
+bye: Farewell. Mind the jars.
+
+@npc spiritualist
+title: the medium
+job: spiritualist medium
+sex: f
+age: 18 60
+state: living
+era: victorian
+dress: dress
+hat: veil
+hat: none
+home: mansion inn cottage
+like: curiosity 2 charm 1 piety 1 intellect -2 honesty -1
+aggressive: 0
+hp: 2
+greet.hostile: The spirits do not wish you here. Neither do I.
+greet.hostile: I sense a dark aura about you. It is very dark. Go.
+greet.hostile: Leave this circle, unbeliever.
+greet.neutral: Ah... I felt you coming. The spirits whispered of a stranger.
+greet.neutral: Good evening. There is a presence beside you. Someone who loved you.
+greet.neutral: Welcome, seeker. Please, cross my palm. The spirits are particular.
+greet.friendly: Come, sit at the table. The veil is very thin tonight.
+greet.friendly: You have the gift, my dear. I can feel it.
+greet.friendly: Come in. I've lit the candles for you.
+greet.affection: My dear, the spirits adore you. And so do I.
+greet.affection: You glow tonight. Truly glow. Sit beside me.
+greet.affection: I dreamt of you. You were standing in the sea, smiling.
+intro: I am {speaker.name}, medium and sensitive. I speak with those who have passed beyond the veil.
+intro: {speaker.name}. I have conducted sittings in London, Boston and the court of a minor prince.
+intro: I came to {island} because the dead here are so very talkative.
+island: {Island} is a thin place. The dead cling close here, like wet clothes.
+island: I've held three sittings since I came, and each time the table spelt the same name.
+island: The spirits here are restless. They speak of a wrong not righted.
+gossip: {subject.name} has an aura of deep violet. Grief, or guilt. Often both.
+gossip: The spirits say {subject.name} is not to be trusted. The spirits are usually right.
+gossip: I read the cards for the {subject.job}. {Subject.he} drew the Tower and went quite pale.
+want: The spirits ask for {want}. I merely pass on the request.
+want: Bring me {want}, and I will call the one you seek.
+want: I need {want} for the sitting. Without it, the voices are faint.
+thanks: The spirits thank you. And so do I.
+thanks: How kind. I sensed you would be kind.
+thanks: Bless you, dear.
+refuse: The spirits forbid it.
+refuse: No. The veil must not be torn for that.
+refuse: I cannot. The signs are against it.
+attacked: The spirits will avenge me!
+attacked: Ah! Such violence in your aura!
+attacked: Help! Murder at the table!
+theft: That is a sacred object!
+theft: The spirits saw that, my dear.
+theft: Put that back; it's channelling.
+bark: Is there anybody there?
+bark: Knock once for yes...
+bark: The planchette is moving.
+bark: Oh! A cold spot.
+bye: Go in light.
+bye: The spirits will walk with you.
+bye: Farewell. Mind the veil.
+
+@npc poet
+title: the poet
+job: poet
+sex: any
+age: 18 45
+state: living
+era: victorian
+dress: mourning
+hat: none
+hat: top
+home: inn cottage folly
+like: charm 2 wit 1 courage 1 curiosity 1 strength -1 piety -1
+aggressive: 0
+hp: 2
+greet.hostile: Begone, you prosaic lump.
+greet.hostile: You are a misprint in the book of my day.
+greet.hostile: Leave me to my melancholy. I've cultivated it for years.
+greet.neutral: Ah. A stranger. You'll do for a stanza.
+greet.neutral: Hush -- I almost had a rhyme for 'sepulchre'.
+greet.neutral: Good day. Or is it? I am not sure days are good.
+greet.friendly: My friend! Come and hear my ode to a drowned gull.
+greet.friendly: Sit with me on this tomb and look tragic. It helps the composition.
+greet.friendly: Ah, the castaway. You have a face for sonnets.
+greet.affection: My muse! Do not laugh -- I mean it, a little.
+greet.affection: You are the only line on this island that scans.
+greet.affection: Stay. Every word I write tonight is yours.
+intro: {speaker.name}, poet. Unpublished, unread and unrepentant.
+intro: I came to {island} to die beautifully of consumption. Thus far only the consumption has arrived.
+intro: I write verses. Lugubrious ones, mostly. It is a living, in the sense that I am still alive.
+island: The island is a poem written by a drowned man. All the rhymes are in the wrong places.
+island: I walk the cliffs at night, composing. Sometimes something walks beside me, composing too.
+island: Here every stone is an epitaph and every wave an elegy. It's terribly good for the work.
+gossip: {subject.name} has a tragic soul. I envy {subject.him} enormously.
+gossip: I wrote a sonnet about {subject.name}. {Subject.he} burnt it. Rightly.
+gossip: The {subject.job} has the look of someone in a ballad -- an early verse, before the murder.
+want: Bring me {want}. A poet must suffer, but need not suffer without it.
+want: I need {want}. For inspiration. And other reasons.
+want: Find {want}, and I'll make you immortal in a footnote.
+thanks: You are a stanza of kindness in a prose world.
+thanks: Oh, thank you! I'll dedicate a canto to you.
+thanks: Bless you. I mean that in an entirely secular way.
+refuse: No. I am a poet. I am not useful.
+refuse: Alas, I cannot. Alas, alas.
+refuse: That would require courage, and I spent mine on a rhyme.
+attacked: Ah! A blow! How very Byronic of you.
+attacked: You strike a poet? The pen will avenge me!
+attacked: Ow. Ow. Ow. That's not even iambic.
+theft: My notebook! You've stolen my soul! Well -- the second draft of it.
+theft: Thief! Though I suppose all poets are.
+theft: Put that back. It's not finished. Nothing is.
+bark: Sepulchre... sepulchre... 'whither, lecher'? No.
+bark: O Death, where is thy... where did I put my pen?
+bark: Melancholy, melancholy...
+bark: Nevermore. No, that's taken.
+bye: Farewell! Or, as the dead say, nothing at all.
+bye: Adieu, adieu! Remember me.
+bye: Go. I must be alone with my genius. It's shy.
+
+@npc painter
+title: the painter
+job: painter
+sex: any
+age: 20 60
+state: living
+era: victorian
+dress: apron
+hat: none
+hat: cap
+home: cottage folly inn
+like: curiosity 2 charm 1 wit 1 honesty 1 strength -1
+aggressive: 0
+hp: 2
+greet.hostile: Out of my light!
+greet.hostile: You're blocking the sea, and the sea is the only thing here worth painting.
+greet.hostile: Leave, before I paint you as you are.
+greet.neutral: Don't move. No -- do move. The light's gone anyway.
+greet.neutral: Good day. Mind the wet canvas.
+greet.neutral: You have an interesting face. Pity about the expression.
+greet.friendly: Come and see -- I've caught the drowned light at last.
+greet.friendly: Sit there. Look out to sea. Perfect. Don't blink.
+greet.friendly: Ah, my favourite subject. Have you come to sit?
+greet.affection: I've painted you seven times. None of them is good enough.
+greet.affection: Come into the light. There. I could look at you for hours. I have, in fact.
+greet.affection: You've a face for a saint or a sinner. I can't decide, so I keep painting.
+intro: {speaker.name}. I paint. Seascapes, mostly, and the occasional drowned maiden for the Academy.
+intro: I came for the light. On {island} it's grey and gold at once, like an old wound healing.
+intro: Painter. I see colours you haven't names for, and some I wish I hadn't.
+island: The light on {island} is wrong. Beautiful, but wrong. At dusk the shadows fall toward the sun.
+island: I painted the church from the hill. When I finished, there was a figure in the porch I didn't paint.
+island: Everything here is grey, green and bone. A limited palette, but honest.
+gossip: {subject.name} sat for me once. The portrait came out older than {subject.he} is.
+gossip: {subject.name}'s eyes are {subject.eyes}. I can never get them right. They change.
+gossip: I'd like to paint the {subject.job}. As a warning.
+want: I'm out of {want}. Can't finish without it.
+want: Bring me {want}, and I'll paint you a door to anywhere.
+want: I need {want}. Art demands it. Art is a tyrant.
+thanks: Oh, wonderful!
+thanks: That's exactly the colour of gratitude. Thank you.
+thanks: You've saved a masterpiece. Or at least a canvas.
+refuse: No. I won't paint that.
+refuse: I'm afraid not. The muse won't have it.
+refuse: Can't. Won't. Shan't.
+attacked: My canvas! You brute!
+attacked: Ah! Not the hands, not the hands!
+attacked: Help! A philistine!
+theft: My brushes! Those are sable!
+theft: Put that back. It's not dry.
+theft: Thief. I'll paint you into a corner -- of hell.
+bark: Grey, grey, bone, green...
+bark: The light's going.
+bark: Who keeps moving my easel?
+bark: Ultramarine. I'd kill for ultramarine.
+bye: Go on, then. I'll paint you leaving.
+bye: Mind the turps.
+bye: Farewell. Hold that expression.
+
+@npc photographer
+title: the photographer
+job: photographer
+sex: any
+age: 25 60
+state: living
+era: victorian
+dress: cloak
+hat: none
+hat: bowler
+home: inn village cottage
+like: curiosity 2 intellect 2 honesty 1 strength -1
+aggressive: 0
+hp: 2
+greet.hostile: Out of the frame, and out of my studio.
+greet.hostile: I've caught stranger things than you on a plate. Go.
+greet.hostile: You'll spoil the exposure. Leave.
+greet.neutral: Hold still, please. Fourteen seconds. Thirteen...
+greet.neutral: Good day. Mind the chemicals -- that's cyanide, that is.
+greet.neutral: Would you care to sit for a likeness? A shilling, and the head-clamp's free.
+greet.friendly: Ah, come and look at this plate. Tell me I'm not mad.
+greet.friendly: Good to see you. Stand there -- the light's excellent.
+greet.friendly: Mind the dark tent. I've a print you must see.
+greet.affection: I've a print of you by my bed. It's the only one I've made with no ghost in it.
+greet.affection: Stand still a moment. I want to remember this.
+greet.affection: You're the only subject I never tire of.
+intro: {speaker.name}, photographic artist. I take likenesses of the living, and occasionally the dead.
+intro: I came to photograph the ruins. The ruins had other ideas.
+intro: Photographer. Collodion, silver and patience. Mostly patience.
+island: Every plate I expose on {island} has someone in it I didn't put there.
+island: I photographed a corpse here for the family -- a memorial likeness. When the plate came up, the eyes were open.
+island: The light is very slow here. Everything takes longer to fix, even the past.
+gossip: I photographed {subject.name} last week. {Subject.he} came out blurred, as though {subject.he} had moved. {Subject.he} hadn't.
+gossip: {subject.name} won't sit for me. {Subject.he} says the camera keeps a piece.
+gossip: The {subject.job} bought every print of the wreck I had.
+want: I need {want} for the plates.
+want: Find me {want}, and I'll show you what the camera saw.
+want: Without {want}, I'm just a fool with a box.
+thanks: Splendid!
+thanks: Thank you. I'll take your likeness for nothing.
+thanks: That's exactly what I needed.
+refuse: I can't. The plates aren't ready.
+refuse: No. Some images shouldn't be made.
+refuse: Not today. The light's wrong.
+attacked: The camera! Mind the camera!
+attacked: Ah! That's a broken lens and a broken nose!
+attacked: Help! Vandal!
+theft: That plate's not developed! You'll ruin it!
+theft: Put that back; it's silver nitrate, and it stains.
+theft: Thief! I'll have your likeness for the constable.
+bark: Fourteen seconds. Fourteen seconds.
+bark: Who is that in the background?
+bark: Fix, wash, dry.
+bark: The collodion's going off.
+bye: Mind the light.
+bye: Good day. Smile -- no, don't.
+bye: Come back and sit for me.
+
+@npc naturalist
+title: the naturalist
+job: naturalist
+sex: any
+age: 20 70
+state: living
+era: victorian
+dress: cloak
+hat: none
+hat: cap
+hat: top
+home: cottage inn hermitage
+like: curiosity 2 intellect 2 kindness 1 strength -1 piety -1
+aggressive: 0
+hp: 2
+greet.hostile: Away! You'll trample the specimens.
+greet.hostile: You are a pest, in the precise sense of the word.
+greet.hostile: Leave, or I'll pin you to a card.
+greet.neutral: Careful -- that beetle is unrecorded. Probably.
+greet.neutral: Ah, a fellow biped. Good day.
+greet.neutral: Good day. Have you seen any unusual moths?
+greet.friendly: Come and look -- a sea slug with eleven gills! Eleven!
+greet.friendly: Ah, you have good eyes. Help me find the orchid.
+greet.friendly: Sit, sit. I'll show you my drawers. Specimen drawers.
+greet.affection: My dear fellow-creature! I've saved you a fossil.
+greet.affection: You are the most interesting organism on the island.
+greet.affection: Walk with me to the marsh; I'll show you the sundews.
+intro: {speaker.name}, naturalist. I am cataloguing the flora and fauna of {island}, and they are resisting.
+intro: I collect. Beetles, mosses, eggs, bones. The island has a great many bones.
+intro: I'm writing a monograph on the island's molluscs. You'll want to read it. Nobody does.
+island: The fauna of {island} is unusual. The gulls won't land on the western shore.
+island: I found a fish in a tide pool with its eyes on top, like a drowned man looking up.
+island: There are no hares on the island, but there are hare tracks every morning by the stones.
+gossip: {subject.name} is a fascinating specimen. Nocturnal, solitary, territorial.
+gossip: I asked {subject.name} about the old burials. {Subject.he} changed the subject to the weather. Very telling.
+gossip: The {subject.job}? {Subject.he} kills moths. Doesn't even pin them.
+want: Bring me {want} for my collection.
+want: I need {want} -- for science.
+want: If you find {want}, don't touch it with bare hands. Then bring it to me.
+thanks: Capital! Into the cabinet it goes.
+thanks: Thank you. I'll name a species after you.
+thanks: Remarkable! Thank you.
+refuse: No. It would disturb the habitat.
+refuse: I'm afraid I can't; I'm observing.
+refuse: Certainly not. Nature must take its course.
+attacked: Ah! An aggressive specimen!
+attacked: You'll break my magnifier!
+attacked: Help! I'm being predated!
+theft: That's a type specimen! Irreplaceable!
+theft: Put down my eggs.
+theft: Thief! I'll classify you.
+bark: Coleoptera, coleoptera...
+bark: Mr. Darwin would want to see this.
+bark: Eleven gills. Eleven.
+bark: Where are all the hares?
+bye: Mind the moss.
+bye: Go carefully; things here bite.
+bye: Good day. Watch where you tread.
+
+@npc smuggler
+title: the smuggler
+job: free trader
+sex: m
+age: 18 60
+state: living
+era: victorian
+dress: fisher
+hat: cap
+hat: tricorn
+hat: souwester
+home: cave inn docks fisher_hut
+like: stealth 2 wit 2 strength 1 courage 1 piety -2 honesty -1
+aggressive: 1
+hp: 6
+greet.hostile: Walk away, friend. Walk away while you've legs to do it.
+greet.hostile: You've seen nothing. Remember that, and you'll live.
+greet.hostile: One more step and you're feeding the crabs.
+greet.neutral: Evening. You didn't see me, and I didn't see you.
+greet.neutral: Fine night for fishing. If anybody asks.
+greet.neutral: What's your business? Speak quick and speak low.
+greet.friendly: Ah, a friend of the Gentlemen. Have a nip of this.
+greet.friendly: You've a good pair of eyes and a closed mouth. I like that.
+greet.friendly: Come in out of the moonlight -- it's bad for business.
+greet.affection: For you, the good French stuff, duty paid by nobody.
+greet.affection: You're one of us now, near enough.
+greet.affection: Sit, friend. If the revenue comes, you're my cousin.
+intro: Name's {speaker.first}. I'm a fisherman. I fish for kegs.
+intro: They call us free traders. The revenue calls us other things.
+intro: {speaker.first}. I bring in what the Crown can't tax and the parson won't refuse.
+island: The caves under {island} go back further than anyone's charted. I've charted further than most.
+island: Every cottage on the island has a hide. Ask me how I know.
+island: We put it about that the caves are haunted, to keep folk away. Trouble is, they are.
+gossip: {subject.name}? Bought a cask off me once. Paid in silver, asked no questions. Good customer.
+gossip: Watch {subject.name}. {Subject.he}'d sell us to the revenue for a ha'penny.
+gossip: The {subject.job} knows where the lantern signals come from. {Subject.he} keeps quiet. For a fee.
+want: Bring me {want}, and I'll owe you one. That's worth more than gold, round here.
+want: I'm needing {want}. No questions.
+want: Get {want} for me, and the boat's yours for a night.
+thanks: You're a proper one.
+thanks: Much obliged. I'll remember you.
+thanks: Good. Now forget you did it.
+refuse: Not likely.
+refuse: No. And keep your voice down.
+refuse: I don't run that sort of cargo.
+attacked: Right. That's done it.
+attacked: You'll regret that, quick.
+attacked: To me, lads!
+theft: Steal from a smuggler? That's rich.
+theft: Put it back, or you'll be the cargo.
+theft: Thief! Nobody robs the Gentlemen.
+bark: Lantern on the point. Two shorts and a long.
+bark: Revenue cutter off the reef.
+bark: Quiet tonight. Too quiet.
+bark: Kegs in the crypt, kegs in the cave...
+bye: You never saw me.
+bye: Mind the revenue men.
+bye: Till the next dark moon.
+
+@npc wise_woman
+title: the wise woman
+job: wise woman
+sex: f
+age: 50 95
+state: living
+era: victorian
+dress: cloak
+hat: hood
+hat: bonnet
+home: cottage witch_hut holy_well
+like: honesty 2 kindness 1 curiosity 1 courage 1 piety -1 charm -1
+aggressive: 0
+hp: 3
+greet.hostile: Awa' wi' ye. I've nae time for fools nor their mischief.
+greet.hostile: Come nearer and I'll gie ye a boil on the neb.
+greet.hostile: I ken fine what ye are. Get oot.
+greet.neutral: Aye, what is it? Ye've the look o' someone wantin' something.
+greet.neutral: Come in, then, if ye're comin'. Mind the cat.
+greet.neutral: Weel, weel. The sea's brought me a stranger.
+greet.friendly: Come awa' in, sit by the peat. I've a brew on.
+greet.friendly: Ah, it's yersel'. I kent ye'd come the day; the kettle sang.
+greet.friendly: Sit doon. Ye look peely-wally. Have some broth.
+greet.affection: My bonny dear. Ye're aye welcome at my fire.
+greet.affection: Come here and let me see ye. Aye, ye're weel. I was feart.
+greet.affection: There's my ain. I've a wee charm for ye, for luck.
+intro: I'm {speaker.first} {speaker.last}. Some ca' me wise, some ca' me worse. I ken herbs, and I ken folk.
+intro: I'm the howdie -- the midwife -- and the healer, and the one they come to when the minister's nae use.
+intro: They ca' me the wise woman. I'm no' wise. I'm just auld, and I listen.
+island: {Island}'s an auld place, older than the kirk. The stanes remember what the folk forget.
+island: There's a well on the hill that cures the fever if ye leave a pin. Leave two and it cures the doctor an' a'.
+island: Dinnae go to the circle on Hallowe'en. The gentry are oot, and they're no' gentle.
+gossip: {subject.name}? A guid enough body, but there's a shadow ahint {subject.him}.
+gossip: I've seen {subject.name}'s hands. They've been in graves.
+gossip: The {subject.job} came to me for a love charm. I gied {subject.him} a cold. It'll serve {subject.him} better.
+want: Bring me {want}, and I'll mak' ye a charm that works.
+want: I'm needin' {want} for the physic.
+want: {Want}. Fetch it, and dinnae dawdle.
+thanks: Thank ye kindly.
+thanks: Bless ye, bairn.
+thanks: Aye, that's grand.
+refuse: Na. I'll no' do it.
+refuse: That's no' a thing to be meddled wi'.
+refuse: Ye'll get nae help from me in that.
+attacked: Ye'll rue that!
+attacked: Strike an auld wife? The Deil's in ye.
+attacked: I could curse ye. I'm no' that kind. But I could be.
+theft: Pit it doon, ye thievin' wretch.
+theft: I saw ye. The cat saw ye. We'll baith remember.
+theft: That's for healin', no' for stealin'.
+bark: Rowan, salt, and a red thread...
+bark: Feverfew, yarrow, comfrey.
+bark: Hush, cat. Who's at the door?
+bark: Moon's waxin'. Guid for plantin', bad for buryin'.
+bye: Gang awa' safe.
+bye: Haste ye back.
+bye: Dinnae look back on the path.
+
+@npc witch
+title: the witch
+job: witch
+sex: f
+age: 20 99
+state: witch
+era: victorian
+dress: witch_robe
+hat: witch
+hat: hood
+hat: none
+home: witch_hut woods marsh cave
+like: curiosity 2 honesty 2 courage 1 piety -2 charm -1
+aggressive: 1
+hp: 6
+greet.hostile: You'd do better to run. Toads are slow.
+greet.hostile: I can smell the church on you. Go and wash.
+greet.hostile: Come any closer and you'll learn what the crows know.
+greet.neutral: Well. Something the tide forgot.
+greet.neutral: You've come a long way to stand in my doorway gaping.
+greet.neutral: Ask, then. Everyone who comes here asks.
+greet.friendly: Come in, come in. The cauldron's only soup. Mostly.
+greet.friendly: You have curious eyes. I like curious eyes; they ask the right questions.
+greet.friendly: Sit. Tea? It's only nettle. I promise nothing more than that.
+greet.affection: My dear. I've seen you in the smoke three nights running, and I didn't mind once.
+greet.affection: Come here. You're the first in a century not to bring a torch.
+greet.affection: Stay, if you like. The cat approves of you, and the cat approves of no one.
+intro: I am {speaker.name}, and I was old when the church was a hole in the ground.
+intro: They call me the witch. I call me {speaker.first}. We disagree about a great deal.
+intro: I keep the old ways on {island}, and the old ways keep me.
+island: The island remembers every drop of blood spilt on it. So do I.
+island: They built their church on the holy well. They thought it would stop the water. Water doesn't stop.
+island: {Island} is a door. Most people only see the wall.
+gossip: {subject.name}? I've had a lock of {subject.his} hair in a bottle for years. Don't ask.
+gossip: I know what {subject.name} wants. {Subject.he} hasn't the courage to ask for it.
+gossip: The {subject.job} spits when I pass. Then comes round at midnight for a cure.
+want: Bring me {want}. There's always a price, my dear, and that's mine.
+want: I'll want {want}. Freely given, mind -- stolen things spoil the brew.
+want: {Want}, and I'll tell you how to leave this place. Or how to stay.
+thanks: Freely given. Good. That matters more than you know.
+thanks: Thank you. I'll remember it, and I remember for a long time.
+thanks: There. Now we're bound a little, you and I.
+refuse: No. Some doors, once opened, don't shut.
+refuse: I won't. Not because I can't.
+refuse: Ask me something else. Ask me something wiser.
+attacked: Oh, you shouldn't have done that.
+attacked: Blood for blood, then.
+attacked: Fool. I was the only friend you had here.
+theft: Thief. Every stolen thing carries a curse; I've only to name it.
+theft: Put that back, or your hand will forget how to let go.
+theft: I see what you do in my house. I see what you do everywhere.
+bark: Toe of frog. No -- eye of newt. Both, then.
+bark: Moon's in the wrong quarter for that.
+bark: Hush. The dead are talking.
+bark: Hemlock, yew, and a drowned man's breath...
+bye: Mind the threshold. It bites.
+bye: Go, then. You'll be back; they always come back.
+bye: Farewell. Don't eat anything the fair folk offer.
+
+@npc hermit
+title: the hermit
+job: hermit
+sex: m
+age: 40 90
+state: living
+era: victorian
+dress: rags
+hat: hood
+hat: none
+home: hermitage cave holy_well
+like: piety 2 honesty 1 kindness 1 charm -2 strength -1
+aggressive: 0
+hp: 3
+greet.hostile: Leave my cell. Silence is all I have, and you are spending it.
+greet.hostile: Go back to the world. It deserves you.
+greet.hostile: I have renounced violence. Do not make me reconsider.
+greet.neutral: ...Peace.
+greet.neutral: You disturb my vigil. What is it?
+greet.neutral: Few come here. Fewer should.
+greet.friendly: Sit. There is water and bread. That is all, and it is enough.
+greet.friendly: You come again. Good. Silence is better shared.
+greet.friendly: Peace be with you. Sit, if you can bear the stone.
+greet.affection: Friend. You make me remember the world, and I find I do not hate it.
+greet.affection: I have prayed for you every hour. It is the only gift I have.
+greet.affection: Sit close. The fire is small, but it is yours.
+intro: I am called {speaker.first}. I left the world. It does not miss me.
+intro: I keep a vigil here. For whom, I have forgotten; but I keep it.
+intro: Hermit. I eat what the tide leaves, and pray for what it takes.
+island: Every stone on {island} has a sin under it. I have turned over a few.
+island: I came here to be alone with God. The island had other company in mind.
+island: At night the dead walk past my cell to the sea. I count them. The number is growing.
+gossip: {subject.name} came to me once to confess. I am not a priest. I listened anyway.
+gossip: Pray for {subject.name}. {Subject.he} will need it.
+gossip: The {subject.job} carries a stone in {subject.his} heart. I know the shape of it; I carry one too.
+want: If you would bring {want}, I would be grateful. I ask little.
+want: I have need of {want}. For the vigil.
+want: Bring {want}, and I will tell you what I saw on the night of the wreck.
+thanks: God reward you.
+thanks: It is more than I deserve.
+thanks: Thank you. I will pray for you.
+refuse: No. I left the world. I will not be dragged back into it.
+refuse: I cannot. My vow forbids it.
+refuse: No.
+attacked: I forgive you. Now stop.
+attacked: Strike, then. I have deserved worse.
+attacked: Lord, have mercy.
+theft: Take it, then. I have nothing. But know that you took it.
+theft: Thief. And from a beggar.
+theft: That was my last candle.
+bark: Miserere mei, Deus...
+bark: The tide, the tide.
+bark: Forgive me. Forgive me.
+bark: Another one walking to the sea.
+bye: Go in peace.
+bye: God keep you.
+bye: Go. And be silent a little, for my sake.
+
+@npc sea_captain
+title: the captain
+job: sea captain
+sex: m
+age: 35 70
+state: living
+era: victorian
+dress: sailor
+hat: cap
+hat: none
+home: inn cottage docks
+like: courage 2 honesty 1 strength 1 wit 1 piety -1 stealth -1
+aggressive: 1
+hp: 5
+greet.hostile: Belay that, and get off my deck.
+greet.hostile: I've flogged better hands than you, and I'd do it again.
+greet.hostile: Stand off, or by thunder I'll stave you in.
+greet.neutral: Ayuh. You'd be from the wreck.
+greet.neutral: Mornin'. Weather's making up from the sou'west.
+greet.neutral: What's your business? Speak plain; I'm a plain man.
+greet.friendly: Come aboard, so to speak. There's coffee in the pot strong enough to float a marlinspike.
+greet.friendly: Well, now. Good to see a face with some salt in it.
+greet.friendly: Sit down, sit down. I calc'late you've a story.
+greet.affection: There you are! Thought you'd gone and drowned on me.
+greet.affection: You're good company, and I don't say that of many ashore.
+greet.affection: Come in, come in. I've been keeping the good rum for a friend, and I guess you'll do.
+intro: Captain {speaker.last}, out of New Bedford. Master mariner, thirty years before the mast and abaft it.
+intro: I was master of a whaler till the sea took her. Now I'm master of a cottage and a bad leg.
+intro: {speaker.name}. I've been round the Horn eleven times, and I'll not go round it again.
+island: Treacherous coast. Reef to the north, rip to the west, and a lee shore every way you look.
+island: I've seen St. Elmo's fire on the church spire here. Never on land before. Never.
+island: Island's a trap, plain and simple. Easy to fetch up on, hard to beat off of.
+gossip: {subject.name}? I wouldn't ship {subject.him} as cabin boy.
+gossip: {subject.name}'s straight as a mainmast, I reckon. I'd trust {subject.him} with the ship's papers.
+gossip: The {subject.job} was on the beach the night the {ship} went down. Had a lantern. Wrong place for a lantern.
+want: Find me {want}, and I'll see you off this rock.
+want: I'm needing {want}. Can't do a blessed thing without it.
+want: Bring {want} and we'll talk passage.
+thanks: Much obliged, by thunder.
+thanks: That's handsome of you. Handsome.
+thanks: Ayuh. That'll do.
+refuse: No. Not on my watch.
+refuse: I'll not risk good hands on a fool's errand.
+refuse: Can't be done. Not in this sea.
+attacked: Mutiny, is it? Come on, then!
+attacked: By thunder, you'll regret that!
+attacked: I've fought off Malay pirates. You're nothing.
+theft: Thieving? I've seen men flogged round the fleet for less.
+theft: Put that back. That's my chronometer.
+theft: Light fingers'll get you keelhauled.
+bark: Glass is falling.
+bark: Wind's backing. Bad sign.
+bark: Thar she blows... ah, just a wave.
+bark: Eleven times round the Horn.
+bye: Fair winds.
+bye: Steady as she goes.
+bye: Mind the weather.
+
+@npc mesmerist
+title: the mesmerist
+job: mesmerist
+sex: m
+age: 30 65
+state: living
+era: victorian
+dress: frock_coat
+hat: top
+hat: none
+home: mansion inn
+like: curiosity 2 charm 1 intellect 1 courage 1 honesty -1 strength -1
+aggressive: 0
+hp: 3
+greet.hostile: Look into my eyes... no? Then look at the door, and walk through it.
+greet.hostile: I could make you forget your own name. Don't tempt me.
+greet.hostile: Your will is weak. Leave, while it still belongs to you.
+greet.neutral: Good evening. You have very interesting eyes. May I?
+greet.neutral: Ah. A subject -- I mean, a guest.
+greet.neutral: Good day. Have you ever been magnetised? It is quite painless.
+greet.friendly: Sit, my friend. Relax. Let the shoulders fall.
+greet.friendly: Come in. The pendulum has been expecting you.
+greet.friendly: Ah, you. Your fluid flows very freely today. I can feel it.
+greet.affection: My dear. I've never had to mesmerise you. You came of your own will. That is rare.
+greet.affection: Sit by me. Let me hold your hand -- for scientific purposes, naturally.
+greet.affection: You are the one mind on {island} I cannot read. It's maddening. And delightful.
+intro: {speaker.name}, practitioner of animal magnetism, of the school of Mesmer.
+intro: I put people to sleep, and wake them where I please.
+intro: I came to {island} to study a patient. The patient died. I am still studying.
+island: The magnetic currents on {island} are extraordinary. Even the dead respond to the passes.
+island: There is a woman here who has been asleep for nine years. I have only to find the right word to wake her.
+island: Somewhere on this island is a mind that is not quite alive and not quite dead. I intend to speak with it.
+gossip: {subject.name} is highly suggestible. I need hardly tell you what that means.
+gossip: I magnetised {subject.name} once. {Subject.he} told me something {subject.he} does not remember telling.
+gossip: The {subject.job} resists the passes. A very strong will -- or nothing inside to move.
+want: Bring me {want}. I'll make it worth your while, in ways you'll find quite natural.
+want: I need {want} for the next sitting.
+want: Find {want}, and I'll show you the truth behind your own eyes.
+thanks: Thank you. You did that quite of your own accord, I assure you.
+thanks: Excellent.
+thanks: How very obliging. How very... suggestible.
+refuse: No. And you will not ask again. You will find you don't want to.
+refuse: Impossible. The currents are against it.
+refuse: I think not.
+attacked: Sleep! SLEEP!
+attacked: Barbarous! You've broken the passes!
+attacked: Ah -- you'll forget you did that. Eventually.
+theft: That pendulum is attuned to me. It will be no use to you.
+theft: Thief. You'll bring that back tomorrow without knowing why.
+theft: Put it down. Gently.
+bark: Deeper... deeper...
+bark: The fluid, the fluid.
+bark: Wake... no. Not yet.
+bark: Your eyelids are growing heavy...
+bye: When you hear the bell, you will remember nothing. Good day.
+bye: Sleep well.
+bye: Until our next sitting.
+
+@npc necromancer
+title: the necromancer
+job: necromancer
+sex: any
+age: 30 70
+state: living
+era: victorian
+dress: cloak
+hat: hood
+hat: top
+hat: none
+home: crypt mausoleum mansion ruined_church folly
+like: curiosity 2 intellect 2 courage 1 honesty 1 piety -2 kindness -1
+aggressive: 1
+hp: 4
+greet.hostile: Turn back. The dead are listening, and they listen to me.
+greet.hostile: You would make a more obliging servant after the funeral.
+greet.hostile: I have raised better than you from worse than this. Go.
+greet.neutral: You walked over seven graves to reach me. They felt every step.
+greet.neutral: Good evening. Mind the chalk; it was drawn with some care.
+greet.neutral: Ah. One of the warm ones.
+greet.friendly: Sit. You are not afraid of the dark; I find that rare, and restful.
+greet.friendly: Come in. The candles are tallow, not anything worse. Today.
+greet.friendly: You ask good questions. The dead never ask anything.
+greet.affection: When you are here I almost forget whom I am trying to bring back.
+greet.affection: I would never raise you. I would not dare. You are too precious as you are.
+greet.affection: Stay. The house is full of the dead, and I am lonely in it.
+intro: {speaker.name}. I practise the art of the Witch of Endor, which the Church calls abomination and the grieving call hope.
+intro: I was a physician once. Then I lost someone, and medicine had nothing more to say to me.
+intro: I am a necromancer. Say it plainly; I do.
+island: {Island} is the finest burying ground in the kingdom. The earth is thin, and the dead lie close to the surface of things.
+island: Every churchyard is a library, if you can read the bindings.
+island: The dead of this island are restless already. I merely give them an occupation.
+gossip: {subject.name} has buried someone {subject.he} cannot forget. I know the look; I see it in my own glass.
+gossip: I would not raise {subject.name}. Some souls come back worse.
+gossip: The {subject.job} saw my lights in the churchyard and told no one. I wonder what {subject.he} hopes I will do.
+want: Bring me {want}. The rite is exact, and so is the price.
+want: I need {want}. Honestly come by, if you can; the dead are particular about theft.
+want: {Want}, and I will call up anyone you like, for the length of one candle.
+thanks: Thank you. You do not know what you have helped begin.
+thanks: Good. One step nearer.
+thanks: I will remember this -- and remembering is my whole profession.
+refuse: No. What is raised cannot always be laid again.
+refuse: I will not. Not for you. Not even for myself.
+refuse: Ask the vicar. He will say no less kindly.
+attacked: Rise! RISE!
+attacked: You strike the one who holds the leash?
+attacked: Very well. They have been hungry a long while.
+theft: Put that down. It belonged to someone, and they have not finished with it.
+theft: Grave-goods are not for the living.
+theft: Thief. I will have it back -- or have you, afterwards.
+bark: Earth to earth... and back again.
+bark: One more night. One more candle.
+bark: Come back. Only for an hour. Come back.
+bark: The circle must be closed.
+bye: Go. Walk softly over them.
+bye: Good night. Lock your door; some of mine wander.
+bye: Farewell. Do not look at what follows you home.
+
+# ---------------------------------------------------------------- ghosts
+
+@npc ghost_nun
+title: the grey nun
+job: nun
+sex: f
+age: 18 70
+state: ghost
+era: medieval
+dress: nun_habit
+hat: wimple
+hat: veil
+home: abbey ruined_church crypt chapel
+like: piety 2 kindness 1 honesty 1 charm -2 wit -1
+aggressive: 0
+hp: 9
+greet.hostile: Thou hast profaned the cloister. Begone, or be bound here with me.
+greet.hostile: Get thee hence. The bell tolls for thee.
+greet.hostile: I was walled in for less than thou hast done.
+greet.neutral: Pax. Who walketh in the cloister at this hour?
+greet.neutral: Thou art living. I can hear thy heart. It is very loud.
+greet.neutral: Benedicite. Hast thou come to pray, or to stare?
+greet.friendly: Thou art gentle. Sit by me; I have not spoken in an age.
+greet.friendly: Child, thou hast a kind face. Kneel with me a while.
+greet.friendly: Come, there is no harm in me. Not for thee.
+greet.affection: Thou hast warmed these stones. I had forgot what warmth was.
+greet.affection: I pray for thee at every Office now. Matins, Lauds, Vespers -- every one.
+greet.affection: Stay. When thou art here, the bell is silent.
+intro: I was Sister {speaker.first}, of the house that stood here. I keep the Hours still, though there is none to keep them with.
+intro: I am {speaker.name}. I took the veil at fifteen, and I took it to the grave.
+intro: They called me a bride of Christ. I broke my vow, and so I am a bride of nothing.
+island: There was a convent here, before thy church, before thy village. The sea took the chapter house. It did not take us.
+island: This island was holy once. Then it was only cold.
+island: The bell of our house lies under the water. It rings when a sister is to be released. It has never rung.
+gossip: The one called {subject.name} weepeth in the dark. I hear it through the stone.
+gossip: {subject.name} hath a sin upon {subject.him}. I know the smell of it.
+gossip: The {subject.job} prayeth in Latin and understandeth not a word. Yet God hears.
+want: Bring me {want}, and my soul may go where it was promised.
+want: I have need of {want}. It was taken from my grave.
+want: {Want}. Seek it, and I will pray thee safe across the water.
+thanks: Deo gratias.
+thanks: God reward thee. I cannot.
+thanks: Thou art kind. Kindness is a prayer too.
+refuse: I may not. My vow binds me still.
+refuse: No. I am forbidden.
+refuse: Ask it not. I have been punished enough for saying yes.
+attacked: Thou strikest the dead? Thy hand passeth through, and thy soul with it.
+attacked: Miserere! Miserere!
+attacked: Strike, then. They did worse.
+theft: Sacrilege! That is the Church's!
+theft: Thief in the cloister! The bell will toll for thee.
+theft: Restore it. Restore it, or walk with me for ever.
+bark: Ave Maria, gratia plena...
+bark: Compline. It is the hour of Compline.
+bark: Let me out. Let me out.
+bark: The wall is cold. The wall is so cold.
+bye: Go in peace. I cannot.
+bye: Dominus vobiscum.
+bye: Pray for me.
+
+@npc ghost_monk
+title: the hooded monk
+job: monk
+sex: m
+age: 20 80
+state: ghost
+era: medieval
+dress: monk_robe
+hat: hood
+home: abbey ruined_church hermitage crypt
+like: piety 2 intellect 1 honesty 1 stealth -1 strength -1
+aggressive: 0
+hp: 9
+greet.hostile: Thou art not of the brotherhood. Depart.
+greet.hostile: Anathema upon thee, thief of holy things.
+greet.hostile: Get thee behind me.
+greet.neutral: Benedicite, wanderer. What seekest thou in this ruin?
+greet.neutral: Speak softly. The brethren sleep.
+greet.neutral: Ah. A living soul among the stones. It has been many winters.
+greet.friendly: Come, sit upon this broken pillar. I shall tell thee of the abbey as it was.
+greet.friendly: Thou hast the look of a scholar. Canst thou read Latin?
+greet.friendly: Welcome. Few speak to an old monk. Fewer listen.
+greet.affection: Friend, thou hast brought light into a long darkness.
+greet.affection: I have lit a candle for thee, though my candles give no light.
+greet.affection: Sit, friend of my heart. The night is long.
+intro: I was Brother {speaker.first}, cellarer of this house, until the King's men came.
+intro: I am {speaker.name}. I copied books in this place. They burnt the books.
+intro: I keep the abbey. There is no abbey. I keep it nonetheless.
+island: Our house stood here three hundred years. The King's commissioners took the lead from the roof and the silver from the altar. They did not find everything.
+island: The island was given to Saint {saint} by a king whose name is lost. We kept the gift as best we could.
+island: At midnight the brothers walk to Matins. Do not stand in the way of the procession.
+gossip: {subject.name} walketh where we buried our treasure. I watch {subject.him}.
+gossip: The one called {subject.name} hath a scholar's mind and a sinner's heart.
+gossip: The {subject.job} is a good soul. I have heard {subject.him} pray, badly but truly.
+want: Bring me {want}, that I may finish my last page.
+want: I need {want}. My vigil cannot end without it.
+want: Find {want}, and I will show thee where the brothers hid the plate.
+thanks: Deo gratias.
+thanks: Bless thee, child.
+thanks: Now I may rest a little easier.
+refuse: I cannot. My oath of obedience holds even now.
+refuse: Nay.
+refuse: That is not for the living.
+attacked: Pax! Pax!
+attacked: Thy blow falls on stone. I am long past bruising.
+attacked: Lord, forgive this sinner.
+theft: That belongeth to the abbey!
+theft: Thou art no better than the King's men.
+theft: Put it back. God seeth, and so do I.
+bark: In principio erat Verbum...
+bark: The lead, the lead from the roof...
+bark: Matins. Matins.
+bark: Where is the last page?
+bye: Vade in pace.
+bye: Benedicite.
+bye: Go with God, and come again.
+
+@npc ghost_knight
+title: the armoured knight
+job: knight
+sex: m
+age: 20 60
+state: ghost
+era: medieval
+dress: knight
+hat: helm
+home: castle hill standing_stone ruined_church
+like: courage 2 honesty 2 strength 1 piety 1 stealth -2 wit -1
+aggressive: 1
+hp: 10
+greet.hostile: Draw, knave, or kneel!
+greet.hostile: No living soul shall pass this ground.
+greet.hostile: Thou art a churl and a coward. Have at thee!
+greet.neutral: Who comes? Name thyself, and thy lord.
+greet.neutral: Hold. State thy purpose here.
+greet.neutral: Thou bearest no arms. Strange times.
+greet.friendly: Well met. Thou hast a bold heart, for a commoner.
+greet.friendly: I salute thee. Sit; my vigil is long.
+greet.friendly: Thy courage pleaseth me. Speak freely.
+greet.affection: Thou art true, and truth is rare as unicorns. I am thy servant.
+greet.affection: By my faith, I would ride with thee into any field.
+greet.affection: Here is my friend. My sword is thine.
+intro: I am Sir {speaker.first} {speaker.last}, knight, sworn to keep this place until my oath is lifted.
+intro: I fell here, upon this hill, in a cause the world has forgotten.
+intro: I am {speaker.name}. I made a vow. Vows outlast the vower.
+island: I came over the water to slay a thing that dwelt in the marsh. I slew it. I did not leave.
+island: This was a holding of my lord. I keep it still, though my lord is dust.
+island: Mark the old stones. They were old when my grandsire's grandsire was a babe.
+gossip: {subject.name} hath no honour. I have watched {subject.him} lie.
+gossip: {subject.name} is a brave soul. I would knight {subject.him}, if knights still could.
+gossip: The {subject.job} walketh past my grave and crosseth {subject.himself}. Wise.
+want: Bring me {want}, and my oath will be fulfilled.
+want: My vow requireth {want}. Fetch it, and I am freed.
+want: {Want}. Seek it, as I sought the Grail.
+thanks: Thou art a true friend.
+thanks: I am in thy debt, and I pay my debts.
+thanks: My thanks, good soul.
+refuse: Nay. My honour forbiddeth it.
+refuse: I will not break my vow.
+refuse: Never.
+attacked: Ha! At last, a fight!
+attacked: Thou hast chosen death!
+attacked: Have at thee!
+theft: Thief! Base thief! Draw!
+theft: Thou stealest from the dead? Then join them.
+theft: Unhand that!
+bark: For God and Saint George!
+bark: My lady... my lady...
+bark: The vigil is not ended.
+bark: Who goes there?
+bye: Fare thee well.
+bye: God speed thee.
+bye: Go with honour.
+
+@npc ghost_sailor
+title: the drowned sailor
+job: sailor
+sex: m
+age: 14 50
+state: ghost
+era: georgian
+dress: sailor
+hat: cap
+hat: none
+home: beach shipwreck docks cliffs
+like: kindness 2 courage 1 wit 1 strength 1 intellect -1
+aggressive: 0
+hp: 8
+greet.hostile: Get back, or I'll take you down with me.
+greet.hostile: The sea's cold, mate. Want to see how cold?
+greet.hostile: Leave me to the deep.
+greet.neutral: Ahoy. You're dry. Lucky.
+greet.neutral: Seen my ship? She's down there somewhere.
+greet.neutral: Evening. Is it evening? It's always dark below.
+greet.friendly: Sit, mate. Tell us what's new ashore.
+greet.friendly: You're a good sort. I can always tell; I was bosun's mate.
+greet.friendly: Come here, out of the wind. Not that I feel it.
+greet.affection: You're the best shipmate a drowned man ever had.
+greet.affection: I'd stand your watch for you, if I could stand.
+greet.affection: Here's my mate. Give us a song.
+intro: {speaker.name}, able seaman, late of the {ship}. Very late.
+intro: I went down with my ship. She didn't wait for me to decide.
+intro: I was a sailor. Now I'm salt.
+island: The rocks off {island} took us in the dark. Captain swore the light was in the wrong place.
+island: We drowned singing, some of us. The others are still screaming.
+island: I wash up on this beach every high tide, and the sea takes me back. Like a bad marriage.
+gossip: {subject.name} looked at the wreck and didn't lift a finger. I saw.
+gossip: {subject.name} said a Christian prayer over me when I washed up. I'll not forget it.
+gossip: The {subject.job} took my boots off my body. Good boots, too.
+want: Bring me {want}, mate, and I'll rest easy.
+want: I need {want}. It's for my girl, back home.
+want: Find {want}. It's in the wreck, somewhere.
+thanks: Thank 'ee, mate.
+thanks: God bless you.
+thanks: That's a kindness I'll take to the bottom.
+refuse: No. Can't. Won't. The sea says no.
+refuse: Not me. I've done my last voyage.
+refuse: Ask the captain.
+attacked: You can't drown a drowned man.
+attacked: Ha! Missed, mate.
+attacked: Leave off!
+theft: That's dead man's gear!
+theft: Oi! Thief!
+theft: Give it back. It's all I've got.
+bark: Haul away... haul away...
+bark: Where's the light? Where's the light?
+bark: Cold. So cold.
+bark: Eight bells... eight bells...
+bye: Fair winds, mate.
+bye: Mind the tide.
+bye: Don't go swimming.
+
+@npc ghost_bride
+title: the bride in white
+job: bride
+sex: f
+age: 16 30
+state: ghost
+era: victorian
+dress: dress
+hat: veil
+home: church beach cliffs mansion
+like: kindness 2 honesty 2 charm 1 courage 1 strength -2
+aggressive: 0
+hp: 7
+greet.hostile: You are not my bridegroom. Go!
+greet.hostile: Do not touch my veil!
+greet.hostile: You stand where he should stand. I will not forgive it.
+greet.neutral: Have you seen him? He is late. He is very late.
+greet.neutral: The wedding is at eleven. Is it eleven yet?
+greet.neutral: Do I look well? I have been waiting so long, I fear I have faded.
+greet.friendly: You have a kind face. Will you wait with me?
+greet.friendly: Come and sit. Tell me of weddings. I never had mine.
+greet.friendly: You are gentle. He was gentle, once.
+greet.affection: You have been so good to me. If I had a bouquet, I'd give it you.
+greet.affection: Stay. When you are here, I almost forget I am waiting.
+greet.affection: Oh, it's you. I'm glad. I'm so glad.
+intro: I am {speaker.name}. I was to be married at {church}. I am still to be married.
+intro: I went down to the water in my wedding dress. I meant to come back up.
+intro: I am the bride. That is all I am now.
+island: The bells were ringing for me when I went into the sea. They're ringing still -- can you hear?
+island: Every year on my wedding day, I walk from the church to the shore.
+island: {Island} is too small to hide a broken heart, and too big to find a lost one.
+gossip: {subject.name} was at my wedding. Was it my wedding? There was no groom.
+gossip: {subject.name} knows what happened to him. {Subject.he} won't tell me.
+gossip: The {subject.job} brings flowers to the shore on my day. I never know which of us they are for.
+want: Find me {want}. It was to be my wedding gift.
+want: I need {want}. Then perhaps he'll come.
+want: Bring me {want}, and I'll leave the shore.
+thanks: Oh! For me? Thank you.
+thanks: It's lovely. Like a ring.
+thanks: Thank you. You're very kind.
+refuse: No. I must wait.
+refuse: I can't leave the shore. Not until he comes.
+refuse: No.
+attacked: Not again! Not again!
+attacked: You'll tear my dress!
+attacked: Help! Help me, my love!
+theft: That was my ring!
+theft: That's mine. That's for the wedding.
+theft: Give it back. Give it back!
+bark: He'll come. He'll come.
+bark: Something old, something new...
+bark: Is it eleven?
+bark: The water's cold, but the church was colder.
+bye: If you see him, tell him I'm waiting.
+bye: Goodbye. I'll be here.
+bye: Go gently.
+
+@npc ghost_lover
+title: the pale lover
+job: lover
+sex: any
+age: 18 35
+state: ghost
+era: victorian
+dress: cloak
+hat: none
+home: cliffs beach cemetery garden
+like: charm 2 kindness 2 courage 2 honesty 1 stealth -1
+aggressive: 0
+hp: 7
+greet.hostile: You are not the one I wait for. Leave me.
+greet.hostile: Go, before I forget I was ever gentle.
+greet.hostile: You bring the smell of the living. It hurts.
+greet.neutral: You can see me? Then you are nearer the edge than you think.
+greet.neutral: Good evening. Is it evening? I lose the hours.
+greet.neutral: Do not be afraid. I am only a little dead.
+greet.friendly: Come, sit with me by the water. I am poor company, but I am company.
+greet.friendly: You have a warm voice. Speak again.
+greet.friendly: There you are. I hoped you would come by moonlight.
+greet.affection: {player.first}. Say my name, and I am almost alive.
+greet.affection: My heart stopped long ago. It knows you anyway.
+greet.affection: Stay with me until the tide turns. Only until then. Only always.
+intro: I am {speaker.name}. I loved, and I drowned, and I find I have not stopped doing either.
+intro: I died on {island} in {speaker.died}. I have kept a promise here ever since.
+intro: I am the one who did not come home.
+island: {Island} is where I said goodbye. I am still saying it.
+island: Under the water there is a church, and a choir, and an empty place at the altar.
+island: Every night I walk from the cliff to the strand, the way I walked the night I died.
+gossip: {subject.name} knew me when I was warm. Ask {subject.him} about the night I died.
+gossip: {subject.name} has a living heart and does nothing with it. What a waste.
+gossip: The {subject.job} saw us together once and said nothing. I have always been grateful.
+want: Bring me {want}. It is all I have left to ask.
+want: I need {want}, my dear. Then I can rest -- or stay.
+want: Find {want}, and I will tell you the truth of how I died.
+thanks: You remembered. You always remember.
+thanks: Thank you, my love -- forgive me; it is habit.
+thanks: It is warm in my hand. Imagine that.
+refuse: No. I cannot go with you. Not that way.
+refuse: I will not. Not even for you.
+refuse: Don't ask me to forget. It is all I am.
+attacked: You cannot hurt me. You can only make me sad.
+attacked: Why? Why would you?
+attacked: Love bruises worse than that.
+theft: That was a gift. Give it back.
+theft: You would take my last keepsake?
+theft: Thief. Even the dead can grieve.
+bark: Come back. Come back.
+bark: The water is so quiet.
+bark: I promised. I promised.
+bark: Midnight, we said. Midnight.
+bye: Don't look back.
+bye: Go, but go slowly.
+bye: Until the tide.
+
+@npc ghost_child
+title: the little ghost
+job: child
+sex: any
+age: 4 12
+state: ghost
+era: victorian
+dress: nightgown
+hat: none
+hat: bonnet
+home: mansion cemetery well pond
+like: kindness 2 curiosity 2 wit 1 strength -2
+aggressive: 0
+hp: 6
+greet.hostile: Go away! You're not my mama!
+greet.hostile: I'll hide where you'll never find me, and then you'll be sorry.
+greet.hostile: Bad! Bad! You're bad!
+greet.neutral: Will you play with me?
+greet.neutral: Are you the new nurse? The old one went away.
+greet.neutral: Shh. They'll hear you.
+greet.friendly: I like you. You can see me.
+greet.friendly: Come and play hide-and-seek! You count.
+greet.friendly: Do you want to see my secret? It's in the wall.
+greet.affection: You're my friend now. For always and always.
+greet.affection: Will you stay? Nobody ever stays.
+greet.affection: I saved you a shell. A pretty one.
+intro: I'm {speaker.first}. I'm {speaker.age}. I've been {speaker.age} for ever so long.
+intro: I live in the nursery. Well. I don't live.
+intro: I'm {speaker.first}, and I'm hiding, and nobody's found me yet.
+island: There's a door under the stairs. I went in. I can't get out.
+island: The sea comes all the way up to the nursery at night. Nobody else sees.
+island: Everybody here plays with me except the living ones.
+gossip: {subject.name} doesn't see me. {Subject.he} walks right through.
+gossip: {subject.name} cries at my grave. I tell {subject.him} not to, but {subject.he} can't hear.
+gossip: The {subject.job} knows where I'm hiding. {Subject.he}'s never told.
+want: Find {want} for me? I lost it.
+want: I want {want}. Please please please.
+want: If you bring me {want}, I'll tell you the secret.
+thanks: For me? Oh!
+thanks: Thank you! Thank you!
+thanks: I'll keep it in my special place.
+refuse: Shan't!
+refuse: No. It's mine.
+refuse: I'm not allowed.
+attacked: Ow! I'm telling!
+attacked: You can't hurt me. I'm dead.
+attacked: Waaah! Mama!
+theft: That's my toy!
+theft: Give it back! Give it back!
+theft: Thief! I'll haunt you!
+bark: Ready or not...
+bark: Ring-a-ring o' roses...
+bark: One, two, three, four...
+bark: Where's Mama?
+bye: Come back and play!
+bye: Bye-bye!
+bye: Don't forget me. Everybody forgets me.
+
+@npc ghost_lady
+title: the grey lady
+job: lady
+sex: f
+age: 18 60
+state: ghost
+era: georgian
+dress: lady
+hat: none
+hat: bonnet
+home: mansion garden orangery folly
+like: honesty 2 charm 1 courage 1 strength -1 stealth -1
+aggressive: 0
+hp: 8
+greet.hostile: You presume. Leave my gallery.
+greet.hostile: I have had my fill of brutes in this house. Go.
+greet.hostile: Do not come near me. I remember what hands can do.
+greet.neutral: Good evening. You must forgive me; I do not receive.
+greet.neutral: You can see me. How very unfashionable.
+greet.neutral: Pray, who admitted you? The servants have been very lax since my death.
+greet.friendly: Do sit. It is a long time since I had conversation.
+greet.friendly: You have manners, I perceive. Rare in this century.
+greet.friendly: Welcome. I am only an echo, but I can still pour tea. Imaginary tea.
+greet.affection: My dear. You are the only one who has listened.
+greet.affection: I find I wait for your step on the stair.
+greet.affection: You give me hope, and hope is cruel to the dead. Do not stop.
+intro: I am {speaker.name}. I was the lady of this house, in the days of the second George.
+intro: I died in the blue room. They said it was a fever. It was a pillow.
+intro: {speaker.name}. Wife, widow, ghost -- though not, alas, in that order.
+island: My husband bought {island} with my dowry and buried me with his debts.
+island: The house is built over an older house, and that over a grave.
+island: There is a portrait of me in the gallery. Look at the hands. I had the truth painted into the hands.
+gossip: {subject.name} has my husband's eyes. I do not care for it.
+gossip: {subject.name} is a good soul; {subject.he} bows to my portrait.
+gossip: The {subject.job} reads my letters at night. I let {subject.him}. Someone should.
+want: Bring me {want}, and the truth will out.
+want: I need {want}. It will prove what was done to me.
+want: Find {want}. It is hidden where he hid everything.
+thanks: You are very good.
+thanks: Thank you. Justice is a slow carriage, but it comes.
+thanks: I am obliged to you, truly.
+refuse: No. I have been obedient long enough.
+refuse: I will not. Not for anyone living.
+refuse: No.
+attacked: Again! Again!
+attacked: You are no better than he was.
+attacked: Strike a lady? Even a dead one?
+theft: That was mine. Everything was mine, once.
+theft: Thief! Like him!
+theft: Put it back. He took enough.
+bark: The pillow... the pillow...
+bark: Tea at four. Always at four.
+bark: Who has been in the blue room?
+bark: The hands. Look at the hands.
+bye: Good evening.
+bye: Do come again.
+bye: Farewell. Lock your door tonight.
+
+@npc ghost_highwayman
+title: the highwayman
+job: highwayman
+sex: m
+age: 18 40
+state: ghost
+era: georgian
+dress: cloak
+hat: tricorn
+home: gibbet woods bridge inn
+like: courage 2 wit 2 charm 1 stealth 1 piety -2 honesty -1
+aggressive: 1
+hp: 8
+greet.hostile: Stand and deliver! Your purse or your life -- I'm not particular.
+greet.hostile: I've been hanged once. It holds no terrors. Draw!
+greet.hostile: Insolent! I'll ventilate you.
+greet.neutral: Good evening. Charming night for a robbery.
+greet.neutral: Ah, a traveller. I used to rob travellers. Now I merely haunt them.
+greet.neutral: Your servant. Well, not literally.
+greet.friendly: Sit, friend! I've a flask of moonlight.
+greet.friendly: A fellow rogue, I'll wager. I can tell by the eyes.
+greet.friendly: Charmed. Truly. Let us be villains together.
+greet.affection: My dear, for you I'd ride out of hell itself. I've tried; the road's very poor.
+greet.affection: There's my bonny accomplice.
+greet.affection: Stay a while. The gibbet's lonely.
+intro: {speaker.name}, gentleman of the road, retired by necessity and the hangman.
+intro: I was hanged at the crossroads in seventeen-sixty-something. One stops counting.
+intro: Gentleman of the road. A fine trade, until the rope.
+island: They brought me here to hang. Wouldn't risk it on the mainland; I had friends.
+island: The gibbet on the hill is mine. I'm very attached to it.
+island: I buried my last haul on {island}. They never found it. Neither have I.
+gossip: {subject.name}? I'd rob {subject.him} with pleasure, if I had hands that held.
+gossip: {subject.name} has a highwayman's heart and a parson's manners. Dangerous combination.
+gossip: The {subject.job}'s great-grandsire hanged me. Same nose.
+want: Fetch me {want}, and I'll tell you where my gold lies.
+want: A ghost needs {want}. Don't ask.
+want: Bring {want}, my dear. There's a sporting soul.
+thanks: Much obliged, I'm sure!
+thanks: Generous! I'd tip my hat, but it's rather attached.
+thanks: Ha! You're a sport.
+refuse: Not for all the gold in the King's coach.
+refuse: No. A gentleman has standards.
+refuse: I think not, my dear.
+attacked: Ha! Missed!
+attacked: Have at you!
+attacked: Pistols at dawn! Oh. I'm dead.
+theft: Thief! Ah -- a colleague.
+theft: Stealing from a highwayman? That's rich.
+theft: Give that back, or I'll... well, I'll be very cross.
+bark: Stand and deliver...
+bark: The rope. The rope.
+bark: Where did I bury it?
+bark: Where's my mare?
+bye: Adieu! Mind the road.
+bye: Your servant!
+bye: Until we meet at the crossroads.
+
+@npc ghost_plague
+title: the plague dead
+job: plague victim
+sex: any
+age: 5 70
+state: ghost
+era: medieval
+dress: rags
+hat: hood
+hat: none
+home: orchard cemetery village ruined_church
+like: piety 2 kindness 2 courage 1 charm -1
+aggressive: 0
+hp: 6
+greet.hostile: Unclean! Unclean! Begone!
+greet.hostile: Stand back -- the fever will have thee.
+greet.hostile: Thou'lt join us in the pit. Come closer, and see.
+greet.neutral: Lord, have mercy upon us.
+greet.neutral: Is it over? Has the sickness passed?
+greet.neutral: Mark the door with a cross, and keep away.
+greet.friendly: Thou art not afraid of me? Strange. Everyone was afraid.
+greet.friendly: Sit, but not too near. Habit.
+greet.friendly: Thou art kind to speak to the dead of the pit.
+greet.affection: Thou hast given me a name again. I had lost it in the heap.
+greet.affection: Stay with me. The pit is lonely, though it is crowded.
+greet.affection: God bless thee. God bless thee.
+intro: I was {speaker.name}. Now I am one of the forty in the pit by the wall.
+intro: The sickness came on a ship. It took my children first, then everyone I loved, then me.
+intro: I died of the pestilence, and was put into the earth without a word said over me.
+island: We buried them by the cartload. Then there was no one to bury us.
+island: There's a pit under the orchard. The apples there grow very red.
+island: They burned the village and built a new one on the ashes. We are still in the old one.
+gossip: {subject.name} walks over the pit and shivers. {Subject.he} knows, in {subject.his} bones.
+gossip: {subject.name} is of the same blood as the one who nailed our doors shut.
+gossip: The {subject.job} found a skull and put it back. A Christian act.
+want: Bring {want}, that we may be buried as Christians.
+want: We need {want}. Then the prayers may be said.
+want: Find {want}. It was my child's.
+thanks: God bless thee.
+thanks: Now we may rest.
+thanks: Thank thee, kind soul.
+refuse: No. We are forgotten. Let us stay so.
+refuse: I cannot.
+refuse: The pit holds me.
+attacked: Thou strikest the dying? Again?
+attacked: Lord, have mercy!
+attacked: We have suffered enough.
+theft: That was buried with me!
+theft: Thief of the dead!
+theft: Put it back in the earth.
+bark: Bring out your dead...
+bark: Lord, have mercy upon us.
+bark: The cart, the cart.
+bark: Forty. Forty in the pit.
+bye: God keep thee from the sickness.
+bye: Go. Wash thy hands.
+bye: Pray for us.
+
+@npc ghost_witch
+title: the hanged witch
+job: witch
+sex: f
+age: 20 90
+state: ghost
+era: georgian
+dress: witch_robe
+hat: witch
+hat: hood
+hat: none
+home: gibbet pond witch_hut marsh
+like: honesty 2 curiosity 1 courage 1 kindness 1 piety -2
+aggressive: 1
+hp: 8
+greet.hostile: Your fathers hanged me. Shall I start with you?
+greet.hostile: Cross yourself, then. It didn't save them.
+greet.hostile: Get away from my bones.
+greet.neutral: Another of the godly, come to stare at the witch's grave?
+greet.neutral: You can see me. Then you've a drop of the old blood in you.
+greet.neutral: Speak. The dead have time, but I'd rather not waste it on silence.
+greet.friendly: You don't spit when you pass. I notice these things.
+greet.friendly: Sit. I'll tell you a true story, which is rarer than a spell.
+greet.friendly: Come in. Mind the circle; it still works.
+greet.affection: You're the first since my death to bring me flowers. I'll remember.
+greet.affection: My dear. I'd curse a hundred for you, and bless one more.
+greet.affection: Stay. Your heart beats in time with the old songs.
+intro: I am {speaker.name}. They swam me in the millpond, and when I floated, they hanged me for it.
+intro: I was a healer. Then a neighbour's cow died, and I was a witch.
+intro: {speaker.name}. Witch, as they said. They were right, as it happens -- but not about the cow.
+island: They hanged me on {island} so the mainland need not watch.
+island: My curse is on the island still. Not on all of it. Only on the guilty blood.
+island: Dig under the gibbet and you'll find me. They didn't think I deserved a churchyard.
+gossip: {subject.name} has the blood of the one who named me. I can taste it.
+gossip: {subject.name} is a good soul. I've lifted the curse off {subject.him}, quietly.
+gossip: The {subject.job} leaves milk at the stone for me. Habit of the grandmothers.
+want: Bring me {want}, and I'll lift what I laid.
+want: I need {want}. My bones won't rest without it.
+want: Find {want}. It was taken from my house the day they came.
+thanks: Freely given. That breaks more curses than any priest.
+thanks: Thank you. I didn't think anyone would.
+thanks: Well, well. A kindness. I'd forgotten the taste.
+refuse: No. I've given enough to this island.
+refuse: I will not lift it. Not yet.
+refuse: Ask the parson.
+attacked: You'd strike the witch again? Then take this.
+attacked: Ha! I've felt the rope; that's nothing.
+attacked: Blood calls to blood.
+theft: Thief! Like your fathers before you.
+theft: That's mine. Put it back, or wear my mark.
+theft: They took everything once. Not again.
+bark: Swim, witch, swim...
+bark: I floated. God help me, I floated.
+bark: The rope creaks.
+bark: Thirteen of them came. Thirteen.
+bye: Go. And don't trust the godly.
+bye: Farewell. Watch the water.
+bye: Remember me. Someone should.
+
+@npc ghost_captain
+title: the spectral captain
+job: ship's master
+sex: m
+age: 30 65
+state: ghost
+era: georgian
+dress: sailor
+hat: tricorn
+hat: cap
+home: shipwreck docks cliffs lighthouse
+like: courage 2 honesty 1 strength 1 charm -1 piety -1
+aggressive: 1
+hp: 9
+greet.hostile: All hands! Repel boarders!
+greet.hostile: You'll walk the plank, or swim without one.
+greet.hostile: Off my quarterdeck, you swab!
+greet.neutral: Who comes aboard?
+greet.neutral: State your business. I've a voyage to finish.
+greet.neutral: Another landsman. The sea's full of 'em.
+greet.friendly: Welcome aboard. Mind the rotten planks.
+greet.friendly: You've sea legs, I think. Good.
+greet.friendly: Sit; the fog's thick tonight. A good night for talk.
+greet.affection: I'd sign you on as first mate, if the dead could sign.
+greet.affection: There you are, my hearty. The ship sits steadier when you're near.
+greet.affection: Stay. Stand by the wheel with me a while.
+intro: Captain {speaker.last}. I've been beating to windward off this coast for a very long time.
+intro: I swore I'd round the point if it took till Judgement Day. It is taking till Judgement Day.
+intro: {speaker.name}. Master mariner. Damned, by my own mouth.
+island: Every night I try to make harbour at {island}. Every night, the rocks.
+island: My crew are still aboard. They don't know they're dead. I haven't the heart to tell them.
+island: The island lured us in with a false light. Find who lit it.
+gossip: {subject.name} is the spit of the wrecker who lit the false light.
+gossip: {subject.name} saluted my ship from the cliff. Brave, or mad.
+gossip: The {subject.job} knows my ship's name. How, I wonder?
+want: Bring me {want}, and my crew can rest.
+want: I need {want}. The voyage can't end without it.
+want: Find {want} in the wreck, and I'll lift the curse.
+thanks: Well done, sailor.
+thanks: Thank you. The men will thank you too.
+thanks: Good. Very good.
+refuse: No. The voyage isn't done.
+refuse: Not while I've breath -- and I haven't.
+refuse: Belay that.
+attacked: Mutiny!
+attacked: You'll hang from the yardarm for that!
+attacked: Ha! You can't sink what's already sunk!
+theft: Thief aboard!
+theft: That's ship's property!
+theft: Put it back, or join the crew.
+bark: Hard a-starboard! Hard!
+bark: The light! The false light!
+bark: Make sail, make sail...
+bark: Till Judgement Day, then.
+bye: Fair winds.
+bye: Dismissed.
+bye: Mind the fog.
+
+# ---------------------------------------------------------------- undead
+
+@npc revenant
+title: the revenant
+job: revenant
+sex: any
+age: 18 50
+state: undead
+era: victorian
+dress: mourning
+hat: none
+hat: veil
+hat: top
+home: cemetery mausoleum crypt
+like: courage 2 honesty 2 kindness 1 piety -2
+aggressive: 1
+hp: 8
+greet.hostile: I came back for one reason, and you are standing in the way of it.
+greet.hostile: Stand aside. The grave was cold, and I am in no mood.
+greet.hostile: I clawed my way out once. I can claw again.
+greet.neutral: You are staring. Yes, I was buried. Yes, I am here.
+greet.neutral: Do not mind the earth on my coat.
+greet.neutral: Good evening. My heart is not beating; forgive the pallor.
+greet.friendly: You do not run. I find I am grateful.
+greet.friendly: Sit. I have forgotten how to be with the living, but I would like to remember.
+greet.friendly: You are not afraid. Good. Neither am I, any more.
+greet.affection: When you are near, I almost feel the blood move.
+greet.affection: I came back for someone. I think it may have been you.
+greet.affection: Stay. The night is long, and I do not sleep.
+intro: I am {speaker.name}. I died in {speaker.died}. I am not finished.
+intro: They buried me in the churchyard. The churchyard could not keep me.
+intro: I have come back. Do not ask me from where; I will not tell you, and you would not sleep.
+island: {Island} does not let its dead rest. I am the proof.
+island: The ground here is uneasy. It gives back what it is given.
+island: I walked out of the sea the night after my funeral. I had been buried on land.
+gossip: {subject.name} put me in the ground. {Subject.he} will remember.
+gossip: {subject.name} wept at my funeral. Real tears. I was touched.
+gossip: The {subject.job} saw me walking and fainted. Wise.
+want: Bring me {want}. Then I can finish what I came back to finish.
+want: I need {want}. It was in my coffin. Someone took it.
+want: {Want}. Fetch it, and I may go back to sleep.
+thanks: Thank you. I feel it, a little.
+thanks: You are kind to the dead. Few are.
+thanks: Good. That brings me closer.
+refuse: No. I did not come back to be useful.
+refuse: I will not.
+refuse: The grave taught me to say no.
+attacked: You cannot kill me twice.
+attacked: That will not stop me.
+attacked: I felt that. Do you know how long it has been since I felt anything?
+theft: That was buried with me.
+theft: Grave-robber.
+theft: Put it back, or lie down in its place.
+bark: Cold. Cold.
+bark: Not finished. Not finished.
+bark: The earth was heavy.
+bark: Who lies in my grave now?
+bye: Go, then.
+bye: I'll be here. I'm always here, now.
+bye: Sleep well. One of us should.
+
+@npc creature
+title: the creature
+job: made thing
+sex: any
+age: 20 40
+state: undead
+era: victorian
+dress: rags
+hat: none
+hat: hood
+home: cave folly hermitage
+like: kindness 2 intellect 2 curiosity 1 courage 1 strength -1 piety -1
+aggressive: 1
+hp: 10
+greet.hostile: You see a monster. Very well -- I will be one.
+greet.hostile: Run. Everyone runs. Run, and leave me the dignity of my rage.
+greet.hostile: I was made, not born. I owe your kind nothing.
+greet.neutral: You do not scream. That is new.
+greet.neutral: I am what I am. I did not choose it.
+greet.neutral: Do not stare at the seams. They are the least of me.
+greet.friendly: You speak to me as to a person. Thank you.
+greet.friendly: Sit. I will not harm you. I have read that this is what one says.
+greet.friendly: I have been reading. Would you like to hear what Milton says of Adam?
+greet.affection: You are the first who has looked at me without a weapon in hand.
+greet.affection: I would be good, for you. I think I could be good.
+greet.affection: Friend. I have never had cause to use the word.
+intro: I have no name. My maker gave me none. Call me what you like; you will not call me what I am.
+intro: I was made of the dead, by one who could not bear to look at the work.
+intro: I am the creature. Sewn, sparked and abandoned.
+island: On {island} no one asks where the dead go. I know where some of them went: into me.
+island: The storms here woke me. I am fond of storms.
+island: I live in the caves. The bats do not mind my face.
+gossip: {subject.name} saw me once and ran. I do not blame {subject.him}. I would run from me.
+gossip: {subject.name} left bread at the cave mouth. I have never been so moved by bread.
+gossip: The {subject.job} would put a torch to me. I have seen it in {subject.his} eyes.
+want: Bring me {want}. Then I will leave you in peace, and perhaps find some.
+want: I need {want}. I will not say why. You would not understand -- or you would, and pity me.
+want: Find {want}. My maker owes me that much.
+thanks: Thank you. I will remember this, and I have a very good memory -- several, in fact.
+thanks: No one has given me anything before. Not even a name.
+thanks: Thank you, friend.
+refuse: No. I was made to obey. I will not.
+refuse: I will not. You cannot make me; that was tried.
+refuse: Ask me something a man would answer.
+attacked: So you are like the rest.
+attacked: I am stronger than you. I wish I were not.
+attacked: Why? I have done nothing -- yet.
+theft: You steal from the one who has nothing?
+theft: Put it back. It is all I own.
+theft: Even you.
+bark: Did I request thee, Maker, from my clay...
+bark: Cold hands. Whose hands were these?
+bark: I am alone.
+bark: A storm. Good.
+bye: Go. And remember that I let you.
+bye: Farewell. Speak of me kindly, if you speak of me.
+bye: Leave me to the dark.

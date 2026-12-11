@@ -1,0 +1,957 @@
+# Revenant -- notes, letters, inscriptions.
+# @note <id>: kind, use, font, title, author (a story role; left out when the
+# note is anonymous print), and text lines: all text lines together form the
+# note, one paragraph per line. Clue notes are filled by the puzzle
+# generator with {code}, {spot}, {spotm}, {place}, {item} and {seq}.
+
+# ================================================================== lore
+
+@note lore.wreck_clipping
+kind: clipping
+use: lore
+font: roman
+title: From the {town} Gazette
+text: LOSS OF THE {ship}. -- Intelligence reached this port on Tuesday of the loss of the {ship} upon the rocks off {island}, in a gale of uncommon violence from the south-west.
+text: Of her company it is feared that few, if any, survived. The islanders report that lights were seen upon the cliffs during the storm. Opinion is divided as to whether these were the lanterns of would-be rescuers, or of another sort of men entirely.
+text: The Coroner will sit on Friday. Such bodies as the sea returns will be interred at {church}, the vicar having very properly offered the ground without fee.
+
+@note lore.founder_journal
+kind: diary
+use: lore
+font: script
+title: Journal of {founder.name}
+author: founder
+text: I have bought {island} for a song, and the song, I am told, was a dirge. The islanders call the hill by a name they will not translate.
+text: Laid the foundations of the house today, upon the old stones. The men would not dig past the third course. I had it finished by men from {town}, who knew no better.
+text: Something walks the east wing. I have had the doors bricked up. One should not have to brick up one's own house.
+text: I find I cannot leave. I go down to the jetty with my bags packed, and come to myself at dusk in my own library, with the bags unpacked about me.
+
+@note lore.sermon_sea
+kind: sermon
+use: lore
+font: roman
+title: A Sermon Preached at {church}
+author: elder
+text: 'And the sea gave up the dead which were in it.' My brethren, we who live upon {island} need no instruction in that text. We have seen it fulfilled upon our own strand.
+text: I know what is said in the village: that the drowned do not lie quiet, that they come up the beach at the full moon and stand at their own doors. I do not say it is false. I say that if they come, they come to be prayed for, and not to be feared.
+text: Let no one, therefore, bar the door against a knock in the night without first asking, in the name of Christ, who stands there. The answer may surprise you. It has surprised me.
+
+@note lore.register
+kind: ledger
+use: lore
+font: roman
+title: Register of Burials, {church}
+text: {dead.full}, of {village}, aged {dead.age}. Drowned. Found upon the strand at the third tide, though the shore had been searched at the first and the second.
+text: A man unknown, from the wreck of the {ship}. Buried at the parish charge. A ring upon his finger which the sexton could not remove, and did not try very hard to.
+text: An infant, unbaptised. Buried outside the north wall by the sexton's own hand, at night, the curate not consenting.
+text: The same infant. Reburied. (In another hand:) It came back to the door. God help us, it came back to the door.
+
+@note lore.ballad
+kind: poem
+use: lore
+font: roman
+title: A Ballad of {island}
+text: O who will row to {island}, / And who will row me home? / The ferryman sits with his oars at rest / And his face as white as foam.
+text: There's seven graves by the chapel wall / And six of them lie still; / The seventh is mine, the seventh is mine, / And I walk where I will.
+text: So shut your door on {island} / And bar your window fast, / For the one that knocks is the one you loved, / And the knock will be the last.
+
+@note lore.wayside_cross
+kind: inscription
+use: lore
+font: gothic
+title: Carved on the Wayside Cross
+text: PRAY FOR THE SOVLES OF ALL THEM THAT THE SEA HATH TAKEN FROM THIS ISLE, WHOSE BONES LIE NOT IN CHRISTIAN GROVND.
+text: WHOSO PASSETH HERE BY NIGHT, LET HIM SAY AN AVE AND NOT LOOK BEHIND HIM.
+text: SET VP BY THE BRETHREN OF ST. {saint}. ORATE PRO NOBIS.
+
+@note lore.chronicle
+kind: log
+use: lore
+font: gothic
+title: From the Chronicle of the Abbey
+text: In this yeare came the sea over the low lands of the isle, and drowned the parish beyond the point, with the church and all the bells thereof; and the bells were heard to ring under the water for a month after.
+text: In this yeare died our cellarer, of a fever; and on the third night after his burial he was seen in the cloister, and was heard to say his office, and did not answer when he was bidden.
+text: In this yeare the King's commissioners came, and took the lead from our roof and the plate from our altar. But the best of our treasure they found not, for it was hidden where the brethren were wont to pray.
+
+@note lore.founder_will
+kind: will
+use: lore
+font: roman
+title: Last Will of {founder.name}
+author: founder
+text: I, {founder.full}, of {island}, being of sound mind if not of sound body, declare this my last will.
+text: I direct that I be not buried, but laid in the mausoleum upon the hill, with the door bolted from within and the key left in my hand.
+text: I direct that the lamp in the chapel be kept burning night and day at the charge of my estate, for so long as my line endures; and that if it be ever allowed to go out, my heirs shall not complain of what follows.
+text: To the island I leave nothing, for it has taken all it wanted already.
+
+@note lore.keeper_log
+kind: log
+use: lore
+font: roman
+title: Log of the {island} Light
+author: dead
+text: Lamp lit at sunset. Wind SW, fresh. Glass falling. All correct.
+text: 11 p.m. A light observed on the reef, bearing NNW, where no light should be. Steady, yellow, at about the height of a man. Logged.
+text: 11 p.m. The same light. Nearer. I have trimmed the lamp twice.
+text: 11 p.m. It is on the causeway. It is at the door. I have locked the door. I have not locked the door. I hear it on the stair.
+
+@note lore.casebook
+kind: log
+use: lore
+font: script
+title: From a Physician's Casebook
+text: Case the fourth: fisherman, aged forty. Found on the beach at dawn, quite dead, with every sign of drowning save one: the lungs were dry. The face composed, the eyes open. Certified 'drowned', for the family's sake.
+text: Case the seventh: a woman of the village who will not sleep, because when she sleeps she walks into the sea. Her feet are wet each morning. The bed is dry.
+text: I have begun to keep a second casebook, which nobody will read. In it I write what I see. In the first I write what I can sign.
+
+@note lore.naturalist
+kind: diary
+use: lore
+font: script
+title: Notes of a Naturalist
+text: The gulls of {island} will not alight upon the western shore. I have watched for a week. They wheel above it, cry, and go elsewhere.
+text: Hare-tracks by the standing stones at dawn, numerous and fresh. There are no hares on {island}. I have asked everyone, and everyone was very sure.
+text: In a tide pool, a small fish with both eyes upon the top of its head, as though it had been made to look up from the bottom of something. I did not take it. I am not sure why.
+
+@note lore.inn_notice
+kind: notice
+use: lore
+font: roman
+title: Notice to Lodgers
+text: Rooms one shilling the night. Supper sixpence. Boots cleaned on request.
+text: The north room is not let, and lodgers are asked not to enquire after it, nor to answer if spoken to through its door.
+text: The landlord is not responsible for articles left in the parlour after midnight, nor for those who come to collect them.
+
+@note lore.child_diary
+kind: diary
+use: lore
+font: script
+title: My Diary. PRIVATE.
+author: child
+text: Today I found a shell with a face in it. Nurse says it is only the pattern. It is not only the pattern. It winked.
+text: The lady in the water sang again. She knows my name. I never told it her.
+text: I am not to go to the pond any more. I am going tomorrow.
+
+@note lore.sailor_letter
+kind: letter
+use: lore
+font: script
+title: A Letter, Never Posted
+author: dead
+text: Dear Mother, we are put in at {island} for water, and I take the chance to write. The men say it is an unlucky place and will not go ashore after dark, which is sailors' nonsense.
+text: There is a light we steer by here that is not on any chart. Captain says it is a new light. The mate says it is no light of God's making. I say the sooner we are past it the better.
+text: I shall be home by {month}. Tell Lizzie I have the ring. -- Your loving son.
+
+@note lore.guidebook
+kind: clipping
+use: lore
+font: roman
+title: From a Tourist's Guide to the Coast
+text: {Island} repays the visitor of a contemplative turn. The church of {church}, though much restored, retains a Norman font and an unusual number of memorials to the drowned.
+text: The island is noted for its antiquities: a stone circle, a holy well reputed efficacious against the ague, and a gibbet which local feeling has never permitted to be taken down.
+text: Accommodation may be had at the inn. Visitors are advised to return to the jetty before dusk, as the ferry does not run after dark, and the islanders are disinclined to put up strangers.
+
+@note lore.sin_eater
+kind: clipping
+use: lore
+font: roman
+title: On the Custom of Sin-Eating
+text: The antiquary will find upon {island} a survival of the ancient custom of sin-eating. A loaf and a bowl of ale are set upon the breast of the corpse, and a poor man, hired for a groat, consumes them, and with them the sins of the departed.
+text: The sin-eater is shunned by all. He lives apart, and when he passes the people turn their faces. One informant told me, with perfect seriousness, that the sin-eater cannot die until another will eat for him.
+text: I asked whether the present sin-eater had anyone to eat for him. My informant looked at me for a long while, and then asked whether I was staying long on the island.
+
+@note lore.wild_hunt
+kind: letter
+use: lore
+font: script
+title: From a Letter to the Folk-Lore Society
+text: I have collected on {island} several accounts of the Wild Hunt, which the people call the Night Riders. All agree that it is heard before it is seen: first hounds, then horns, then a wind that smells of wet leaves and iron.
+text: Whoever meets the Hunt must stand aside and say nothing. Whoever speaks to it must ride with it. Whoever names a rider brings the whole Hunt down upon himself.
+text: An old shepherd told me he had ridden with them once, as a boy, and been set down at dawn three counties away. He would not say what they hunted. He said only, 'Not deer.'
+
+@note lore.selkie_song
+kind: poem
+use: lore
+font: roman
+title: The Seal-Wife's Song
+text: I am a woman upon the land, / And a seal upon the sea; / And the man that stole my skin from the shore / Has seven bairns by me.
+text: I'll rock the cradle and mend the net / And sing at the evening fire, / But my heart is out beyond the reef / Where the grey seals sing in choir.
+text: And when I find where my skin is hid, / In rafter, chest or wall, / I'll kiss my bairns and go to the sea / And never come home at all.
+
+@note lore.plague_ledger
+kind: ledger
+use: lore
+font: roman
+title: A Ledger of Doors Nailed
+author: villain
+text: Doors nailed by order, in the year of the sickness, each with a cross in red.
+text: The cooper's house, five within. The widow's by the well, three within. The house by the orchard, a mother and two children; the mother called out the children's names until the Thursday.
+text: Forty in all, buried in the orchard by night, without bell or book. I have done my duty to the parish. God will judge whether I have done it to Him.
+
+@note lore.magnetic_sleep
+kind: log
+use: lore
+font: roman
+title: Notes on a Case of Magnetic Sleep
+author: villain
+text: Subject entranced at three in the morning, at the moment of apparent death. Pulse imperceptible. One respiration a minute. Asked, 'Do you sleep?' Answered: 'Yes. No. I am further than sleep.'
+text: Seventh week. No decay. The subject speaks only when asked, and always of a shore, and of someone waiting upon it.
+text: I have been warned by the doctor to wake the subject. I am no longer certain there is a subject to wake.
+
+@note lore.body_snatchers
+kind: clipping
+use: lore
+font: roman
+title: Body-Snatchers Abroad
+text: The inhabitants of {island} have been put to great distress by repeated depredations upon their burying-ground. No fewer than five graves have been opened this winter, and the bodies removed.
+text: It is thought the resurrection men come over from {town} by night, though no boat has been seen. Iron mortsafes have been ordered, and the sexton keeps watch with a gun.
+text: Our correspondent adds, without comment, that two of the five bodies were afterwards seen walking upon the cliff road.
+
+@note lore.photographs
+kind: diary
+use: lore
+font: script
+title: Notebook of a Photographic Artist
+text: Plate 14: the church from the lych-gate. Exposure eighteen seconds. A figure in the porch, not present when the cap was removed.
+text: Plate 22: memorial likeness of a {village} child, laid out in Sunday clothes. On development the eyes are open, and directed at the lens.
+text: Plate 31: the jetty at dusk, with no one upon it. On development: everyone.
+
+@note lore.ghost_ship
+kind: letter
+use: lore
+font: roman
+title: Sworn Statement of Three Fishermen
+text: We, the undersigned, fishermen of {village}, do solemnly declare that on the night of the full moon we saw a ship come out of the fog off the reef, under full sail, though there was no wind.
+text: She carried a light at the masthead and another at her stern, and her crew stood along the rail and did not move. We hailed her. A voice answered, and gave the name of the {ship}.
+text: She struck the reef in our sight and went down, and we heard the men crying in the water. In the morning there was no wreckage, and no one on {island} would row out with us to look.
+
+@note lore.lady_letter
+kind: letter
+use: lore
+font: script
+title: Letter to a Sister, Unsent
+author: ghost
+text: My dearest Sister, I am well, or as well as a woman may be who has married a house. My husband is attentive to my fortune, which he has quite consumed, and to my health, of which he enquires daily with an interest I begin to find alarming.
+text: He has had my portrait taken. I asked the painter privately to paint my hands exactly as they are. He looked at them, and at me, and said that he would.
+text: If anything should befall me, look at the hands.
+
+@note lore.highwayman
+kind: notice
+use: lore
+font: gothic
+title: The Last Dying Speech and Confession
+text: THE LAST DYING SPEECH AND CONFESSION of a Notorious Highwayman, executed upon {island}, who acknowledged the Justice of his Sentence, and died Penitent, or very nearly.
+text: He confessed to the robbing of the {town} mail on nine occasions, and to the shooting of no person at all, which he desired might be particularly noted. He would not say where his last booty was hid, but only smiled, and said the island might have it.
+text: His body was hung in chains upon the hill as a warning to the evil-disposed. It was observed that the crows would not go near it.
+
+@note lore.drowned_parish
+kind: clipping
+use: lore
+font: roman
+title: The Drowned Parish
+text: Off {island}, at the lowest spring tides, the curious may still see remains of walls upon the sand: all that is left, it is said, of a parish drowned in a single night five hundred years ago.
+text: The legend tells of a well that guarded the parish from the sea, and of its keeper, who neglected one night to set the cover upon it. The sea rose up through the well, and the parish was lost, church and bells and all.
+text: Fishermen maintain that the bells may be heard beneath the water on calm nights, and that they ring for every soul the sea takes. They will not fish on such nights.
+
+@note lore.keeper_later
+kind: log
+use: lore
+font: script
+title: Log of the {island} Light, Later Entries
+author: dead
+text: Ninety-nine steps. I have counted them every night for three years. Tonight there were a hundred.
+text: They come up out of the sea at the change of the watch and climb the stair, wet, and stand about the lamp and look at me. They want to see that it is lit. It is lit. It is lit. It is lit.
+text: I do not mind them now. They are company. They are the only ones who ever thank me.
+
+@note lore.vicar_bishop
+kind: letter
+use: lore
+font: script
+title: Letter to the Bishop
+author: elder
+text: My Lord, I write once more concerning the irregular customs of this parish, which I have failed to suppress, and have lately begun to doubt that I ought.
+text: The people leave bread upon the graves at Hallowtide, salt upon their thresholds and a light in the window for the drowned. I preached against it. That winter three families who had obeyed me lost a child apiece. I have not preached against it since.
+text: I ask your Lordship's guidance and, if it be not presumptuous, your Lordship's prayers. I find mine are no longer sufficient, or no longer heard.
+
+@note lore.engineer_report
+kind: letter
+use: lore
+font: roman
+title: Report on the Island's Engines
+author: helper
+text: Sir, I have the honour to report that the pumps are repaired, the windmill rebuilt and the steam launch in serviceable order, save for want of coal.
+text: I must also report, for completeness, that the compass deviates eleven degrees near the north cliffs; that the church clock gains an hour every night and loses it again by morning; and that the tide-table for {island} is wrong in a manner I am unable to explain.
+text: I attribute these irregularities to local magnetic disturbance. I attribute the singing beneath the boathouse to nothing at all, and should be obliged if you would not ask me to.
+
+@note lore.founder_statue
+kind: inscription
+use: lore
+font: gothic
+title: On the Plinth of the Founder's Statue
+text: {founder.full}, LORD OF THIS ISLAND, WHO BUILT THIS HOUSE, THIS CHURCH AND THIS HARBOUR, AND SUBDUED THE SEA.
+text: (Beneath, scratched with a knife:) THE SEA IS NOT SUBDUED. IT IS ONLY WAITING.
+
+@note lore.soul_cakes
+kind: recipe
+use: lore
+font: script
+title: Soul Cakes, for All Souls' Eve
+text: Take a pound of flour, half a pound of butter, a quarter of sugar, an egg, allspice and a pinch of saffron. Rub, mix, roll, and mark each cake with a cross.
+text: Bake one for every soul of the house that has died, and one over. Set them in the window on the eve of All Souls, with a candle.
+text: In the morning count them. If there be one more gone than you set out for, do not ask who took it.
+
+@note lore.copybook
+kind: diary
+use: lore
+font: script
+title: A Copybook
+author: child
+text: Honesty is the best policy. Honesty is the best policy. Honesty is the best policy.
+text: The quick brown fox jumps over the lazy dog. The lady in the pond says the fox is drowned.
+text: Nurse says I must not write what the lady says. The lady says Nurse will be drowned too.
+
+@note lore.gallery
+kind: ledger
+use: lore
+font: roman
+title: Catalogue of the Gallery
+text: No. 1. The Lady of the House, in grey silk. Painted in the reign of George II. The hands are thought by connoisseurs unusually expressive.
+text: No. 14. A young person, unnamed, in the dress of the present day. The face is very fine. The varnish is not yet dry.
+text: No. 15. The same young person. Older. Not to be shown.
+
+@note lore.burial_customs
+kind: letter
+use: lore
+font: script
+title: From an Antiquary's Correspondence
+text: You asked after the burial customs of {island}. They are numerous and none of them cheerful. The dead are carried out feet first, by a path no living person uses, so that they cannot find the way home.
+text: The mirrors are covered, the clocks stopped, and the bees told. If the bees are not told, they leave; and the islanders say that a house the bees have left will have the dead back before the year is out.
+text: I asked an old man what the dead want, coming home. He said, 'Their place by the fire,' and then, after a while, 'and whoever is sitting in it.'
+
+# ============================================================= clue_code
+
+@note code.hymn
+kind: notice
+use: clue_code
+font: roman
+title: Order of Service, {church}
+text: At the Burial of {dead.full}, aged {dead.age}.
+text: The Sentences. Psalm xc. The Lesson, 1 Corinthians xv.
+text: Hymn {code}, chosen by the departed, who said it held the only words worth keeping under lock.
+text: (In pencil in the margin:) Same number on the box in the vestry. Of course.
+
+@note code.ledger
+kind: ledger
+use: clue_code
+font: roman
+title: Accounts of the Estate
+author: founder
+text: Rents received, Lady Day quarter, less arrears. Paid to the glazier, for the chapel window, broken again from inside.
+text: Paid to certain men of {village}, for goods salvaged from the shore after the gale. Not entered elsewhere.
+text: Total carried forward: {code}. The strongbox is to be set to the total, as always. The figure changes; the habit does not.
+
+@note code.lover_days
+kind: letter
+use: clue_code
+font: script
+title: A Letter from {lover.first}
+author: lover
+text: My dearest, I have counted. It is {code} days since I first saw you, and I have been a fool for every one of them.
+text: I tell you because I have set the little lock you gave me to that number. You laughed when I said I would never forget it. I shan't, and now neither can the lock.
+text: -- {lover.first}
+
+@note code.clock
+kind: diary
+use: clue_code
+font: script
+title: Diary of an Old Servant
+author: elder
+text: The clock in the hall stopped the night the old master died. Nobody has wound it since. The family will not have it touched.
+text: I made a note of where the hands stood, as one does, and wrote it down as the railway timetables write it: {code}.
+text: The master's strongbox has the same figures on its dials. He never could remember anything but the time.
+
+@note code.plot
+kind: ledger
+use: clue_code
+font: roman
+title: Sexton's Book of Plots
+text: Plot {code}. {dead.full}. Double depth. Paid in full.
+text: A box was buried with the body, at the family's wish, its lock set to the number of the plot. I told them it was folly to number a lock with its own grave. They said no one would think to look.
+text: The box has since come up. The ground on {island} gives things back.
+
+@note code.convict
+kind: notice
+use: clue_code
+font: roman
+title: Hue and Cry
+text: ESCAPED from the hulks at {town}: a convict, No. {code}, believed to have made for {island} by boat.
+text: The said convict was a locksmith by trade, and is known, from vanity, to set every lock he makes to his own number.
+text: A reward of five pounds is offered for information leading to his recapture.
+
+@note code.auction
+kind: clipping
+use: clue_code
+font: roman
+title: Catalogue of a Sale by Auction
+text: Lot {code}. A mahogany writing-box, brass-bound, with a combination lock. The key is wanting and the combination unknown.
+text: The auctioneer observes, however, that the late owner was in the habit of setting every lock he bought to the number of the lot under which he bought it.
+text: Sold, with the contents of the house, to a buyer from {island}.
+
+@note code.chronometer
+kind: log
+use: clue_code
+font: roman
+title: Log of the {ship}
+text: Noon. Latitude by observation forty-nine degrees fifty-eight minutes north. Chronometer No. {code} wound and compared.
+text: Captain orders the ship's papers locked in the strongbox. Combination as before: the number of the chronometer, 'since that is the one thing aboard I trust.'
+text: 4 p.m. Glass falling fast. A light on the starboard bow, not on the chart.
+
+@note code.bible
+kind: inscription
+use: clue_code
+font: script
+title: Written on the Flyleaf of a Bible
+text: This Bible belonged to {dead.full}. Born {dead.born}. Died {dead.died}.
+text: If ever you need what I put away, remember the page I marked for you: page {code}. The book will tell you nothing more. The lock will.
+
+@note code.apothecary
+kind: notice
+use: clue_code
+font: roman
+title: Apothecary's Label
+text: LAUDANUM. POISON. Prescription No. {code}. Not to be repeated.
+text: (On the back, in pencil:) Same as the cabinet. Keep it locked; keep it secret; keep it from the master.
+
+@note code.child
+kind: diary
+use: clue_code
+font: script
+title: My Secret Number
+author: child
+text: The secret number is {code}. Do not tell anyone. Especially not grown-ups. Especially not the lady.
+text: I put it on the tin box. If you are reading this you are a spy, and you will be drowned.
+
+@note code.ring
+kind: inscription
+use: clue_code
+font: script
+title: Engraved Inside a Ring
+text: To {player.first}, from {lover.first}. For ever. {code}.
+text: (Smaller, round the inside of the band:) The number that opens my heart.
+
+@note code.admiralty
+kind: notice
+use: clue_code
+font: roman
+title: List of Lights (extract)
+text: {Island}. Fixed white light, visible eighteen miles in clear weather. Tower white, ninety feet. Number in the List: {code}.
+text: Keepers are reminded that the stores cupboard is to be secured by the combination issued, being the number of the light in this List.
+
+@note code.tally
+kind: diary
+use: clue_code
+font: script
+title: A Hermit's Tally
+text: I have scratched a mark on the wall for every day of my penance. Tonight I counted them: {code}.
+text: I have set the lock of the reliquary to that number, so that no one may open it who has not counted with me.
+text: If I die before the tally is done, let whoever finds this count no further. The number is enough.
+
+@note code.witch_bill
+kind: letter
+use: clue_code
+font: script
+title: A Bill, Unpaid
+author: witch
+text: To services rendered: one fever cured, one cow restored, one husband returned (somewhat damaged).
+text: Total owing: {code} shillings.
+text: I shan't be paid. I never am. But I have put the sum on the lock of my box, so that every time I open it I remember what this island owes me. -- {witch.first}
+
+# ============================================================= clue_spot
+
+@note spot.lover_letter
+kind: letter
+use: clue_spot
+font: script
+title: To Be Opened If I Do Not Return
+author: lover
+text: My love, I have hidden the {item} where no one will think to look: {spotm}, near {place}. You will understand the phrase. You always understood me better than I meant you to.
+text: Do not go there by night. Do not go there alone. Go, though.
+text: -- {lover.first}
+
+@note spot.codicil
+kind: will
+use: clue_spot
+font: roman
+title: Codicil to the Will of {founder.name}
+author: founder
+text: To my heir I leave the {item}, which is not in the house. It lies at {place}, {spotm}.
+text: Let the heir go humbly, and look low, and not mistake a plain direction for a flourish. I never wrote a flourish in my life.
+
+@note spot.bottle
+kind: letter
+use: clue_spot
+font: script
+title: A Scrap Found in a Bottle
+author: villain
+text: Goods stowed. {Spot}, by {place}. The {item} with them, wrapped in oilcloth.
+text: Revenue about. Lie low till the dark of the moon. Burn this.
+
+@note spot.treasure_map
+kind: diary
+use: clue_spot
+font: script
+title: MY TREASURE MAP
+author: child
+text: MY TREASURE is the {item}. It is in {spot} at {place}. X marks it.
+text: I put a curse on it, so if you are not me you will get warts.
+
+@note spot.monks
+kind: log
+use: clue_spot
+font: gothic
+title: From the Chronicle of the Abbey (a later leaf)
+author: ghost
+text: When the King's men came, the brethren took the {item} from the altar and bore it by night to {place}, and laid it {spotm}. A heathen would not look there, and a Christian would not think to.
+text: There it lieth to this day, and God keep it.
+
+@note spot.charm
+kind: recipe
+use: clue_spot
+font: script
+title: A Charm for Finding
+author: witch
+text: Go to {place} at the turning of the tide. Turn thrice against the sun. Say no word.
+text: Then look {spotm}. The {item} will be there, for I put it there myself, and I do not forget where I put things.
+text: (This is not a charm. It is directions. But people attend to a charm.)
+
+@note spot.last_words
+kind: letter
+use: clue_spot
+font: script
+title: Last Words of a Drowning Man, Taken Down by the Curate
+text: He said: tell them the {item} is safe. He said: {spot}. He said it twice, and then: by {place}.
+text: He said other things after, but they were not in English, nor in any tongue I know, and I did not write them down.
+
+@note spot.hymnbook
+kind: poem
+use: clue_spot
+font: roman
+title: Lines Found in a Hymnbook
+text: Where the dead look out to sea / And the gulls forget to cry, / At {place}, {spotm}, / The thing you seek doth lie.
+text: Not gold, nor gem, nor any prize / That pirates bled to keep: / Only the {item}, laid to rest / Where honest people sleep.
+
+@note spot.sexton
+kind: ledger
+use: clue_spot
+font: roman
+title: Sexton's Memorandum
+text: Removed from the coffin of {dead.full}, at the family's request, before the lid was screwed down: the {item}.
+text: Placed for safe keeping in {spot} near {place}, the family not wishing it buried and not wishing it in the house.
+text: I asked what the family did wish. They did not say.
+
+@note spot.gibbet
+kind: letter
+use: clue_spot
+font: script
+title: A Note Pinned to the Gibbet
+author: ghost
+text: To whoever is fool enough to read this: my last prize lies near {place}, {spotm}. Take the {item}, with my blessing. It never did me any good.
+text: They hanged me for the coach. They never found the best part of the coach. Ha.
+
+@note spot.governess
+kind: diary
+use: clue_spot
+font: script
+title: Journal of a Governess
+text: The child was out again before dawn. I followed at a distance as far as {place}, and saw the child put the {item} into {spot}, and stand over it, and speak to it as one speaks at a grave.
+text: I have not told the household. I do not know whom I should be protecting.
+
+@note spot.inventory
+kind: ledger
+use: clue_spot
+font: roman
+title: Inventory of the Plate
+text: Candlesticks, silver, a pair. Present.
+text: Salver, engraved with the arms. Present.
+text: The {item}. Removed from the strong-room by the master's order and placed in {spot}, {place}. Not to be entered in the book. (Entered in the book.)
+
+@note spot.reward
+kind: notice
+use: clue_spot
+font: roman
+title: Five Guineas Reward
+text: STOLEN from the house on {island}: the {item}, the property of the family.
+text: The thief is believed to have hidden it in or about {spot}, near {place}, being unable to carry it off the island.
+text: Information to the butler. No questions asked, or answered.
+
+@note spot.keeper
+kind: log
+use: clue_spot
+font: roman
+title: Lighthouse Log, Remarks Column
+author: helper
+text: 2 a.m. Observed through the glass a figure with a lantern at {place}. It put something into {spot} -- I judge it to be the {item} -- and went away without the lantern.
+text: The lantern is still burning there. It is now four o'clock.
+
+@note spot.painter
+kind: letter
+use: clue_spot
+font: script
+title: A Letter from the Painter
+text: I painted the {item} into the picture, in the corner, where you would take it for a flourish of the brush. It is not a flourish. It is real, and it is at {place}, {spotm}, exactly where I painted it.
+text: Nobody ever looks at the corners of a picture. Nobody ever looks at the corners of anything.
+
+@note spot.lady
+kind: letter
+use: clue_spot
+font: script
+title: A Letter in a Faded Hand
+author: ghost
+text: My husband keeps the {item} {spotm}. He thinks it clever. He thinks everything he does clever.
+text: I followed him once, as far as {place}. I could see no more. Perhaps you will see better. You are not afraid of him, and I was.
+
+@note spot.bark_prayer
+kind: prayer
+use: clue_spot
+font: gothic
+title: A Prayer Written on Bark
+text: Lord, Thou knowest where I have laid the {item}: at {place}, {spotm}, as Moses was laid among the bulrushes, that it might be found by the right hand and no other.
+text: Let the finder be humble, and look where the proud would not stoop.
+
+# ========================================================= clue_sequence
+
+@note seq.ringers
+kind: notice
+use: clue_sequence
+font: roman
+title: Rules for the Ringers of {church}
+text: No ringer to ring in liquor, nor in spurs, nor with his hat on, on pain of sixpence.
+text: The Dead Peal for the drowned is to be rung thus, and in no other order: {seq}.
+text: Whoso rings it wrong shall pay a shilling and ring no more; and let him look to his door that night.
+
+@note seq.prayer
+kind: prayer
+use: clue_sequence
+font: script
+title: A Prayer for the Order of Things
+text: Lord, Thou didst make all things in their order: light before the firmament, the firmament before the sea.
+text: Let me keep the order that was taught me and not stray from it: {seq}. In that order, Lord, and no other, as Thou art my witness.
+text: Amen.
+
+@note seq.skipping
+kind: poem
+use: clue_sequence
+font: roman
+title: A Skipping Rhyme
+author: child
+text: One for the drowned and two for the dead, / Three for the lady with weed in her head; / Touch them in turn and touch them true:
+text: {seq} --
+text: And the lady will never come looking for you.
+
+@note seq.organ
+kind: diary
+use: clue_sequence
+font: script
+title: Pencilled in the Organist's Book
+text: For the voluntary at the funeral, not the usual. The departed asked for an air of {dead.his} own.
+text: The notes are to be sounded thus: {seq}. Slowly. Then a silence as long as a breath held under water.
+text: I played it once, to practise. Something in the loft above me sang the next phrase.
+
+@note seq.altar_stone
+kind: inscription
+use: clue_sequence
+font: gothic
+title: Cut upon the Altar Stone
+text: WHO WOULD OPEN THE WAY, LET HIM GREET THE STONES AS THE SUN GREETETH THEM:
+text: {seq}.
+text: AND LET HIM NOT LOOK BACK VNTIL THE LAST.
+
+@note seq.hymn
+kind: poem
+use: clue_sequence
+font: roman
+title: A Hymn for Those in Peril (an unofficial verse)
+text: When bells beneath the water call / And drowned men climb the strand, / Then ring: {seq}, / And take them by the hand.
+text: So shall they find the narrow way / That leads them to their rest, / And trouble not the living more, / Nor knock, nor be our guest.
+
+@note seq.calling
+kind: recipe
+use: clue_sequence
+font: script
+title: How to Call Them Home
+author: witch
+text: Salt in a ring. A candle at the north. Your own name said backwards, once, so they know you mean it.
+text: Then call them by their tokens, in this order and no other: {seq}.
+text: Get it wrong and something else will come. It always does. It has been waiting longer than they have.
+
+@note seq.tune
+kind: letter
+use: clue_sequence
+font: script
+title: A Letter from {lover.first}
+author: lover
+text: Do you remember the tune I used to hum on the stair, the one you said had no ending? It has an ending. I found it here.
+text: {seq}. That is all of it. Play it where the bells are, and I will hear.
+text: -- {lover.first}
+
+@note seq.signals
+kind: log
+use: clue_sequence
+font: roman
+title: Private Signals of the Free Traders
+author: villain
+text: When the coast is clear, show from the cliff: {seq}.
+text: Any other order means the revenue is ashore, and the boats are to stand off till the next dark moon.
+text: Burn this. (Not burned.)
+
+# ============================================================ clue_lover
+
+@note lover.first_letter
+kind: letter
+use: clue_lover
+font: script
+title: A Letter from {lover.first}
+author: lover
+text: My dearest {player.first}, I write by a window that faces the sea, which is grey today, the colour of your eyes when you are being sensible. I wish you would be less sensible and come.
+text: The island is strange. They are kind to me in a way that makes me want to lock my door. There are bells at night that nobody rings.
+text: I love you. I am frightened. I do not yet know which of those is the important part. -- {lover.first}
+
+@note lover.diary
+kind: diary
+use: clue_lover
+font: script
+title: Diary of {lover.first}
+author: lover
+text: {Month}. Arrived on {island}. The house is very old, very cold and very beautiful, like an aunt one is afraid of.
+text: Walked on the cliffs. Someone was walking behind me, matching my step. When I stopped, the steps went on a moment, and then stopped too.
+text: Wrote to {player.first}. Did not post it. I cannot think why I did not post it.
+
+@note lover.diary_later
+kind: diary
+use: clue_lover
+font: script
+title: Diary of {lover.first}, Later Pages
+author: lover
+text: I have begun to dream of the water. Not of drowning; of being at home in it, as one is at home in a warm bed.
+text: Someone on {island} knows what happened to the {ship}. They look at me as though I ought to know too.
+text: If {player.first} comes, I shall tell everything. If {player.first} does not come, I shall go down to the water and find out for myself.
+
+@note lover.locket
+kind: inscription
+use: clue_lover
+font: script
+title: Inside a Locket
+text: A curl of {lover.hair} hair, bound with black silk.
+text: Engraved on the lid: For {player.first}, from {lover.first}. Not even death.
+
+@note lover.last_letter
+kind: letter
+use: clue_lover
+font: script
+title: The Last Letter
+author: lover
+text: My love -- if this reaches you, I have gone where I said I would not go. Do not follow me. I know you will follow me.
+text: There is a way off {island}, and there is a way further in. I have taken the second. If you come after me, take the first, and do not look back for me.
+text: They tell me there is a likeness of me on the island, with my {lover.eyes} eyes. Look at that, and not at whatever wears my face by night. -- {lover.first}
+
+@note lover.returned
+kind: letter
+use: clue_lover
+font: script
+title: Your Own Letter, Returned
+author: player
+text: (In your own hand:) My dearest {lover.first}, I am coming. Wait for me. Whatever the island tells you, wait.
+text: (Across it, in {lover.first}'s hand:) I waited. I am waiting. I shall wait as long as there is water in the sea.
+
+@note lover.banns
+kind: notice
+use: clue_lover
+font: roman
+title: Banns of Marriage, {church}
+text: I publish the banns of marriage between {player.full}, of {town}, and {lover.full}, of this parish. If any of you know cause or just impediment why these two persons should not be joined together in holy matrimony, ye are to declare it.
+text: (Pencilled beneath, in an unknown hand:) One of them is dead.
+
+@note lover.commonplace
+kind: diary
+use: clue_lover
+font: script
+title: A Page from {lover.first}'s Commonplace Book
+author: lover
+text: Pressed between these leaves: sea-pink from the cliff, where we said we would build a house.
+text: 'Tis better to have loved and lost than never to have loved at all. Mr. Tennyson had not lost enough, I think, when he wrote that.
+text: I would rather have loved and kept. I would rather have loved and kept.
+
+@note lover.physician
+kind: letter
+use: clue_lover
+font: script
+title: A Physician's Letter Concerning {lover.first}
+text: Dear friend, I write as the physician of {island}, because no one else will. {Lover.first} was under my care. In my professional opinion {lover.he} died of a chill taken in the {month} gales.
+text: I am obliged also to tell you that {lover.he} was seen upon the strand the following evening, and spoke to the fishermen, and asked them whether you had come.
+text: I have certified the death. I do not withdraw the certificate. I merely tell you what was seen.
+
+@note lover.verses
+kind: poem
+use: clue_lover
+font: script
+title: Verses in {lover.first}'s Hand
+author: lover
+text: When I am gone, love, do not weep / Beside the churchyard wall; / I shall not lie where they lay me, / I shall not lie at all.
+text: Look for me where the water turns / Against the evening tide; / I shall be waiting where I said, / And waiting at your side.
+
+@note lover.miniature
+kind: inscription
+use: clue_lover
+font: roman
+title: On the Back of a Miniature
+text: {lover.full}. Aged {lover.age}. Hair {lover.hair}, eyes {lover.eyes}. Taken at {town}, in the spring.
+text: (Below, in another hand:) Taken again at {island}, in the autumn, by the sea.
+
+# ============================================================ clue_witch
+
+@note witch.examination
+kind: clipping
+use: clue_witch
+font: roman
+title: The Examination of {witch.name}
+text: Examined before the justices: {witch.name}, of {witch.home}, accused by {witch.his} neighbours of bewitching cattle, souring milk and raising storms.
+text: Being asked whether {witch.he} had made a compact with the Devil, {witch.he} answered that {witch.he} had never been introduced.
+text: Being swum in the millpond, {witch.he} floated, and was adjudged guilty. Being asked if {witch.he} had anything to say, {witch.he} said only that the pond was very cold, and that the justices' children would remember it.
+
+@note witch.door_charm
+kind: recipe
+use: clue_witch
+font: script
+title: To Keep the Drowned from the Door
+author: witch
+text: A handful of salt from the sea, a sprig of rowan, and three hairs from the head of the one they come for. Bind with red thread.
+text: Hang it over the lintel at dusk. Do not take it down for any voice, however dear.
+text: If it is taken down, it was not for want of the charm. It was for want of the heart. -- {witch.first}
+
+@note witch.black_wax
+kind: letter
+use: clue_witch
+font: script
+title: A Letter Sealed with Black Wax
+author: witch
+text: You want to leave. Everyone wants to leave. I can arrange it.
+text: Come to {witch.home} when the moon is dark. Bring something you love. Not something you value -- something you love. The difference will be the price.
+text: I don't lie, whatever they tell you in church. I only don't explain. -- {witch.name}
+
+@note witch.herbal
+kind: recipe
+use: clue_witch
+font: script
+title: Leaves from a Herbal
+author: witch
+text: Foxglove: for the heart, a little; to stop the heart, a little more. The difference is a matter of grains, and of intentions.
+text: Yew: for nothing. Yew is for the dead, and the dead want no physic.
+text: Mandrake: do not pull it yourself. Get a dog to do it, and be kind to the dog after.
+text: (On the flyleaf:) {witch.name}, {witch.his} book. Whoever borrows it had better bring it back.
+
+@note witch.unpreached
+kind: sermon
+use: clue_witch
+font: roman
+title: Notes for a Sermon Against Witchcraft
+author: elder
+text: Text: Thou shalt not suffer a witch to live. Exodus xxii.
+text: Heads: First, that {witch.name} is a witch. Second, that {witch.he} has done no harm I can prove. Third, that {witch.he} delivered my own child when the doctor would not come.
+text: (The sermon was not preached.)
+
+@note witch.mother_stone
+kind: inscription
+use: clue_witch
+font: gothic
+title: Cut on a Stone Outside the Churchyard Wall
+text: HERE LIETH THE MOTHER OF {witch.full}, WHOM THE PARISH WOULD NOT LAY IN HOLY GROUND.
+text: WHAT SHE KNEW, HER CHILD KNOWETH. LET THE PARISH REMEMBER IT.
+
+@note witch.child_visit
+kind: letter
+use: clue_witch
+font: script
+title: A Child's Note
+author: child
+text: I went to the witch's house. {Witch.he} gave me milk and a biscuit and did not eat me.
+text: {Witch.he} has a black cat called Parson. {Witch.he} says it is because it sits in the best chair and says nothing useful.
+text: {Witch.he} said if ever I need {witch.him} I should leave a white stone on the step. I have one in my pocket, just in case.
+
+@note witch.articles
+kind: will
+use: clue_witch
+font: gothic
+title: Articles of Agreement
+author: witch
+text: BETWEEN {witch.full}, of {witch.home}, of the one part, and the Undersigned, of the other part.
+text: The said {witch.first} shall grant the Undersigned passage from {island}, or such other boon as may be named, freely and in good faith.
+text: In consideration whereof the Undersigned shall give, at a time of the said {witch.first}'s choosing, one thing which the Undersigned shall not know was theirs until it is gone.
+
+# =============================================================== warning
+
+@note warn.causeway
+kind: notice
+use: warning
+font: roman
+title: NOTICE
+text: The causeway is covered at half-tide and is NOT to be attempted after dusk.
+text: Persons are particularly cautioned against following lights or voices upon the sands. There are none there that mean you well.
+text: By order. {year}.
+
+@note warn.knock
+kind: notice
+use: warning
+font: script
+title: A Card Pinned Inside a Cottage Door
+text: If it knocks three times, do not answer.
+text: If it calls you by name, do not answer.
+text: If it is someone you buried, DO NOT ANSWER.
+
+@note warn.bell
+kind: notice
+use: warning
+font: roman
+title: To the Parishioners of {church}
+text: The bell is not to be rung after curfew for any cause, nor tolled for any person whose body has not been recovered.
+text: Those who hear it rung after dark are asked to keep within doors, to say the Lord's Prayer once through, slowly, and not to go to the window.
+
+@note warn.bathing
+kind: notice
+use: warning
+font: roman
+title: Bathing Prohibited
+text: Visitors are warned that bathing from the north beach is strictly prohibited, on account of {menace} and of the currents.
+text: Bodies are not always recovered. Those that are recovered are not always the ones that were lost.
+
+@note warn.orchard
+kind: inscription
+use: warning
+font: gothic
+title: Painted on the Orchard Gate
+text: EAT NOT OF THIS FRUIT.
+text: DIG NOT IN THIS GROUND.
+text: THEY ARE NOT SLEEPING.
+
+@note warn.mortsafe
+kind: notice
+use: warning
+font: roman
+title: Caution to Resurrection Men
+text: Take notice that this burying-ground is watched nightly by armed men, that the graves are protected with iron, and that spring-guns are set among the stones.
+text: Take further notice that the parish is no longer certain who is digging, nor from which side.
+
+@note warn.hill
+kind: letter
+use: warning
+font: script
+title: A Note Left for a Stranger
+author: elder
+text: You will be invited to the hill. Do not go. If you go, do not eat. If you eat, do not stay. If you stay, do not count the years.
+text: If you hear music under the ground, stop your ears and walk the other way. If you cannot stop your ears, run.
+
+@note warn.glass
+kind: inscription
+use: warning
+font: gothic
+title: Above the Gallery Door
+text: LOOK NOT LONG INTO THE GLASS AFTER CANDLE-LIGHT, FOR WHAT LOOKETH BACK IS NOT ALWAYS THINE OWN.

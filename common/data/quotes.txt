@@ -1,0 +1,1469 @@
+# Revenant -- quotes.txt
+# Public-domain quotations (authors who died long before 1925; the Bible
+# in the King James Version; the Book of Common Prayer; traditional
+# ballads). Each quote is one text: line, with \n for verse breaks.
+# Dickinson is quoted from the 1890-1896 editions. Spelling is modernised
+# only where noted (Milton).
+# tags: death love ghost witch sea grief night madness resurrection hope
+# faith nature time
+
+# ---------------------------------------------------------------- Poe
+
+@quote poe_raven_shadow
+text: And my soul from out that shadow that lies floating on the floor\nShall be lifted--nevermore!
+by: Edgar Allan Poe, The Raven
+tags: grief death night
+
+@quote poe_raven_darkness
+text: Deep into that darkness peering, long I stood there wondering, fearing,\nDoubting, dreaming dreams no mortal ever dared to dream before;
+by: Edgar Allan Poe, The Raven
+tags: night madness
+
+@quote poe_raven_december
+text: Ah, distinctly I remember it was in the bleak December;\nAnd each separate dying ember wrought its ghost upon the floor.
+by: Edgar Allan Poe, The Raven
+tags: ghost night grief
+
+@quote poe_dream
+text: All that we see or seem\nIs but a dream within a dream.
+by: Edgar Allan Poe, A Dream Within a Dream
+tags: madness time
+
+@quote poe_annabel_kingdom
+text: It was many and many a year ago,\nIn a kingdom by the sea,\nThat a maiden there lived whom you may know\nBy the name of Annabel Lee;
+by: Edgar Allan Poe, Annabel Lee
+tags: love sea death
+
+@quote poe_annabel_tomb
+text: And so, all the night-tide, I lie down by the side\nOf my darling--my darling--my life and my bride,\nIn her sepulchre there by the sea--\nIn her tomb by the sounding sea.
+by: Edgar Allan Poe, Annabel Lee
+tags: love death sea grief
+
+@quote poe_premature
+text: The boundaries which divide Life from Death are at best shadowy and vague. Who shall say where the one ends, and where the other begins?
+by: Edgar Allan Poe, The Premature Burial
+tags: death resurrection
+
+@quote poe_insane
+text: I became insane, with long intervals of horrible sanity.
+by: Edgar Allan Poe, letter to George W. Eveleth, 1848
+tags: madness
+
+@quote poe_city_sea
+text: Lo! Death has reared himself a throne\nIn a strange city lying alone\nFar down within the dim West,
+by: Edgar Allan Poe, The City in the Sea
+tags: death sea
+
+@quote poe_red_death
+text: And Darkness and Decay and the Red Death held illimitable dominion over all.
+by: Edgar Allan Poe, The Masque of the Red Death
+tags: death
+
+@quote poe_usher
+text: During the whole of a dull, dark, and soundless day in the autumn of the year, when the clouds hung oppressively low in the heavens, I had been passing alone, on horseback, through a singularly dreary tract of country;
+by: Edgar Allan Poe, The Fall of the House of Usher
+tags: nature time
+
+@quote poe_conqueror_worm
+text: Out--out are the lights--out all!\nAnd, over each quivering form,\nThe curtain, a funeral pall,\nComes down with the rush of a storm,
+by: Edgar Allan Poe, The Conqueror Worm
+tags: death
+
+@quote poe_ligeia
+text: Man doth not yield himself to the angels, nor unto death utterly, save only through the weakness of his feeble will.
+by: Edgar Allan Poe, Ligeia (after Joseph Glanvill)
+tags: death resurrection
+
+@quote poe_bells
+text: Hear the tolling of the bells--\nIron bells!\nWhat a world of solemn thought their monody compels!
+by: Edgar Allan Poe, The Bells
+tags: death night time
+
+@quote poe_alone
+text: From childhood's hour I have not been\nAs others were--I have not seen\nAs others saw--
+by: Edgar Allan Poe, Alone
+tags: madness
+
+@quote poe_spirits
+text: Thy soul shall find itself alone\n'Mid dark thoughts of the gray tombstone--
+by: Edgar Allan Poe, Spirits of the Dead
+tags: death ghost
+
+@quote poe_ulalume
+text: The skies they were ashen and sober;\nThe leaves they were crisped and sere--\nThe leaves they were withering and sere;
+by: Edgar Allan Poe, Ulalume
+tags: grief nature
+
+@quote poe_annie
+text: And the fever called "Living"\nIs conquered at last.
+by: Edgar Allan Poe, For Annie
+tags: death hope
+
+# ---------------------------------------------------------------- Byron
+
+@quote byron_walks
+text: She walks in beauty, like the night\nOf cloudless climes and starry skies;\nAnd all that's best of dark and bright\nMeet in her aspect and her eyes:
+by: Lord Byron, She Walks in Beauty
+tags: love night
+
+@quote byron_roving
+text: So, we'll go no more a roving\nSo late into the night,\nThough the heart be still as loving,\nAnd the moon be still as bright.
+by: Lord Byron, So, We'll Go No More a Roving
+tags: love night time
+
+@quote byron_pathless
+text: There is a pleasure in the pathless woods,\nThere is a rapture on the lonely shore,\nThere is society, where none intrudes,\nBy the deep Sea, and music in its roar:
+by: Lord Byron, Childe Harold's Pilgrimage, Canto IV
+tags: sea nature
+
+@quote byron_ocean
+text: Roll on, thou deep and dark blue Ocean--roll!\nTen thousand fleets sweep over thee in vain;\nMan marks the earth with ruin--his control\nStops with the shore;
+by: Lord Byron, Childe Harold's Pilgrimage, Canto IV
+tags: sea
+
+@quote byron_darkness
+text: I had a dream, which was not all a dream.\nThe bright sun was extinguish'd, and the stars\nDid wander darkling in the eternal space,
+by: Lord Byron, Darkness
+tags: night madness
+
+@quote byron_parted
+text: When we two parted\nIn silence and tears,\nHalf broken-hearted\nTo sever for years,
+by: Lord Byron, When We Two Parted
+tags: love grief
+
+@quote byron_meet
+text: If I should meet thee\nAfter long years,\nHow should I greet thee?--\nWith silence and tears.
+by: Lord Byron, When We Two Parted
+tags: love grief time
+
+@quote byron_manfred
+text: Sorrow is knowledge: they who know the most\nMust mourn the deepest o'er the fatal truth,\nThe Tree of Knowledge is not that of Life.
+by: Lord Byron, Manfred
+tags: grief madness
+
+@quote byron_sennacherib
+text: For the Angel of Death spread his wings on the blast,\nAnd breathed in the face of the foe as he pass'd;
+by: Lord Byron, The Destruction of Sennacherib
+tags: death
+
+# ---------------------------------------------------------------- P. B. Shelley
+
+@quote shelley_ozymandias
+text: "My name is Ozymandias, king of kings:\nLook on my works, ye Mighty, and despair!"\nNothing beside remains. Round the decay\nOf that colossal wreck, boundless and bare\nThe lone and level sands stretch far away.
+by: Percy Bysshe Shelley, Ozymandias
+tags: time death
+
+@quote shelley_music
+text: Music, when soft voices die,\nVibrates in the memory--
+by: Percy Bysshe Shelley, To --
+tags: grief love time
+
+@quote shelley_adonais_peace
+text: Peace, peace! he is not dead, he doth not sleep--\nHe hath awakened from the dream of life--
+by: Percy Bysshe Shelley, Adonais
+tags: death resurrection grief
+
+@quote shelley_adonais_one
+text: The One remains, the many change and pass;\nHeaven's light forever shines, Earth's shadows fly;\nLife, like a dome of many-coloured glass,\nStains the white radiance of Eternity,\nUntil Death tramples it to fragments.
+by: Percy Bysshe Shelley, Adonais
+tags: death faith time
+
+@quote shelley_west_wind
+text: O, Wind,\nIf Winter comes, can Spring be far behind?
+by: Percy Bysshe Shelley, Ode to the West Wind
+tags: hope nature
+
+@quote shelley_love_philosophy
+text: Nothing in the world is single;\nAll things by a law divine\nIn one spirit meet and mingle.\nWhy not I with thine?--
+by: Percy Bysshe Shelley, Love's Philosophy
+tags: love nature
+
+@quote shelley_veil
+text: Lift not the painted veil which those who live\nCall Life:
+by: Percy Bysshe Shelley, Sonnet
+tags: death madness
+
+@quote shelley_skylark
+text: We look before and after,\nAnd pine for what is not:\nOur sincerest laughter\nWith some pain is fraught;\nOur sweetest songs are those that tell of saddest thought.
+by: Percy Bysshe Shelley, To a Skylark
+tags: grief love
+
+@quote shelley_mutability
+text: We are as clouds that veil the midnight moon;\nHow restlessly they speed, and gleam, and quiver,\nStreaking the darkness radiantly!--yet soon\nNight closes round, and they are lost for ever:
+by: Percy Bysshe Shelley, Mutability
+tags: time night
+
+# ---------------------------------------------------------------- Mary Shelley
+
+@quote mshelley_fearless
+text: Beware; for I am fearless, and therefore powerful.
+by: Mary Shelley, Frankenstein
+tags: madness
+
+@quote mshelley_fiend
+text: I was benevolent and good; misery made me a fiend. Make me happy, and I shall again be virtuous.
+by: Mary Shelley, Frankenstein
+tags: grief madness
+
+@quote mshelley_wedding
+text: I shall be with you on your wedding-night.
+by: Mary Shelley, Frankenstein
+tags: love death
+
+@quote mshelley_november
+text: It was on a dreary night of November that I beheld the accomplishment of my toils.
+by: Mary Shelley, Frankenstein
+tags: night resurrection
+
+@quote mshelley_waves
+text: He was soon borne away by the waves and lost in darkness and distance.
+by: Mary Shelley, Frankenstein
+tags: sea night
+
+# ---------------------------------------------------------------- Keats
+
+@quote keats_belle
+text: O what can ail thee, knight-at-arms,\nAlone and palely loitering?\nThe sedge has withered from the lake,\nAnd no birds sing.
+by: John Keats, La Belle Dame sans Merci
+tags: love witch nature
+
+@quote keats_thrall
+text: I saw pale kings and princes too,\nPale warriors, death-pale were they all;\nThey cried--"La Belle Dame sans Merci\nHath thee in thrall!"
+by: John Keats, La Belle Dame sans Merci
+tags: witch ghost love
+
+@quote keats_nightingale
+text: Darkling I listen; and, for many a time\nI have been half in love with easeful Death,
+by: John Keats, Ode to a Nightingale
+tags: death night love
+
+@quote keats_forlorn
+text: Forlorn! the very word is like a bell\nTo toll me back from thee to my sole self!
+by: John Keats, Ode to a Nightingale
+tags: grief
+
+@quote keats_vision
+text: Was it a vision, or a waking dream?\nFled is that music:--Do I wake or sleep?
+by: John Keats, Ode to a Nightingale
+tags: madness night
+
+@quote keats_urn
+text: "Beauty is truth, truth beauty,"--that is all\nYe know on earth, and all ye need to know.
+by: John Keats, Ode on a Grecian Urn
+tags: time faith
+
+@quote keats_autumn
+text: Season of mists and mellow fruitfulness,\nClose bosom-friend of the maturing sun;
+by: John Keats, To Autumn
+tags: nature time
+
+@quote keats_water
+text: Here lies one whose name was writ in water.
+by: John Keats, his own epitaph, 1821
+tags: death sea time
+
+@quote keats_star
+text: Bright star, would I were stedfast as thou art--\nNot in lone splendour hung aloft the night
+by: John Keats, Bright Star
+tags: love night
+
+@quote keats_agnes
+text: St. Agnes' Eve--Ah, bitter chill it was!\nThe owl, for all his feathers, was a-cold;
+by: John Keats, The Eve of St. Agnes
+tags: night
+
+@quote keats_hand
+text: This living hand, now warm and capable\nOf earnest grasping, would, if it were cold\nAnd in the icy silence of the tomb,\nSo haunt thy days and chill thy dreaming nights\nThat thou would wish thine own heart dry of blood
+by: John Keats, This Living Hand
+tags: ghost death love
+
+# ---------------------------------------------------------------- Coleridge
+
+@quote coleridge_water
+text: Water, water, every where,\nNor any drop to drink.
+by: Samuel Taylor Coleridge, The Rime of the Ancient Mariner
+tags: sea
+
+@quote coleridge_fiend
+text: Like one, that on a lonesome road\nDoth walk in fear and dread,\nAnd having once turned round walks on,\nAnd turns no more his head;\nBecause he knows, a frightful fiend\nDoth close behind him tread.
+by: Samuel Taylor Coleridge, The Rime of the Ancient Mariner
+tags: ghost night madness
+
+@quote coleridge_lifeindeath
+text: Her lips were red, her looks were free,\nHer locks were yellow as gold:\nHer skin was as white as leprosy,\nThe Night-mare LIFE-IN-DEATH was she,\nWho thicks man's blood with cold.
+by: Samuel Taylor Coleridge, The Rime of the Ancient Mariner
+tags: death witch ghost
+
+@quote coleridge_alone
+text: Alone, alone, all, all alone,\nAlone on a wide wide sea!\nAnd never a saint took pity on\nMy soul in agony.
+by: Samuel Taylor Coleridge, The Rime of the Ancient Mariner
+tags: sea grief faith
+
+@quote coleridge_painted
+text: Day after day, day after day,\nWe stuck, nor breath nor motion;\nAs idle as a painted ship\nUpon a painted ocean.
+by: Samuel Taylor Coleridge, The Rime of the Ancient Mariner
+tags: sea time
+
+@quote coleridge_slimy
+text: The many men, so beautiful!\nAnd they all dead did lie:\nAnd a thousand thousand slimy things\nLived on; and so did I.
+by: Samuel Taylor Coleridge, The Rime of the Ancient Mariner
+tags: death sea
+
+@quote coleridge_prayeth
+text: He prayeth best, who loveth best\nAll things both great and small;
+by: Samuel Taylor Coleridge, The Rime of the Ancient Mariner
+tags: faith love
+
+@quote coleridge_kubla_savage
+text: A savage place! as holy and enchanted\nAs e'er beneath a waning moon was haunted\nBy woman wailing for her demon-lover!
+by: Samuel Taylor Coleridge, Kubla Khan
+tags: love ghost night
+
+@quote coleridge_kubla_beware
+text: And all should cry, Beware! Beware!\nHis flashing eyes, his floating hair!\nWeave a circle round him thrice,\nAnd close your eyes with holy dread,\nFor he on honey-dew hath fed,\nAnd drunk the milk of Paradise.
+by: Samuel Taylor Coleridge, Kubla Khan
+tags: madness witch
+
+@quote coleridge_christabel
+text: 'Tis the middle of night by the castle clock,\nAnd the owls have awakened the crowing cock;
+by: Samuel Taylor Coleridge, Christabel
+tags: night witch
+
+# ---------------------------------------------------------------- Wordsworth
+
+@quote wordsworth_slumber
+text: A slumber did my spirit seal;\nI had no human fears:\nShe seemed a thing that could not feel\nThe touch of earthly years.\nNo motion has she now, no force;\nShe neither hears nor sees;\nRolled round in earth's diurnal course,\nWith rocks, and stones, and trees.
+by: William Wordsworth, A Slumber Did My Spirit Seal
+tags: death grief nature
+
+@quote wordsworth_lucy
+text: She lived unknown, and few could know\nWhen Lucy ceased to be;\nBut she is in her grave, and, oh,\nThe difference to me!
+by: William Wordsworth, She Dwelt among the Untrodden Ways
+tags: death grief love
+
+@quote wordsworth_birth
+text: Our birth is but a sleep and a forgetting:\nThe Soul that rises with us, our life's Star,\nHath had elsewhere its setting,\nAnd cometh from afar:
+by: William Wordsworth, Ode: Intimations of Immortality
+tags: faith time
+
+@quote wordsworth_splendour
+text: Though nothing can bring back the hour\nOf splendour in the grass, of glory in the flower;\nWe will grieve not, rather find\nStrength in what remains behind;
+by: William Wordsworth, Ode: Intimations of Immortality
+tags: grief hope
+
+@quote wordsworth_tears
+text: To me the meanest flower that blows can give\nThoughts that do often lie too deep for tears.
+by: William Wordsworth, Ode: Intimations of Immortality
+tags: nature grief
+
+@quote wordsworth_seven
+text: "How many are you, then," said I,\n"If they two are in heaven?"\nQuick was the little Maid's reply,\n"O Master! we are seven."
+by: William Wordsworth, We Are Seven
+tags: death faith
+
+@quote wordsworth_reaper
+text: Will no one tell me what she sings?--\nPerhaps the plaintive numbers flow\nFor old, unhappy, far-off things,\nAnd battles long ago:
+by: William Wordsworth, The Solitary Reaper
+tags: grief time
+
+@quote wordsworth_world
+text: The world is too much with us; late and soon,\nGetting and spending, we lay waste our powers;
+by: William Wordsworth, The World Is Too Much with Us
+tags: nature time
+
+# ---------------------------------------------------------------- Tennyson
+
+@quote tennyson_bar
+text: Sunset and evening star,\nAnd one clear call for me!\nAnd may there be no moaning of the bar,\nWhen I put out to sea,
+by: Alfred, Lord Tennyson, Crossing the Bar
+tags: death sea faith
+
+@quote tennyson_twilight
+text: Twilight and evening bell,\nAnd after that the dark!\nAnd may there be no sadness of farewell,\nWhen I embark;
+by: Alfred, Lord Tennyson, Crossing the Bar
+tags: death night faith
+
+@quote tennyson_break
+text: Break, break, break,\nOn thy cold gray stones, O Sea!\nAnd I would that my tongue could utter\nThe thoughts that arise in me.
+by: Alfred, Lord Tennyson, Break, Break, Break
+tags: sea grief
+
+@quote tennyson_hand
+text: But O for the touch of a vanish'd hand,\nAnd the sound of a voice that is still!
+by: Alfred, Lord Tennyson, Break, Break, Break
+tags: grief love ghost
+
+@quote tennyson_loved
+text: 'Tis better to have loved and lost\nThan never to have loved at all.
+by: Alfred, Lord Tennyson, In Memoriam A. H. H.
+tags: love grief
+
+@quote tennyson_claw
+text: Who trusted God was love indeed\nAnd love Creation's final law--\nTho' Nature, red in tooth and claw\nWith ravine, shriek'd against his creed--
+by: Alfred, Lord Tennyson, In Memoriam A. H. H.
+tags: nature faith
+
+@quote tennyson_dark_house
+text: Dark house, by which once more I stand\nHere in the long unlovely street,\nDoors, where my heart was used to beat\nSo quickly, waiting for a hand,
+by: Alfred, Lord Tennyson, In Memoriam A. H. H.
+tags: grief love
+
+@quote tennyson_bells
+text: Ring out, wild bells, to the wild sky,\nThe flying cloud, the frosty light:\nThe year is dying in the night;\nRing out, wild bells, and let him die.
+by: Alfred, Lord Tennyson, In Memoriam A. H. H.
+tags: time night hope
+
+@quote tennyson_mariana
+text: She only said, "My life is dreary,\nHe cometh not," she said;\nShe said, "I am aweary, aweary,\nI would that I were dead!"
+by: Alfred, Lord Tennyson, Mariana
+tags: grief love
+
+@quote tennyson_shalott
+text: Out flew the web and floated wide;\nThe mirror crack'd from side to side;\n"The curse is come upon me," cried\nThe Lady of Shalott.
+by: Alfred, Lord Tennyson, The Lady of Shalott
+tags: witch love madness
+
+@quote tennyson_tears
+text: Tears, idle tears, I know not what they mean,\nTears from the depth of some divine despair\nRise in the heart, and gather to the eyes,\nIn looking on the happy Autumn-fields,\nAnd thinking of the days that are no more.
+by: Alfred, Lord Tennyson, The Princess
+tags: grief time
+
+@quote tennyson_kraken
+text: Below the thunders of the upper deep;\nFar, far beneath in the abysmal sea,\nHis ancient, dreamless, uninvaded sleep\nThe Kraken sleepeth:
+by: Alfred, Lord Tennyson, The Kraken
+tags: sea
+
+@quote tennyson_ulysses
+text: Tho' much is taken, much abides; and tho'\nWe are not now that strength which in old days\nMoved earth and heaven, that which we are, we are;
+by: Alfred, Lord Tennyson, Ulysses
+tags: time hope
+
+@quote tennyson_maud
+text: Come into the garden, Maud,\nFor the black bat, night, has flown,
+by: Alfred, Lord Tennyson, Maud
+tags: love night
+
+# ---------------------------------------------------------------- Christina Rossetti
+
+@quote crossetti_remember
+text: Remember me when I am gone away,\nGone far away into the silent land;
+by: Christina Rossetti, Remember
+tags: death love grief
+
+@quote crossetti_forget
+text: Better by far you should forget and smile\nThan that you should remember and be sad.
+by: Christina Rossetti, Remember
+tags: grief love hope
+
+@quote crossetti_song
+text: When I am dead, my dearest,\nSing no sad songs for me;\nPlant thou no roses at my head,\nNor shady cypress tree:
+by: Christina Rossetti, Song
+tags: death love
+
+@quote crossetti_haply
+text: And dreaming through the twilight\nThat doth not rise nor set,\nHaply I may remember,\nAnd haply may forget.
+by: Christina Rossetti, Song
+tags: death time
+
+@quote crossetti_goblin
+text: We must not look at goblin men,\nWe must not buy their fruits:\nWho knows upon what soil they fed\nTheir hungry thirsty roots?
+by: Christina Rossetti, Goblin Market
+tags: witch
+
+@quote crossetti_echo
+text: Come to me in the silence of the night;\nCome in the speaking silence of a dream;
+by: Christina Rossetti, Echo
+tags: ghost love night
+
+@quote crossetti_uphill
+text: Does the road wind up-hill all the way?\nYes, to the very end.\nWill the day's journey take the whole long day?\nFrom morn to night, my friend.
+by: Christina Rossetti, Up-Hill
+tags: time death
+
+@quote crossetti_wind
+text: Who has seen the wind?\nNeither I nor you:\nBut when the leaves hang trembling,\nThe wind is passing through.
+by: Christina Rossetti, Sing-Song
+tags: nature ghost
+
+# ---------------------------------------------------------------- D. G. Rossetti
+
+@quote dgrossetti_sudden
+text: I have been here before,\nBut when or how I cannot tell:
+by: Dante Gabriel Rossetti, Sudden Light
+tags: ghost time
+
+@quote dgrossetti_damozel
+text: The blessed damozel leaned out\nFrom the gold bar of Heaven;\nHer eyes were deeper than the depth\nOf waters stilled at even;
+by: Dante Gabriel Rossetti, The Blessed Damozel
+tags: love death faith
+
+@quote dgrossetti_mighthavebeen
+text: Look in my face; my name is Might-have-been;\nI am also call'd No-more, Too-late, Farewell;
+by: Dante Gabriel Rossetti, A Superscription
+tags: grief time
+
+# ---------------------------------------------------------------- Emily Bronte
+
+@quote ebronte_cold
+text: Cold in the earth--and the deep snow piled above thee,\nFar, far removed, cold in the dreary grave!
+by: Emily Bronte, Remembrance
+tags: death grief love
+
+@quote ebronte_coward
+text: No coward soul is mine,\nNo trembler in the world's storm-troubled sphere:
+by: Emily Bronte, No Coward Soul Is Mine
+tags: faith
+
+@quote ebronte_darkening
+text: The night is darkening round me,\nThe wild winds coldly blow;\nBut a tyrant spell has bound me\nAnd I cannot, cannot go.
+by: Emily Bronte, Spellbound
+tags: night witch
+
+@quote ebronte_souls
+text: Whatever our souls are made of, his and mine are the same;
+by: Emily Bronte, Wuthering Heights
+tags: love
+
+@quote ebronte_live
+text: I cannot live without my life! I cannot live without my soul!
+by: Emily Bronte, Wuthering Heights
+tags: love grief madness
+
+@quote ebronte_haunt
+text: Be with me always--take any form--drive me mad! only do not leave me in this abyss, where I cannot find you!
+by: Emily Bronte, Wuthering Heights
+tags: ghost love madness
+
+@quote ebronte_sleepers
+text: I lingered round them, under that benign sky: watched the moths fluttering among the heath and hare-bells, listened to the soft wind breathing through the grass, and wondered how any one could ever imagine unquiet slumbers for the sleepers in that quiet earth.
+by: Emily Bronte, Wuthering Heights
+tags: death nature ghost
+
+@quote ebronte_letmein
+text: "Let me in--let me in!" ... "I'm come home: I'd lost my way on the moor!"
+by: Emily Bronte, Wuthering Heights
+tags: ghost night
+
+@quote ebronte_dreams
+text: I've dreamt in my life dreams that have stayed with me ever after, and changed my ideas; they've gone through and through me, like wine through water, and altered the colour of my mind.
+by: Emily Bronte, Wuthering Heights
+tags: madness night
+
+# ---------------------------------------------------------------- Charlotte Bronte
+
+@quote cbronte_bird
+text: I am no bird; and no net ensnares me: I am a free human being with an independent will,
+by: Charlotte Bronte, Jane Eyre
+tags: hope
+
+@quote cbronte_laugh
+text: This was a demoniac laugh--low, suppressed, and deep--uttered, as it seemed, at the very keyhole of my chamber door.
+by: Charlotte Bronte, Jane Eyre
+tags: madness night
+
+@quote cbronte_soulless
+text: Do you think, because I am poor, obscure, plain, and little, I am soulless and heartless? You think wrong!--I have as much soul as you,--and full as much heart!
+by: Charlotte Bronte, Jane Eyre
+tags: love
+
+@quote cbronte_villette
+text: Here pause: pause at once. There is enough said. Trouble no quiet, kind heart; leave sunny imaginations hope.
+by: Charlotte Bronte, Villette
+tags: hope grief sea
+
+# ---------------------------------------------------------------- Le Fanu
+
+@quote lefanu_rapture
+text: In the rapture of my enormous humiliation I live in your warm life, and you shall die--die, sweetly die--into mine.
+by: J. Sheridan Le Fanu, Carmilla
+tags: love death
+
+@quote lefanu_step
+text: and often from a reverie I have started, fancying I heard the light step of Carmilla at the drawing-room door.
+by: J. Sheridan Le Fanu, Carmilla
+tags: ghost
+
+@quote lefanu_vampire
+text: The vampire is prone to be fascinated with an engrossing vehemence, resembling the passion of love, by particular persons.
+by: J. Sheridan Le Fanu, Carmilla
+tags: love death
+
+# ---------------------------------------------------------------- Stoker
+
+@quote stoker_children
+text: Listen to them--the children of the night. What music they make!
+by: Bram Stoker, Dracula
+tags: night
+
+@quote stoker_welcome
+text: Welcome to my house! Enter freely and of your own will!
+by: Bram Stoker, Dracula
+tags: night
+
+@quote stoker_dead_travel
+text: For the dead travel fast.
+by: Bram Stoker, Dracula
+tags: death ghost
+
+@quote stoker_george
+text: It is the eve of St. George's Day. Do you not know that to-night, when the clock strikes midnight, all the evil things in the world will have full sway?
+by: Bram Stoker, Dracula
+tags: night witch
+
+@quote stoker_blood
+text: The blood is the life! The blood is the life!
+by: Bram Stoker, Dracula
+tags: madness death
+
+@quote stoker_transylvania
+text: We are in Transylvania; and Transylvania is not England. Our ways are not your ways, and there shall be to you many strange things.
+by: Bram Stoker, Dracula
+tags: night
+
+# ---------------------------------------------------------------- Hawthorne
+
+@quote hawthorne_devil
+text: "My Faith is gone!" ... "There is no good on earth; and sin is but a name. Come, devil! for to thee is this world given."
+by: Nathaniel Hawthorne, Young Goodman Brown
+tags: witch faith madness
+
+@quote hawthorne_evil
+text: Evil is the nature of mankind. Evil must be your only happiness.
+by: Nathaniel Hawthorne, Young Goodman Brown
+tags: witch
+
+@quote hawthorne_dream
+text: Had Goodman Brown fallen asleep in the forest and only dreamed a wild dream of a witch-meeting?
+by: Nathaniel Hawthorne, Young Goodman Brown
+tags: witch night madness
+
+@quote hawthorne_face
+text: No man, for any considerable period, can wear one face to himself and another to the multitude, without finally getting bewildered as to which may be the true.
+by: Nathaniel Hawthorne, The Scarlet Letter
+tags: madness
+
+@quote hawthorne_blood
+text: God will give him blood to drink!
+by: Nathaniel Hawthorne, The House of the Seven Gables
+tags: witch death
+
+@quote hawthorne_veil
+text: I look around me, and, lo! on every visage a Black Veil!
+by: Nathaniel Hawthorne, The Minister's Black Veil
+tags: death grief
+
+# ---------------------------------------------------------------- Dickinson
+
+@quote dickinson_death
+text: Because I could not stop for Death,\nHe kindly stopped for me;\nThe carriage held but just ourselves\nAnd Immortality.
+by: Emily Dickinson, Poems (1890)
+tags: death time
+
+@quote dickinson_chamber
+text: One need not be a chamber to be haunted,\nOne need not be a house;\nThe brain has corridors surpassing\nMaterial place.
+by: Emily Dickinson, Poems, Second Series (1891)
+tags: ghost madness
+
+@quote dickinson_hope
+text: Hope is the thing with feathers\nThat perches in the soul,
+by: Emily Dickinson, Poems, Second Series (1891)
+tags: hope
+
+@quote dickinson_fly
+text: I heard a fly buzz when I died;\nThe stillness round my form\nWas like the stillness in the air\nBetween the heaves of storm.
+by: Emily Dickinson, Poems, Third Series (1896)
+tags: death
+
+@quote dickinson_slant
+text: There's a certain slant of light,\nOn winter afternoons,\nThat oppresses, like the weight\nOf cathedral tunes.
+by: Emily Dickinson, Poems (1890)
+tags: grief nature faith
+
+@quote dickinson_funeral
+text: I felt a funeral in my brain,\nAnd mourners, to and fro,\nKept treading, treading, till it seemed\nThat sense was breaking through.
+by: Emily Dickinson, Poems, Third Series (1896)
+tags: madness death
+
+@quote dickinson_parting
+text: Parting is all we know of heaven,\nAnd all we need of hell.
+by: Emily Dickinson, Poems, Third Series (1896)
+tags: grief love
+
+@quote dickinson_beauty
+text: I died for beauty, but was scarce\nAdjusted in the tomb,\nWhen one who died for truth was lain\nIn an adjoining room.
+by: Emily Dickinson, Poems (1890)
+tags: death
+
+@quote dickinson_wild
+text: Wild nights! Wild nights!\nWere I with thee,\nWild nights should be\nOur luxury!
+by: Emily Dickinson, Poems, Second Series (1891)
+tags: love night
+
+# ---------------------------------------------------------------- Longfellow
+
+@quote longfellow_chair
+text: There is no flock, however watched and tended,\nBut one dead lamb is there!\nThere is no fireside, howsoe'er defended,\nBut has one vacant chair!
+by: Henry Wadsworth Longfellow, Resignation
+tags: death grief
+
+@quote longfellow_hesperus
+text: It was the schooner Hesperus,\nThat sailed the wintry sea;\nAnd the skipper had taken his little daughter,\nTo bear him company.
+by: Henry Wadsworth Longfellow, The Wreck of the Hesperus
+tags: sea
+
+@quote longfellow_hesperus_mast
+text: At daybreak, on the bleak sea-beach,\nA fisherman stood aghast,\nTo see the form of a maiden fair,\nLashed close to a drifting mast.
+by: Henry Wadsworth Longfellow, The Wreck of the Hesperus
+tags: sea death
+
+@quote longfellow_haunted
+text: All houses wherein men have lived and died\nAre haunted houses. Through the open doors\nThe harmless phantoms on their errands glide,\nWith feet that make no sound upon the floors.
+by: Henry Wadsworth Longfellow, Haunted Houses
+tags: ghost
+
+@quote longfellow_ships
+text: Ships that pass in the night, and speak each other in passing,\nOnly a signal shown and a distant voice in the darkness;
+by: Henry Wadsworth Longfellow, Tales of a Wayside Inn
+tags: sea night love
+
+@quote longfellow_rain
+text: Be still, sad heart! and cease repining;\nBehind the clouds is the sun still shining;\nThy fate is the common fate of all,\nInto each life some rain must fall,
+by: Henry Wadsworth Longfellow, The Rainy Day
+tags: hope grief
+
+@quote longfellow_drums
+text: Art is long, and Time is fleeting,\nAnd our hearts, though stout and brave,\nStill, like muffled drums, are beating\nFuneral marches to the grave.
+by: Henry Wadsworth Longfellow, A Psalm of Life
+tags: death time
+
+@quote longfellow_dust
+text: Dust thou art, to dust returnest,\nWas not spoken of the soul.
+by: Henry Wadsworth Longfellow, A Psalm of Life
+tags: death faith resurrection
+
+@quote longfellow_tide
+text: The tide rises, the tide falls,\nThe twilight darkens, the curlew calls;
+by: Henry Wadsworth Longfellow, The Tide Rises, the Tide Falls
+tags: sea time
+
+@quote longfellow_forest
+text: This is the forest primeval. The murmuring pines and the hemlocks,\nBearded with moss, and in garments green, indistinct in the twilight,
+by: Henry Wadsworth Longfellow, Evangeline
+tags: nature
+
+# ---------------------------------------------------------------- the Brownings
+
+@quote ebb_count
+text: I love thee with the breath,\nSmiles, tears, of all my life!--and, if God choose,\nI shall but love thee better after death.
+by: Elizabeth Barrett Browning, Sonnets from the Portuguese, XLIII
+tags: love death faith
+
+@quote ebb_grief
+text: I tell you, hopeless grief is passionless;\nThat only men incredulous of despair,\nHalf-taught in anguish, through the midnight air\nBeat upward to God's throne in loud access\nOf shrieking and reproach.
+by: Elizabeth Barrett Browning, Grief
+tags: grief faith
+
+@quote ebb_heaven
+text: Earth's crammed with heaven,\nAnd every common bush afire with God;
+by: Elizabeth Barrett Browning, Aurora Leigh
+tags: faith nature
+
+@quote rbrowning_duchess
+text: That's my last Duchess painted on the wall,\nLooking as if she were alive.
+by: Robert Browning, My Last Duchess
+tags: death
+
+@quote rbrowning_smiles
+text: I gave commands;\nThen all smiles stopped together. There she stands\nAs if alive.
+by: Robert Browning, My Last Duchess
+tags: death madness
+
+@quote rbrowning_porphyria
+text: That moment she was mine, mine, fair,\nPerfectly pure and good: I found\nA thing to do, and all her hair\nIn one long yellow string I wound\nThree times her little throat around,\nAnd strangled her.
+by: Robert Browning, Porphyria's Lover
+tags: love madness death
+
+@quote rbrowning_porphyria_end
+text: And all night long we have not stirred,\nAnd yet God has not said a word!
+by: Robert Browning, Porphyria's Lover
+tags: madness faith night
+
+@quote rbrowning_roland
+text: Dauntless the slug-horn to my lips I set,\nAnd blew. "Childe Roland to the Dark Tower came."
+by: Robert Browning, Childe Roland to the Dark Tower Came
+tags: death
+
+@quote rbrowning_reach
+text: Ah, but a man's reach should exceed his grasp,\nOr what's a heaven for?
+by: Robert Browning, Andrea del Sarto
+tags: hope faith
+
+# ---------------------------------------------------------------- Hardy
+
+@quote hardy_voice
+text: Woman much missed, how you call to me, call to me,\nSaying that now you are not as you were\nWhen you had changed from the one who was all to me,\nBut as at first, when our day was fair.
+by: Thomas Hardy, The Voice
+tags: ghost love grief
+
+@quote hardy_twain
+text: In a solitude of the sea\nDeep from human vanity,\nAnd the Pride of Life that planned her, stilly couches she.
+by: Thomas Hardy, The Convergence of the Twain
+tags: sea
+
+@quote hardy_thrush
+text: I leant upon a coppice gate\nWhen Frost was spectre-grey,\nAnd Winter's dregs made desolate\nThe weakening eye of day.
+by: Thomas Hardy, The Darkling Thrush
+tags: nature time
+
+@quote hardy_digging
+text: "Ah, are you digging on my grave,\nMy loved one?--planting rue?"
+by: Thomas Hardy, Ah, Are You Digging on My Grave?
+tags: death love
+
+@quote hardy_tess
+text: "Justice" was done, and the President of the Immortals, in Aeschylean phrase, had ended his sport with Tess.
+by: Thomas Hardy, Tess of the d'Urbervilles
+tags: death faith
+
+@quote hardy_channel
+text: That night your great guns, unawares,\nShook all our coffins as we lay,
+by: Thomas Hardy, Channel Firing
+tags: death resurrection
+
+# ---------------------------------------------------------------- Swinburne
+
+@quote swinburne_proserpine
+text: From too much love of living,\nFrom hope and fear set free,\nWe thank with brief thanksgiving\nWhatever gods may be\nThat no life lives for ever;\nThat dead men rise up never;\nThat even the weariest river\nWinds somewhere safe to sea.
+by: Algernon Charles Swinburne, The Garden of Proserpine
+tags: death sea
+
+@quote swinburne_mother
+text: I will go back to the great sweet mother,\nMother and lover of men, the sea.
+by: Algernon Charles Swinburne, The Triumph of Time
+tags: sea love
+
+@quote swinburne_garden
+text: In a coign of the cliff between lowland and highland,\nAt the sea-down's edge between windward and lee,\nWalled round with rocks as an inland island,\nThe ghost of a garden fronts the sea.
+by: Algernon Charles Swinburne, A Forsaken Garden
+tags: ghost sea nature
+
+@quote swinburne_quiet
+text: Here, where the world is quiet;\nHere, where all trouble seems\nDead winds' and spent waves' riot\nIn doubtful dreams of dreams;
+by: Algernon Charles Swinburne, The Garden of Proserpine
+tags: death sea
+
+# ---------------------------------------------------------------- Blake
+
+@quote blake_tyger
+text: Tyger Tyger, burning bright,\nIn the forests of the night;\nWhat immortal hand or eye,\nCould frame thy fearful symmetry?
+by: William Blake, The Tyger
+tags: night nature
+
+@quote blake_grain
+text: To see a World in a Grain of Sand\nAnd a Heaven in a Wild Flower\nHold Infinity in the palm of your hand\nAnd Eternity in an hour
+by: William Blake, Auguries of Innocence
+tags: time nature faith
+
+@quote blake_rose
+text: O Rose thou art sick.\nThe invisible worm,\nThat flies in the night\nIn the howling storm:\nHas found out thy bed\nOf crimson joy:\nAnd his dark secret love\nDoes thy life destroy.
+by: William Blake, The Sick Rose
+tags: love death night
+
+@quote blake_misery
+text: Every Night & every Morn\nSome to Misery are Born.
+by: William Blake, Auguries of Innocence
+tags: grief
+
+@quote blake_priests
+text: And Priests in black gowns, were walking their rounds,\nAnd binding with briars, my joys & desires.
+by: William Blake, The Garden of Love
+tags: faith love
+
+@quote blake_excess
+text: The road of excess leads to the palace of wisdom.
+by: William Blake, The Marriage of Heaven and Hell
+tags: madness
+
+# ---------------------------------------------------------------- Milton
+
+@quote milton_mind
+text: The mind is its own place, and in it self\nCan make a Heav'n of Hell, a Hell of Heav'n.
+by: John Milton, Paradise Lost, Book I
+tags: madness faith
+
+@quote milton_reign
+text: Better to reign in Hell, than serve in Heav'n.
+by: John Milton, Paradise Lost, Book I
+tags: faith
+
+@quote milton_myself
+text: Which way I fly is Hell; myself am Hell;
+by: John Milton, Paradise Lost, Book IV (spelling modernised)
+tags: madness faith
+
+@quote milton_visible
+text: A Dungeon horrible, on all sides round\nAs one great Furnace flam'd, yet from those flames\nNo light, but rather darkness visible
+by: John Milton, Paradise Lost, Book I
+tags: night
+
+@quote milton_light
+text: Long is the way\nAnd hard, that out of Hell leads up to Light.
+by: John Milton, Paradise Lost, Book II
+tags: hope resurrection
+
+@quote milton_saint
+text: Methought I saw my late espoused Saint\nBrought to me like Alcestis from the grave,
+by: John Milton, Sonnet XXIII
+tags: love ghost resurrection
+
+@quote milton_night
+text: But O as to embrace me she enclin'd\nI wak'd, she fled, and day brought back my night.
+by: John Milton, Sonnet XXIII
+tags: love grief night
+
+@quote milton_world
+text: The World was all before them, where to choose\nTheir place of rest, and Providence their guide:
+by: John Milton, Paradise Lost, Book XII (spelling modernised)
+tags: hope
+
+# ---------------------------------------------------------------- Shakespeare
+
+@quote shakespeare_fathom
+text: Full fathom five thy father lies;\nOf his bones are coral made;\nThose are pearls that were his eyes:\nNothing of him that doth fade,\nBut doth suffer a sea-change\nInto something rich and strange.
+by: William Shakespeare, The Tempest
+tags: sea death resurrection
+
+@quote shakespeare_stuff
+text: We are such stuff\nAs dreams are made on, and our little life\nIs rounded with a sleep.
+by: William Shakespeare, The Tempest
+tags: death time
+
+@quote shakespeare_hell_empty
+text: Hell is empty,\nAnd all the devils are here.
+by: William Shakespeare, The Tempest
+tags: witch madness
+
+@quote shakespeare_witching
+text: 'Tis now the very witching time of night,\nWhen churchyards yawn and hell itself breathes out\nContagion to this world:
+by: William Shakespeare, Hamlet
+tags: night witch ghost
+
+@quote shakespeare_horatio
+text: There are more things in heaven and earth, Horatio,\nThan are dreamt of in your philosophy.
+by: William Shakespeare, Hamlet
+tags: ghost
+
+@quote shakespeare_spirit
+text: I am thy father's spirit,\nDoom'd for a certain term to walk the night,
+by: William Shakespeare, Hamlet
+tags: ghost night
+
+@quote shakespeare_prince
+text: Good night, sweet prince:\nAnd flights of angels sing thee to thy rest!
+by: William Shakespeare, Hamlet
+tags: death grief faith
+
+@quote shakespeare_silence
+text: The rest is silence.
+by: William Shakespeare, Hamlet
+tags: death
+
+@quote shakespeare_rosemary
+text: There's rosemary, that's for remembrance; pray, love, remember:
+by: William Shakespeare, Hamlet
+tags: madness love grief
+
+@quote shakespeare_double
+text: Double, double toil and trouble;\nFire burn and cauldron bubble.
+by: William Shakespeare, Macbeth
+tags: witch
+
+@quote shakespeare_thumbs
+text: By the pricking of my thumbs,\nSomething wicked this way comes.
+by: William Shakespeare, Macbeth
+tags: witch
+
+@quote shakespeare_fair
+text: Fair is foul, and foul is fair:\nHover through the fog and filthy air.
+by: William Shakespeare, Macbeth
+tags: witch
+
+@quote shakespeare_spot
+text: Out, damned spot! out, I say!
+by: William Shakespeare, Macbeth
+tags: madness
+
+@quote shakespeare_undone
+text: What's done cannot be undone.
+by: William Shakespeare, Macbeth
+tags: time madness
+
+@quote shakespeare_shadow
+text: Life's but a walking shadow, a poor player\nThat struts and frets his hour upon the stage\nAnd then is heard no more: it is a tale\nTold by an idiot, full of sound and fury,\nSignifying nothing.
+by: William Shakespeare, Macbeth
+tags: death time madness
+
+@quote shakespeare_fearnomore
+text: Fear no more the heat o' the sun,\nNor the furious winter's rages;\nThou thy worldly task hast done,\nHome art gone, and ta'en thy wages:\nGolden lads and girls all must,\nAs chimney-sweepers, come to dust.
+by: William Shakespeare, Cymbeline
+tags: death
+
+@quote shakespeare_honey
+text: Death, that hath suck'd the honey of thy breath,\nHath had no power yet upon thy beauty:
+by: William Shakespeare, Romeo and Juliet
+tags: death love
+
+@quote shakespeare_wedding_bed
+text: If he be married,\nMy grave is like to be my wedding bed.
+by: William Shakespeare, Romeo and Juliet
+tags: love death
+
+@quote shakespeare_kiss
+text: Thus with a kiss I die.
+by: William Shakespeare, Romeo and Juliet
+tags: love death
+
+@quote shakespeare_lear
+text: Who is it that can tell me who I am?
+by: William Shakespeare, King Lear
+tags: madness
+
+@quote shakespeare_blow
+text: Blow, winds, and crack your cheeks! rage! blow!\nYou cataracts and hurricanoes, spout\nTill you have drench'd our steeples, drown'd the cocks!
+by: William Shakespeare, King Lear
+tags: madness nature
+
+@quote shakespeare_sonnet71
+text: No longer mourn for me when I am dead\nThan you shall hear the surly sullen bell\nGive warning to the world that I am fled\nFrom this vile world, with vilest worms to dwell:
+by: William Shakespeare, Sonnet 71
+tags: death love
+
+# ---------------------------------------------------------------- the Bible (KJV)
+
+@quote kjv_dust
+text: For dust thou art, and unto dust shalt thou return.
+by: The Bible (King James Version), Genesis 3:19
+tags: death
+
+@quote kjv_brother_blood
+text: The voice of thy brother's blood crieth unto me from the ground.
+by: The Bible (King James Version), Genesis 4:10
+tags: death
+
+@quote kjv_witch
+text: Thou shalt not suffer a witch to live.
+by: The Bible (King James Version), Exodus 22:18
+tags: witch
+
+@quote kjv_ruth
+text: Whither thou goest, I will go; and where thou lodgest, I will lodge: thy people shall be my people, and thy God my God: Where thou diest, will I die, and there will I be buried:
+by: The Bible (King James Version), Ruth 1:16-17
+tags: love faith death
+
+@quote kjv_endor
+text: Behold, there is a woman that hath a familiar spirit at Endor.
+by: The Bible (King James Version), 1 Samuel 28:7
+tags: witch ghost
+
+@quote kjv_disquieted
+text: And Samuel said to Saul, Why hast thou disquieted me, to bring me up?
+by: The Bible (King James Version), 1 Samuel 28:15
+tags: ghost
+
+@quote kjv_spirit
+text: Then a spirit passed before my face; the hair of my flesh stood up:
+by: The Bible (King James Version), Job 4:15
+tags: ghost
+
+@quote kjv_flower
+text: Man that is born of a woman is of few days, and full of trouble. He cometh forth like a flower, and is cut down: he fleeth also as a shadow, and continueth not.
+by: The Bible (King James Version), Job 14:1-2
+tags: death time
+
+@quote kjv_valley
+text: Yea, though I walk through the valley of the shadow of death, I will fear no evil: for thou art with me; thy rod and thy staff they comfort me.
+by: The Bible (King James Version), Psalm 23:4
+tags: death faith
+
+@quote kjv_weeping
+text: Weeping may endure for a night, but joy cometh in the morning.
+by: The Bible (King James Version), Psalm 30:5
+tags: hope grief night
+
+@quote kjv_deep
+text: Deep calleth unto deep at the noise of thy waterspouts: all thy waves and thy billows are gone over me.
+by: The Bible (King James Version), Psalm 42:7
+tags: sea grief
+
+@quote kjv_ships
+text: They that go down to the sea in ships, that do business in great waters; These see the works of the LORD, and his wonders in the deep.
+by: The Bible (King James Version), Psalm 107:23-24
+tags: sea faith
+
+@quote kjv_depths
+text: Out of the depths have I cried unto thee, O LORD.
+by: The Bible (King James Version), Psalm 130:1
+tags: faith grief
+
+@quote kjv_vanity
+text: Vanity of vanities, saith the Preacher, vanity of vanities; all is vanity.
+by: The Bible (King James Version), Ecclesiastes 1:2
+tags: time
+
+@quote kjv_season
+text: To every thing there is a season, and a time to every purpose under the heaven: A time to be born, and a time to die;
+by: The Bible (King James Version), Ecclesiastes 3:1-2
+tags: time death
+
+@quote kjv_silver_cord
+text: Or ever the silver cord be loosed, or the golden bowl be broken, or the pitcher be broken at the fountain, or the wheel broken at the cistern. Then shall the dust return to the earth as it was: and the spirit shall return unto God who gave it.
+by: The Bible (King James Version), Ecclesiastes 12:6-7
+tags: death time
+
+@quote kjv_seal
+text: Set me as a seal upon thine heart, as a seal upon thine arm: for love is strong as death; jealousy is cruel as the grave:
+by: The Bible (King James Version), Song of Solomon 8:6
+tags: love death
+
+@quote kjv_waters
+text: Many waters cannot quench love, neither can the floods drown it:
+by: The Bible (King James Version), Song of Solomon 8:7
+tags: love sea
+
+@quote kjv_watchman
+text: Watchman, what of the night? Watchman, what of the night?
+by: The Bible (King James Version), Isaiah 21:11
+tags: night
+
+@quote kjv_bones
+text: And he said unto me, Son of man, can these bones live? And I answered, O Lord GOD, thou knowest.
+by: The Bible (King James Version), Ezekiel 37:3
+tags: resurrection
+
+@quote kjv_jonah
+text: The waters compassed me about, even to the soul: the depth closed me round about, the weeds were wrapped about my head.
+by: The Bible (King James Version), Jonah 2:5
+tags: sea death
+
+@quote kjv_resurrection
+text: I am the resurrection, and the life: he that believeth in me, though he were dead, yet shall he live:
+by: The Bible (King James Version), John 11:25
+tags: resurrection faith
+
+@quote kjv_lazarus
+text: Lazarus, come forth. And he that was dead came forth, bound hand and foot with graveclothes:
+by: The Bible (King James Version), John 11:43-44
+tags: resurrection
+
+@quote kjv_glass
+text: For now we see through a glass, darkly; but then face to face:
+by: The Bible (King James Version), 1 Corinthians 13:12
+tags: faith
+
+@quote kjv_sting
+text: O death, where is thy sting? O grave, where is thy victory?
+by: The Bible (King James Version), 1 Corinthians 15:55
+tags: death resurrection
+
+@quote kjv_pale_horse
+text: And I looked, and behold a pale horse: and his name that sat on him was Death, and Hell followed with him.
+by: The Bible (King James Version), Revelation 6:8
+tags: death
+
+@quote kjv_blood_moon
+text: and, lo, there was a great earthquake; and the sun became black as sackcloth of hair, and the moon became as blood;
+by: The Bible (King James Version), Revelation 6:12
+tags: death night
+
+@quote kjv_sea_dead
+text: And the sea gave up the dead which were in it; and death and hell delivered up the dead which were in them:
+by: The Bible (King James Version), Revelation 20:13
+tags: sea resurrection death
+
+@quote kjv_tears
+text: And God shall wipe away all tears from their eyes; and there shall be no more death, neither sorrow, nor crying, neither shall there be any more pain: for the former things are passed away.
+by: The Bible (King James Version), Revelation 21:4
+tags: hope faith grief
+
+# ---------------------------------------------------------------- Book of Common Prayer
+
+@quote bcp_short_time
+text: Man, that is born of a woman, hath but a short time to live, and is full of misery. He cometh up, and is cut down, like a flower; he fleeth as it were a shadow, and never continueth in one stay.
+by: The Book of Common Prayer, The Burial of the Dead
+tags: death time
+
+@quote bcp_midst
+text: In the midst of life we are in death:
+by: The Book of Common Prayer, The Burial of the Dead
+tags: death
+
+@quote bcp_ashes
+text: earth to earth, ashes to ashes, dust to dust; in sure and certain hope of the Resurrection to eternal life;
+by: The Book of Common Prayer, The Burial of the Dead
+tags: death resurrection faith
+
+@quote bcp_sea
+text: We therefore commit his body to the deep, to be turned into corruption, looking for the resurrection of the body, (when the Sea shall give up her dead,) and the life of the world to come;
+by: The Book of Common Prayer, Forms of Prayer to be Used at Sea
+tags: sea death resurrection
+
+@quote bcp_litany
+text: From lightning and tempest; from plague, pestilence, and famine; from battle and murder, and from sudden death, Good Lord, deliver us.
+by: The Book of Common Prayer, The Litany
+tags: death faith
+
+@quote bcp_lighten
+text: Lighten our darkness, we beseech thee, O Lord; and by thy great mercy defend us from all perils and dangers of this night;
+by: The Book of Common Prayer, Evening Prayer
+tags: night faith
+
+@quote bcp_death_part
+text: to have and to hold from this day forward, for better for worse, for richer for poorer, in sickness and in health, to love and to cherish, till death us do part,
+by: The Book of Common Prayer, The Form of Solemnization of Matrimony
+tags: love death
+
+# ---------------------------------------------------------------- hymns
+
+@quote hymn_abide
+text: Swift to its close ebbs out life's little day;\nEarth's joys grow dim, its glories pass away;\nChange and decay in all around I see;\nO Thou who changest not, abide with me.
+by: Henry Francis Lyte, Abide with Me
+tags: faith death time
+
+@quote hymn_kindly_light
+text: Lead, Kindly Light, amid the encircling gloom,\nLead Thou me on!\nThe night is dark, and I am far from home;\nLead Thou me on!
+by: John Henry Newman, Lead, Kindly Light
+tags: faith night hope
+
+@quote hymn_peril
+text: O hear us when we cry to Thee\nFor those in peril on the sea.
+by: William Whiting, Eternal Father, Strong to Save
+tags: sea faith
+
+# ---------------------------------------------------------------- ballads
+
+@quote ballad_unquiet_wind
+text: The wind doth blow today, my love,\nAnd a few small drops of rain;\nI never had but one true-love,\nIn cold grave she was lain.
+by: Traditional ballad, The Unquiet Grave
+tags: love grief death
+
+@quote ballad_unquiet_twelvemonth
+text: I'll do as much for my true-love\nAs any young man may;\nI'll sit and mourn all at her grave\nFor a twelvemonth and a day.
+by: Traditional ballad, The Unquiet Grave
+tags: grief love time
+
+@quote ballad_unquiet_kiss
+text: You crave one kiss of my clay-cold lips;\nBut my breath smells earthy strong;\nIf you have one kiss of my clay-cold lips,\nYour time will not be long.
+by: Traditional ballad, The Unquiet Grave
+tags: love death ghost
+
+@quote ballad_usher
+text: It fell about the Martinmass,\nWhen nights are lang and mirk,\nThe carline wife's three sons came hame,\nAnd their hats were o the birk.
+by: Traditional ballad, The Wife of Usher's Well
+tags: ghost death night
+
+@quote ballad_usher_cock
+text: The cock doth craw, the day doth daw,\nThe channerin worm doth chide;
+by: Traditional ballad, The Wife of Usher's Well
+tags: ghost death
+
+@quote ballad_tamlin
+text: O I forbid you, maidens a',\nThat wear gowd on your hair,\nTo come or gae by Carterhaugh,\nFor young Tam Lin is there.
+by: Traditional ballad, Tam Lin
+tags: witch love
+
+@quote ballad_spens_moon
+text: I saw the new moon late yestreen,\nWi the auld moon in her arm,\nAnd I fear, I fear, my dear master,\nThat we will come to harm.
+by: Traditional ballad, Sir Patrick Spens
+tags: sea night
+
+@quote ballad_spens_fathom
+text: Half owre, half owre to Aberdour,\nIt's fifty fadom deep,\nAnd there lies guid Sir Patrick Spens,\nWi the Scots lords at his feet.
+by: Traditional ballad, Sir Patrick Spens
+tags: sea death
+
+@quote ballad_lykewake
+text: This ae nighte, this ae nighte,\nEvery nighte and alle,\nFire and fleet and candle-lighte,\nAnd Christe receive thy saule.
+by: Traditional, A Lyke-Wake Dirge
+tags: death night faith
+
+@quote ballad_corbies
+text: As I was walking all alane,\nI heard twa corbies making a mane;
+by: Traditional ballad, The Twa Corbies
+tags: death
+
+@quote ballad_corbies_banes
+text: O'er his white banes, when they are bare,\nThe wind sall blaw for evermair.
+by: Traditional ballad, The Twa Corbies
+tags: death time
+
+@quote ballad_silkie
+text: I am a man upon the land,\nAn I am a silkie in the sea;
+by: Traditional ballad, The Great Silkie of Sule Skerry
+tags: sea love
+
+@quote ballad_barbara
+text: They buried her in the old churchyard,\nAnd him in the one beside her;\nAnd out of his grave grew a red, red rose,\nAnd out of hers a briar.
+by: Traditional ballad, Barbara Allen
+tags: love death
+
+@quote ballad_rhymer
+text: O see ye not yon narrow road,\nSo thick beset wi thorns and briers?\nThat is the Path of Righteousness,\nThough after it but few inquires.
+by: Traditional ballad, Thomas the Rhymer
+tags: faith witch
+
+# ---------------------------------------------------------------- others
+
+@quote donne_proud
+text: Death, be not proud, though some have called thee\nMighty and dreadful, for thou art not so;
+by: John Donne, Holy Sonnet X
+tags: death
+
+@quote donne_die
+text: One short sleep past, we wake eternally,\nAnd death shall be no more; Death, thou shalt die.
+by: John Donne, Holy Sonnet X
+tags: death resurrection faith
+
+@quote donne_island
+text: No man is an island, entire of itself; every man is a piece of the continent, a part of the main;
+by: John Donne, Devotions upon Emergent Occasions, XVII
+tags: death
+
+@quote donne_bell
+text: any man's death diminishes me, because I am involved in mankind, and therefore never send to know for whom the bell tolls; it tolls for thee.
+by: John Donne, Devotions upon Emergent Occasions, XVII
+tags: death
+
+@quote gray_curfew
+text: The curfew tolls the knell of parting day,\nThe lowing herd wind slowly o'er the lea,\nThe ploughman homeward plods his weary way,\nAnd leaves the world to darkness and to me.
+by: Thomas Gray, Elegy Written in a Country Churchyard
+tags: night time
+
+@quote gray_glory
+text: The boast of heraldry, the pomp of power,\nAnd all that beauty, all that wealth e'er gave,\nAwaits alike the inevitable hour.\nThe paths of glory lead but to the grave.
+by: Thomas Gray, Elegy Written in a Country Churchyard
+tags: death time
+
+@quote arnold_dover
+text: And we are here as on a darkling plain\nSwept with confused alarms of struggle and flight,\nWhere ignorant armies clash by night.
+by: Matthew Arnold, Dover Beach
+tags: night faith
+
+@quote arnold_faith
+text: The Sea of Faith\nWas once, too, at the full, and round earth's shore\nLay like the folds of a bright girdle furled.\nBut now I only hear\nIts melancholy, long, withdrawing roar,
+by: Matthew Arnold, Dover Beach
+tags: sea faith grief
+
+@quote arnold_merman
+text: Children dear, was it yesterday\nWe heard the sweet bells over the bay?
+by: Matthew Arnold, The Forsaken Merman
+tags: sea love
+
+@quote fitzgerald_finger
+text: The Moving Finger writes; and, having writ,\nMoves on: nor all your Piety nor Wit\nShall lure it back to cancel half a Line,\nNor all your Tears wash out a Word of it.
+by: Edward FitzGerald, The Rubaiyat of Omar Khayyam
+tags: time
+
+@quote hood_bridge
+text: One more Unfortunate,\nWeary of breath,\nRashly importunate,\nGone to her death!
+by: Thomas Hood, The Bridge of Sighs
+tags: death grief
+
+@quote stevenson_requiem
+text: Under the wide and starry sky,\nDig the grave and let me lie.\nGlad did I live and gladly die,\nAnd I laid me down with a will.
+by: Robert Louis Stevenson, Requiem
+tags: death night
+
+@quote stevenson_home
+text: This be the verse you grave for me:\nHere he lies where he longed to be;\nHome is the sailor, home from sea,\nAnd the hunter home from the hill.
+by: Robert Louis Stevenson, Requiem
+tags: death sea
+
+@quote stevenson_two
+text: man is not truly one, but truly two.
+by: Robert Louis Stevenson, Strange Case of Dr Jekyll and Mr Hyde
+tags: madness
+
+@quote wilde_kills
+text: Yet each man kills the thing he loves,\nBy each let this be heard,\nSome do it with a bitter look,\nSome with a flattering word.
+by: Oscar Wilde, The Ballad of Reading Gaol
+tags: love death
+
+@quote dickens_chain
+text: "I wear the chain I forged in life," replied the Ghost. "I made it link by link, and yard by yard; I girded it on of my own free will, and of my own free will I wore it."
+by: Charles Dickens, A Christmas Carol
+tags: ghost
+
+@quote dickens_marley
+text: Marley was dead: to begin with. There is no doubt whatever about that.
+by: Charles Dickens, A Christmas Carol
+tags: death ghost
+
+@quote irving_horseman
+text: The dominant spirit, however, that haunts this enchanted region, and seems to be commander-in-chief of all the powers of the air, is the apparition of a figure on horseback, without a head.
+by: Washington Irving, The Legend of Sleepy Hollow
+tags: ghost night
+
+@quote webster_cover
+text: Cover her face; mine eyes dazzle: she died young.
+by: John Webster, The Duchess of Malfi
+tags: death grief
+
+@quote marlowe_hell
+text: Why, this is hell, nor am I out of it.
+by: Christopher Marlowe, Doctor Faustus
+tags: madness faith
+
+@quote marlowe_face
+text: Was this the face that launched a thousand ships,\nAnd burnt the topless towers of Ilium?
+by: Christopher Marlowe, Doctor Faustus
+tags: love witch
+
+@quote marvell_grave
+text: The grave's a fine and private place,\nBut none, I think, do there embrace.
+by: Andrew Marvell, To His Coy Mistress
+tags: love death
+
+@quote marvell_chariot
+text: But at my back I always hear\nTime's winged chariot hurrying near;
+by: Andrew Marvell, To His Coy Mistress
+tags: time
+
+@quote herrick_rosebuds
+text: Gather ye rosebuds while ye may,\nOld Time is still a-flying;\nAnd this same flower that smiles to-day\nTo-morrow will be dying.
+by: Robert Herrick, To the Virgins, to Make Much of Time
+tags: time love
+
+@quote burns_tide
+text: Nae man can tether time or tide;\nThe hour approaches Tam maun ride;
+by: Robert Burns, Tam o' Shanter
+tags: time night witch
+
+@quote burns_poppies
+text: But pleasures are like poppies spread,\nYou seize the flow'r, its bloom is shed;
+by: Robert Burns, Tam o' Shanter
+tags: time
+
+@quote scott_web
+text: O what a tangled web we weave,\nWhen first we practise to deceive!
+by: Sir Walter Scott, Marmion
+tags: madness
+
+@quote moore_stilly
+text: Oft, in the stilly night,\nEre Slumber's chain has bound me,\nFond Memory brings the light\nOf other days around me;
+by: Thomas Moore, Oft, in the Stilly Night
+tags: night grief time
+
+@quote allingham_fairies
+text: Up the airy mountain,\nDown the rushy glen,\nWe daren't go a-hunting\nFor fear of little men;
+by: William Allingham, The Fairies
+tags: witch nature
+
+@quote lewis_alonzo
+text: The worms they crept in, and the worms they crept out,\nAnd sported his eyes and his temples about,
+by: Matthew Gregory Lewis, Alonzo the Brave and Fair Imogine
+tags: death ghost
+
+@quote beddoes_sleep
+text: If thou wilt ease thine heart\nOf love and all its smart,\nThen sleep, dear, sleep;
+by: Thomas Lovell Beddoes, Death's Jest-Book
+tags: love death

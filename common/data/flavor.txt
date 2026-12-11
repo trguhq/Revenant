@@ -1,0 +1,536 @@
+# Revenant -- flavor.txt
+# Short look-at text for scenery, the player's refusals, warnings and
+# deaths in the water, other deaths, and title-screen taglines.
+
+# ---------------------------------------------------------------- sea and sky
+
+@list look.sea
+The sea heaves slow and grey under the sky, like the flank of some great beast asleep that breathes once a minute.
+Beyond the breakers the water is the dark green of old bottle glass, and the gulls ride it with their heads tucked down, indifferent.
+The sea is calm today, too calm, smooth and grey as a pewter plate; it reflects nothing and gives nothing back.
+White horses run before the wind as far as the eye can see, and the horizon is a hard dark line ruled across the world.
+The sea goes on to the edge of the world and over it, cold, enormous, and entirely uninterested in you.
+Far out a single sail stands on the horizon, so still that it might be painted there; it comes no nearer.
+The waves come in, and break, and draw back hissing over the stones, and come in again, as they did before there were men to count them.
+Near the rocks the water is as clear as gin, and the weed below sways all one way, like hair in a slow wind.
+A long swell rolls in from the west, out of some storm a thousand miles away that you will never see.
+The sea smells of salt and weed and cold iron, and beneath that, faintly, of something very old.
+
+@list look.sky.day
+A low grey sky presses down upon the island like the lid of a pot.
+Clouds go over in a long procession from the west, hurrying, as if late for some appointment above the mainland.
+The sky is a thin rinsed blue, and the sun gives light without heat, as a lamp does behind glass.
+White clouds tower over the sea, their tops gilded and their bellies dark with rain that has not yet decided where to fall.
+The sky is the colour of a dove's breast, soft and grey and faintly lit from within.
+A mackerel sky, the fishermen call it: rippled and dappled, and promising weather before the day is out.
+Gulls hang on the wind high up, motionless, like scraps of paper pinned to the sky.
+The sun breaks through a rent in the clouds and lays a white road across the sea, and then the clouds close over it again.
+
+@list look.sky.night
+The stars are out in their thousands, hard and white and very far away, and the Milky Way lies across the sky like spilt salt.
+The night sky is overcast and starless, a lid of black wool from one horizon to the other.
+Orion strides up out of the sea, his belt bright and his sword aslant, hunting something over the island.
+Clouds race across the stars, so that they wink out and in again like the lamps of a house where someone walks from room to room.
+The sky is clear and black and bitterly cold, and the stars seem to shiver in it, as if they too were cold.
+A shooting star draws a short white line across the dark and is gone; a soul passing, the islanders would say.
+Low in the north a faint green light wavers and fades, as if someone beyond the horizon had opened a door and closed it again.
+The Plough hangs over the island upside down, as if it had been tipped to pour something out.
+
+@list look.moon
+The moon is full and white and lays a road of silver across the water, leading out to sea and nowhere else.
+A thin paring of moon hangs low over the sea, sharp as a sickle, with the old moon dimly held in its arms.
+The moon is half hidden in cloud, and shines through it like a lamp through a dirty pane.
+The moon has a ring about it tonight, wide and faint: weather coming, the fishermen would say, or something worse.
+The moon is low and swollen and the colour of old brass, and it seems to be looking at the island.
+The waning moon rises late and lopsided, like a face that has been struck.
+Moonlight lies on everything, cold and pale and equal, so that the living and the stones look very much alike.
+The moon sails clear of the clouds, and for a moment every wet stone on the island shines.
+
+@list look.rain
+Rain drives in off the sea in grey curtains, one behind another, so that the far end of the island comes and goes like a thought half remembered.
+A thin cold rain falls without hurry, finding every gap in your collar with a patient, Presbyterian thoroughness.
+Rain beats upon the heather with a sound like distant applause.
+The rain comes down so hard that it bounces, and the paths run with little brown streams, all hurrying to the sea.
+A soft rain, almost a mist, hangs in the air rather than falling, and settles on your sleeve in beads like seed pearls.
+Rain drips from every leaf and eave and rock, and the whole island seems to be weeping quietly about something it will not discuss.
+The rain has a taste of salt in it; the sea has been sharing.
+Squalls march across the water like grey ghosts in procession, and one by one they reach the island and pass over it.
+
+@list look.fog
+The fog is thick and white and wet, and it has swallowed the sea and the sky and most of the island; what remains seems borrowed.
+Shapes loom in the fog and resolve into rocks, into bushes, into a gatepost, and one into nothing at all.
+Fog drifts in from the sea in slow white rivers, filling the hollows first, as water would.
+In the fog every sound is near and every sight is far; a gull cries at your shoulder and you cannot see it.
+The fog beads on your coat and hair and lashes, and the world beyond arm's length is a white wall that moves when you move.
+Somewhere in the fog the foghorn moans, once a minute, like a great beast lost and calling for its kind.
+The sun is a pale coin in the fog, giving no warmth, rubbed thin with too much handling.
+The fog has a smell to it, of salt and wet stone and something like cold candle wax.
+
+# ---------------------------------------------------------------- trees
+
+@list look.tree.oak
+An old oak, squat and broad, bent away from the sea wind so that it seems to be running inland with its arms over its head.
+The oak's bark is deep-furrowed and grey-green with lichen, and its roots grip the bank like the knuckles of an old man clutching a stick.
+Acorns crunch underfoot beneath the oak, and a jay scolds you from its branches in a voice like tearing linen.
+An ancient pollard oak, hollow at the heart and cut back a hundred times, still putting out its leaves from stubborn habit.
+The oak has stood here, by the look of it, since before the church; it has seen the island's whole history and been unimpressed by most of it.
+Mistletoe hangs in a dark ball high in the oak; the druids, the vicar says, would have made a great deal of that.
+A crooked oak, gnarled and stunted by the salt, no taller than a man but older than his grandfather's grandfather.
+The oak's dead leaves rattle in the wind; it holds on to them long past their time, as old men hold on to opinions.
+
+@list look.tree.yew
+A great yew, black-green and ancient, its trunk split and fluted like a cluster of columns, its shade as cold as a cellar.
+The yew's red berries glisten among the dark needles, sweet in the flesh and poisonous at the heart, like certain forms of affection.
+The yew has been here longer than the church, perhaps longer than the saint; its roots, they say, reach down to the mouth of every grave.
+Under the yew nothing grows; the ground is brown and soft with fallen needles, and what light reaches it is green and dim.
+A yew clipped long ago into the shape of a bird has grown out of its shape, and now resembles nothing that should be named.
+Bows for the old wars were cut from such yews; this one has a scar where a limb was taken, healed over like a closed eye.
+The yew's trunk is hollow, and the hollow is large enough to stand in, and smells of dust and resin and the dead.
+The yew stands dark and still while all around it the wind moves the grass; it seems to keep its own weather.
+
+@list look.tree.pine
+A tall pine stands with its bark red as rust in the low sun, and the wind in its high branches makes the sound of the sea.
+The pine leans out over the drop, its roots half bared, holding on with the grim persistence of the very old.
+Resin weeps from a wound in the pine's bark in clear amber tears; it smells of turpentine and summer.
+Pine needles lie thick and soft underfoot, and the cones crack in the sun like small, dry fireworks.
+The pine's crown is flat and dark against the sky, like a cloud that has been caught and held.
+A crow sits in the top of the pine, swaying, and regards you with the air of a lookout who has seen better.
+The wind in the pines makes a long, low, perpetual sigh, as of a congregation that has heard the sermon before.
+
+@list look.tree.fir
+A dark fir stands straight as a steeple, its branches sweeping down to the ground like the skirts of a widow's gown.
+The fir smells sharp and clean, of resin and Christmas and new coffins.
+Under the fir it is dark and dry and quiet, a room with a carpet of needles and a ceiling of green.
+The fir's cones stand upright on its branches like candles on a Christmas tree, unlit.
+Lightning has struck the fir and its top is a dead white spike, but below that it lives on, dark and dense and uncomplaining.
+A stand of firs grows close together, black and silent, keeping something to themselves.
+Lichen hangs from the fir's lower branches in grey-green tatters, like the remnants of a shroud.
+
+@list look.tree.birch
+A silver birch, slender and pale, its bark peeling in strips like the pages of an old letter.
+The birch's small leaves tremble in the slightest air and catch the light, like sequins on a dancer's dress.
+Birches grow white in the dark wood, like ghosts that have decided to stay.
+The birch bark is marked with black slits like closed eyes, dozens of them, all the way down the trunk.
+A birch has fallen across the path, its white bark furred with moss; the wood within has rotted to brown sponge.
+The birch bends in the wind like a girl bending to hear a child, and straightens again.
+Someone carved two sets of initials into the birch, long ago; the growing bark has stretched them into strange, wide letters, still legible.
+
+@list look.tree.willow
+A weeping willow trails its long hair in the water, like a woman washing it in her grief.
+The willow by the stream has been pollarded, and from its scarred head springs a crown of thin green rods.
+Willow leaves turn their silver undersides to the wind, so that the whole tree shivers from green to grey and back.
+The willow's trunk is split and leaning, but its roots drink deep, and it goes on growing, crooked and green and careless of decorum.
+Under the willow the light is green and broken, and the water beneath is very still.
+The willow is old and hollow, and the hollow is full of water, black and smelling of leaves.
+Wear the willow for a lost love, the old song says; there is enough here to dress a regiment.
+
+@list look.tree.hawthorn
+A lone hawthorn, bent nearly double by the wind, grows on the bare slope, and no one on the island would dream of cutting it.
+The hawthorn is white with blossom, heavy and sweet and faintly rank, the smell of a sickroom dressed for a wedding.
+The thorn is hung with red haws like drops of blood, and its spines are long and wicked and very sharp.
+A fairy thorn, the islanders call it; it stands alone in the field, and the plough goes round it.
+The hawthorn's branches are knotted and twisted into the shape of a hand clutching at the sky.
+Rags and ribbons are tied to the thorn's branches, faded by sun and rain, each one a wish or a sickness left behind.
+Bring may blossom into the house, the old women say, and you bring a death in with it.
+
+@list look.tree.apple
+An old apple tree, crooked and lichened, still bears small red fruit in the long grass.
+The apple blossom is pink and white and smells of honey, and the bees go in and out of it like customers.
+Windfalls lie rotting in the grass beneath the apple tree, and the wasps are drunk on them.
+The apple tree has been grafted many times and bears three kinds of fruit, each sourer than the last.
+Mistletoe grows in the apple's branches in dark green balls, a parasite that has become a blessing.
+A single apple hangs on a high bare branch, red and perfect, and somehow not at all inviting.
+The apple tree is old and hollow and leaning, held up by a crutch of timber, like a pensioner dozing in the sun.
+
+@list look.tree.dead
+A dead tree stands bleached and leafless, its branches raised like the arms of a man surrendering to something.
+The dead tree is white as bone and smooth as bone, polished by the wind; a crow sits on its topmost twig.
+Lightning has split the dead tree from crown to root, and the two halves lean apart like quarrelling sisters.
+The tree has been dead for years and has not yet noticed; it stands among the living with a terrible patience.
+Fungus grows in shelves upon the dead trunk, pale and leathery, like ears listening.
+The dead tree's roots have pulled out of the bank, and it leans out over the drop, waiting for one more storm.
+Ivy has strangled the tree, and now holds up the corpse in its green embrace, as if nothing had happened.
+The bark has fallen from the dead tree in plates, and beneath it the beetles have written their small, endless, illegible script.
+
+@list look.tree.cypress
+A dark cypress stands like a furled umbrella, tall and narrow and black-green, keeping watch over the graves.
+The cypress is the tree of mourning; this one has done its work so long that it has become a shape of grief.
+The wind hardly moves the cypress; it sways a little, stiffly, like an old servant who disapproves.
+The cypress smells of resin and incense, and its small round cones lie scattered on the ground like dropped beads.
+Two cypresses flank the gate like mutes at a funeral, tall and dark and saying nothing.
+The cypress was planted by someone who loved Italy, and it has been homesick for it ever since.
+
+# ---------------------------------------------------------------- ground
+
+@list look.bush
+A gorse bush blazes yellow in the grass, smelling, absurdly, of coconut and warm butter.
+A bramble thicket sprawls across the bank, armed and tangled, studded with fruit that is red, then black, then gone.
+The bush is low and dense and grey-green, and something small moves in it, and stops when you stop.
+A thicket of blackthorn, its twigs black and its thorns like nails, guards the corner of the field.
+The elder bush stinks, and the islanders will not burn its wood for fear of seeing the Devil.
+A gooseberry bush grows wild here, far from any garden, as if it had wandered away from home.
+Fuchsia hangs its crimson bells over the wall like a row of small drops of blood.
+Sloes hang dark on the blackthorn, dusty blue, and bitter enough to turn the mouth inside out.
+
+@list look.rock
+A great grey boulder sits in the grass, left by the ice in its passing, too heavy for anyone to have moved it since.
+The rock is spotted with lichen in rings of yellow, white and grey, like the map of some undiscovered archipelago.
+Black rock rises out of the turf, wet and glistening, seamed with white quartz like the veins in an old hand.
+The rock has a hollow on its top that holds rainwater, and on the water floats a single feather.
+The boulder is split clean in two, and the faces are smooth and fresh, as if it had happened yesterday.
+Someone has scratched a cross into the rock, and someone else a circle round the cross, and the lichen has grown over both.
+The rock is warm from the sun and smells of dust and thyme; a lizard on it vanishes as you look.
+
+@list look.grass
+Long grass bends and silvers in the wind, so that the whole slope seems to run like water.
+The turf is short and springy and starred with daisies, cropped close by sheep and rabbits.
+Coarse marram grass grows on the dunes, sharp-edged and grey-green, holding the sand together by its fingertips.
+The grass is wet with dew and with the sea's breath, and soaks your boots within ten paces.
+Tussock grass grows in great shaggy clumps, like the heads of buried men.
+The grass is pressed flat in a circle here, as if something large had lain down in it.
+Seed heads nod on long stalks, and when you brush them a cloud of pale dust rises and drifts away.
+
+@list look.heather
+Heather covers the slope in a rough purple fleece, humming with bees and smelling of honey.
+The heather is brown and wiry and old, and crackles underfoot like something burning.
+Bell heather and ling grow together on the hill, purple and pink, and among them a white sprig of the kind the islanders call lucky.
+The heather has been burned in strips, and the black patches are already furred with green.
+Heather roots twist across the path like old ropes; you stumble on them twice.
+A bird bursts out of the heather at your feet with a clatter of wings and a cry of go-back, go-back.
+Wind ripples across the heather in long purple waves, as if the hill were breathing.
+
+@list look.sand
+The sand is pale and fine and blows in thin streamers across the beach, hissing faintly against your boots.
+The sand is wet and ribbed and shining, and every footprint fills slowly with water as you watch.
+Shells lie scattered on the sand: cockle and razor and periwinkle, and the small pink ones the children call fairies' fingernails.
+Sand has drifted against the rocks in smooth curves, like snow, marked only by the delicate stitching of birds' feet.
+The sand here is grey and coarse, more like crushed stone, and it holds the cold.
+Something has been written in the sand with a stick, and the tide has taken all but the last word.
+Sand-hoppers leap from a heap of weed as you disturb it, a thousand tiny grey fleas of the sea.
+
+@list look.pond
+The pond is dark and still, with a skin of green duckweed at its edges and a sky in its middle.
+Water-boatmen row across the surface on their long oars, and the reflections of the clouds pass beneath them.
+The pond smells of mud and green rot, and bubbles rise slowly from the bottom, one by one, like thoughts.
+A frog plops into the pond as you come near, and the rings spread to the farther side.
+The pond is very clear and you can see the bottom: leaves, stones, a broken bottle, and a small pale shape you would rather not examine.
+Dragonflies hang over the water, blue and green and glittering, like jewels on invisible wires.
+The pond is black as ink and gives back your face perfectly, though a little paler than you remember it.
+
+@list look.reeds
+Reeds stand thick at the water's edge, their brown plumes nodding, and whisper together when the wind moves them.
+The reeds rattle dryly in the wind, with a sound like many people shaking out old newspapers.
+A path has been trodden through the reeds, and lately; the broken stems are still green.
+Bulrushes stand among the reeds with their brown velvet heads, like a congregation of monks in cowls.
+The reeds are tall enough to hide a man, and somewhere in them a bird is calling, a hollow regular note like a pump.
+The wind goes through the reeds like a hand through hair.
+The islanders thatch with these reeds, and make whistles of them; and once, the story goes, a whistle cut here sang out the name of a murderer.
+
+@list look.gravestone
+A slate headstone leans at an angle, its lettering crisp as the day it was cut, though the name means nothing to you.
+The gravestone is so worn by weather that only a date can be read, and a carved hourglass, and the word Remember.
+A winged skull is carved at the head of the stone, grinning with a cheerfulness that seems in poor taste.
+The stone has sunk until only the top line shows above the turf: Here lieth, and then the grass.
+Moss fills the letters of the gravestone in green, so that the name stands out bright and alive upon the grey.
+A small stone, no bigger than a book, marks a grave too short for a man; it bears only initials and a lamb.
+The headstone has been broken across and mended with iron cramps, as though someone had been determined that it should stand.
+A carved hand points upward on the gravestone, toward heaven, or perhaps only toward the weather.
+
+@list look.mushroom
+Pale mushrooms stand in a ring in the grass, their caps smooth and damp as the skin of a sleeping thing.
+A red toadstool spotted with white stands among the roots, as pretty as a picture in a children's book, and as poisonous as the witch in it.
+Inkcaps have sprung up overnight and are already dissolving into black drips, writing their own obituaries.
+Bracket fungus juts from the tree in pale shelves, hard as wood, like the steps of a stair for very small climbers.
+A cluster of brown mushrooms grows from a rotten log, slimy at the gills, smelling of earth and the cellar.
+A puffball as big as a man's head sits in the grass like a skull that has lost its face.
+The little grey mushrooms here are the kind the wise woman gathers, and the kind she tells the children never to touch.
+
+# ---------------------------------------------------------------- man-made
+
+@list look.fence
+A fence of grey split palings leans along the field, held together by rust and habit.
+The fence is made of old ship's timbers driven into the ground, and one post still carries a scrap of carved and gilded scrollwork.
+A stile is built into the fence, worn smooth by generations of boots and petticoats.
+A wattle hurdle has been propped across the gap in the hedge; it would not keep out a determined hen.
+Dead crows hang along the fence, strung up by the keeper as a warning to their kind; their kind ignore it.
+The fence leans in the wind, and the gate in it hangs from one hinge, swinging and creaking, open and shut.
+
+@list look.wall
+A dry-stone wall winds over the hill, every stone laid by hand without mortar, and every one still in its place after a hundred years.
+The wall is furred with moss and fern, and small flowers grow in its cracks: pennywort, toadflax, stonecrop.
+The old wall has fallen in places, and its stones lie in the grass like the scattered pieces of a puzzle no one means to finish.
+A wall of whitewashed stone, dazzling in the sun, with a lizard basking upon it like a brooch.
+The wall is high and blind and topped with broken glass set in mortar; someone did not want visitors.
+Ivy has swallowed the wall entirely, and the wall persists inside it like a skeleton inside a body.
+A small door is set in the wall, very low, and it has no handle on this side.
+
+@list look.path
+The path winds between banks of fern and foxglove, worn down into the hillside by centuries of feet.
+A sunken lane runs between high hedges, so deep and narrow that the sky is only a strip of grey above.
+The path is muddy and pocked with hoofprints, and in the mud, among them, is a single bare footprint.
+Stepping stones cross the stream, worn into hollows by feet long since gone to the churchyard.
+The track forks at a stone carved with an arrow, which points, unhelpfully, at the sky.
+The path is lined with white stones, set there for someone who walks it at night.
+Grass grows down the middle of the path, which has not seen a cart in years.
+
+@list look.cliff
+The cliff drops sheer to the sea, its face striped with ledges where the kittiwakes nest and scream.
+The cliff is of dark rock, folded and buckled like a crumpled letter, as if the island had been written on and thrown away.
+Sea pinks cling to the cliff edge, and below them is nothing but air, birds, and the long white crawl of the surf.
+A crack runs back from the cliff edge into the turf, wide enough to put a hand in; one day soon the island will be smaller.
+A cave pierces the cliff face far below, into which the sea booms at intervals like a door slammed in an empty house.
+Gannets fall from the sky beneath the cliff like thrown spears, and come up with their beaks full.
+The sea has undercut the cliff top, and the turf overhangs the drop like the lip of a wave that has frozen.
+
+@list look.flowers
+Foxgloves stand tall in the bracken, their purple bells freckled within; the cottagers call them dead men's bells.
+Primroses grow in the shelter of the bank, pale yellow and faintly sweet, the flower of youth that dies unwed.
+Sea pinks cover the turf in pink cushions, nodding on their stiff stalks in the wind.
+Bluebells lie in a haze under the trees, smelling of hyacinth and damp, a blue so deep it seems a kind of dusk.
+Poppies flame among the long grass, red as wounds, and drop their petals at a touch.
+Rosemary grows by the door, for remembrance, and rue, which on Sundays is called herb of grace.
+Forget-me-nots crowd the edge of the stream, small and blue and sentimental, like a valentine.
+Monkshood grows in the shade, hooded and purple and lovely, and every part of it is death.
+
+# ---------------------------------------------------------------- player remarks
+
+@list cant.generic
+I don't think that would do any good.
+No. Something tells me that is not the way.
+That would accomplish nothing but my own embarrassment.
+I would rather not.
+Even here, there are limits.
+My better judgement intervenes.
+I can think of no earthly reason to do that.
+That is not how one goes about it, I suspect.
+
+@list cant.use
+I can't see what use that would be here.
+That does nothing, except make me feel foolish.
+I try it, and nothing happens, as nothing generally does.
+It doesn't fit, in any sense of the word.
+That is not what it is for, I think.
+I turn it this way and that, but it serves no purpose here.
+Whatever that is meant for, it is not this.
+Nothing. Not so much as a creak.
+
+@list cant.take
+I can't take that.
+It won't come away; it is fixed fast.
+That is far too heavy to carry.
+I would sooner not put that in my pocket.
+Better left where it is, I think.
+It belongs where it is, and something tells me it should stay there.
+I can't lift it, and I'm not sure I ought to try.
+Taking that would be stealing, and I've no wish to add to my sins tonight.
+
+@list cant.combine
+Those two have nothing to say to each other.
+I can't see how those go together.
+I try to fit them together, but they will not be reconciled.
+That combination would please no one.
+No; they are not made for one another.
+They refuse to be joined, like two families after a quarrel.
+Even with string and patience, that will not answer.
+
+@list cant.reach
+I can't reach it from here.
+It's just beyond my fingertips.
+It is too high, or I am too short; either way, I cannot reach it.
+I stretch, but it stays where it is, mockingly out of reach.
+I'd need something to stand on, or a longer arm.
+Too far. I would need a hook, or a ladder, or wings.
+It is out of reach, like most things worth having.
+
+@list cant.locked
+It's locked.
+Locked fast. I shall need the key.
+It will not open; the lock is old, but stubborn.
+Locked, and the lock is the sort that outlives its makers.
+It won't budge. Someone did not want this opened.
+Locked. Whoever has the key has it still, wherever they are.
+I rattle it, but it holds; it has kept its secret this long.
+
+@list cant.dark
+It's too dark to see anything.
+I can't see a thing in this blackness; I need a light.
+The dark is absolute; I should only be groping.
+Without a light I'd be feeling about blind, and I don't care to touch what might be here.
+It's pitch black. Anything could be in here.
+I need a lamp, or a candle, or a very great deal of courage.
+My eyes are no use to me here.
+
+@list cant.full
+I can't carry any more.
+My hands are full, and my pockets are fuller.
+I'm carrying all I can; something would have to be left behind.
+There's no room for anything else; I am laden like a packhorse.
+I can carry no more without dropping something precious.
+Enough. I'd need a cart, or a mule, or a second pair of hands.
+My pockets are bursting. Something must be put down first.
+
+# ---------------------------------------------------------------- the water
+
+@list menace.sharks
+Something grey moves under the water, just at the edge of sight, and is gone.
+A dark fin cuts the surface a little way out, turns, and comes back.
+The water is deep here, and something large has just brushed against your leg.
+The fishermen say the sharks come close inshore in this weather; you have no wish to test them.
+A shadow as long as a boat slides beneath you in the green water. Get out.
+The sea is very quiet here, and that, the old men say, is when the sharks come.
+
+@list menace.drowned
+Cold fingers close for an instant about your ankle, and let go.
+In the green water below you see faces, pale and patient, looking up.
+Something tugs at your coat from below, gently, insistently, as a child tugs at its mother.
+The water whispers your name. You should not go any further out.
+A hand, white and swollen, rises beside you and sinks again without a ripple.
+The drowned are lonely, the islanders say, and they like company. Turn back.
+
+@list menace.serpent
+Out in the bay a long dark shape lifts out of the water in a series of humps, and sinks.
+The water heaves as something vast moves beneath it, and a smell of fish and old weed rolls over you.
+A head like a horse's, on a neck as long as a mast, rises a moment from the swell and regards you.
+Far out the sea boils, and coil after coil rolls over and goes down. Get back to land.
+Something long and scaled slides past beneath you, and does not seem to end.
+The water is deep here, and the serpent, the fishermen say, likes the deep places best.
+
+@list menace.kelpie
+A black horse stands in the shallows, dripping, and turns its head to look at you with mild, intelligent eyes.
+You hear hooves splashing behind you in the water, where no horse could be.
+A fine grey horse with weed in its mane wades toward you and kneels, as if inviting you to mount. Do not.
+The water smells of wet horse, and something whinnies, low, from beneath the surface.
+Hoofprints in the sand lead down into the sea, and do not come back out.
+The water-horse is patient, the old women say; its hide is sticky, and once you touch it you cannot let go.
+
+@list menace.sirens
+Out on the rocks a woman is singing, sweet and low, and you find you have taken three steps toward her.
+A voice comes over the water, singing without words, and the deep water seems suddenly very inviting.
+Pale shapes sit on the skerry combing their long hair, and one of them beckons to you.
+The song is in your ears and in your blood; the sea looks as soft as a feather bed. Turn back while you can.
+Someone out in the waves is calling to you in the voice of the one you loved best.
+The singing is very beautiful, and very close, and the water is up to your chest.
+
+@list menace.orca
+A tall black fin rises out of the water close by, then another, and another.
+A great black and white shape surges out of the sea and falls back with a crash that drenches you.
+You hear breath, huge and close, blowing out of the water behind you.
+The killers are hunting in the bay; the seals are scrambling up onto the rocks in a panic, and you are in the water with them.
+Something enormous circles you below the surface, unhurried, curious, considering.
+The fishermen call them the sea's wolves, and they hunt in packs. Get out of the water.
+
+@list menace.eels
+Something long and slick slides around your legs, and then another, and another.
+The water writhes with eels, dark and supple as wet rope, and one has a fold of your trouser in its teeth.
+A conger as thick as a man's arm looks out from under a rock, its mouth opening and closing.
+Something bites your ankle, sharp and sudden, and lets go, and comes back.
+The weed is full of moving shapes, coiling and uncoiling, and they are coming toward you.
+The eels have come up from the deep holes after the storm, and the water is thick with them.
+
+@list death.sharks
+The fin turns, and comes in, and the sea goes red around you. It is very quick, and then it is very quiet.
+Something huge strikes from below, and the world tilts, and the green water closes over everything.
+The sharks take you in the shallows, within sight of the shore, while the gulls look on without much interest.
+A great grey shape rises, and the last thing you see is its eye, which is black and flat and entirely without malice.
+
+@list death.drowned
+The cold hands take hold of you, many of them, gently, and draw you down to where the drowned keep house.
+You are pulled under, and as the light goes green and then dark you see them all about you, smiling, making room.
+The drowned have you now; they are glad of the company, and they will not let you go.
+Down you go into the cold and the quiet, and the pale faces welcome you as one of their own.
+
+@list death.serpent
+The coils rise around you and close, and the sea and the sky go round and round, and go out.
+The serpent's head comes down like a falling mast, and the sea swallows you both.
+Something long and cold wraps itself about you and drags you out into the deep water, and down.
+You are taken by the serpent of the deep, and the fishermen will speak of it in the inn for a generation, and not be believed.
+
+@list death.kelpie
+Your hand touches the water-horse's neck and sticks fast, and it turns with a scream of joy and plunges into the deep.
+The kelpie carries you down into the dark, and in the morning only your heart and liver are washed ashore.
+The horse rises out of the water and seizes you, and gallops out into the sea, and does not stop.
+You mount the gentle grey horse, and it carries you under the waves, and you are never seen again.
+
+@list death.sirens
+You go to the singing, and the singing takes you, and it is the sweetest thing you have ever heard, right to the very end.
+The song draws you out and out and under, and you go gladly, smiling, with your eyes open.
+The singers gather about you in the water, lovely and cold, and draw you down to the rocks where the bones are.
+You drown listening, and you would not, if you could, have done otherwise.
+
+@list death.orca
+The black and white shape takes you as a cat takes a mouse, almost playfully, and the sea closes over the game.
+The killers circle once and come in all together, and the bay is churned white and red.
+A great black head rises beneath you, and you are lifted, flung, and taken, and the sea is calm again.
+The sea's wolves have you, and they hunt as wolves do, without hurry and without mercy.
+
+@list death.eels
+The eels close about you in a writhing mass and pull you down into the weed, and the weed holds you there.
+Teeth, everywhere, small and countless; you go down thrashing, and the water clears, and is still.
+A conger takes your leg and will not let go, and drags you down to its hole beneath the rocks.
+The eels wrap you round like a shroud of living rope, and the tide covers the place.
+
+# ---------------------------------------------------------------- other deaths
+
+@list death.ghost
+The ghost's hand touches your heart, and your heart, very simply, stops. You are cold, and then you are nothing, and then, perhaps, you are company.
+The spectre passes through you, and takes with it something you cannot live without.
+The cold of the grave comes over you, and the ghost's eyes are the last thing you see, sorrowful and very near.
+You join the dead of the island; there is worse company, and there is better.
+
+@list death.witch
+The witch speaks a word you do not know, and your blood stops in your veins like a clock at midnight.
+She points one long finger at you, and you feel your life run out of you like water from a cracked jug.
+The curse takes hold; your limbs grow heavy and cold, and the last thing you hear is her laughter, low and almost kind.
+You have angered the wise woman, and the wise woman does not forgive; you sicken, and wither, and are buried within the week.
+
+@list death.villain
+The blow comes from behind, and you never see the hand that strikes it.
+The knife goes in once, very quickly, and your murderer wipes it on your coat with a care that is almost tender.
+You fall, and the last thing you see is your killer's face, quite calm, already thinking of something else.
+Your body will be found in the morning, and the island will say it was an accident, and look away.
+
+@list death.fall
+The ground gives way beneath your feet, and there is a long moment of air, and then the rocks.
+You fall, and the wind takes your cry and carries it away over the sea, where no one hears it.
+Your foot slips, and the world turns over once, and then there is nothing at all.
+The drop is greater than it looked, and the sea at the bottom is not deep enough.
+
+@list death.drown
+The water closes over your head, cold and green, and your lungs fill with the sea.
+You are swept off your feet, and the current takes you out, and out, and down.
+The sea pulls at you like a jealous lover, and at last you stop resisting.
+You go under, and come up, and go under again, and the third time you do not come up.
+
+# ---------------------------------------------------------------- title screen
+
+@list title.tagline
+A Gothic Romance of the Isles
+In Which the Dead Are Not Entirely Dead
+A Tale of Love, Guilt and the Sea
+Being a True and Particular Account of Certain Events upon an Island
+Wherein a Soul Is Weighed, and Found Wanting
+The Sea Shall Give Up Her Dead
+A Melancholy Entertainment in Several Parts
+Or, The Island Remembers
+A Narrative Found among the Effects of the Deceased
+Love Is Strong as Death
+Of Witches, Wrecks, and the Weakness of the Heart
+The Tide Waits for No One, and Neither Does the Grave
+A Penny Dreadful for the Discerning
+Some Doors Are Better Left Unopened
+In the Midst of Life We Are in Death
+Lost at Sea, but Not Forgotten
+Wherein the Reader Is Advised to Keep a Candle Lit
+A Romance of Shipwreck, Sorcery and Second Thoughts
+It Tolls for Thee
+Every Island Keeps a Secret
+Not Dead, but Sleeping
+What the Sea Took, the Sea May Return
+A Ghost Story for a Long Winter's Night
+Before the Last Bell
+A Tale Told by Lamplight
+From the Papers of a Gentleman Lately Deceased
+Who Shall Say Where Life Ends?
+An Elegy in Three Tides
+Or, The Unquiet Grave
+Neither Saint nor Sinner, but Both

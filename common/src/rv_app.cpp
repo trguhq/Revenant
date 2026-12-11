@@ -513,7 +513,7 @@ void settings_page()
         ui_check(UI_ID(13), lx, ly, "Hold the button to keep walking", &g_set.edge_hold);
         ly += row;
         g_draw.text_wrap(FONT_ITALIC, lx, ly, 13 * s, lw, UI_DIM,
-                         "W A S D walk, Shift runs, C creeps. Q and E, or the right button dragged, turn the view; the wheel draws it nearer.");
+                         "W and S walk forward and back, A and D step sideways; Shift runs, C creeps. Q and E, or the right button dragged, turn the view; the wheel draws it nearer.");
         break;
     case 2: {
         ui_check(UI_ID(20), lx, ly, "Fade the interface when the mouse is still", &g_set.autohide);
@@ -554,7 +554,7 @@ void help_page()
     ui_heading(x + pw * 0.5f, y + 20 * s, 28 * s, "Help", ALIGN_CENTER);
     static const char *const H[] = {
         "You have come ashore on an island, and you cannot swim off it: something in the water sees to that. There is always a way to leave. There are other ways for your story to end.",
-        "WALKING. Click the ground to walk there, or use W A S D (Shift to run, C to creep quietly). Drag with the right button, or use Q and E, to turn the view; the wheel brings it nearer or further.",
+        "WALKING. Click the ground to walk there, or use W and S to go forward and back and A and D to step sideways (Shift to run, C to creep quietly). Drag with the right button, or use Q and E, to turn the view; the wheel brings it nearer or further.",
         "DOING THINGS. Point at something and its name appears. Click it to do the obvious thing -- take, open, talk. Right-click it for everything you might do: look, search, read, pray, use, attack. F does the obvious thing with whatever, or whoever, is nearest.",
         "THINGS YOU CARRY sit along the bottom of the screen. Click one to hold it, then click something in the world to use it there, or another thing you carry to put the two together. Right-click one to examine or read it. Escape lets go.",
         "PEOPLE remember how you treat them. Kindness, wit, honesty, courage and the rest all count for something with someone -- and against you with someone else. Some will help you only when they like you.",

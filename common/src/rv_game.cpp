@@ -1960,6 +1960,7 @@ void move_player(float dt)
         V3 fwd = v3(-rv_sin(G.cam_yaw), 0, -rv_cos(G.cam_yaw));
         V3 right = v3(-fwd.z, 0, fwd.x);
         move = norm(fwd * fz + right * fx * -1.0f) * speed;
+        if (fz < 0) move = move * 0.6f;    /* stepping back is slower */
     } else if (G.npath > 0 && G.ipath < G.npath) {
         V3 t = G.path[G.ipath];
         V3 d = flat(t - G.pos);
@@ -1993,12 +1994,15 @@ void move_player(float dt)
             G.stuck = 0;
         }
         G.pos = np;
-        float want = rv_atan2(move.x, move.z);
+        /* walking to a place faces the way; the keys keep facing the view's
+         * way, so A and D step sideways and S steps back */
+        float want = fx != 0 || fz != 0 ? rv_atan2(-rv_sin(G.cam_yaw), -rv_cos(G.cam_yaw)) : rv_atan2(move.x, move.z);
         float dy = rv_wrap_angle(want - G.yaw);
         G.yaw += dy * clampf(dt * 10.0f, 0, 1);
         float moved = dist2d(old, np);
-        G.pose.phase += moved / (G.run ? 1.8f : 1.3f);
+        G.pose.phase += (fz < 0 ? -moved : moved) / (G.run ? 1.8f : 1.3f);
         if (G.pose.phase > 1) G.pose.phase -= (float)(int)G.pose.phase;
+        if (G.pose.phase < 0) G.pose.phase += 1.0f - (float)(int)G.pose.phase;
         int want_act = G.sneak ? ACT_SNEAK : G.run ? ACT_RUN : ACT_WALK;
         if (G.pose.act != want_act && G.pose.act != ACT_DEAD) { G.pose.act = want_act; G.pose.t = 0; }
         /* footsteps */

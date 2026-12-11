@@ -66,7 +66,7 @@ workflow in `.github/workflows/pages.yml`).
 | --- | --- |
 | Click | walk there, or do the obvious thing with what you point at |
 | Right-click | everything you could do with it |
-| W A S D | walk; Shift runs, C creeps |
+| W S / A D | walk forward and back / step sideways; Shift runs, C creeps |
 | Q E, right-drag | turn the view; the wheel zooms |
 | F | the obvious thing with whatever or whoever is nearest |
 | 1-9 | choose in a conversation |

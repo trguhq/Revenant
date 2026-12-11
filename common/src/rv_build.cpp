@@ -1716,8 +1716,15 @@ void build_small(int kind, V3 pos, float yaw)
             float sc = R->f(0.8f, 1.25f);
             int h = furn(mo, k, x, z, -a + RV_PI, sc, marks < 6 ? HS_MECH : HS_NONE, marks < 6 ? "stone" : 0);
             if (h >= 0) {
-                W->hs[h].name = "a standing stone";
-                W->hs[h].code[0] = (char)('0' + marks);
+                static const char *const MARKS[] = {"a standing stone cut with one mark", "a standing stone cut with two marks",
+                                                    "a standing stone cut with three marks", "a standing stone cut with four marks",
+                                                    "a standing stone cut with five marks", "a standing stone cut with six marks"};
+                if (marks < 6) {
+                    W->hs[h].name = MARKS[marks];
+                    W->hs[h].code[0] = (char)('1' + marks);
+                } else {
+                    W->hs[h].name = "a standing stone";
+                }
                 ++marks;
             }
         }

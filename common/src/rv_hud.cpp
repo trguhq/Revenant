@@ -1,0 +1,872 @@
+/* Revenant Arisen: the interface over the world: the clock and the score,
+ * the things carried, the tracker and its hints, messages, the words people
+ * say, the verb menu, the panels for talking, reading, examining and locks,
+ * the map, and the endings.
+ * GPL-3.0-or-later; see LICENSE.
+ */
+#include "rv_app.h"
+#include "rv_ui.h"
+#include "rv_model.h"
+#include "rv_audio.h"
+
+namespace {
+
+Game &G = g_game;
+Story &S = g_story;
+World &W = g_world_data;
+
+enum { CTX_NONE, CTX_WORLD, CTX_ITEM };
+
+struct Hud {
+    int ctx;               /* the verb menu */
+    float cx, cy;
+    int c_hs, c_npc, c_thing;
+    int verbs[10], nverbs;
+    float idle;            /* since the mouse moved */
+    bool map;
+    int inv_first;
+    float hold_t, repath_t;
+    bool hold_walk;
+    Pick hover;
+    bool hover_ok;
+    float spin;
+    float trk_scroll;
+    /* the map's colours, made once per island */
+    u32 map_seed;
+    u8 map_rgb[64 * 64][3];
+    bool map_ok;
+} H;
+
+float SC() { return g_ui.s; }
+
+Col fade(Col c, float a) { c.a *= a; return c; }
+
+/* ------------------------------------------------------------ small parts */
+
+void shadow_text(int font, float x, float y, float size, Col c, const char *s, int align = ALIGN_LEFT)
+{
+    g_draw.text(font, x + 1.2f, y + 1.5f, size, col(0, 0, 0, c.a * 0.8f), s, align);
+    g_draw.text(font, x, y, size, c, s, align);
+}
+
+void icons_begin()
+{
+    g_draw.flush();
+    plat_clear(0, 0, 0, 0, 1);
+}
+
+void icons_end()
+{
+    plat_viewport(0, 0, g_app.w, g_app.h);
+    plat_camera(M4::identity().m, g_draw.proj.m);
+}
+
+const char *thing_model(int t) { return item_def(S.thing[t].def).model; }
+
+/* ----------------------------------------------------------------- clock */
+
+void draw_clock()
+{
+    float s = SC();
+    float R = 50 * s, cx = g_app.w - R - 22 * s, cy = R + 20 * s;
+    Col brass = col(0.42f, 0.32f, 0.16f, 1), brass_d = col(0.22f, 0.16f, 0.08f, 1);
+    ui_block(cx - R - 8 * s, cy - R - 8 * s, 2 * R + 16 * s, 2 * R + 46 * s);
+    g_draw.circle(cx + 3 * s, cy + 4 * s, R + 8 * s, col(0, 0, 0, 0.45f), 40);
+    g_draw.circle(cx, cy, R + 7 * s, brass_d, 40);
+    g_draw.ring(cx, cy, R + 5 * s, 2.5f * s, brass, 40);
+    g_draw.circle(cx, cy, R, col(0.90f, 0.86f, 0.75f, 1), 40);
+    g_draw.ring(cx, cy, R - 3 * s, 1, col(0.3f, 0.22f, 0.15f, 0.8f), 40);
+    g_draw.ring(cx, cy, R - 15 * s, 0.8f, col(0.3f, 0.22f, 0.15f, 0.5f), 40);
+    /* what is coming: a red arc creeping round the bezel */
+    float frac = rv_clampf(G.played / rv_max(60.0f, S.limit), 0, 1);
+    int segs = (int)(frac * 60);
+    for (int i = 0; i < segs; ++i) {
+        float a0 = -RV_PI * 0.5f + i / 60.0f * 2 * RV_PI, a1 = a0 + 2 * RV_PI / 60.0f;
+        float rr = R + 5 * s;
+        g_draw.line(cx + rv_cos(a0) * rr, cy + rv_sin(a0) * rr, cx + rv_cos(a1) * rr, cy + rv_sin(a1) * rr, 2.5f * s,
+                    col(0.62f, 0.08f, 0.05f, 0.95f));
+    }
+    /* the sun or the moon, in its little window */
+    float hr = G.clock;
+    bool day = hr >= 6.0f && hr < 18.5f;
+    float wy = cy - R * 0.42f;
+    g_draw.circle(cx, wy, 9 * s, col(0.12f, 0.14f, 0.28f, 1), 20);
+    if (day) g_draw.circle(cx, wy, 5 * s, col(0.95f, 0.75f, 0.25f, 1), 16);
+    else {
+        g_draw.circle(cx, wy, 5 * s, col(0.9f, 0.9f, 0.82f, 1), 16);
+        g_draw.circle(cx + 2.5f * s, wy - 1 * s, 4.5f * s, col(0.12f, 0.14f, 0.28f, 1), 16);
+    }
+    static const char *const NUM[12] = {"XII", "I", "II", "III", "IIII", "V", "VI", "VII", "VIII", "IX", "X", "XI"};
+    for (int i = 0; i < 12; ++i) {
+        float a = -RV_PI * 0.5f + i / 12.0f * 2 * RV_PI;
+        float tx = cx + rv_cos(a) * (R - 9 * s), ty = cy + rv_sin(a) * (R - 9 * s);
+        g_draw.text(FONT_ROMAN, tx, ty - 3.5f * s, (i % 3 == 0 ? 8.5f : 6.5f) * s, col(0.12f, 0.09f, 0.07f, 1), NUM[i], ALIGN_CENTER);
+    }
+    for (int i = 0; i < 60; ++i) {
+        float a = i / 60.0f * 2 * RV_PI;
+        float r0 = R - 3 * s, r1 = R - (i % 5 == 0 ? 2 : 1) * s - 2 * s;
+        (void)r1;
+        if (i % 5) g_draw.circle(cx + rv_cos(a) * (r0 - 1.5f * s), cy + rv_sin(a) * (r0 - 1.5f * s), 0.7f * s, col(0.2f, 0.15f, 0.1f, 0.8f), 4);
+    }
+    /* how long played, small */
+    int m = (int)(G.played / 60.0f);
+    char pt[16];
+    rv_fmt(pt, sizeof pt, "%d:%02d", m / 60, m % 60);
+    g_draw.text(FONT_ROMAN, cx, cy + R * 0.32f, 8 * s, col(0.3f, 0.22f, 0.15f, 1), pt, ALIGN_CENTER);
+    /* the hands */
+    float ha = -RV_PI * 0.5f + (rv_fmod(hr, 12.0f) / 12.0f) * 2 * RV_PI;
+    float ma = -RV_PI * 0.5f + (hr - (float)(int)hr) * 2 * RV_PI;
+    Col ink = col(0.08f, 0.06f, 0.05f, 1);
+    g_draw.line(cx, cy, cx + rv_cos(ha) * R * 0.52f, cy + rv_sin(ha) * R * 0.52f, 3.2f * s, ink);
+    g_draw.line(cx, cy, cx + rv_cos(ma) * R * 0.8f, cy + rv_sin(ma) * R * 0.8f, 1.8f * s, ink);
+    g_draw.circle(cx + rv_cos(ma) * R * 0.62f, cy + rv_sin(ma) * R * 0.62f, 2.2f * s, ink, 8);
+    g_draw.circle(cx, cy, 3.2f * s, brass, 12);
+    /* the score: just the number */
+    char sc[16];
+    rv_fmt(sc, sizeof sc, "%d", G.score);
+    shadow_text(FONT_ROMAN, cx, cy + R + 14 * s, 17 * s, UI_GOLD, sc, ALIGN_CENTER);
+}
+
+/* --------------------------------------------------------------- tracker */
+
+void draw_tracker()
+{
+    if (!g_set.tracker) return;
+    float s = SC();
+    static char lines[24][200];
+    int ind[24], steps[24];
+    int n = game_tracker(lines, ind, steps, 24);
+    float w = 300 * s, x = g_app.w - w - 16 * s, y = 150 * s;
+    float maxh = g_app.h - y - 110 * s;
+    /* measure */
+    float hgt = 10 * s;
+    for (int i = 0; i < n; ++i) {
+        float sz = ind[i] ? 13 * s : 15 * s;
+        hgt += g_draw.wrap_height(ind[i] ? FONT_ROMAN : FONT_BOLD, sz, ind[i] ? w - 40 * s : w - 20 * s, lines[i], 1.45f) + (ind[i] ? 5 : 8) * s;
+    }
+    if (n == 0) return;
+    if (hgt > maxh) hgt = maxh;
+    g_draw.rect_grad(x - 8 * s, y - 6 * s, w + 8 * s, hgt, col(0.02f, 0.02f, 0.02f, 0.42f), col(0.02f, 0.02f, 0.02f, 0.18f));
+    ui_block(x - 8 * s, y - 6 * s, w + 8 * s, hgt);
+    float ty = y;
+    for (int i = 0; i < n; ++i) {
+        float sz = ind[i] ? 13 * s : 15 * s;
+        int font = ind[i] ? FONT_ROMAN : FONT_BOLD;
+        float lh = g_draw.wrap_height(font, sz, ind[i] ? w - 40 * s : w - 20 * s, lines[i], 1.45f);
+        if (ty + lh > y + maxh) break;
+        if (ind[i]) {
+            bool done = steps[i] >= 0 && step_is_done(steps[i]);
+            g_draw.text_wrap(font, x + 24 * s, ty, sz, w - 40 * s, done ? UI_DIM : UI_INK, lines[i], 1.45f);
+            if (steps[i] >= 0) {
+                const Step &st = S.step[steps[i]];
+                char tip[64];
+                if (st.hints < 3) rv_fmt(tip, sizeof tip, "A hint (costs %d)", hint_cost(st.hints));
+                else rv_strcpy(tip, "The hint again", sizeof tip);
+                int id = UI_ID(steps[i]) + (1 << 24);
+                if (ui_button(id, x, ty - 2 * s, 17 * s, 17 * s, "?", BTN_SMALL)) game_hint(steps[i]);
+                ui_tooltip(id, tip);
+                for (int k = 0; k < st.hints; ++k) g_draw.circle(x + 20 * s, ty + 3 * s + k * 4 * s, 1.3f * s, UI_GOLD, 6);
+            }
+        } else {
+            g_draw.text_wrap(font, x, ty, sz, w - 20 * s, UI_GOLD, lines[i], 1.45f);
+        }
+        ty += lh + (ind[i] ? 5 : 8) * s;
+    }
+}
+
+/* ---------------------------------------------------------------- the bag */
+
+const float SLOT = 52;
+
+void open_item_menu(int t, float x, float y)
+{
+    H.ctx = CTX_ITEM;
+    H.c_thing = t;
+    H.c_hs = H.c_npc = -1;
+    H.cx = x;
+    H.cy = y;
+}
+
+void draw_inventory(float *top)
+{
+    float s = SC();
+    float sl = SLOT * s, gap = 6 * s;
+    int fit = (int)((g_app.w - 360 * s) / (sl + gap));
+    if (fit < 4) fit = 4;
+    if (fit > 14) fit = 14;
+    int shown = rv_min(fit, G.ninv - H.inv_first);
+    if (H.inv_first > 0 && H.inv_first >= G.ninv) H.inv_first = rv_max(0, G.ninv - fit);
+    int cells = rv_max(shown, 8 < fit ? 8 : fit);
+    float bw = cells * (sl + gap) + gap + 40 * s, bh = sl + 2 * gap;
+    float bx = (g_app.w - bw) * 0.5f, by = g_app.h - bh - 8 * s;
+    *top = by;
+    ui_panel(bx, by, bw, bh);
+    float x0 = bx + 20 * s + gap;
+    /* the frames first */
+    int hot = -1;
+    for (int i = 0; i < cells; ++i) {
+        float x = x0 + i * (sl + gap), y = by + gap;
+        int idx = H.inv_first + i;
+        bool has = idx < G.ninv;
+        bool over = ui_hover(x, y, sl, sl);
+        if (over && has) hot = idx;
+        Col bg = has && G.inv[idx] == G.held ? col(0.45f, 0.32f, 0.12f, 0.9f) : over && has ? col(0.25f, 0.2f, 0.14f, 0.9f) : col(0.06f, 0.05f, 0.04f, 0.85f);
+        g_draw.rect(x, y, sl, sl, bg);
+        g_draw.frame(x, y, sl, sl, 1, over && has ? UI_GOLD : UI_EDGE);
+    }
+    /* scroll */
+    if (H.inv_first > 0 && ui_button(UI_ID(0) + (1 << 24), bx + 4 * s, by + bh * 0.5f - 10 * s, 14 * s, 20 * s, "<", BTN_SMALL)) --H.inv_first;
+    if (H.inv_first + fit < G.ninv && ui_button(UI_ID(1) + (1 << 24), bx + bw - 18 * s, by + bh * 0.5f - 10 * s, 14 * s, 20 * s, ">", BTN_SMALL)) ++H.inv_first;
+    /* the things */
+    icons_begin();
+    for (int i = 0; i < shown; ++i) {
+        int t = G.inv[H.inv_first + i];
+        float x = x0 + i * (sl + gap), y = by + gap;
+        float yaw = 0.6f + (H.inv_first + i == hot ? H.spin : 0);
+        model_icon(thing_model(t), x + 2 * s, y + 2 * s, sl - 4 * s, yaw, g_app.w, g_app.h, t == G.held ? 0.55f : 1.0f);
+    }
+    icons_end();
+    /* quest things wear a small mark */
+    for (int i = 0; i < shown; ++i) {
+        int t = G.inv[H.inv_first + i];
+        if (S.thing[t].quest && S.thing[t].step >= 0) {
+            float x = x0 + i * (sl + gap), y = by + gap;
+            g_draw.quad(x + sl - 7 * s, y + 3 * s, x + sl - 3 * s, y + 7 * s, x + sl - 7 * s, y + 11 * s, x + sl - 11 * s, y + 7 * s, col(0.8f, 0.65f, 0.3f, 0.8f));
+        }
+    }
+    if (hot >= 0) {
+        int t = G.inv[hot];
+        static char tip[120];
+        rv_strcpy(tip, thing_name(t), sizeof tip);
+        text_cap(tip);
+        g_ui.hot_next = UI_ID(5) + (1 << 24) + hot;
+        ui_tooltip(UI_ID(5) + (1 << 24) + hot, tip);
+        if (G.held >= 0 && G.held != t) {
+            char b[200];
+            rv_fmt(b, sizeof b, "Use %s with %s", thing_name(G.held), thing_name(t));
+            shadow_text(FONT_ITALIC, g_app.w * 0.5f, by - 22 * s, 14 * s, UI_INK, b, ALIGN_CENTER);
+        }
+        float x = x0 + (hot - H.inv_first) * (sl + gap), y = by + gap;
+        if (ui_clicked(x, y, sl, sl)) {
+            g_ui.took_click = true;
+            if (G.held < 0) G.held = t;
+            else if (G.held == t) G.held = -1;
+            else game_combine(G.held, t);
+            snd_play("ui_click", 0.5f, 0, 1);
+        }
+        if (g_in.brelease[MB_RIGHT] && !g_in.dragged[MB_RIGHT]) {
+            G.held = -1;
+            open_item_menu(t, g_in.mx, g_in.my - 10 * s);
+        }
+    }
+}
+
+/* ------------------------------------------------------------- messages */
+
+void draw_messages(float bottom)
+{
+    float s = SC();
+    float y = bottom - 14 * s;
+    float w = rv_min(g_app.w * 0.45f, 560 * s);
+    for (int i = G.nmsg - 1; i >= 0; --i) {
+        const Msg &m = G.msg[i];
+        float a = rv_clampf(m.t / 1.2f, 0, 1);
+        float hh = g_draw.wrap_height(FONT_ROMAN, 14 * s, w, m.text, 1.4f);
+        y -= hh + 6 * s;
+        if (y < g_app.h * 0.35f) break;
+        g_draw.rect(16 * s, y - 4 * s, w + 16 * s, hh + 6 * s, col(0, 0, 0, 0.32f * a));
+        g_draw.text_wrap(FONT_ROMAN, 24 * s, y, 14 * s, w, fade(m.col, a), m.text, 1.4f);
+    }
+}
+
+/* ----------------------------------------------------------------- words */
+
+void draw_barks()
+{
+    float s = SC();
+    for (int n = 0; n < S.nnpc; ++n) {
+        const NpcRt &r = G.npc[n];
+        if (r.bark_t <= 0 || !r.bark || r.area != G.area || (r.flags & NF_HIDDEN)) continue;
+        if (dist(r.pos, G.pos) > 22.0f) continue;
+        float sx, sy;
+        if (!hud_project(r.pos + v3(0, S.npc[n].look.height + 0.45f, 0), &sx, &sy)) continue;
+        float a = rv_clampf(r.bark_t / 0.8f, 0, 1);
+        float w = 280 * s;
+        float hh = g_draw.wrap_height(FONT_ITALIC, 13 * s, w, r.bark, 1.35f);
+        float bx = sx - w * 0.5f - 8 * s, by = sy - hh - 10 * s;
+        g_draw.rect(bx, by, w + 16 * s, hh + 10 * s, col(0.05f, 0.04f, 0.03f, 0.6f * a));
+        g_draw.text_wrap(FONT_ITALIC, bx + 8 * s, by + 5 * s, 13 * s, w, fade(S.npc[n].state == NS_GHOST ? col(0.75f, 0.85f, 1, 1) : UI_INK, a), r.bark, 1.35f);
+    }
+}
+
+/* -------------------------------------------------------- the verb menu */
+
+void draw_context()
+{
+    if (H.ctx == CTX_NONE) return;
+    float s = SC();
+    char head[96];
+    const char *labels[12];
+    int acts[12];
+    int n = 0;
+    if (H.ctx == CTX_WORLD) {
+        if (H.c_npc >= 0) game_npc_label(H.c_npc, head, sizeof head);
+        else game_hs_label(H.c_hs, head, sizeof head);
+        for (int i = 0; i < H.nverbs; ++i) { labels[n] = verb_label(H.verbs[i]); acts[n++] = H.verbs[i]; }
+    } else {
+        rv_strcpy(head, thing_name(H.c_thing), sizeof head);
+        text_cap(head);
+        bool note = S.thing[H.c_thing].note >= 0;
+        labels[n] = note ? "Read" : "Examine"; acts[n++] = 100;
+        labels[n] = "Hold, to use"; acts[n++] = 101;
+        labels[n] = "Put down"; acts[n++] = 102;
+    }
+    float w = rv_max(170 * s, g_draw.text_width(FONT_BOLD, 14 * s, head) + 30 * s);
+    float bh = 26 * s;
+    float ph = 34 * s + n * (bh + 3 * s) + 6 * s;
+    float x = rv_min(H.cx, g_app.w - w - 6 * s), y = rv_min(H.cy, g_app.h - ph - 6 * s);
+    ui_panel(x, y, w, ph);
+    g_draw.text_fit(FONT_BOLD, x + w * 0.5f, y + 11 * s, 14 * s, w - 16 * s, UI_GOLD, head, ALIGN_CENTER);
+    float by = y + 32 * s;
+    for (int i = 0; i < n; ++i) {
+        if (ui_button(UI_ID(i) + (2 << 24), x + 8 * s, by, w - 16 * s, bh, labels[i])) {
+            int a = acts[i];
+            int t = H.c_thing, hs = H.c_hs, np = H.c_npc;
+            H.ctx = CTX_NONE;
+            if (a == 100) game_examine(t);
+            else if (a == 101) G.held = t;
+            else if (a == 102) game_drop(t);
+            else game_act(a, hs, np, -1);
+            return;
+        }
+        by += bh + 3 * s;
+    }
+    /* a click anywhere else closes it */
+    if ((g_in.bpress[MB_LEFT] || g_in.bpress[MB_RIGHT]) && !ui_hover(x, y, w, ph)) H.ctx = CTX_NONE;
+}
+
+/* --------------------------------------------------------------- talking */
+
+void draw_dialog()
+{
+    Dialog &D = G.dlg;
+    if (!D.open) return;
+    float s = SC();
+    float w = rv_min(g_app.w - 40 * s, 780 * s);
+    float tw = w - 60 * s;
+    float lh = g_draw.wrap_height(FONT_ITALIC, 16 * s, tw, D.line, 1.45f);
+    float ch_h[10];
+    float chs = 0;
+    const float numw = 26 * s;   /* the choice number sits in its own column */
+    for (int i = 0; i < D.nch; ++i) {
+        ch_h[i] = g_draw.wrap_height(FONT_ROMAN, 14 * s, tw - 20 * s - numw, D.ch[i].text, 1.35f) + 8 * s;
+        chs += ch_h[i];
+    }
+    float ph = 60 * s + lh + 14 * s + chs + 16 * s;
+    float x = (g_app.w - w) * 0.5f, y = g_app.h - ph - SLOT * s - 40 * s;
+    if (y < 10 * s) y = 10 * s;
+    ui_panel(x, y, w, ph);
+    ui_heading(x + 30 * s, y + 16 * s, 20 * s, D.who);
+    if (ui_button(UI_ID(0) + (3 << 24), x + w - 34 * s, y + 12 * s, 20 * s, 20 * s, "x", BTN_SMALL)) { D.open = false; return; }
+    g_draw.text_wrap(FONT_ITALIC, x + 30 * s, y + 52 * s, 16 * s, tw, UI_INK, D.line, 1.45f);
+    float cy = y + 52 * s + lh + 14 * s;
+    ui_rule(x + 30 * s, cy - 6 * s, tw);
+    int chosen = -1;
+    for (int i = 0; i < D.nch; ++i) {
+        char num[8];
+        rv_fmt(num, sizeof num, "%d.", i + 1);
+        bool over = ui_hover(x + 20 * s, cy, w - 40 * s, ch_h[i]);
+        if (over) {
+            g_draw.rect(x + 20 * s, cy, w - 40 * s, ch_h[i], col(0.5f, 0.36f, 0.15f, 0.18f));
+            g_ui.over_next = true;
+        }
+        g_draw.text(FONT_ROMAN, x + 40 * s, cy + 4 * s, 14 * s, over ? UI_GOLD : UI_DIM, num);
+        g_draw.text_wrap(FONT_ROMAN, x + 40 * s + numw, cy + 4 * s, 14 * s, tw - 20 * s - numw, over ? UI_GOLD : UI_INK, D.ch[i].text, 1.35f);
+        if (ui_clicked(x + 20 * s, cy, w - 40 * s, ch_h[i])) chosen = i;
+        cy += ch_h[i];
+    }
+    if (!g_ui.focus)
+        for (int k = 0; k < D.nch && k < 9; ++k)
+            if (g_in.pressed['1' + k]) chosen = k;
+    if (chosen >= 0) {
+        g_ui.took_click = true;
+        game_dialog_choose(chosen);
+    }
+}
+
+/* ---------------------------------------------------------------- panels */
+
+void popup_intro()
+{
+    float s = SC();
+    float w = rv_min(g_app.w - 40 * s, 680 * s);
+    float tw = w - 80 * s;
+    char sub[160];
+    rv_fmt(sub, sizeof sub, "%s, %s %d", S.island, S.month, S.year);
+    text_cap(sub);
+    const char *paras[6];
+    int np = 0;
+    TextCtx c;
+    ctx_clear(&c, rv_hash2(S.ng.seed, 0x1a7u));
+    if (S.intro) paras[np++] = text_frame(S.intro, &c);
+    for (int i = 0; i < 3; ++i)
+        if (S.backstory[i] && S.backstory[i][0]) paras[np++] = text_frame(S.backstory[i], &c);
+    if (S.motive) paras[np++] = text_frame(S.motive, &c);
+    float th = 0;
+    for (int i = 0; i < np; ++i) th += g_draw.wrap_height(FONT_ROMAN, 15 * s, tw, paras[i], 1.5f) + 12 * s;
+    float ph = rv_min(g_app.h - 30 * s, 150 * s + th + 60 * s);
+    float x = (g_app.w - w) * 0.5f, y = (g_app.h - ph) * 0.5f;
+    ui_panel(x, y, w, ph, true);
+    g_draw.text(FONT_GOTHIC, x + w * 0.5f, y + 24 * s, 30 * s, UI_PAPER_INK, S.title ? S.title : "Revenant", ALIGN_CENTER);
+    g_draw.text(FONT_ITALIC, x + w * 0.5f, y + 74 * s, 15 * s, colscale(UI_PAPER_INK, 1.3f), sub, ALIGN_CENTER);
+    float ty = y + 112 * s;
+    for (int i = 0; i < np; ++i) {
+        if (ty > y + ph - 70 * s) break;
+        ty += g_draw.text_wrap(FONT_ROMAN, x + 40 * s, ty, 15 * s, tw, UI_PAPER_INK, paras[i], 1.5f) + 12 * s;
+    }
+    if (ui_button(UI_ID(0) + (4 << 24), x + w * 0.5f - 80 * s, y + ph - 52 * s, 160 * s, 32 * s, "Begin") || g_in.pressed[KEY_ENTER] ||
+        g_in.pressed[KEY_SPACE]) {
+        G.popup = POP_NONE;
+        game_message("Point at things to learn what they are. Click to act; right-click for more.", UI_DIM);
+    }
+}
+
+void popup_examine()
+{
+    float s = SC();
+    int t = G.pop_thing;
+    if (t < 0) { G.popup = POP_NONE; return; }
+    const ItemDef &d = item_def(S.thing[t].def);
+    float w = rv_min(g_app.w - 40 * s, 600 * s), ph = 300 * s;
+    float x = (g_app.w - w) * 0.5f, y = (g_app.h - ph) * 0.45f;
+    ui_panel(x, y, w, ph);
+    float isz = 200 * s;
+    g_draw.rect(x + 20 * s, y + 30 * s, isz, isz, col(0.05f, 0.04f, 0.035f, 0.9f));
+    char nm[96];
+    rv_strcpy(nm, thing_name(t), sizeof nm);
+    text_cap(nm);
+    float tx = x + 40 * s + isz, tw = w - isz - 64 * s;
+    ui_heading(tx, y + 26 * s, 20 * s, nm);
+    float ty = y + 62 * s;
+    ty += g_draw.text_wrap(FONT_ROMAN, tx, ty, 14 * s, tw, UI_INK, d.desc ? d.desc : "", 1.45f) + 10 * s;
+    if (d.examine && d.examine[0]) g_draw.text_wrap(FONT_ITALIC, tx, ty, 14 * s, tw, UI_DIM, d.examine, 1.45f);
+    float by = y + ph - 46 * s;
+    if (ui_button(UI_ID(0) + (4 << 24), tx, by, 110 * s, 30 * s, "Hold it")) { G.held = t; G.popup = POP_NONE; }
+    if (ui_button(UI_ID(1) + (4 << 24), tx + 120 * s, by, 110 * s, 30 * s, "Close") || g_in.pressed[KEY_ESC]) G.popup = POP_NONE;
+    icons_begin();
+    model_icon(d.model, x + 20 * s, y + 30 * s, isz, H.spin * 0.6f + 0.5f, g_app.w, g_app.h, 1);
+    icons_end();
+}
+
+void popup_note()
+{
+    float s = SC();
+    int ni = G.pop_note;
+    if (ni < 0 || ni >= S.nnote) { G.popup = POP_NONE; return; }
+    const Note &nt = S.note[ni];
+    TextCtx c;
+    note_ctx(ni, &c);
+    char title[160];
+    text_expand(title, sizeof title, nt.rec->get_def("title", ""), &c);
+    static char body[2400];
+    body[0] = 0;
+    int nl = nt.rec->count("text");
+    for (int i = 0; i < nl; ++i) {
+        char p[700];
+        text_expand(p, sizeof p, nt.rec->get("text", i), &c);
+        if (i) rv_strcat(body, "\n\n", sizeof body);
+        rv_strcat(body, p, sizeof body);
+    }
+    const char *fn = nt.rec->get_def("font", "roman");
+    int font = rv_streq(fn, "script") ? FONT_SCRIPT : rv_streq(fn, "italic") ? FONT_ITALIC : rv_streq(fn, "gothic") ? FONT_GOTHIC : FONT_ROMAN;
+    float sz = (font == FONT_SCRIPT ? 17 : font == FONT_GOTHIC ? 15 : 15) * s;
+    float w = rv_min(g_app.w - 40 * s, 640 * s), tw = w - 80 * s;
+    float th = g_draw.wrap_height(font, sz, tw, body, 1.55f);
+    float ph = rv_min(g_app.h - 30 * s, th + 150 * s);
+    float x = (g_app.w - w) * 0.5f, y = (g_app.h - ph) * 0.45f;
+    ui_panel(x, y, w, ph, true);
+    g_draw.text_fit(FONT_ITALIC, x + w * 0.5f, y + 26 * s, 18 * s, tw, UI_PAPER_INK, title, ALIGN_CENTER);
+    static float scroll;
+    float area = ph - 130 * s;
+    float ty = ui_scroll_begin(UI_ID(3) + (4 << 24), x + 40 * s, y + 66 * s, tw + 10 * s, area, th, &scroll);
+    (void)ty;
+    /* a long note is shown from where it is scrolled to */
+    g_draw.text_wrap(font, x + 40 * s, y + 66 * s - scroll, sz, tw, UI_PAPER_INK, body, 1.55f);
+    ui_scroll_end();
+    /* cover what runs past the page */
+    if (th > area) {
+        g_draw.rect(x, y + 4 * s, w, 60 * s, col(0, 0, 0, 0));
+    }
+    if (ui_button(UI_ID(1) + (4 << 24), x + w * 0.5f - 60 * s, y + ph - 50 * s, 120 * s, 30 * s, "Put it away") || g_in.pressed[KEY_ESC] || g_in.pressed[KEY_ENTER])
+        G.popup = POP_NONE;
+}
+
+void popup_code()
+{
+    float s = SC();
+    int h = G.pop_hs;
+    if (h < 0) { G.popup = POP_NONE; return; }
+    const Hotspot &e = W.hs[h];
+    bool letters = e.sub && (rv_streq(e.sub, "organ") || rv_streq(e.sub, "piano"));
+    int len = rv_strlen(e.code);
+    float w = 400 * s, ph = letters ? 280 * s : 330 * s;
+    float x = (g_app.w - w) * 0.5f, y = (g_app.h - ph) * 0.45f;
+    ui_panel(x, y, w, ph);
+    char nm[96];
+    rv_strcpy(nm, e.name ? e.name : "A lock", sizeof nm);
+    text_cap(nm);
+    ui_heading(x + w * 0.5f, y + 18 * s, 19 * s, nm, ALIGN_CENTER);
+    /* the dials */
+    float dw = 30 * s, dx = x + (w - len * (dw + 6 * s)) * 0.5f, dy = y + 58 * s;
+    for (int i = 0; i < len; ++i) {
+        float bx = dx + i * (dw + 6 * s);
+        g_draw.rect_grad(bx, dy, dw, 40 * s, col(0.32f, 0.25f, 0.13f, 1), col(0.14f, 0.1f, 0.05f, 1));
+        g_draw.frame(bx, dy, dw, 40 * s, 1, UI_EDGE);
+        char c[2] = {i < G.code_len ? G.code_buf[i] : '-', 0};
+        g_draw.text(FONT_BOLD, bx + dw * 0.5f, dy + 11 * s, 18 * s, UI_GOLD, c, ALIGN_CENTER);
+    }
+    /* the keys */
+    const char *keys = letters ? "ABCDEFG" : "1234567890";
+    int nk = rv_strlen(keys);
+    int per = letters ? 7 : 5;
+    float kw = 50 * s, kh = 36 * s, kx0 = x + (w - per * (kw + 6 * s) + 6 * s) * 0.5f, ky = y + 118 * s;
+    for (int i = 0; i < nk; ++i) {
+        char k[2] = {keys[i], 0};
+        float kx = kx0 + (i % per) * (kw + 6 * s), kyy = ky + (i / per) * (kh + 6 * s);
+        if (ui_button(UI_ID(i) + (5 << 24), kx, kyy, kw, kh, k)) game_code_key(keys[i]);
+    }
+    for (int i = 0; i < g_in.nchars; ++i) {
+        int c = rv_toupper(g_in.chars[i]);
+        for (int k = 0; k < nk; ++k)
+            if (keys[k] == c) game_code_key(c);
+    }
+    if (g_in.pressed[KEY_BACKSPACE]) game_code_key(8);
+    float by = y + ph - 50 * s;
+    if (ui_button(UI_ID(20) + (5 << 24), x + 24 * s, by, 110 * s, 30 * s, "Clear")) { G.code_len = 0; G.code_buf[0] = 0; }
+    if (ui_button(UI_ID(21) + (5 << 24), x + w - 134 * s, by, 110 * s, 30 * s, "Step back") || g_in.pressed[KEY_ESC]) game_close_popup();
+}
+
+void popup_ending()
+{
+    float s = SC();
+    float w = rv_min(g_app.w - 40 * s, 700 * s), tw = w - 90 * s;
+    float th = g_draw.wrap_height(FONT_ROMAN, 15 * s, tw, G.ending_text, 1.55f);
+    float ph = rv_min(g_app.h - 20 * s, th + 220 * s);
+    float x = (g_app.w - w) * 0.5f, y = (g_app.h - ph) * 0.5f;
+    g_draw.rect(0, 0, (float)g_app.w, (float)g_app.h, col(0, 0, 0, 0.55f));
+    ui_panel(x, y, w, ph, true);
+    g_draw.text(FONT_GOTHIC, x + w * 0.5f, y + 26 * s, 32 * s, UI_PAPER_INK, G.ending_title, ALIGN_CENTER);
+    g_draw.text_wrap(FONT_ROMAN, x + 45 * s, y + 90 * s, 15 * s, tw, UI_PAPER_INK, G.ending_text, 1.55f);
+    char sc[64];
+    rv_fmt(sc, sizeof sc, "%d", G.score);
+    float sy = y + ph - 110 * s;
+    g_draw.rect(x + w * 0.3f, sy, w * 0.4f, 1, colscale(UI_PAPER_INK, 1.5f));
+    g_draw.text(FONT_BOLD, x + w * 0.5f, sy + 12 * s, 22 * s, UI_PAPER_INK, sc, ALIGN_CENTER);
+    int m = (int)(G.played / 60.0f);
+    char pt[64];
+    rv_fmt(pt, sizeof pt, "%d:%02d upon the island", m / 60, m % 60);
+    g_draw.text(FONT_ITALIC, x + w * 0.5f, sy + 42 * s, 12 * s, colscale(UI_PAPER_INK, 1.4f), pt, ALIGN_CENTER);
+    float by = y + ph - 46 * s;
+    if (ui_button(UI_ID(0) + (6 << 24), x + w * 0.5f - 230 * s, by, 220 * s, 30 * s, "Another Island")) {
+        game_free();
+        g_app.state = AS_TITLE;
+        g_app.seed_txt[0] = 0;
+        app_open_menu(MP_NEW);
+    }
+    if (ui_button(UI_ID(1) + (6 << 24), x + w * 0.5f + 10 * s, by, 220 * s, 30 * s, "The Menu")) {
+        game_free();
+        g_app.state = AS_TITLE;
+        app_open_menu(MP_MAIN);
+        music_play(music_for("title", plat_entropy(), true));
+    }
+}
+
+/* ----------------------------------------------------------------- map */
+
+void build_map()
+{
+    const Terrain &T = W.T;
+    float R = T.radius * 1.15f;
+    for (int j = 0; j < 64; ++j)
+        for (int i = 0; i < 64; ++i) {
+            float x = -R + (i + 0.5f) / 64.0f * 2 * R, z = -R + (j + 0.5f) / 64.0f * 2 * R;
+            float hh = T.height(x, z);
+            int b = T.biome(x, z);
+            float r, g, bb;
+            if (hh < -0.4f) { r = 0.42f; g = 0.40f; bb = 0.36f; }
+            else if (b == BIO_SAND || b == BIO_SHINGLE) { r = 0.80f; g = 0.72f; bb = 0.55f; }
+            else if (b == BIO_PATH) { r = 0.55f; g = 0.42f; bb = 0.30f; }
+            else if (b == BIO_MARSH) { r = 0.45f; g = 0.50f; bb = 0.38f; }
+            else {
+                float k = rv_clampf(hh / rv_max(10.0f, T.hmax), 0, 1);
+                r = 0.62f - k * 0.18f; g = 0.60f - k * 0.10f; bb = 0.42f - k * 0.08f;
+            }
+            u8 *c = H.map_rgb[j * 64 + i];
+            c[0] = (u8)(r * 255); c[1] = (u8)(g * 255); c[2] = (u8)(bb * 255);
+        }
+    H.map_seed = S.ng.seed;
+    H.map_ok = true;
+}
+
+void draw_map()
+{
+    if (!H.map) return;
+    if (!H.map_ok || H.map_seed != S.ng.seed) build_map();
+    float s = SC();
+    float side = rv_min(g_app.w - 60 * s, g_app.h - 170 * s);
+    float x = (g_app.w - side) * 0.5f, y = (g_app.h - side) * 0.5f + 6 * s;
+    ui_panel(x - 16 * s, y - 50 * s, side + 32 * s, side + 70 * s, true);
+    g_draw.text(FONT_GOTHIC, x + side * 0.5f, y - 38 * s, 22 * s, UI_PAPER_INK, S.island, ALIGN_CENTER);
+    float c = side / 64.0f;
+    for (int j = 0; j < 64; ++j)
+        for (int i = 0; i < 64; ++i) {
+            const u8 *p = H.map_rgb[j * 64 + i];
+            if (p[0] == 107 && p[1] == 102 && p[2] == 91) continue;
+            g_draw.rect(x + i * c, y + j * c, c + 0.6f, c + 0.6f, col(p[0] / 255.0f, p[1] / 255.0f, p[2] / 255.0f, 0.9f));
+        }
+    float R = W.T.radius * 1.15f;
+    for (int i = 0; i < W.nplace; ++i) {
+        const Place &pl = W.place[i];
+        if (!pl.placed) continue;
+        float px = x + (pl.pos.x + R) / (2 * R) * side, py = y + (pl.pos.z + R) / (2 * R) * side;
+        bool seen = G.visited[i] != 0;
+        g_draw.circle(px, py, (seen ? 3.5f : 2.0f) * s, seen ? col(0.35f, 0.12f, 0.08f, 1) : col(0.2f, 0.15f, 0.1f, 0.6f), 10);
+        if (seen && pl.name[0]) g_draw.text(FONT_ITALIC, px + 6 * s, py - 5 * s, 10 * s, UI_PAPER_INK, pl.name);
+    }
+    if (G.area == AREA_ISLAND) {
+        float px = x + (G.pos.x + R) / (2 * R) * side, py = y + (G.pos.z + R) / (2 * R) * side;
+        float a = G.yaw;
+        float fx = rv_sin(a), fz = rv_cos(a);
+        float k = 8 * s;
+        g_draw.tri(px + fx * k, py + fz * k, px - fx * k * 0.6f - fz * k * 0.5f, py - fz * k * 0.6f + fx * k * 0.5f,
+                   px - fx * k * 0.6f + fz * k * 0.5f, py - fz * k * 0.6f - fx * k * 0.5f, col(0.75f, 0.05f, 0.05f, 1));
+    }
+    g_draw.text(FONT_ITALIC, x + side * 0.5f, y + side + 4 * s, 11 * s, colscale(UI_PAPER_INK, 1.4f), "M closes the map", ALIGN_CENTER);
+}
+
+/* ---------------------------------------------------------- the world */
+
+void world_input(float dt)
+{
+    float s = SC();
+    (void)s;
+    bool modal = G.popup != POP_NONE || G.over;
+    bool over_ui = g_ui.over || g_ui.took_click;
+    H.hover_ok = false;
+    if (modal) return;
+    /* the view */
+    float sens = g_set.mouse_sens;
+    if (g_in.btn[MB_RIGHT] && g_in.dragged[MB_RIGHT]) {
+        G.cam_yaw -= g_in.dmx * 0.006f * sens;
+        G.cam_pitch += g_in.dmy * 0.004f * sens * (g_set.invert_y ? -1.0f : 1.0f);
+    }
+    G.cam_pitch = rv_clampf(G.cam_pitch, -0.15f, 1.25f);
+    if (!over_ui && g_in.wheel != 0) G.cam_dist = rv_clampf(G.cam_dist * (1.0f - g_in.wheel * 0.0011f), 2.2f, 16.0f);
+    if (over_ui) return;
+    H.hover = game_pick(g_in.mx, g_in.my, g_app.w, g_app.h);
+    H.hover_ok = true;
+    const Pick &p = H.hover;
+    bool target = p.hs >= 0 || p.npc >= 0;
+    /* left */
+    if (g_in.bpress[MB_LEFT]) { H.hold_t = 0; H.hold_walk = !target && G.held < 0; }
+    if (g_in.btn[MB_LEFT] && H.hold_walk && g_set.edge_hold) {
+        H.hold_t += dt;
+        H.repath_t -= dt;
+        if (H.hold_t > 0.35f && H.repath_t <= 0 && p.has_ground && !G.dlg.open) {
+            game_walk_to(p.ground);
+            H.repath_t = 0.25f;
+        }
+    }
+    if (g_in.brelease[MB_LEFT] && !g_in.dragged[MB_LEFT] && H.hold_t <= 0.35f) {
+        if (G.dlg.open) G.dlg.open = false;
+        if (G.held >= 0) {
+            if (target) game_act(V_USE, p.hs, p.npc, G.held);
+            G.held = -1;
+        } else if (target) {
+            int v[10];
+            int n = game_verbs(p.hs, p.npc, v, 10);
+            if (n) game_act(v[0], p.hs, p.npc, -1);
+        } else if (p.has_ground && g_set.click_move) {
+            game_walk_to(p.ground);
+        }
+    }
+    /* right: the verbs */
+    if (g_in.brelease[MB_RIGHT] && !g_in.dragged[MB_RIGHT]) {
+        if (G.held >= 0) G.held = -1;
+        else if (target) {
+            H.ctx = CTX_WORLD;
+            H.c_hs = p.hs;
+            H.c_npc = p.npc;
+            H.c_thing = -1;
+            H.nverbs = game_verbs(p.hs, p.npc, H.verbs, 10);
+            H.cx = g_in.mx + 8;
+            H.cy = g_in.my - 8;
+        }
+    }
+}
+
+void draw_hover()
+{
+    if (!H.hover_ok || g_ui.over || H.ctx != CTX_NONE) return;
+    const Pick &p = H.hover;
+    if (p.hs < 0 && p.npc < 0) return;
+    float s = SC();
+    char nm[120], b[240];
+    if (p.npc >= 0) game_npc_label(p.npc, nm, sizeof nm);
+    else game_hs_label(p.hs, nm, sizeof nm);
+    if (G.held >= 0) rv_fmt(b, sizeof b, "Use %s on %s", thing_name(G.held), nm);
+    else {
+        int v[10];
+        int n = game_verbs(p.hs, p.npc, v, 10);
+        rv_fmt(b, sizeof b, "%s", nm);
+        if (n) {
+            char vb[160];
+            rv_fmt(vb, sizeof vb, "%s", verb_label(v[0]));
+            shadow_text(FONT_ITALIC, g_in.mx + 18 * s, g_in.my + 26 * s, 11 * s, UI_DIM, vb);
+        }
+    }
+    shadow_text(FONT_ROMAN, g_in.mx + 18 * s, g_in.my + 6 * s, 15 * s, UI_INK, b);
+    /* the mood of someone pointed at */
+    if (p.npc >= 0 && (G.npc[p.npc].flags & NF_MET)) {
+        static const char *const MOOD[] = {"hostile", "wary", "friendly", "fond of you"};
+        int a = npc_attitude(p.npc);
+        Col mc = a == ATT_HOSTILE ? UI_RED : a == ATT_NEUTRAL ? UI_DIM : a == ATT_FRIENDLY ? UI_GREEN : UI_GOLD;
+        shadow_text(FONT_ITALIC, g_in.mx + 18 * s, g_in.my + 40 * s, 11 * s, mc, MOOD[a]);
+    }
+}
+
+void draw_toolbar(float bottom)
+{
+    float s = SC();
+    float near = (g_in.mx > g_app.w - 260 * s && g_in.my > g_app.h - 120 * s) ? 1.0f : 0.0f;
+    if (g_set.autohide && H.idle > 5.0f && near < 0.5f) return;
+    float bw = 64 * s, bh = 24 * s, x = g_app.w - 3 * (bw + 6 * s) - 10 * s, y = g_app.h - bh - 10 * s;
+    (void)bottom;
+    if (ui_button(UI_ID(0) + (7 << 24), x, y, bw, bh, "Menu", BTN_SMALL)) app_open_menu(MP_MAIN);
+    ui_tooltip(UI_ID(0) + (7 << 24), "Escape");
+    if (ui_button(UI_ID(1) + (7 << 24), x + bw + 6 * s, y, bw, bh, "Map", BTN_SMALL)) H.map = !H.map;
+    ui_tooltip(UI_ID(1) + (7 << 24), "M");
+    if (ui_button(UI_ID(2) + (7 << 24), x + 2 * (bw + 6 * s), y, bw, bh, "Tasks", BTN_SMALL)) g_set.tracker = !g_set.tracker;
+    ui_tooltip(UI_ID(2) + (7 << 24), "T: show or hide what must be done");
+}
+
+void draw_effects()
+{
+    /* hurt: red at the edges */
+    float hurt = 1.0f - G.hp / rv_max(1.0f, G.hp_max);
+    if (hurt > 0.15f) {
+        float a = rv_clampf(hurt * 0.55f, 0, 0.5f);
+        float e = g_app.h * 0.18f;
+        g_draw.rect_grad(0, 0, (float)g_app.w, e, col(0.4f, 0, 0, a), col(0.4f, 0, 0, 0));
+        g_draw.rect_grad(0, g_app.h - e, (float)g_app.w, e, col(0.4f, 0, 0, 0), col(0.4f, 0, 0, a));
+    }
+    if (G.pending_ending) {
+        float a = rv_clampf(1.0f - G.death_t / 3.5f, 0, 1);
+        g_draw.rect(0, 0, (float)g_app.w, (float)g_app.h, col(0, 0, 0, a * 0.85f));
+    }
+    if (G.sneak) shadow_text(FONT_ITALIC, 20 * SC(), 16 * SC(), 13 * SC(), UI_DIM, "creeping");
+}
+
+}  // namespace
+
+/* ------------------------------------------------------------- shared */
+
+bool hud_project(V3 p, float *sx, float *sy)
+{
+    M4 view, proj;
+    game_camera(&view, &proj, g_app.w, g_app.h);
+    M4 vp = proj * view;
+    float x = vp.m[0] * p.x + vp.m[4] * p.y + vp.m[8] * p.z + vp.m[12];
+    float y = vp.m[1] * p.x + vp.m[5] * p.y + vp.m[9] * p.z + vp.m[13];
+    float w = vp.m[3] * p.x + vp.m[7] * p.y + vp.m[11] * p.z + vp.m[15];
+    if (w < 0.1f) return false;
+    *sx = (x / w * 0.5f + 0.5f) * g_app.w;
+    *sy = (0.5f - y / w * 0.5f) * g_app.h;
+    return true;
+}
+
+void hud_icon(const char *model, float x, float y, float size, float yaw, float alpha)
+{
+    icons_begin();
+    model_icon(model, x, y, size, yaw, g_app.w, g_app.h, alpha);
+    icons_end();
+}
+
+void hud_reset()
+{
+    rv_memset(&H, 0, sizeof H);
+    H.ctx = CTX_NONE;
+    H.c_hs = H.c_npc = H.c_thing = -1;
+}
+
+void hud_frame(float dt)
+{
+    float s = SC();
+    if (g_in.dmx != 0 || g_in.dmy != 0) H.idle = 0;
+    else H.idle += dt;
+    H.spin += dt * 1.6f;
+    /* keys */
+    if (!g_ui.focus) {
+        if (g_in.pressed[KEY_ESC]) {
+            if (H.ctx != CTX_NONE) H.ctx = CTX_NONE;
+            else if (H.map) H.map = false;
+            else if (G.held >= 0) G.held = -1;
+            else if (G.dlg.open) G.dlg.open = false;
+            else if (G.popup == POP_EXAMINE || G.popup == POP_NOTE || G.popup == POP_CODE) { /* the panel's own button */ }
+            else if (G.popup == POP_NONE) app_open_menu(MP_MAIN);
+            g_ui.key_used = true;
+        }
+        if (G.popup == POP_NONE && !G.dlg.open) {
+            if (g_in.pressed['T']) g_set.tracker = !g_set.tracker;
+            if (g_in.pressed['M']) H.map = !H.map;
+            if (g_in.pressed['F']) {
+                /* the nearest thing in reach */
+                int best = -1;
+                float bd = 2.6f;
+                for (int i = 0; i < W.nhs; ++i) {
+                    const Hotspot &e = W.hs[i];
+                    if (e.area != G.area || e.kind == HS_WATER || e.kind == HS_FEATURE) continue;
+                    if (e.kind == HS_ITEM && (e.flags & HF_TAKEN)) continue;
+                    float d = dist2d(e.pos, G.pos) - e.r;
+                    if (d < bd && rv_fabs(e.pos.y - G.pos.y) < 2.5f) { bd = d; best = i; }
+                }
+                int bn = -1;
+                for (int n = 0; n < S.nnpc; ++n) {
+                    if (!npc_visible(n) || (G.npc[n].flags & NF_DEAD)) continue;
+                    float d = dist2d(G.npc[n].pos, G.pos) - 0.4f;
+                    if (d < bd) { bd = d; bn = n; best = -1; }
+                }
+                int v[10];
+                if (bn >= 0) {
+                    if (game_verbs(-1, bn, v, 10)) game_act(v[0], -1, bn, -1);
+                } else if (best >= 0) {
+                    if (game_verbs(best, -1, v, 10)) game_act(v[0], best, -1, -1);
+                }
+            }
+        }
+    }
+    world_input(dt);
+    draw_barks();
+    float inv_top;
+    draw_effects();
+    draw_inventory(&inv_top);
+    draw_messages(inv_top);
+    draw_tracker();
+    draw_clock();
+    draw_toolbar(inv_top);
+    draw_map();
+    draw_dialog();
+    switch (G.popup) {
+    case POP_INTRO: popup_intro(); break;
+    case POP_EXAMINE: popup_examine(); break;
+    case POP_NOTE: popup_note(); break;
+    case POP_CODE: popup_code(); break;
+    case POP_ENDING: popup_ending(); break;
+    default: break;
+    }
+    draw_context();
+    draw_hover();
+    if (G.held >= 0 && G.popup == POP_NONE) {
+        hud_icon(thing_model(G.held), g_in.mx + 6 * s, g_in.my + 6 * s, 40 * s, H.spin, 0.85f);
+    }
+}

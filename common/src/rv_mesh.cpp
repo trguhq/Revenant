@@ -89,7 +89,13 @@ static u8 pack_c(float f) { int k = (int)(f * 255.0f + 0.5f); return (u8)rv_clam
 int MB::vert(V3 p, V3 n, Col k)
 {
     if (nv >= capv) reserve(1, 0);
-    V3 wp = m.point(p), wn = norm(m.dir(n));
+    /* normals go by the cofactor matrix, so they stay true under a scale
+     * that differs between axes */
+    V3 c0 = m.dir(v3(1, 0, 0)), c1 = m.dir(v3(0, 1, 0)), c2 = m.dir(v3(0, 0, 1));
+    V3 k0 = cross(c1, c2), k1 = cross(c2, c0), k2 = cross(c0, c1);
+    V3 cn = k0 * n.x + k1 * n.y + k2 * n.z;
+    if (dot(k0, c0) < 0) cn = cn * -1.0f;   /* a mirroring matrix */
+    V3 wp = m.point(p), wn = norm(cn);
     RvVert *o = &v[nv];
     o->x = wp.x; o->y = wp.y; o->z = wp.z;
     o->r = pack_c(k.r); o->g = pack_c(k.g); o->b = pack_c(k.b); o->a = pack_c(k.a);

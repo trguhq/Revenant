@@ -186,6 +186,12 @@ void facez(MB &b, const float *xy, int n, float z)
         b.ftri(v3(xy[0], xy[1], z), v3(xy[i * 2], xy[i * 2 + 1], z), v3(xy[i * 2 + 2], xy[i * 2 + 3], z));
 }
 
+/* a flat rectangle facing +z at depth z */
+void rectz(MB &b, float x0, float y0, float x1, float y1, float z)
+{
+    b.fquad(v3(x0, y0, z), v3(x1, y0, z), v3(x1, y1, z), v3(x0, y1, z));
+}
+
 /* a thin blade seen from both sides */
 void blade(MB &b, V3 p0, V3 p1, V3 tip)
 {
@@ -212,14 +218,6 @@ void diamond(MB &b, V3 c, float r, float up, float down, int sg)
     b.rotate_x(PI);
     b.cyl(r, 0, down, sg, 0, false);
     b.pop();
-}
-
-void flame(MB &b, V3 c, float s)
-{
-    Col k = b.c;
-    b.hex(0xffd860);
-    diamond(b, c, 0.012f * s, 0.045f * s, 0.012f * s, 3);
-    b.color(k);
 }
 
 /* How the faces of a rough shape are coloured: the current colour, with
@@ -662,7 +660,7 @@ void reed(MB &b, Rng &r)
 {
     float s = r.f(0.8f, 1.15f);
     tone(b, r, 0x7a8048, 0.1f);
-    int n = b.detail >= 2 ? 8 : 5;
+    int n = b.detail >= 2 ? 7 : 5;
     for (int i = 0; i < n; ++i) {
         float a = r.f(0, RV_TAU), d = r.f(0, 0.25f);
         V3 base = v3(rv_cos(a) * d, 0, rv_sin(a) * d);
@@ -673,7 +671,7 @@ void reed(MB &b, Rng &r)
         blade(b, base - side, base + side, tip);
     }
     /* bulrush heads */
-    int nh = r.range(1, 2);
+    int nh = b.detail >= 1 ? 1 : 0;
     for (int i = 0; i < nh; ++i) {
         float a = r.f(0, RV_TAU), d = r.f(0, 0.15f);
         V3 base = v3(rv_cos(a) * d, 0, rv_sin(a) * d);
@@ -681,7 +679,7 @@ void reed(MB &b, Rng &r)
         b.hex(0x6a7040);
         limb(b, base, base + v3(0, h, 0), 0.012f, 0.012f, 3, 0, false);
         b.hex(0x4a3020);
-        limb(b, base + v3(0, h - 0.25f, 0), base + v3(0, h - 0.02f, 0), 0.035f, 0.03f, 4, 2, false);
+        limb(b, base + v3(0, h - 0.25f, 0), base + v3(0, h - 0.02f, 0), 0.035f, 0.03f, 3, 2, false);
     }
 }
 
@@ -857,7 +855,7 @@ void headstone(MB &b, Rng &r)
     grave_stone_colour(b, r);
     Col k = b.c;
     b.jitter = 0.07f;
-    float xy[24];
+    float xy[32];
     int n = 0;
     int shape = r.below(4);
     xy[n++] = -w * 0.5f; xy[n++] = y0;
@@ -869,12 +867,14 @@ void headstone(MB &b, Rng &r)
             xy[n++] = rv_cos(a) * w * 0.5f;
             xy[n++] = h - w * 0.5f + rv_sin(a) * w * 0.5f;
         }
-    } else if (shape == 1) {   /* a pointed gothic arch */
-        xy[n++] = w * 0.5f; xy[n++] = h - w * 0.55f;
-        xy[n++] = w * 0.36f; xy[n++] = h - w * 0.18f;
-        xy[n++] = 0; xy[n++] = h;
-        xy[n++] = -w * 0.36f; xy[n++] = h - w * 0.18f;
-        xy[n++] = -w * 0.5f; xy[n++] = h - w * 0.55f;
+    } else if (shape == 1) {   /* a pointed gothic arch: each side an arc about the other's springing */
+        float ys = h - w * 0.866f;
+        for (int i = 0; i < 7; ++i) {
+            float a = (i < 3 ? (float)i : (float)(6 - i)) * (PI / 9.0f);
+            float x = -w * 0.5f + w * rv_cos(a);
+            xy[n++] = i < 3 ? x : (i == 3 ? 0.0f : -x);
+            xy[n++] = ys + w * rv_sin(a);
+        }
     } else if (shape == 2) {   /* shouldered */
         xy[n++] = w * 0.5f; xy[n++] = h - 0.14f;
         xy[n++] = w * 0.34f; xy[n++] = h - 0.05f;
@@ -986,8 +986,21 @@ void tomb_chest(MB &b, Rng &r)
     float l = r.f(1.9f, 2.2f), w = r.f(0.9f, 1.1f);
     blk(b, 0, -0.1f, 0, w + 0.16f, 0.25f, l + 0.16f, F_NOBOT);
     blk(b, 0, 0.15f, 0, w, 0.62f, l, F_SIDES);
+    /* the lid, sometimes shifted a little off the dark inside */
+    bool shifted = r.chance(0.25f);
+    b.push();
+    if (shifted) {
+        b.translate(r.f(0.12f, 0.25f), 0, r.f(0.1f, 0.3f));
+        b.rotate_y(r.f(-0.25f, 0.25f));
+    }
     b.box(-w * 0.5f - 0.07f, 0.77f, -l * 0.5f - 0.07f, w * 0.5f + 0.07f, 0.92f, l * 0.5f + 0.07f);
+    b.pop();
     b.jitter = 0;
+    if (shifted) {
+        b.hex(0x0e0c0a);
+        b.fquad(v3(-w * 0.5f, 0.76f, l * 0.5f), v3(w * 0.5f, 0.76f, l * 0.5f), v3(w * 0.5f, 0.76f, -l * 0.5f),
+                v3(-w * 0.5f, 0.76f, -l * 0.5f));
+    }
     /* sunk panels along the sides */
     b.color(colscale(k, 0.78f));
     for (int i = 0; i < 3; ++i) {
@@ -995,9 +1008,6 @@ void tomb_chest(MB &b, Rng &r)
         float x = w * 0.5f + 0.003f;
         b.fquad(v3(x, 0.3f, z1), v3(x, 0.3f, z0), v3(x, 0.65f, z0), v3(x, 0.65f, z1));
         b.fquad(v3(-x, 0.3f, z0), v3(-x, 0.3f, z1), v3(-x, 0.65f, z1), v3(-x, 0.65f, z0));
-    }
-    if (r.chance(0.5f)) {   /* the lid has shifted */
-        b.color(k);
     }
 }
 
@@ -1447,11 +1457,11 @@ void cart(MB &b, Rng &r)
 {
     wood_colour(b, r);
     Col k = b.c;
-    float rest = r.chance(0.5f);
+    bool rest = r.chance(0.5f);
     b.push();
     /* resting on its shafts or level on a prop */
     b.translate(0, 0.62f, 0);
-    b.rotate_x(rest > 0.5f ? 0.18f : 0.0f);
+    b.rotate_x(rest ? 0.18f : 0.0f);
     b.box(-0.75f, 0.0f, -1.1f, 0.75f, 0.08f, 1.0f, F_ALL & ~F_NX & ~F_PX);
     for (int sd = -1; sd <= 1; sd += 2) {
         float x = 0.72f * (float)sd;
@@ -1482,7 +1492,7 @@ void cart(MB &b, Rng &r)
     }
 }
 
-void barrel_shape(MB &b, Rng &r, int sg)
+void barrel_shape(MB &b, int sg)
 {
     Col wood = b.c, hoop = hx(0x2e2a26);
     float p0[4] = {0.27f, 0, 0.295f, 0.09f};
@@ -1507,7 +1517,7 @@ void barrel(MB &b, Rng &r)
     b.rotate_y(r.f(0, RV_TAU));
     tone(b, r, 0x6a5038, 0.1f);
     b.jitter = 0.05f;
-    barrel_shape(b, r, b.segs(8));
+    barrel_shape(b, b.segs(8));
     b.jitter = 0;
 }
 
@@ -1787,7 +1797,7 @@ void beehive(MB &b, Rng &r)
 
 /* a robed figure of height h standing at y0, facing +z.
  * pose 0: hands together in prayer; 1: the right arm raised; 2: holding a book */
-void figure(MB &b, Rng &r, float y0, float h, int pose, const Col *face = 0)
+void figure(MB &b, float y0, float h, int pose, const Col *face = 0)
 {
     float s = h / 1.75f;
     float prof[10] = {0.27f * s, y0, 0.2f * s, y0 + 0.8f * s, 0.21f * s, y0 + 1.36f * s, 0.15f * s, y0 + 1.47f * s,
@@ -1882,7 +1892,7 @@ void statue(MB &b, Rng &r)
     blk(b, 0, 0.3f, 0, 0.75f, 0.7f, 0.75f, F_SIDES);
     blk(b, 0, 0.95f, 0, 0.85f, 0.1f, 0.85f, F_ALL & ~F_NY);
     tone(b, r, stone[r.below(4)], 0.05f);
-    figure(b, r, 1.05f, 1.7f, r.range(0, 2));
+    figure(b, 1.05f, 1.7f, r.range(0, 2));
     b.jitter = 0;
 }
 
@@ -2384,7 +2394,7 @@ void piano(MB &b, Rng &r)
     int nk = b.detail >= 2 ? 18 : 8;
     for (int i = 0; i < nk; ++i) {
         int o = i % 5;
-        float x = -kw * 0.5f + kw * ((float)(i / 5) * 7.0f + (o < 2 ? 1.0f + o : 2.0f + o)) / (7.0f * (float)((nk + 4) / 5));
+        float x = -kw * 0.5f + kw * ((float)(i / 5) * 7.0f + (float)(o < 2 ? 1 + o : 2 + o)) / (7.0f * (float)((nk + 4) / 5));
         b.box(x - 0.008f, 0.74f, 0.05f, x + 0.008f, 0.755f, 0.17f, F_PY | F_PZ);
     }
     /* candle sconces and a sheet of music */
@@ -2424,9 +2434,8 @@ void organ(MB &b, Rng &r)
         b.color(tin);
         b.push();
         b.translate(x, 1.2f, -0.3f);
-        b.cyl(rad * 0.3f, rad, 0.25f, sg, 0, false);
-        b.translate(0, 0.25f, 0);
-        b.cyl(rad, rad, top - 1.45f, sg, 2, false);
+        b.rotate_y(HPI);
+        b.cyl(rad, rad, top - 1.2f, sg, 0, false);
         b.pop();
         b.hex(0x161412);
         b.fquad(v3(x - rad * 0.5f, 1.6f, -0.3f + rad + 0.002f), v3(x + rad * 0.5f, 1.6f, -0.3f + rad + 0.002f),
@@ -2444,7 +2453,10 @@ void organ(MB &b, Rng &r)
     }
     b.hex(0xd8d0bc);
     for (int sd = -1; sd <= 1; sd += 2)
-        for (int i = 0; i < 3; ++i) diamond(b, v3((float)sd * 0.68f, 0.85f + 0.06f * (float)i, 0.52f), 0.015f, 0.015f, 0.015f, 3);
+        for (int i = 0; i < 3; ++i) {
+            float x = (float)sd * 0.68f, y = 0.85f + 0.05f * (float)i;
+            rectz(b, x - 0.015f, y - 0.015f, x + 0.015f, y + 0.015f, 0.502f);
+        }
     b.color(k);
     b.box(-0.6f, 0.45f, 0.75f, 0.6f, 0.5f, 1.05f, F_ALL);
     b.box(-0.55f, 0, 0.78f, -0.5f, 0.45f, 1.02f, F_SIDES);
@@ -2528,8 +2540,8 @@ void candlestick(MB &b, Rng &r)
 {
     b.hex(r.chance(0.6f) ? BRASS : IRON);
     int sg = b.segs(6);
-    float prof[12] = {0.075f, 0, 0.06f, 0.03f, 0.015f, 0.06f, 0.012f, 0.25f, 0.04f, 0.27f, 0.03f, 0.29f};
-    b.lathe(prof, 6, sg, false);
+    float prof[10] = {0.075f, 0, 0.06f, 0.03f, 0.013f, 0.07f, 0.012f, 0.26f, 0.04f, 0.29f};
+    b.lathe(prof, 5, sg, false);
     float h = r.f(0.08f, 0.16f);
     candle(b, v3(0, 0.29f, 0), h, 0.014f);
 }
@@ -2579,12 +2591,6 @@ void cauldron(MB &b, Rng &r)
     b.color(colscale(hx(c), 1.5f));
     for (int i = 0; i < 2; ++i) diamond(b, v3(r.f(-0.15f, 0.15f), 0, r.f(-0.15f, 0.15f)), 0.04f, 0.03f, 0.005f, 3);
     b.pop();
-}
-
-/* a flat rectangle facing +z at depth z */
-void rectz(MB &b, float x0, float y0, float x1, float y1, float z)
-{
-    b.fquad(v3(x0, y0, z), v3(x1, y0, z), v3(x1, y1, z), v3(x0, y1, z));
 }
 
 void painting(MB &b, Rng &r)
@@ -2734,7 +2740,7 @@ void saint(MB &b, Rng &r)
     static const u32 robe[4] = {0x3a4a6a, 0x6a4a3a, 0x7a3a32, 0xb8b0a0};
     tone(b, r, robe[r.below(4)], 0.06f);
     Col face = hx(0xc0a890);
-    figure(b, r, 0.2f, 1.6f, r.chance(0.6f) ? 0 : 2, &face);
+    figure(b, 0.2f, 1.6f, r.chance(0.6f) ? 0 : 2, &face);
     b.hex(GILT);
     float xy[16];
     int n = b.segs(8);
@@ -2812,7 +2818,6 @@ void desk(MB &b, Rng &r)
     b.box(-w * 0.5f, 0.72f, -d * 0.5f, w * 0.5f, 0.76f, d * 0.5f);
     /* green leather, papers, ink and a candle */
     b.hex(0x2e4a34);
-    rectz(b, 0, 0, 0, 0, 0);
     b.fquad(v3(-0.4f, 0.762f, 0.25f), v3(0.4f, 0.762f, 0.25f), v3(0.4f, 0.762f, -0.2f), v3(-0.4f, 0.762f, -0.2f));
     b.hex(0xd8d0b8);
     for (int i = 0; i < 2; ++i) {
@@ -2929,14 +2934,12 @@ void bell(MB &b, Rng &r)
     b.push();
     b.translate(0, 0.85f, 0);
     b.rotate_x(r.f(-0.15f, 0.15f));
-    float prof[14] = {0.36f, 0.0f, 0.42f, 0.04f, 0.4f, 0.12f, 0.3f, 0.35f, 0.24f, 0.75f, 0.2f, 0.85f, 0, 0.88f};
-    b.lathe(prof, 7, sg, false);
-    float in[4] = {0.36f, 0.0f, 0.2f, 0.6f};
-    b.lathe(in, 2, sg, false);
+    float prof[10] = {0.36f, 0.0f, 0.42f, 0.05f, 0.3f, 0.35f, 0.21f, 0.82f, 0, 0.87f};
+    b.lathe(prof, 5, sg, false);
     b.hex(0x161412);
-    b.translate(0, 0.25f, 0);
+    b.translate(0, 0.01f, 0);
     b.rotate_x(PI);
-    b.disk(0.2f, sg);
+    b.disk(0.37f, sg);
     b.pop();
     b.hex(0x3a3630);
     limb(b, v3(0, 1.6f, 0), v3(0, 0.88f, 0), 0.015f, 0.015f, 3, 0, false);
@@ -2961,7 +2964,7 @@ void shelf_jars(MB &b, Rng &r)
     static const u32 glass[6] = {0x3e5a3a, 0x6a4a22, 0x2a3e4a, 0x8a7a5a, 0x5a2e22, 0xa8a48a};
     float x = -w * 0.5f + 0.05f;
     int sg = 5, n = 0;
-    while (x < w * 0.5f - 0.12f && n < 6) {
+    while (x < w * 0.5f - 0.12f && n < 5) {
         float rad = r.f(0.04f, 0.07f), h = r.f(0.12f, 0.26f);
         float cx = x + rad, cz = d * 0.5f + r.f(-0.02f, 0.02f);
         if (cx + rad > w * 0.5f - 0.03f) break;
@@ -2971,13 +2974,13 @@ void shelf_jars(MB &b, Rng &r)
         b.rotate_y(r.f(0, 1));
         if (r.chance(0.3f)) {
             /* a bottle */
-            float prof[10] = {rad * 0.8f, 0, rad * 0.8f, h * 0.6f, rad * 0.3f, h * 0.8f, rad * 0.3f, h, 0, h};
-            b.lathe(prof, 5, sg, false);
+            float prof[8] = {rad * 0.8f, 0, rad * 0.8f, h * 0.6f, rad * 0.3f, h * 0.85f, rad * 0.3f, h};
+            b.lathe(prof, 4, sg, false);
         } else {
             b.cyl(rad, rad, h, sg, 0, true);
             b.hex(r.chance(0.5f) ? 0x8a7a5a : 0x3a3a3a);
             b.translate(0, h, 0);
-            b.cyl(rad * 1.05f, rad * 0.9f, 0.03f, sg, 2, false);
+            b.disk(rad, sg);
         }
         b.pop();
         x = cx + rad + r.f(0.02f, 0.06f);
@@ -3108,7 +3111,7 @@ void galvanic(MB &b, Rng &r)
         float x = -0.45f + 0.45f * (float)i;
         b.hex(0xd8d0b8);
         float xy[16];
-        int n = b.segs(8);
+        int n = b.segs(6);
         if (n > 8) n = 8;
         ngon(xy, n, 0.1f, 0.1f, 0, x, 1.32f);
         facez(b, xy, n, -d * 0.5f + 0.124f);
@@ -3121,12 +3124,12 @@ void galvanic(MB &b, Rng &r)
     for (int i = 0; i < 2; ++i) {
         float x = -0.2f + 0.4f * (float)i;
         b.hex(0x1a1a1c);
-        b.box(x - 0.08f, 0.95f, 0.0f, x + 0.08f, 0.97f, 0.12f, F_ALL & ~F_NY);
+        b.fquad(v3(x - 0.08f, 0.952f, 0.12f), v3(x + 0.08f, 0.952f, 0.12f), v3(x + 0.08f, 0.952f, 0.0f), v3(x - 0.08f, 0.952f, 0.0f));
         b.hex(0xb87a3a);
         b.push();
         b.translate(x, 0.97f, 0.03f);
         b.rotate_x(r.chance(0.5f) ? 0.3f : 1.2f);
-        b.box(-0.05f, 0, -0.01f, 0.05f, 0.12f, 0.01f, F_ALL);
+        b.box(-0.05f, 0, -0.01f, 0.05f, 0.12f, 0.01f, F_ALL & ~F_NY);
         b.pop();
     }
     /* the electrodes */
@@ -3137,36 +3140,34 @@ void galvanic(MB &b, Rng &r)
         b.hex(0x8aa6a2);
         b.push();
         b.translate(x, 0.15f, 0);
-        b.cyl(0.07f, 0.05f, 1.2f, 6, 0, true);
+        b.cyl(0.07f, 0.05f, 1.2f, 5, 0, true);
         b.pop();
         b.hex(0xb87a3a);
         limb(b, v3(x, 1.35f, 0), v3(x, 1.95f, 0), 0.02f, 0.02f, 3, 0, false);
         limb(b, v3(x, 1.95f, 0), v3(x * 0.55f, 2.0f, 0.15f), 0.015f, 0.015f, 3, 0, false);
         b.push();
         b.translate(x, 2.05f, 0);
-        b.ellipsoid(0.1f, 0.1f, 0.1f, 6, 4, false);
+        b.ellipsoid(0.1f, 0.1f, 0.1f, 4, 3, false);
         b.pop();
         /* a wire from the cabinet */
         b.hex(0x3a2a1a);
         limb(b, v3((float)sd * 0.6f, 0.95f, 0.0f), v3(x, 1.2f, 0.0f), 0.01f, 0.01f, 3, 0, false);
     }
     /* the coil, in copper bands */
-    for (int i = 0; i < 4; ++i) {
+    for (int i = 0; i < 2; ++i) {
         b.hex(i & 1 ? 0x6a3a1a : 0xb87a3a);
         b.push();
-        b.translate(0.5f, 0.97f + 0.12f * (float)i, 0.12f);
-        b.cyl(0.09f, 0.09f, 0.12f, b.segs(7), i == 3 ? 2 : 0, false);
+        b.translate(0.5f, 0.95f + 0.2f * (float)i, 0.12f);
+        b.cyl(0.09f, 0.09f, 0.2f, 6, i == 1 ? 2 : 0, false);
         b.pop();
     }
     /* Leyden jars */
-    for (int i = 0; i < 3; ++i) {
-        float x = -0.6f + 0.14f * (float)i;
-        b.hex(0x6a8a86);
+    for (int i = 0; i < 2; ++i) {
+        float x = -0.6f + 0.15f * (float)i;
+        b.hex(0x7a8a86);
         b.push();
         b.translate(x, 0.95f, 0.15f);
-        b.cyl(0.055f, 0.055f, 0.22f, 5, 2, false);
-        b.hex(0x9a9a92);
-        b.cyl(0.058f, 0.058f, 0.12f, 5, 0, false);
+        b.cyl(0.055f, 0.05f, 0.22f, 5, 2, false);
         b.hex(0xb87a3a);
         limb(b, v3(0, 0.22f, 0), v3(0, 0.34f, 0), 0.008f, 0.008f, 3, 0, false);
         b.pop();
@@ -3245,7 +3246,7 @@ void spinning_wheel(MB &b, Rng &r)
     b.translate(cx, cy, 0);
     b.rotate_x(HPI);
     b.rotate_z(HPI);
-    b.torus(R, 0.02f, b.segs(8), 3);
+    b.torus(R, 0.02f, b.segs(7), 3);
     b.pop();
     for (int i = 0; i < 3; ++i) {
         float a = PI * (float)i / 3.0f + 0.3f;
@@ -3427,12 +3428,11 @@ void dresser(MB &b, Rng &r)
             float x = -w * 0.5f + 0.2f + (w - 0.4f) * (float)i / (float)(np - 1);
             b.hex(ware[r.below(3)]);
             float xy[12];
-            ngon(xy, 6, 0.13f, 0.13f, 0, x, y + 0.14f);
+            ngon(xy, 6, 0.13f, 0.13f, 0);
             b.push();
-            b.translate(0, 0, z0 + 0.05f);
+            b.translate(x, y + 0.14f, z0 + 0.06f);
             b.rotate_x(-0.15f);
-            b.translate(0, 0, -(z0 + 0.05f));
-            facez(b, xy, 6, z0 + 0.05f);
+            facez(b, xy, 6, 0);
             b.pop();
         }
     }
@@ -3456,11 +3456,11 @@ void washstand(MB &b, Rng &r)
     b.hex(0xd8d4c8);
     b.push();
     b.translate(-0.08f, 0.8f, 0.02f);
-    float bowl[10] = {0.1f, 0, 0.2f, 0.07f, 0.24f, 0.12f, 0.21f, 0.12f, 0.12f, 0.04f};
-    b.lathe(bowl, 5, sg, false);
+    float bowl[8] = {0.1f, 0, 0.24f, 0.12f, 0.21f, 0.12f, 0.1f, 0.03f};
+    b.lathe(bowl, 4, sg, false);
     b.translate(0.0f, 0.03f, 0.0f);
-    float jug[12] = {0.07f, 0, 0.1f, 0.1f, 0.08f, 0.22f, 0.05f, 0.28f, 0.07f, 0.32f, 0.0f, 0.3f};
-    b.lathe(jug, 6, sg, false);
+    float jug[8] = {0.07f, 0, 0.1f, 0.12f, 0.05f, 0.26f, 0.075f, 0.32f};
+    b.lathe(jug, 4, sg, false);
     b.pop();
     /* a towel over the rail */
     b.hex(LINEN);
@@ -3472,7 +3472,7 @@ void bath(MB &b, Rng &r)
 {
     /* a cast-iron roll-top bath on claw feet */
     Col out = hx(r.chance(0.5f) ? 0x2a2a2c : 0x6a7a6a), in = hx(0xd0ccc0);
-    int sg = b.segs(10);
+    int sg = b.segs(9);
     float L = 0.85f;
     b.color(out);
     float ps[8] = {0.32f, 0.12f, 0.38f, 0.5f, 0.42f, 0.62f, 0.4f, 0.66f};
@@ -3500,23 +3500,20 @@ void barrel_rack(MB &b, Rng &r)
     dark_wood(b, r);
     Col k = b.c;
     /* two barrels on their sides on a cradle, their heads toward us */
+    b.box(-0.76f, 0, -0.35f, 0.76f, 0.2f, -0.25f, F_ALL & ~F_NY);
+    b.box(-0.76f, 0, 0.25f, 0.76f, 0.2f, 0.35f, F_ALL & ~F_NY);
     for (int i = 0; i < 2; ++i) {
         float x = -0.38f + 0.76f * (float)i;
-        b.color(k);
-        b.box(x - 0.36f, 0, -0.35f, x + 0.36f, 0.2f, -0.25f, F_ALL & ~F_NY);
-        b.box(x - 0.36f, 0, 0.25f, x + 0.36f, 0.2f, 0.35f, F_ALL & ~F_NY);
         b.push();
-        b.translate(x, 0.5f, 0.45f);
-        b.rotate_x(-HPI);
+        b.translate(x, 0.52f, -0.45f);
+        b.rotate_x(HPI);
         tone(b, r, 0x6a5038, 0.1f);
-        barrel_shape(b, r, b.segs(6));
+        barrel_shape(b, b.segs(6));
         b.pop();
         b.hex(BRASS);
-        limb(b, v3(x, 0.35f, 0.44f), v3(x, 0.35f, 0.55f), 0.015f, 0.015f, 3, 2, false);
+        limb(b, v3(x, 0.32f, 0.42f), v3(x, 0.32f, 0.52f), 0.015f, 0.015f, 3, 2, false);
     }
     b.color(k);
-    b.box(-0.8f, 0.0f, -0.42f, 0.8f, 0.08f, -0.35f, F_ALL & ~F_NY);
-    b.box(-0.8f, 0.0f, 0.35f, 0.8f, 0.08f, 0.42f, F_ALL & ~F_NY);
 }
 
 }  // namespace

@@ -6,6 +6,13 @@
  *   tools/meshview model out.png id [id ...]      (or "all")
  *   tools/meshview prop out.png name [name ...]   (or "all")   needs -DWITH_PROPS
  *   tools/meshview char out.png seed [seed ...]                needs -DWITH_CHAR
+ *   tools/meshview pose out.png seed[:dress[:hat[:act[:time[:sex[:creature|revenant]]]]]] ...
+ *                                                              needs -DWITH_CHAR
+ *       a person posed by char_draw ("-" to choose; time is the walk phase for
+ *       walk, run and sneak, else seconds); drawn to one scale, feet at the bottom
+ *   options before the mode: -dN  build people at detail N (0..3); -cN  cells of N pixels;
+ *       -zY,R  frame posed people about height Y with radius R (a close look);
+ *       -yA  turn the view by A radians (default -0.6); -pA  look down at A radians (0.35)
  *
  * Run from the repository root (it reads common/data/manifest.txt).
  * GPL-3.0-or-later; see LICENSE.
@@ -49,7 +56,18 @@ void plat_viewport(int, int, int, int) {}
 void plat_clear(float, float, float, int, int) {}
 void plat_camera(const float *, const float *) {}
 void plat_lights(const RvLights *) {}
-void plat_draw(int, const float *, int, const float *) {}
+/* plat_draw calls are captured while posed people are drawn */
+static int cap_mesh[64];
+static float cap_model[64][16];
+static int ncap;
+static bool capturing;
+void plat_draw(int mesh, const float *model, int, const float *)
+{
+    if (!capturing || ncap >= 64) return;
+    cap_mesh[ncap] = mesh;
+    for (int i = 0; i < 16; ++i) cap_model[ncap][i] = model ? model[i] : (i % 5 == 0 ? 1.0f : 0.0f);
+    ++ncap;
+}
 void plat_draw_dyn(const RvVert *, int, const u16 *, int, int) {}
 void plat_frame_end(void) {}
 int plat_store_write(const char *, const u8 *, u32) { return 0; }
@@ -65,7 +83,7 @@ void plat_render_scale(float) {}
 
 /* ---- a little software rasterizer ---- */
 
-static const int CELL = 256;
+static int CELL = 256;   /* -cN sets it */
 static int W, H;
 static unsigned char *img;
 static float *zb;
@@ -101,6 +119,10 @@ static void raster(const Tri &t, int ox, int oy)
 
 /* Render the triangles of meshes [first, last) with model matrices into cell c. */
 struct Inst { int mesh; M4 m; };
+static bool fixed_frame;   /* one scale for every cell (people side by side) */
+static float frame_y = 1.08f, frame_r = 1.35f;   /* -zY,R sets them */
+static float view_yaw = -0.6f;                    /* -yA turns the view */
+static float view_pitch = 0.35f;                  /* -pA looks down at A radians */
 static void render_cell(int cell, const Inst *in, int n, int cols, float yaw, int *backfaces, int *tris)
 {
     int ox = (cell % cols) * CELL, oy = (cell / cols) * CELL;
@@ -116,7 +138,8 @@ static void render_cell(int cell, const Inst *in, int n, int cols, float yaw, in
     }
     V3 c = (lo + hi) * 0.5f;
     float rad = len(hi - lo) * 0.5f + 1e-3f;
-    M4 view = M4::rot_x(0.35f) * M4::rot_y(yaw);
+    if (fixed_frame) { c = v3(0, frame_y, 0); rad = frame_r; }
+    M4 view = M4::rot_x(view_pitch) * M4::rot_y(yaw);
     V3 light = norm(v3(-0.4f, 0.75f, 0.55f));
     for (int k = 0; k < n; ++k) {
         HostMesh &h = meshes[in[k].mesh];
@@ -215,9 +238,36 @@ static void load_data()
     db_done();
 }
 
+#ifdef WITH_CHAR
+void char_set_detail(int d);   /* in rv_char.cpp */
+static int act_by_name(const char *s)
+{
+    static const char *const acts[ACT_COUNT] = { "idle", "walk", "run", "talk", "punch", "reach", "kneel", "pray",
+                                                 "dead", "float", "sit", "sneak", "swing" };
+    for (int i = 0; i < ACT_COUNT; ++i) if (strcmp(s, acts[i]) == 0) return i;
+    return ACT_IDLE;
+}
+static int part_tris(const CharModel &cm, int p)
+{
+    int n = 0;
+    for (int i = 0; i < cm.part[p].n; ++i) n += meshes[cm.part[p].h[i]].ni / 3;
+    return n;
+}
+#endif
+
 int main(int argc, char **argv)
 {
-    if (argc < 4) { fprintf(stderr, "usage: meshview model|prop|char out.png ids...\n"); return 1; }
+    while (argc > 1 && argv[1][0] == '-' && (argv[1][1] == 'd' || argv[1][1] == 'c' || argv[1][1] == 'z' || argv[1][1] == 'y' || argv[1][1] == 'p')) {
+        if (argv[1][1] == 'y') view_yaw = (float)atof(argv[1] + 2);
+        else if (argv[1][1] == 'p') view_pitch = (float)atof(argv[1] + 2);
+        else if (argv[1][1] == 'c') CELL = atoi(argv[1] + 2) > 32 ? atoi(argv[1] + 2) : 256;
+        else if (argv[1][1] == 'z') { const char *c = strchr(argv[1], ','); frame_y = (float)atof(argv[1] + 2); if (c) frame_r = (float)atof(c + 1); }
+#ifdef WITH_CHAR
+        else char_set_detail(atoi(argv[1] + 2));
+#endif
+        ++argv; --argc;
+    }
+    if (argc < 4) { fprintf(stderr, "usage: meshview [-dN] model|prop|char|pose out.png ids...\n"); return 1; }
     g_perm.init(64u << 20, "perm"); g_world.init(64u << 20, "world"); g_frame.init(16u << 20, "frame");
     db_init();
     load_data();
@@ -265,11 +315,36 @@ int main(int argc, char **argv)
                 for (int i = 0; i < cm.part[p].n; ++i) { inst[ni].mesh = cm.part[p].h[i]; inst[ni].m = M4::translate(cm.pivot[p].x, cm.pivot[p].y, cm.pivot[p].z); ++ni; }
             fprintf(stderr, "%s: %s %s %s\n", ids[k], dress_name(lk.dress), hat_name(lk.hat), lk.sex ? "woman" : "man");
         }
+        else if (strcmp(mode, "pose") == 0) {
+            char buf[160]; strncpy(buf, ids[k], sizeof buf - 1); buf[sizeof buf - 1] = 0;
+            const char *fld[7] = { "0", "-", "-", "idle", "0", "-", "-" };
+            int nf = 0; char *q = buf; fld[nf++] = q;
+            for (; *q && nf < 7; ++q) if (*q == ':') { *q = 0; fld[nf++] = q + 1; }
+            int dress = strcmp(fld[1], "-") ? dress_by_name(fld[1]) : -1;
+            int hat = strcmp(fld[2], "-") ? hat_by_name(fld[2]) : -1;
+            int sex = strcmp(fld[5], "-") ? atoi(fld[5]) : -1;
+            Look lk; Rng r; r.seed((u32)atoi(fld[0]), "look");
+            look_random(&lk, r, sex, -1, dress, hat);
+            if (strcmp(fld[6], "creature") == 0) { lk.build = 3; lk.height = 2.2f; lk.skin = 0x7f9a78; lk.hair_col = 0x141412; }
+            else if (strcmp(fld[6], "revenant") == 0) lk.skin = 0xa9b0ab;
+            CharModel cm; char_build(&cm, lk);
+            Pose po; po.act = act_by_name(fld[3]); po.t = (float)atof(fld[4]); po.phase = po.t;
+            capturing = true; ncap = 0;
+            char_draw(&cm, M4::identity(), po, 0, 0);
+            capturing = false;
+            for (int i = 0; i < ncap && ni < 64; ++i) { inst[ni].mesh = cap_mesh[i]; memcpy(inst[ni].m.m, cap_model[i], sizeof cap_model[i]); ++ni; }
+            fixed_frame = true;
+            fprintf(stderr, "%s: %s %s %s age %d %s %s%s, %.2f m (%.2f with hat); body %d head %d arms %d legs %d\n", ids[k],
+                    dress_name(lk.dress), hat_name(lk.hat), lk.sex ? "woman" : "man", lk.age, hair_name(lk.hair),
+                    beard_name(lk.beard), lk.spectacles ? " spectacles" : "", lk.height, cm.height,
+                    part_tris(cm, PART_BODY), part_tris(cm, PART_HEAD), part_tris(cm, PART_ARM_L) + part_tris(cm, PART_ARM_R),
+                    part_tris(cm, PART_LEG_L) + part_tris(cm, PART_LEG_R));
+        }
 #endif
         else { fprintf(stderr, "unknown mode %s\n", mode); return 1; }
         (void)first;
         int back = 0, tris = 0;
-        render_cell(k, inst, ni, cols, -0.6f, &back, &tris);
+        render_cell(k, inst, ni, cols, view_yaw, &back, &tris);
         printf("%-24s %5d triangles%s\n", ids[k], tris, back ? "" : "");
         if (back) printf("%-24s   %d triangles wound against their normals\n", "", back);
     }

@@ -6,6 +6,7 @@ fonts/gothgbt.jhf
 fonts/scriptc.jhf
 fonts/symbolic.jhf
 models.txt
+items.txt
 places.txt
 regions.txt
 spots.txt
@@ -25,3 +26,4 @@ flavor.txt
 sfx.txt
 instruments.txt
 ambient.txt
+music.txt

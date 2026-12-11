@@ -1,0 +1,238 @@
+/* Revenant Arisen: the game being played. The player and the camera, the
+ * island's people and what they think of the player, inventory and the
+ * verbs, dialogue, combat, the clock and the coming catastrophe, the score,
+ * the endings, and saving.
+ * GPL-3.0-or-later; see LICENSE.
+ */
+#ifndef RV_GAME_H
+#define RV_GAME_H
+
+#include "rv_story.h"
+#include "rv_sky.h"
+
+/* ------------------------------------------------------------ settings */
+
+struct Settings {
+    u32 magic;
+    /* graphics */
+    int detail;            /* 0..3 */
+    float view;            /* metres drawn */
+    float flora;           /* density of trees and plants */
+    float render_scale;    /* share of the window's pixels drawn */
+    int fog;               /* 0 thin, 1 normal, 2 thick */
+    bool show_fps;
+    /* input */
+    float mouse_sens;
+    bool invert_y;
+    bool click_move;
+    bool edge_hold;        /* hold the left button to keep walking */
+    /* gameplay */
+    bool autohide;         /* fade the interface when the mouse is still */
+    bool tracker;          /* show the quest tracker */
+    bool subtitles_slow;   /* keep messages up longer */
+    int difficulty;        /* the default for a new game */
+    int size;
+    /* sound */
+    float master, sfx, music;
+    bool music_on;
+};
+extern Settings g_set;
+void settings_defaults();
+void settings_load();
+void settings_save();
+Quality settings_quality();
+
+/* the player's own character, kept between games */
+enum Calling { CALL_GENTLEMAN, CALL_SCHOLAR, CALL_DOCTOR, CALL_CLERIC, CALL_ARTIST, CALL_SAILOR, CALL_SPIRITUALIST,
+               CALL_WIDOW, CALL_COUNT };
+const char *calling_name(int c);
+const char *calling_desc(int c);
+
+struct Character {
+    u32 magic;
+    char first[24], last[32];
+    u8 sex, age, calling, pad;
+    Look look;
+};
+extern Character g_char;
+extern bool g_char_exists;
+void char_defaults(Character *c, u32 seed);
+bool char_load();
+void char_save();
+
+/* ------------------------------------------------------------ the game */
+
+enum Verb { V_WALK, V_LOOK, V_TAKE, V_OPEN, V_SEARCH, V_USE, V_TALK, V_ATTACK, V_READ, V_PRAY, V_GO, V_LIGHT,
+            V_COUNT };
+const char *verb_label(int v);
+
+struct NpcRt {
+    V3 pos;
+    float yaw;
+    u8 area;
+    float hp;
+    u16 flags;
+    float regard;          /* what the player's dealings with them have earned */
+    Pose pose;
+    float bark_t, attack_t, think_t;
+    const char *bark;
+    CharModel model;
+    bool model_ok;
+    float alpha;
+    V3 dest;
+};
+
+enum ChoiceKind { CH_TOPIC, CH_GIVE, CH_ANSWER, CH_ENDING, CH_FOLLOW, CH_LEAVE, CH_RELEASE, CH_BYE, CH_CODE_OK };
+
+struct Choice {
+    u8 kind;
+    u8 topic, tone;
+    short arg;             /* thing, answer index, ending */
+    char text[160];
+};
+
+struct Dialog {
+    bool open;
+    int npc;               /* or -1 for a riddle carved on something */
+    int hs;
+    char who[64];
+    char line[700];
+    Choice ch[10];
+    int nch;
+    int riddle;            /* the riddle being asked, or -1 */
+    int answer;            /* which choice is right */
+};
+
+/* what the interface shows in the middle of the screen */
+enum Popup { POP_NONE, POP_EXAMINE, POP_NOTE, POP_CODE, POP_INTRO, POP_ENDING, POP_DEPART };
+
+struct Msg {
+    char text[300];
+    float t;
+    Col col;
+};
+
+enum { MAX_INV = 64, MAX_MSG = 6 };
+
+struct Game {
+    bool active;           /* a game is going */
+    bool over;
+    const char *ending;    /* the ending reached */
+    char ending_text[1600];
+    char ending_title[64];
+    float played;          /* seconds played */
+    float clock;           /* hours, 0..24 */
+    /* the player */
+    V3 pos;
+    float yaw;
+    int area;
+    float hp, hp_max;
+    Pose pose;
+    bool sneak, run;
+    CharModel model;
+    bool model_ok;
+    V3 path[64];
+    int npath, ipath;
+    int go_hs, go_npc, go_verb, go_thing;   /* what to do on arriving */
+    float stuck;
+    float wade;            /* seconds in deep water */
+    int warned_sea;
+    float metric[M_COUNT];
+    int score;
+    int inv[MAX_INV];
+    int ninv;
+    int held;              /* the thing the cursor holds, or -1 */
+    NpcRt npc[MAX_NPCS];
+    /* the camera */
+    float cam_yaw, cam_pitch, cam_dist;
+    V3 cam_eye, cam_at;
+    float shake;
+    /* the interface's business */
+    Dialog dlg;
+    int popup;
+    int pop_thing, pop_hs, pop_note;
+    char code_buf[12];
+    int code_len;
+    Msg msg[MAX_MSG];
+    int nmsg;
+    char seq_buf[12];      /* stones pressed so far */
+    int seq_place;
+    u8 note_read[MAX_NOTES];
+    u8 visited[MAX_PLACES];
+    int doom_stage;
+    float death_t;         /* counting down to an ending */
+    const char *pending_ending;
+    bool released, rested, bargained, resurrected;
+    int dark_warned;
+    int last_place;
+    float lit_t;
+    /* what the game was made with, for saving */
+    Quality quality;
+    Character who;
+    int base_nhs;          /* hotspots the world was made with; later ones are things put down */
+};
+extern Game g_game;
+extern Sky g_sky;
+
+bool game_new(const NewGame &ng);
+bool game_new_q(const NewGame &ng, const Quality &q);
+void game_free();
+void game_update(float dt);
+void game_draw(int w, int h);
+void game_camera(M4 *view, M4 *proj, int w, int h);
+
+/* what is under the mouse */
+struct Pick { int hs, npc; float t; V3 ground; bool has_ground; };
+Pick game_pick(float mx, float my, int w, int h);
+/* the verbs that make sense for a hotspot or person, default first */
+bool npc_visible(int n);
+int game_verbs(int hs, int npc, int *out, int cap);
+const char *game_hs_label(int hs, char *buf, int cap);
+const char *game_npc_label(int npc, char *buf, int cap);
+
+/* doing things */
+void game_walk_to(V3 p);
+void game_act(int verb, int hs, int npc, int thing);     /* walk there first if far */
+void game_use_thing(int thing, int hs, int npc);         /* the held thing on something */
+void game_combine(int a, int b);
+void game_examine(int thing);
+void game_drop(int thing);
+void game_dialog_choose(int i);
+void game_code_key(int ch);                              /* a digit or note for the code panel */
+void game_code_submit();
+void game_close_popup();
+void game_attack(int npc);
+void game_message(const char *text, Col c);
+void game_messagef(const char *fmt, ...);
+
+/* reputation */
+int npc_attitude(int npc);           /* an Attitude */
+float npc_regard(int npc);
+void rep(int metric, float amount);
+
+/* the tracker */
+int game_tracker(char lines[][200], int *indent, int *steps, int cap);   /* returns line count */
+void game_hint(int step);            /* take the next hint for a step */
+int hint_cost(int level);
+bool step_is_done(int s);
+
+/* light in the dark */
+bool game_has_light();
+bool game_dark_here();
+
+/* places on the map */
+int game_place_at(V3 p);
+
+/* the ending's score bonus */
+int ending_points(const char *id);
+
+/* saving: a blob of the game's changes from its seed */
+int game_save_blob(u8 *out, int cap);
+bool game_load_blob(const u8 *data, int len);
+bool game_save_slot(int slot);
+bool game_load_slot(int slot);
+bool game_slot_info(int slot, char *out, int cap);       /* false if empty */
+void game_export();
+void game_import(const u8 *data, u32 len);
+
+#endif

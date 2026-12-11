@@ -1,7 +1,7 @@
 # Revenant Arisen
 #
 #   make            build web/revenant.wasm (needs clang with the wasm32 target and wasm-ld)
-#   make test       build and run tools/rvtest, a headless check of world generation
+#   make test       build and run tools/rvtest: makes 25 islands and plays each to an ending
 #   make meshview   build tools/meshview, which draws models, props and people to a PNG
 #   make serve      serve the repository on http://localhost:8000/web/
 #
@@ -21,7 +21,13 @@ CORE = \
 	common/src/rv_build.cpp \
 	common/src/rv_world.cpp \
 	common/src/rv_audio.cpp \
-	common/src/rv_main.cpp
+	common/src/rv_char.cpp \
+	common/src/rv_text.cpp \
+	common/src/rv_story.cpp \
+	common/src/rv_game.cpp \
+	common/src/rv_save.cpp \
+	common/src/rv_hud.cpp \
+	common/src/rv_app.cpp
 
 HEADERS = $(wildcard common/src/*.h)
 
@@ -43,8 +49,10 @@ all: web/revenant.wasm
 web/revenant.wasm: $(CORE) $(HEADERS) web/wasm_glue.cpp Makefile
 	$(WASM_CXX) $(WASM_FLAGS) $(CORE) web/wasm_glue.cpp $(WASM_LDFLAGS) -o $@
 
-tools/rvtest: $(CORE) $(HEADERS) tools/rvtest.cpp Makefile
-	$(HOST_CXX) $(HOST_FLAGS) $(CORE) tools/rvtest.cpp -o $@
+TEST_SRC = $(filter-out common/src/rv_hud.cpp common/src/rv_app.cpp,$(CORE))
+
+tools/rvtest: $(TEST_SRC) $(HEADERS) tools/rvtest.cpp Makefile
+	$(HOST_CXX) $(HOST_FLAGS) $(TEST_SRC) tools/rvtest.cpp -o $@
 
 # the mesh viewer takes the props and people when their sources exist
 MV_SRC = common/src/rv_base.cpp common/src/rv_data.cpp common/src/rv_mesh.cpp common/src/rv_model.cpp \
@@ -57,18 +65,19 @@ tools/meshview: $(MV_SRC) $(HEADERS) tools/meshview.cpp Makefile
 meshview: tools/meshview
 
 test: tools/rvtest
-	./tools/rvtest common/data
+	./tools/rvtest -n 25 -p
 
 serve:
 	python3 -m http.server 8000
 
 clean:
-	rm -f web/revenant.wasm tools/rvtest tools/meshview
+	rm -f web/revenant.wasm tools/rvtest tools/meshview tools/audiotest
+	rm -rf build
 
 .PHONY: all test serve clean meshview
 
 # the sound engine's test: renders every sfx, song and ambient to WAV files
-# (in the scratchpad directory by default; give an outdir to put them elsewhere)
+# (in build/audio by default; give an outdir to put them elsewhere)
 AUDIOTEST_SRC = common/src/rv_base.cpp common/src/rv_data.cpp common/src/rv_audio.cpp tools/audiotest.cpp
 
 tools/audiotest: $(AUDIOTEST_SRC) $(HEADERS) Makefile

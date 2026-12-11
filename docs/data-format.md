@@ -271,7 +271,7 @@ an ingredient).
 
 ### Models: `models.txt`
 
-`@model <id>` with one line per primitive (see `common/src/rv_model.c`).
+`@model <id>` with one line per primitive (see `common/src/rv_model.cpp`).
 
 ### Sound: `sfx.txt`, `instruments.txt`, `music.txt`, `ambient.txt`
 

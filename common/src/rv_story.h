@@ -1,0 +1,247 @@
+/* Revenant Arisen: the story. From the seed: a theme, a cast, the items,
+ * and a web of puzzles bound to the places of the generated world, whose
+ * solving leads to one of several endings. Also the template text that
+ * names and describes it all.
+ * GPL-3.0-or-later; see LICENSE.
+ */
+#ifndef RV_STORY_H
+#define RV_STORY_H
+
+#include "rv_world.h"
+#include "rv_char.h"
+
+/* ---------------------------------------------------------------- items */
+
+enum ItemKind { IK_QUEST, IK_TOOL, IK_TRINKET, IK_TREASURE, IK_GIFT, IK_WEAPON, IK_FOOD, IK_NOTE, IK_COUNT };
+
+struct ItemDef {
+    const Rec *rec;
+    const char *id, *name, *model, *desc, *examine, *tags, *verbs;
+    int kind, points, damage;
+};
+
+void items_init();                       /* after the database is loaded */
+int item_count();
+const ItemDef &item_def(int i);
+int item_by_id(const char *id);          /* -1 if none */
+bool item_tag(int def, const char *tag);
+bool item_verb(int def, const char *verb);
+/* the result of combining two items, or -1; *keep gets an ingredient kept, or -1 */
+int item_combine(int a, int b, int *keep);
+/* a recipe making def, or false */
+bool item_recipe(int def, int *a, int *b, int *keep);
+
+/* ---------------------------------------------------------------- people */
+
+enum Role { R_PLAYER, R_LOVER, R_HELPER, R_WITCH, R_VILLAIN, R_GHOST, R_ELDER, R_CHILD, R_FOUNDER, R_COUNT };
+
+struct Person {
+    char first[24], last[32], title[16];
+    u8 sex;                 /* 0 man, 1 woman */
+    u8 age;
+    short born, died;       /* years; died 0 if living */
+    const char *job;
+    short home;             /* place index or -1 */
+    const char *eyes, *hair;
+};
+
+/* what the player has done that the island's people weigh */
+enum Metric { M_CURIOSITY, M_KINDNESS, M_INTELLECT, M_STEALTH, M_STRENGTH, M_WIT, M_CHARM, M_PIETY, M_COURAGE,
+              M_HONESTY, M_COUNT };
+const char *metric_name(int m);
+
+enum Attitude { ATT_HOSTILE, ATT_NEUTRAL, ATT_FRIENDLY, ATT_AFFECTION };
+enum NpcState { NS_LIVING, NS_GHOST, NS_WITCH, NS_UNDEAD };
+
+enum {
+    NF_MET = 1, NF_DEAD = 2, NF_FOLLOW = 4, NF_HIDDEN = 8,      /* hidden: not yet summoned or found */
+    NF_GAVE = 16, NF_ANGRY = 32, NF_RIDDLE_OK = 64, NF_INTRO = 128, NF_FREED = 256, NF_STRUCK = 512,
+    NF_WANT_KNOWN = 1024
+};
+
+struct Npc {
+    const Rec *arch;
+    Person p;
+    short role;             /* a Role, or -1 for the islanders */
+    u8 state;               /* NpcState */
+    Look look;
+    short place;            /* home */
+    V3 home_pos;
+    float home_yaw;
+    u8 area;
+    float hp_max;
+    bool aggressive;
+    float base;             /* attitude from the story: a villain starts low */
+    float like[M_COUNT];    /* how much each of the player's metrics counts */
+    short want;             /* item def wanted (trade, pay, gift), or -1 */
+    short gives;            /* thing given when satisfied, or -1 */
+    short step;             /* the step they are part of, or -1 */
+    short riddle;           /* riddle record index, or -1 */
+    u32 voice;              /* seed for their lines */
+    u16 init_flags;         /* NF_ flags at the start */
+};
+
+/* --------------------------------------------------------------- puzzles */
+
+enum Tmpl {
+    T_FOUND, T_HIDDEN, T_CONTAINER_KEY, T_CONTAINER_CODE, T_DOOR_KEY, T_FORCE, T_DIG, T_DARK, T_COMBINE,
+    T_TRADE, T_PERSUADE, T_FISH, T_REACH, T_SEQUENCE, T_RIDDLE, T_GIVE_GHOST, T_CUT, T_FILL, T_BURN,
+    T_SUMMON, T_PAY, T_ASSEMBLE, T_SIGNAL, T_COUNT
+};
+const char *tmpl_name(int t);
+
+enum Where { IN_NOWHERE, IN_HS, IN_INV, IN_NPC, IN_GONE };
+
+/* an item in the world */
+struct Thing {
+    short def;
+    u8 where;
+    short at;               /* the hotspot or npc holding it */
+    short step;             /* the step that yields it, or -1 */
+    short note;             /* for notes: the note it carries, or -1 */
+    bool quest;             /* needed by the story */
+    const char *name;       /* its own name (a note's, from its title), or 0 for the kind's */
+};
+const char *thing_name(int t);
+
+enum { SF_DONE = 1, SF_KNOWN = 2, SF_SEEN = 4 };
+
+struct Step {
+    u8 tmpl, goal, points, depth;
+    short thing;            /* what it yields, or -1 */
+    short hs;               /* where it happens */
+    short npc;              /* who, or -1 */
+    short need, need2;      /* things it needs (the key, the tool, the gift, the ingredients), or -1 */
+    short clue;             /* a note thing, or a hotspot with the clue (clue_hs), or -1 */
+    short clue_hs;
+    short pre[4];           /* other steps that must be done first */
+    int npre;
+    short parent;           /* the step this one serves, or -1 for a goal's need */
+    u16 flags;
+    u8 hints;               /* hints taken, 0..3 */
+    char code[12];
+    short riddle;
+};
+
+enum GoalKind { G_ESCAPE, G_LOVER, G_REST, G_BARGAIN, G_RESURRECT, G_KEEPER, G_COUNT };
+
+struct Goal {
+    u8 kind;
+    short root[8];          /* the steps that are its needs */
+    int nroot;
+    short final_step;       /* the step that completes it, or -1 */
+    bool known, done;
+    const char *ending;     /* the ending it leads to */
+};
+
+/* a note's text, kept as the record and the variant chosen */
+struct Note {
+    const Rec *rec;
+    short step;             /* the step whose clue it is, or -1 */
+    short author;           /* a role, or -1 */
+    u32 seed;
+    char code[12];
+    const char *spot, *spotm, *place, *item, *seq;
+};
+
+enum { MAX_NPCS = 20, MAX_PERSONS = 120, MAX_THINGS = 400, MAX_STEPS = 200, MAX_NOTES = 80, MAX_GOALS = 6 };
+
+/* what a new game is made from */
+struct NewGame {
+    u32 seed;
+    int difficulty;         /* 0 easy, 1 normal, 2 hard */
+    int size;               /* 0 small, 1 middling, 2 large island */
+    int theme;              /* -1 chosen by the seed, else a theme's index */
+    int region;             /* -1 chosen by the seed */
+    int hours;              /* 0: chosen by the seed (2..8), else the time allowed */
+};
+void newgame_defaults(NewGame *ng);
+
+struct Story {
+    NewGame ng;
+    const Rec *theme, *region, *escape, *doom;
+    int escape_kind;        /* an escape's index in the world builder's list */
+    char island[48], village[48], church[64], saint[32], town[32], sea[40], coast[48], menace[24], ship[40];
+    char menace_id[16];
+    char season[12], month[12];
+    int year;
+    float start_hour;       /* the clock at the start */
+    float limit;            /* seconds allowed */
+    const char *motive, *intro, *backstory[3], *secret, *title;
+    const char *culture[8];
+    int culture_w[8], nculture;
+
+    Person player;          /* filled from the player's character */
+    Look player_look;
+    int calling;
+
+    Npc npc[MAX_NPCS];
+    int nnpc;
+    int carry;              /* the most quest things a greedy player carries at once */
+    short role[R_COUNT];    /* the npc in each role, or -1 (the founder is a person: role_person) */
+    short role_person[R_COUNT];
+    Person person[MAX_PERSONS];   /* everyone: npcs first, then the dead */
+    int nperson;
+    short grave_person[MAX_HOTSPOTS / 8];
+    short grave_hs[MAX_HOTSPOTS / 8];
+    int ngrave;
+
+    Thing thing[MAX_THINGS];
+    int nthing;
+    Step step[MAX_STEPS];
+    int nstep;
+    Goal goal[MAX_GOALS];
+    int ngoal;
+    Note note[MAX_NOTES];
+    int nnote;
+    int max_points;         /* all the points there are */
+    int lover_grave;        /* hotspot, or -1 */
+};
+
+extern Story g_story;
+
+/* make the story and its world; false if it could not be made */
+bool story_make(const NewGame &ng, const Person &player, const Look &look, int calling, const Quality &q);
+/* play the story through: false (and why) if a goal cannot be reached */
+bool story_solve_check(char *why, int cap, bool verbose);
+/* hotspot grave -> the person buried there, or -1 */
+int story_grave_person(int hs);
+/* a person in a role (npc or not), or 0 */
+const Person *role_person(int role);
+Npc *role_npc(int role);
+/* for tests */
+u32 story_hash();
+void story_summary(char *out, int cap);
+void story_dump();
+/* the frontier of a goal's need: the first step that can be done now, or -1 */
+int step_frontier(int s);
+bool step_ready(int s);        /* everything it needs is done */
+/* the thing a step needs that the player must bring, or -1 */
+int step_task(int s, char *out, int cap);   /* what to do, for the tracker */
+void step_hint(int s, int level, char *out, int cap);
+
+/* ---------------------------------------------------------------- text */
+
+/* what a template may speak of besides the story's globals */
+struct TextCtx {
+    const Person *speaker, *subject, *dead;
+    const char *item, *target, *place, *spot, *spotm, *code, *seq, *want, *tool, *answer;
+    u32 seed;
+};
+void ctx_clear(TextCtx *c, u32 seed);
+/* the context a note's text is expanded in */
+void note_ctx(int note, TextCtx *c);
+
+/* expand {...} in a template */
+int text_expand(char *out, int cap, const char *tmpl, const TextCtx *c);
+/* expanded into the frame arena */
+const char *text_frame(const char *tmpl, const TextCtx *c);
+/* one of a record's lines for key, chosen by seed, expanded */
+const char *rec_text(const Rec *r, const char *key, const TextCtx *c);
+/* "a lantern" -> "A lantern" in place */
+void text_cap(char *s);
+/* "a crowbar" -> "crowbar" (no article) */
+const char *item_bare(const char *name);
+const char *person_name(const Person *p, char *buf, int cap);   /* "Miss Eliza Thorne" */
+
+#endif

@@ -3,6 +3,17 @@
  */
 #include "rv_ui.h"
 
+Input g_in;
+
+void Input::end_frame()
+{
+    for (int i = 0; i < KEY_COUNT; ++i) pressed[i] = false;
+    for (int i = 0; i < 3; ++i) { bpress[i] = brelease[i] = false; }
+    wheel = 0;
+    dmx = dmy = 0;
+    nchars = 0;
+}
+
 UI g_ui;
 
 void UI::begin(float dt)
@@ -142,7 +153,10 @@ bool ui_button(int id, float x, float y, float w, float h, const char *label, in
         if (!enabled) { top = colscale(top, 0.6f); bot = colscale(bot, 0.6f); }
         g_draw.rect_grad(x, y, w, h, top, bot);
         g_draw.frame(x, y, w, h, 1, hot ? UI_GOLD : UI_EDGE);
-        if (label) g_draw.text_fit(FONT_ROMAN, x + w * 0.5f, y + (h - sz) * 0.5f + (down ? 1 : 0), sz, w - 8 * s, ink, label, ALIGN_CENTER);
+        if (label && rv_strlen(label) <= 2)
+            g_draw.text(FONT_ROMAN, x + w * 0.5f, y + (h - sz) * 0.5f + (down ? 1 : 0), sz, ink, label, ALIGN_CENTER);
+        else if (label)
+            g_draw.text_fit(FONT_ROMAN, x + w * 0.5f, y + (h - sz) * 0.5f + (down ? 1 : 0), sz, w - 8 * s, ink, label, ALIGN_CENTER);
     }
     return fire;
 }

@@ -979,10 +979,12 @@ int World::pick(V3 o, V3 d, int ar, float maxd, float *tout) const
     float tmax = maxd;
     if (ar == AREA_ISLAND) {
         V3 hit;
-        if (T.ray(o, d, maxd, &hit)) tmax = len(hit - o) + 0.5f;
+        if (T.ray(o, d, maxd, &hit)) tmax = len(hit - o) + 1.0f;
     }
+    /* the nearest wins, but a small thing in or before a large one is
+     * preferred to it: the bucket in the well, the key on the table */
     int best = -1;
-    float bt = tmax;
+    float bt = tmax, bscore = 1e9f;
     for (int i = 0; i < nhs; ++i) {
         const Hotspot &e = hs[i];
         if (e.area != ar || (e.flags & (HF_HIDDEN | HF_TAKEN))) continue;
@@ -1023,7 +1025,10 @@ int World::pick(V3 o, V3 d, int ar, float maxd, float *tout) const
                 }
             }
         }
-        if (t < 0 || t > bt) continue;
+        if (t < 0 || t > tmax) continue;
+        float score = t + 2.0f * e.r;
+        if (score >= bscore) continue;
+        bscore = score;
         bt = t;
         best = i;
     }

@@ -8,7 +8,7 @@
  *   tools/audiotest [datadir [outdir]]
  *
  * datadir defaults to common/data (run from the repository root); outdir to
- * /tmp/claude-0/s/747087000809/scratchpad/audio. Exits 1 if anything that
+ * build/audio. Exits 1 if anything that
  * should sound is silent or clips badly.
  * GPL-3.0-or-later; see LICENSE.
  */
@@ -229,7 +229,7 @@ static void settle(int rate)
 int main(int argc, char **argv)
 {
     const char *dir = argc > 1 ? argv[1] : "common/data";
-    const char *out = argc > 2 ? argv[2] : "/tmp/claude-0/s/747087000809/scratchpad/audio";
+    const char *out = argc > 2 ? argv[2] : "build/audio";
     char cmd[1200];
     snprintf(cmd, sizeof cmd, "mkdir -p '%s'", out);
     if (system(cmd) != 0) printf("  cannot make %s\n", out);

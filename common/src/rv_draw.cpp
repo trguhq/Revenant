@@ -8,8 +8,8 @@ Draw2D g_draw;
 const Col UI_INK       = { 0.91f, 0.86f, 0.75f, 1.00f };
 const Col UI_DIM       = { 0.62f, 0.57f, 0.48f, 1.00f };
 const Col UI_GOLD      = { 0.86f, 0.70f, 0.32f, 1.00f };
-const Col UI_PANEL     = { 0.07f, 0.06f, 0.05f, 0.84f };
-const Col UI_PANEL2    = { 0.17f, 0.13f, 0.10f, 0.92f };
+const Col UI_PANEL     = { 0.07f, 0.06f, 0.05f, 0.94f };
+const Col UI_PANEL2    = { 0.17f, 0.13f, 0.10f, 0.96f };
 const Col UI_EDGE      = { 0.55f, 0.43f, 0.24f, 1.00f };
 const Col UI_RED       = { 0.72f, 0.20f, 0.18f, 1.00f };
 const Col UI_GREEN     = { 0.42f, 0.62f, 0.34f, 1.00f };
@@ -368,6 +368,14 @@ void Draw2D::text_fit(int f, float x, float y, float size, float maxw, Col c, co
     if (!s) return;
     float wdt = text_width(f, size, s);
     if (wdt <= maxw) { text(f, x, y, size, c, s, align); return; }
+    /* a little smaller first, kept on the same middle line */
+    if (wdt * 0.72f <= maxw) {
+        float sz = size * maxw / wdt;
+        text(f, x, y + (size - sz) * 0.5f, sz, c, s, align);
+        return;
+    }
+    size *= 0.72f;
+    y += size * 0.14f;
     float dots = text_width(f, size, "...");
     int n = 0;
     float acc = 0;

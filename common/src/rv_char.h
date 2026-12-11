@@ -61,6 +61,8 @@ struct CharModel {
 /* Build the parts from a look (each part around its own pivot). */
 void char_build(CharModel *cm, const Look &lk);
 void char_free(CharModel *cm);
+/* 0..3: how many triangles new models get */
+void char_set_detail(int d);
 
 enum Act {
     ACT_IDLE, ACT_WALK, ACT_RUN, ACT_TALK, ACT_PUNCH, ACT_REACH, ACT_KNEEL, ACT_PRAY,

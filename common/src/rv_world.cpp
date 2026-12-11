@@ -1,0 +1,1175 @@
+/* Revenant Arisen: putting the island together, and the world's queries:
+ * where the ground is, what blocks the way, the way from here to there,
+ * what the pointer is over, and drawing it all.
+ * GPL-3.0-or-later; see LICENSE.
+ */
+#include "rv_world.h"
+
+World g_world_data;
+
+/* ---- adding things ---- */
+
+int World::add_hotspot(int kind, V3 pos, float r, float h, const char *name, int pl, int ar)
+{
+    if (nhs >= MAX_HOTSPOTS) return -1;
+    Hotspot &e = hs[nhs];
+    rv_memset(&e, 0, sizeof e);
+    e.kind = (u8)kind;
+    e.area = (u8)ar;
+    e.place = (short)pl;
+    e.pos = pos;
+    e.r = r;
+    e.h = h;
+    e.name = name;
+    e.prop = -1;
+    e.building = -1;
+    e.step = -1;
+    e.door = -1;
+    e.target = -1;
+    e.npc = -1;
+    e.key = -1;
+    for (int i = 0; i < 4; ++i) e.contents[i] = -1;
+    return nhs++;
+}
+
+int World::add_box(V3 c, float hx, float hz, float yaw, float y0, float y1, int ar)
+{
+    if (ncol >= MAX_COLLIDERS) return -1;
+    Collider &k = col[ncol];
+    k.x = c.x; k.z = c.z;
+    k.hx = hx; k.hz = hz;
+    k.c = rv_cos(yaw); k.s = rv_sin(yaw);
+    k.y0 = y0; k.y1 = y1;
+    k.kind = COL_BOX;
+    k.area = (u8)ar;
+    k.door = -1;
+    k.off = false;
+    return ncol++;
+}
+
+int World::add_circle(V3 c, float r, float y0, float y1, int ar)
+{
+    if (ncol >= MAX_COLLIDERS) return -1;
+    Collider &k = col[ncol];
+    k.x = c.x; k.z = c.z;
+    k.hx = r; k.hz = r;
+    k.c = 1; k.s = 0;
+    k.y0 = y0; k.y1 = y1;
+    k.kind = COL_CIRCLE;
+    k.area = (u8)ar;
+    k.door = -1;
+    k.off = false;
+    return ncol++;
+}
+
+int World::add_floor(V3 c, float hx, float hz, float yaw, int ar, int bld, int sec)
+{
+    if (nfloor >= MAX_FLOORS) return -1;
+    Floor &f = floor[nfloor];
+    f.x = c.x; f.z = c.z; f.hx = hx; f.hz = hz;
+    f.c = rv_cos(yaw); f.s = rv_sin(yaw);
+    f.y = c.y;
+    f.area = (u8)ar;
+    f.building = (short)bld;
+    f.section = (short)sec;
+    return nfloor++;
+}
+
+int World::add_light(V3 p, u32 rgb, float range, int ar, bool flicker)
+{
+    if (nlight >= MAX_LIGHTS) return -1;
+    Light &l = light[nlight];
+    l.pos = p;
+    l.col[0] = ((rgb >> 16) & 255) / 255.0f;
+    l.col[1] = ((rgb >> 8) & 255) / 255.0f;
+    l.col[2] = (rgb & 255) / 255.0f;
+    l.range = range;
+    l.area = (u8)ar;
+    l.hs = -1;
+    l.on = true;
+    l.flicker = flicker;
+    return nlight++;
+}
+
+int World::add_prop(int kind, V3 p, float yaw, float scale, int ar, u32 sd)
+{
+    PropInst pi;
+    pi.kind = (u16)kind;
+    pi.area = (u8)ar;
+    pi.flags = 0;
+    pi.pos = p;
+    pi.yaw = yaw;
+    pi.scale = scale;
+    pi.seed = sd;
+    props.add(pi);
+    return props.n - 1;
+}
+
+int World::find_place(const char *type) const
+{
+    for (int i = 0; i < nplace; ++i)
+        if (rv_streq(place[i].type, type)) return i;
+    return -1;
+}
+
+/* ---- the grid search, shared by roads and walkers ---- */
+
+namespace {
+
+struct Search {
+    int n;              /* cells a side */
+    float *g;
+    u8 *from;
+    u16 *stamp;
+    u16 cur;
+    int *heap;
+    float *hf;
+    int nheap, cap;
+};
+Search S;
+
+void search_init(int n)
+{
+    if (S.n >= n) return;
+    S.n = n;
+    S.g = g_world.make<float>(n * n);
+    S.from = g_world.make<u8>(n * n);
+    S.stamp = g_world.make<u16>(n * n);
+    S.cap = 200000;
+    S.heap = g_world.make<int>(S.cap);
+    S.hf = g_world.make<float>(S.cap);
+    S.cur = 0;
+}
+
+void hpush(int idx, float f)
+{
+    if (S.nheap >= S.cap) return;
+    int i = S.nheap++;
+    S.heap[i] = idx;
+    S.hf[i] = f;
+    while (i > 0) {
+        int p = (i - 1) / 2;
+        if (S.hf[p] <= S.hf[i]) break;
+        rv_swap(S.heap[p], S.heap[i]);
+        rv_swap(S.hf[p], S.hf[i]);
+        i = p;
+    }
+}
+
+int hpop()
+{
+    int top = S.heap[0];
+    --S.nheap;
+    S.heap[0] = S.heap[S.nheap];
+    S.hf[0] = S.hf[S.nheap];
+    int i = 0;
+    for (;;) {
+        int l = i * 2 + 1, r = l + 1, m = i;
+        if (l < S.nheap && S.hf[l] < S.hf[m]) m = l;
+        if (r < S.nheap && S.hf[r] < S.hf[m]) m = r;
+        if (m == i) break;
+        rv_swap(S.heap[m], S.heap[i]);
+        rv_swap(S.hf[m], S.hf[i]);
+        i = m;
+    }
+    return top;
+}
+
+const int DX[8] = {1, -1, 0, 0, 1, 1, -1, -1};
+const int DZ[8] = {0, 0, 1, -1, 1, -1, 1, -1};
+
+typedef float (*CostFn)(const void *ctx, int i, int j);   /* < 0: blocked */
+
+/* A* on an n by n grid; writes the cells of the way (start to goal) as
+ * indices; if the goal cannot be reached, the way to the nearest cell */
+int astar(int n, CostFn fn, const void *ctx, int si, int sj, int gi, int gj, int *out, int cap, int max_expand)
+{
+    if (++S.cur == 0) { rv_memset(S.stamp, 0, sizeof(u16) * S.n * S.n); S.cur = 1; }
+    S.nheap = 0;
+    int start = sj * n + si, goal = gj * n + gi;
+    S.stamp[start] = S.cur;
+    S.g[start] = 0;
+    S.from[start] = 255;
+    hpush(start, 0);
+    int best = start;
+    float bestd = 1e30f;
+    int expanded = 0;
+    while (S.nheap > 0 && expanded < max_expand) {
+        int c = hpop();
+        if (c == goal) { best = c; break; }
+        ++expanded;
+        int ci = c % n, cj = c / n;
+        float hd = (float)(rv_iabs(ci - gi) + rv_iabs(cj - gj));
+        if (hd < bestd) { bestd = hd; best = c; }
+        for (int d = 0; d < 8; ++d) {
+            int ni = ci + DX[d], nj = cj + DZ[d];
+            if (ni < 0 || nj < 0 || ni >= n || nj >= n) continue;
+            float k = fn(ctx, ni, nj);
+            if (k < 0) continue;
+            if (d >= 4 && (fn(ctx, ci + DX[d], cj) < 0 || fn(ctx, ci, cj + DZ[d]) < 0)) continue;
+            int ni2 = nj * n + ni;
+            float ng = S.g[c] + k * (d >= 4 ? 1.4142f : 1.0f);
+            if (S.stamp[ni2] == S.cur && S.g[ni2] <= ng) continue;
+            S.stamp[ni2] = S.cur;
+            S.g[ni2] = ng;
+            S.from[ni2] = (u8)d;
+            float dx = (float)rv_iabs(ni - gi), dz = (float)rv_iabs(nj - gj);
+            float h = (dx + dz) + (1.4142f - 2.0f) * rv_min(dx, dz);
+            hpush(ni2, ng + h);
+        }
+    }
+    /* walk back */
+    int tmp[4096];
+    int nt = 0;
+    int c = best;
+    while (nt < 4096) {
+        tmp[nt++] = c;
+        if (c == start) break;
+        int d = S.from[c];
+        if (d == 255) break;
+        c = (c / n - DZ[d]) * n + (c % n - DX[d]);
+    }
+    int m = 0;
+    for (int i = nt - 1; i >= 0 && m < cap; --i) out[m++] = tmp[i];
+    return m;
+}
+
+/* ---- layout ---- */
+
+struct Want {
+    const char *type;
+    float dmin, dmax;    /* from the anchor */
+    float hpref;         /* -1 low .. 1 high */
+    int anchor;          /* 0 parent, else docks */
+};
+
+float road_cost(const void *ctx, int i, int j)
+{
+    const World *w = (const World *)ctx;
+    const float cs = 4.0f;
+    float x = -w->T.half + (i + 0.5f) * cs, z = -w->T.half + (j + 0.5f) * cs;
+    float h = w->T.height(x, z);
+    if (h < 0.4f) return -1;
+    float sl = w->T.slope(x, z);
+    if (sl > 0.5f) return -1;
+    float c = 1.0f + sl * 25.0f;
+    int f = w->T.flags(x, z);
+    if (f & TF_POND) return -1;
+    if (f & TF_SITE) c += 6.0f;
+    if (f & TF_PATH) c *= 0.5f;
+    return c;
+}
+
+float nav_cost(const void *ctx, int i, int j)
+{
+    const World *w = (const World *)ctx;
+    return w->nav[j * w->nav_n + i] ? -1.0f : 1.0f;
+}
+
+}  // namespace
+
+void World::generate(u32 sd, float radius, float hmax, const char *const *types, int ntypes,
+                     const char *flora_list, const Quality &qq, Rng &names)
+{
+    (void)names;
+    seed = sd;
+    q = qq;
+    flora = flora_list;
+    sea_y = 0;
+    nplace = nbld = ndoor = nhs = nfloor = nlight = 0;
+    ncol = 0;
+    col = g_world.make<Collider>(MAX_COLLIDERS);
+    props.init(&g_world, 4096);
+    path_pts.init(&g_world, 64);
+    S.n = 0;
+    Rng r;
+    r.seed(sd, "layout");
+    T.generate(sd, radius, hmax);
+    narea = 1;
+    rv_memset(&area[0], 0, sizeof(Area));
+    area[0].kind = AK_ISLAND;
+    area[0].place = -1;
+    area[0].exit_hs = -1;
+
+    for (int i = 0; i < ntypes && nplace < MAX_PLACES; ++i) {
+        Place &p = place[nplace++];
+        rv_memset(&p, 0, sizeof p);
+        p.type = types[i];
+        p.rec = db_rec("place", types[i]);
+        p.building = -1;
+        p.area = -1;
+        p.parent = -1;
+    }
+    /* who belongs near whom */
+    for (int i = 0; i < nplace; ++i) {
+        Place &p = place[i];
+        const char *par[8] = {0};
+        if (rv_streq(p.type, "crypt")) {
+            par[0] = "church"; par[1] = "mausoleum"; par[2] = "chapel"; par[3] = "ruined_church";
+            par[4] = "abbey"; par[5] = "castle"; par[6] = "cemetery";
+        } else if (rv_streq(p.type, "mausoleum")) par[0] = "cemetery";
+        else if (rv_streq(p.type, "cemetery")) { par[0] = "church"; par[1] = "chapel"; par[2] = "ruined_church"; par[3] = "abbey"; }
+        else if (rv_streq(p.type, "boathouse")) par[0] = "docks";
+        else if (rv_streq(p.type, "inn") || rv_streq(p.type, "cottage") || rv_streq(p.type, "well")) par[0] = "village";
+        else if (rv_streq(p.type, "garden") || rv_streq(p.type, "orangery") || rv_streq(p.type, "folly")) par[0] = "mansion";
+        else if (rv_streq(p.type, "fisher_hut")) par[0] = "pond";
+        else if (rv_streq(p.type, "village")) par[0] = "docks";
+        for (int k = 0; k < 8 && par[k]; ++k) {
+            int j = find_place(par[k]);
+            if (j >= 0 && j != i) { p.parent = (short)j; break; }
+        }
+    }
+    /* place the most constrained first */
+    static const char *const order[] = {
+        "docks", "pond", "village", "church", "chapel", "cemetery", "mausoleum", "mansion", "garden", "orangery",
+        "folly", "lighthouse", "castle", "boathouse", "inn", "cottage", "well", "abbey", "ruined_church",
+        "stone_circle", "witch_hut", "cave", "shipwreck", "fisher_hut", "hermitage", "windmill", "crypt"
+    };
+    int done[MAX_PLACES];
+    rv_memset(done, 0, sizeof done);
+    int seq[MAX_PLACES], nseq = 0;
+    for (int o = 0; o < RV_COUNT(order); ++o)
+        for (int i = 0; i < nplace; ++i)
+            if (!done[i] && rv_streq(place[i].type, order[o])) { seq[nseq++] = i; done[i] = 1; }
+    for (int i = 0; i < nplace; ++i)
+        if (!done[i]) seq[nseq++] = i;
+
+    int docks = find_place("docks");
+    for (int si = 0; si < nseq; ++si) {
+        int pi = seq[si];
+        Place &p = place[pi];
+        int bk = build_kind_for(p.type);
+        float fw = 6, fd = 6;
+        float fr = bk >= 0 ? build_footprint(bk, &fw, &fd) : 8.0f;
+        /* a crypt beneath a building has no ground of its own */
+        if (rv_streq(p.type, "crypt") && p.parent >= 0) {
+            int pk = build_kind_for(place[p.parent].type);
+            if (pk != BK_CEMETERY && place[p.parent].placed) {
+                p.pos = place[p.parent].pos;
+                p.yaw = place[p.parent].yaw;
+                p.r = 0;
+                p.placed = true;
+                continue;
+            }
+        }
+        const char *t = p.type;
+        int anchor = p.parent >= 0 && place[p.parent].placed ? p.parent : docks >= 0 && place[docks].placed ? docks : -1;
+        float dmin = 0, dmax = 1e9f, hpref = 0;
+        bool shore = false, beach = false;
+        float min_sd = fr + 6;
+        if (rv_streq(t, "village")) { dmin = 45; dmax = 100; hpref = -0.3f; }
+        else if (p.parent >= 0 && (rv_streq(t, "inn") || rv_streq(t, "cottage") || rv_streq(t, "well"))) { dmin = 14; dmax = 42; }
+        else if (rv_streq(t, "church") || rv_streq(t, "chapel")) { dmin = 40; dmax = 110; hpref = 0.2f; }
+        else if (rv_streq(t, "cemetery")) { dmin = 24; dmax = 36; }
+        else if (rv_streq(t, "mausoleum")) { dmin = 18; dmax = 28; }
+        else if (rv_streq(t, "crypt")) { dmin = 14; dmax = 26; }
+        else if (rv_streq(t, "mansion")) { dmin = 120; dmax = 400; hpref = 1.0f; }
+        else if (rv_streq(t, "garden")) { dmin = 24; dmax = 34; }
+        else if (rv_streq(t, "orangery")) { dmin = 22; dmax = 32; }
+        else if (rv_streq(t, "folly")) { dmin = 45; dmax = 90; hpref = 0.6f; }
+        else if (rv_streq(t, "lighthouse")) { dmin = 80; dmax = 1e9f; hpref = 0.4f; min_sd = 6; }
+        else if (rv_streq(t, "castle")) { dmin = 100; dmax = 1e9f; hpref = 1.5f; }
+        else if (rv_streq(t, "boathouse")) { dmin = 10; dmax = 26; shore = true; }
+        else if (rv_streq(t, "shipwreck")) { dmin = 60; dmax = 1e9f; beach = true; }
+        else if (rv_streq(t, "fisher_hut") && p.parent >= 0) { dmin = 8; dmax = 22; }
+        else if (rv_streq(t, "pond")) { dmin = 60; dmax = 220; hpref = -0.2f; min_sd = 30; }
+        else if (rv_streq(t, "witch_hut") || rv_streq(t, "hermitage")) { dmin = 140; dmax = 1e9f; }
+        else if (rv_streq(t, "abbey") || rv_streq(t, "ruined_church") || rv_streq(t, "stone_circle")) { dmin = 110; dmax = 1e9f; hpref = 0.5f; }
+        else if (rv_streq(t, "windmill")) { dmin = 60; dmax = 170; hpref = 0.8f; }
+        else if (rv_streq(t, "beach")) { dmin = 40; dmax = 1e9f; beach = true; }
+        else if (rv_streq(t, "cliffs")) { dmin = 60; dmax = 1e9f; min_sd = 2; }
+        else if (rv_streq(t, "hill")) { dmin = 50; dmax = 1e9f; hpref = 2.0f; }
+        else if (rv_streq(t, "orchard")) { dmin = 30; dmax = 100; hpref = -0.2f; }
+        else { dmin = 40; dmax = 260; }
+        bool docks_t = rv_streq(t, "docks");
+        bool cave_t = rv_streq(t, "cave");
+        float best = -1e30f;
+        V3 bp = v3(0, 0, 0);
+        float byaw = 0;
+        for (int c = 0; c < 700; ++c) {
+            float a = r.f(0, RV_TAU), rr = rv_sqrt(r.f()) * T.radius * 1.15f;
+            float x = rv_cos(a) * rr, z = rv_sin(a) * rr;
+            float h = T.height(x, z);
+            if (h < 0.15f) continue;
+            float sc = r.f() * 2.0f;   /* a little chance in the choice */
+            float yaw = 0;
+            V3 nn = T.normal(x, z);
+            V3 down = norm(v3(nn.x, 0, nn.z) + v3(1e-4f, 0, 0));
+            if (docks_t || shore) {
+                if (h > 1.6f) continue;
+                V3 sea1 = v3(x, 0, z) + down * 12.0f, sea2 = v3(x, 0, z) + down * 24.0f, land = v3(x, 0, z) - down * 8.0f;
+                if (T.height(sea1.x, sea1.z) > -1.0f || T.height(sea2.x, sea2.z) > -2.0f || T.height(land.x, land.z) < 0.8f) continue;
+                float da = rv_fabs(rv_wrap_angle(rv_atan2(z, x) - T.cliff_ang)) / T.cliff_w;
+                if (da < 1.2f) continue;
+                yaw = rv_atan2(down.x, down.z);
+                sc += 10.0f - T.slope(x, z) * 20;
+            } else if (beach) {
+                if (h > 1.2f) continue;
+                int bio = T.biome(x, z);
+                if (bio != BIO_SAND && bio != BIO_SHINGLE) continue;
+                yaw = rv_atan2(down.z, -down.x);
+                sc += 5.0f;
+            } else if (cave_t) {
+                float sl = T.slope(x, z);
+                if (sl < 0.18f || sl > 0.6f) continue;
+                if (T.shore_dist(x, z) < 6) continue;
+                yaw = rv_atan2(down.x, down.z);
+                sc += sl * 20 + h / hmax * 6;
+            } else {
+                float sdist = T.shore_dist(x, z);
+                if (sdist < min_sd) continue;
+                if (rv_streq(t, "cliffs")) {
+                    float da = rv_fabs(rv_wrap_angle(rv_atan2(z, x) - T.cliff_ang)) / T.cliff_w;
+                    if (da > 0.8f || sdist > 14) continue;
+                    sc += 10;
+                    yaw = rv_atan2(-down.x, -down.z);
+                }
+                if (rv_streq(t, "lighthouse")) {
+                    if (sdist > 30) continue;
+                    float da = rv_fabs(rv_wrap_angle(rv_atan2(z, x) - T.cliff_ang)) / T.cliff_w;
+                    sc += da < 1.0f ? 12 : 0;
+                }
+                /* flat enough for its footprint */
+                float lo = 1e9f, hi = -1e9f;
+                for (int k = 0; k < 9; ++k) {
+                    float sx = x + ((k % 3) - 1) * fr * 0.7f, sz = z + ((k / 3) - 1) * fr * 0.7f;
+                    float hh = T.height(sx, sz);
+                    if (hh < 0.3f) { lo = -1e9f; break; }
+                    lo = rv_min(lo, hh); hi = rv_max(hi, hh);
+                }
+                if (lo < -1e8f) continue;
+                if (bk >= 0) sc -= (hi - lo) * 2.5f;
+                if (hi - lo > fr * 0.9f + 3) continue;
+                int bio = T.biome(x, z);
+                if (rv_streq(t, "woods") || rv_streq(t, "fairy_circle")) sc += bio == BIO_FOREST ? 12 : bio == BIO_MEADOW ? 4 : 0;
+                if (rv_streq(t, "marsh") || rv_streq(t, "witch_hut")) sc += bio == BIO_MARSH ? 12 : bio == BIO_FOREST ? 5 : 0;
+                if (rv_streq(t, "stone_circle")) sc += bio == BIO_HEATH ? 10 : 0;
+                if (T.flags(x, z) & (TF_SITE | TF_POND)) continue;
+            }
+            sc += hpref * (h / hmax) * 25.0f;
+            /* keep apart from the others */
+            bool clash = false;
+            for (int o = 0; o < nplace; ++o) {
+                const Place &q2 = place[o];
+                if (!q2.placed || o == pi || q2.r <= 0) continue;
+                float d2 = dist2d(v3(x, 0, z), q2.pos);
+                float margin = (q2.parent == pi || p.parent == o) ? 3.0f : 8.0f;
+                if (d2 < fr + q2.r + margin) { clash = true; break; }
+                if (d2 < fr + q2.r + 30) sc -= 2;
+            }
+            if (clash) continue;
+            if (anchor >= 0 && !docks_t) {
+                float d2 = dist2d(v3(x, 0, z), place[anchor].pos);
+                if (d2 < dmin) sc -= (dmin - d2) * 1.5f;
+                if (d2 > dmax) sc -= (d2 - dmax) * 1.0f;
+            }
+            if (sc > best) { best = sc; bp = v3(x, h, z); byaw = yaw; }
+        }
+        if (best < -1e29f) {
+            rv_log("layout: no room for %s", t);
+            continue;
+        }
+        p.pos = bp;
+        p.placed = true;
+        p.r = fr;
+        /* face the anchor, or keep what the coast decided */
+        if (!docks_t && !shore && !beach && !cave_t && !rv_streq(t, "cliffs")) {
+            int face = anchor >= 0 ? anchor : -1;
+            if (rv_streq(t, "cottage") || rv_streq(t, "inn") || rv_streq(t, "well")) face = p.parent;
+            if (face >= 0) {
+                V3 d = place[face].pos - bp;
+                byaw = rv_atan2(d.x, d.z);
+            } else {
+                byaw = rv_atan2(-bp.x, -bp.z);
+            }
+            /* square to the world a little more often than not */
+            byaw = rv_floor(byaw / (RV_PI * 0.125f) + 0.5f) * RV_PI * 0.125f;
+        }
+        p.yaw = byaw;
+        if (rv_streq(t, "pond")) {
+            T.carve_pond(bp.x, bp.z, r.f(9.0f, 14.0f));
+            p.pos.y = T.pond_y;
+            p.r = T.pond_r * 1.5f;
+            T.set_flag(bp.x, bp.z, T.pond_r * 1.3f, TF_NOTREE);
+            continue;
+        }
+        if (bk >= 0 && bk != BK_DOCK && bk != BK_SHIPWRECK && bk != BK_CAVE_MOUTH) {
+            float ys = 0;
+            int ns = 0;
+            for (int k = 0; k < 9; ++k) {
+                float sx = bp.x + ((k % 3) - 1) * fw * 0.4f, sz = bp.z + ((k / 3) - 1) * fd * 0.4f;
+                ys += T.height(sx, sz);
+                ++ns;
+            }
+            ys /= ns;
+            int bio = (bk == BK_CEMETERY || bk == BK_GARDEN || bk == BK_CASTLE || bk == BK_STONE_CIRCLE ||
+                       bk == BK_FAIRY_CIRCLE || bk == BK_ABBEY || bk == BK_RUINED_CHURCH) ? BIO_GRASS : BIO_YARD;
+            if (bk == BK_STONE_CIRCLE) bio = BIO_HEATH;
+            T.flatten_rect(v3(bp.x, 0, bp.z), fw + 2, fd + 2, byaw, 9.0f, ys, bio);
+            p.pos.y = ys;
+        } else if (bk == BK_DOCK) {
+            T.set_flag(bp.x, bp.z, 6, TF_NOTREE);
+        } else if (bk == BK_CAVE_MOUTH) {
+            T.set_flag(bp.x, bp.z, 7, TF_NOTREE);
+            p.pos.y = T.height(bp.x, bp.z) - 0.3f;
+        } else {
+            T.set_flag(bp.x, bp.z, fr, TF_NOTREE);
+        }
+    }
+
+    /* roads between the places: a tree spanning them, and a couple more */
+    search_init((int)(T.half * 2.0f) + 2);
+    {
+        int ids[MAX_PLACES], n = 0;
+        for (int i = 0; i < nplace; ++i)
+            if (place[i].placed && place[i].r > 0) ids[n++] = i;
+        bool in[MAX_PLACES];
+        rv_memset(in, 0, sizeof in);
+        int edges[MAX_PLACES * 2][2], ne = 0;
+        if (n > 0) in[0] = true;
+        for (int k = 1; k < n; ++k) {
+            float bd = 1e30f;
+            int ba = -1, bb = -1;
+            for (int a = 0; a < n; ++a) {
+                if (!in[a]) continue;
+                for (int b = 0; b < n; ++b) {
+                    if (in[b]) continue;
+                    float d = dist2d(place[ids[a]].pos, place[ids[b]].pos);
+                    if (d < bd) { bd = d; ba = a; bb = b; }
+                }
+            }
+            if (bb < 0) break;
+            in[bb] = true;
+            edges[ne][0] = ids[ba];
+            edges[ne][1] = ids[bb];
+            ++ne;
+        }
+        for (int k = 0; k < 2 && n > 3; ++k) {
+            int a = ids[r.below(n)], b = ids[r.below(n)];
+            if (a != b) { edges[ne][0] = a; edges[ne][1] = b; ++ne; }
+        }
+        const float cs = 4.0f;
+        int gn2 = (int)(T.half * 2.0f / cs);
+        int *way = g_frame.make<int>(2048);
+        for (int e = 0; e < ne; ++e) {
+            V3 a = place[edges[e][0]].entry, b = place[edges[e][1]].entry;
+            if (len(a) < 0.001f) a = place[edges[e][0]].pos;
+            if (len(b) < 0.001f) b = place[edges[e][1]].pos;
+            /* the entries are set when the buildings are built; until then, the fronts */
+            a = place[edges[e][0]].pos + v3(rv_sin(place[edges[e][0]].yaw), 0, rv_cos(place[edges[e][0]].yaw)) * (place[edges[e][0]].r * 0.6f + 2.0f);
+            b = place[edges[e][1]].pos + v3(rv_sin(place[edges[e][1]].yaw), 0, rv_cos(place[edges[e][1]].yaw)) * (place[edges[e][1]].r * 0.6f + 2.0f);
+            int ai = rv_clamp((int)((a.x + T.half) / cs), 0, gn2 - 1), aj = rv_clamp((int)((a.z + T.half) / cs), 0, gn2 - 1);
+            int bi2 = rv_clamp((int)((b.x + T.half) / cs), 0, gn2 - 1), bj = rv_clamp((int)((b.z + T.half) / cs), 0, gn2 - 1);
+            int nw = astar(gn2, road_cost, this, ai, aj, bi2, bj, way, 2048, 60000);
+            V3 prev = a;
+            for (int k = 0; k <= nw; ++k) {
+                V3 pt;
+                if (k < nw) pt = v3(-T.half + (way[k] % gn2 + 0.5f) * cs, 0, -T.half + (way[k] / gn2 + 0.5f) * cs);
+                else pt = b;
+                float d = dist2d(prev, pt);
+                int steps = (int)(d / 1.0f) + 1;
+                for (int s2 = 0; s2 <= steps; ++s2) {
+                    V3 m = lerp(prev, pt, (float)s2 / steps);
+                    if (T.height(m.x, m.z) > 0.3f) T.paint(m.x, m.z, 1.35f, BIO_PATH, TF_PATH | TF_NOTREE);
+                }
+                prev = pt;
+            }
+        }
+    }
+
+    /* the buildings, then what is underground */
+    Rng br;
+    br.seed(sd, "buildings");
+    for (int i = 0; i < nplace; ++i)
+        if (place[i].placed) build_place(*this, i, br);
+    build_areas(*this, br);
+
+    /* trees and plants */
+    {
+        Rng fr2;
+        fr2.seed(sd, "flora");
+        int trees[16], nt = 0, shrubs[16], ns = 0;
+        const char *fl = flora ? flora : "oak birch hawthorn gorse heather fern";
+        char word[32];
+        for (int k = 0; rv_word(fl, k, word, sizeof word); ++k) {
+            int pk = prop_by_name(word);
+            if (pk < 0) continue;
+            if (prop_info(pk).flags & PF_TREE) { if (nt < 16) trees[nt++] = pk; }
+            else if (ns < 16) shrubs[ns++] = pk;
+        }
+        if (!nt) { trees[nt++] = P_OAK; trees[nt++] = P_BIRCH; }
+        if (!ns) { shrubs[ns++] = P_FERN; shrubs[ns++] = P_BUSH; }
+        float sp = 4.6f / rv_sqrt(rv_clampf(q.flora, 0.15f, 2.0f));
+        for (float z = -T.half; z < T.half; z += sp)
+            for (float x = -T.half; x < T.half; x += sp) {
+                float px = x + fr2.f(-0.45f, 0.45f) * sp, pz = z + fr2.f(-0.45f, 0.45f) * sp;
+                float roll = fr2.f();
+                float sc = fr2.f(0.8f, 1.25f);
+                float yaw = fr2.f(0, RV_TAU);
+                u32 ps = fr2.next();
+                if (!T.inside(px, pz)) continue;
+                float h = T.height(px, pz);
+                if (h < 1.0f) continue;
+                int f = T.flags(px, pz);
+                if (f & (TF_NOTREE | TF_SITE | TF_PATH | TF_POND)) continue;
+                int bio = T.biome(px, pz);
+                int k = -1;
+                switch (bio) {
+                case BIO_FOREST:
+                    if (roll < 0.50f) k = trees[ps % nt];
+                    else if (roll < 0.66f) k = P_FERN;
+                    else if (roll < 0.72f) k = P_BRAMBLE;
+                    else if (roll < 0.735f) k = P_DEAD_TREE;
+                    break;
+                case BIO_GRASS:
+                    if (roll < 0.05f) k = trees[ps % nt];
+                    else if (roll < 0.10f) k = shrubs[ps % ns];
+                    else if (roll < 0.22f) k = P_GRASS;
+                    else if (roll < 0.235f) k = P_ROCK;
+                    break;
+                case BIO_MEADOW:
+                    if (roll < 0.22f) k = P_GRASS;
+                    else if (roll < 0.25f) k = P_HAWTHORN;
+                    else if (roll < 0.27f) k = P_BUSH;
+                    break;
+                case BIO_HEATH:
+                    if (roll < 0.30f) k = P_HEATHER;
+                    else if (roll < 0.48f) k = P_GORSE;
+                    else if (roll < 0.52f) k = P_ROCK;
+                    break;
+                case BIO_MARSH:
+                    if (roll < 0.42f) k = P_REED;
+                    else if (roll < 0.46f) k = P_WILLOW;
+                    else if (roll < 0.48f) k = P_DEAD_TREE;
+                    break;
+                case BIO_ROCK:
+                    if (roll < 0.22f) k = P_ROCK;
+                    else if (roll < 0.28f) k = P_BOULDER;
+                    break;
+                case BIO_SHINGLE:
+                    if (roll < 0.04f) k = P_PEBBLES;
+                    break;
+                default: break;
+                }
+                if (k < 0) continue;
+                const PropInfo &pi = prop_info(k);
+                add_prop(k, v3(px, h - 0.05f, pz), yaw, sc, AREA_ISLAND, ps);
+                if (pi.flags & PF_BLOCK) add_circle(v3(px, h, pz), pi.radius * sc, h - 1, h + pi.height * sc, AREA_ISLAND);
+            }
+    }
+
+    /* the pond and the sea's edge stop walkers */
+    if (T.has_pond) add_circle(v3(T.pond_x, T.pond_y, T.pond_z), T.pond_r * 0.9f, T.pond_y - 5, T.pond_y + 5, AREA_ISLAND);
+
+    T.build_meshes(q.terrain_step, q.terrain_step * 2);
+
+    /* bake the flora and outdoor props a chunk at a time */
+    {
+        int nch = T.nch;
+        chunk_props = g_world.make<Group>(nch * nch);
+        float csz = T.CHUNK * T.cell;
+        int *cnt = g_frame.make<int>(nch * nch + 1);
+        for (int i = 0; i < props.n; ++i) {
+            if (props[i].area != AREA_ISLAND) continue;
+            int cx = rv_clamp((int)((props[i].pos.x + T.half) / csz), 0, nch - 1);
+            int cz = rv_clamp((int)((props[i].pos.z + T.half) / csz), 0, nch - 1);
+            cnt[cz * nch + cx]++;
+        }
+        static MB pb;
+        static bool pb_ok;
+        if (!pb_ok) { pb.init(&g_perm, 60000, 180000); pb_ok = true; }
+        for (int c = 0; c < nch * nch; ++c) {
+            if (!cnt[c]) continue;
+            int cx = c % nch, cz = c / nch;
+            pb.reset();
+            pb.detail = q.detail;
+            for (int i = 0; i < props.n; ++i) {
+                const PropInst &pi = props[i];
+                if (pi.area != AREA_ISLAND) continue;
+                int px = rv_clamp((int)((pi.pos.x + T.half) / csz), 0, nch - 1);
+                int pz = rv_clamp((int)((pi.pos.z + T.half) / csz), 0, nch - 1);
+                if (px != cx || pz != cz) continue;
+                pb.push();
+                pb.translate(pi.pos);
+                pb.rotate_y(pi.yaw);
+                pb.c = ::col(1, 1, 1, 1);
+                pb.expo = 255;
+                pb.jitter = 0;
+                prop_build(pb, pi.kind, pi.seed, pi.scale);
+                pb.pop();
+            }
+            pb.finish(&chunk_props[c]);
+        }
+    }
+
+    /* look things up by cell */
+    {
+        gcell = 8.0f;
+        gn = (int)(T.half * 2.0f / gcell) + 1;
+        gstart = g_world.make<int>(gn * gn + 1);
+        int *cnt = g_frame.make<int>(gn * gn);
+        int total = 0;
+        for (int pass = 0; pass < 2; ++pass) {
+            for (int i = 0; i < ncol; ++i) {
+                const Collider &k = col[i];
+                if (k.area != AREA_ISLAND) continue;
+                float ext = k.kind == COL_CIRCLE ? k.hx : rv_sqrt(k.hx * k.hx + k.hz * k.hz);
+                int i0 = rv_clamp((int)((k.x - ext + T.half) / gcell), 0, gn - 1), i1 = rv_clamp((int)((k.x + ext + T.half) / gcell), 0, gn - 1);
+                int j0 = rv_clamp((int)((k.z - ext + T.half) / gcell), 0, gn - 1), j1 = rv_clamp((int)((k.z + ext + T.half) / gcell), 0, gn - 1);
+                for (int j = j0; j <= j1; ++j)
+                    for (int ii = i0; ii <= i1; ++ii) {
+                        int c = j * gn + ii;
+                        if (pass == 0) ++total;
+                        else glist[gstart[c] + cnt[c]++] = i;
+                    }
+            }
+            if (pass == 0) {
+                glist = g_world.make<int>(total + 1);
+                /* counts again, as starts */
+                rv_memset(cnt, 0, sizeof(int) * gn * gn);
+                for (int i = 0; i < ncol; ++i) {
+                    const Collider &k = col[i];
+                    if (k.area != AREA_ISLAND) continue;
+                    float ext = k.kind == COL_CIRCLE ? k.hx : rv_sqrt(k.hx * k.hx + k.hz * k.hz);
+                    int i0 = rv_clamp((int)((k.x - ext + T.half) / gcell), 0, gn - 1), i1 = rv_clamp((int)((k.x + ext + T.half) / gcell), 0, gn - 1);
+                    int j0 = rv_clamp((int)((k.z - ext + T.half) / gcell), 0, gn - 1), j1 = rv_clamp((int)((k.z + ext + T.half) / gcell), 0, gn - 1);
+                    for (int j = j0; j <= j1; ++j)
+                        for (int ii = i0; ii <= i1; ++ii) cnt[j * gn + ii]++;
+                }
+                gstart[0] = 0;
+                for (int c = 0; c < gn * gn; ++c) gstart[c + 1] = gstart[c] + cnt[c];
+                rv_memset(cnt, 0, sizeof(int) * gn * gn);
+            }
+        }
+    }
+
+    /* the walking grid: a byte a metre, set where a walker cannot stand */
+    {
+        nav_half = T.half;
+        nav_n = (int)(T.half * 2.0f);
+        nav = g_world.make<u8>(nav_n * nav_n);
+        for (int j = 0; j < nav_n; ++j)
+            for (int i = 0; i < nav_n; ++i) {
+                float x = -nav_half + i + 0.5f, z = -nav_half + j + 0.5f;
+                float h = T.height(x, z);
+                u8 b = 0;
+                if (h < -0.7f) b = 1;
+                else if (T.slope(x, z) > 0.42f) b = 1;
+                nav[j * nav_n + i] = b;
+            }
+        for (int f = 0; f < nfloor; ++f) {
+            const Floor &fl = floor[f];
+            if (fl.area != AREA_ISLAND) continue;
+            float ext = rv_sqrt(fl.hx * fl.hx + fl.hz * fl.hz);
+            for (float z = fl.z - ext; z <= fl.z + ext; z += 0.5f)
+                for (float x = fl.x - ext; x <= fl.x + ext; x += 0.5f) {
+                    float dx = x - fl.x, dz = z - fl.z;
+                    float lx = dx * fl.c - dz * fl.s, lz = dx * fl.s + dz * fl.c;
+                    if (rv_fabs(lx) > fl.hx || rv_fabs(lz) > fl.hz) continue;
+                    int i = (int)(x + nav_half), j = (int)(z + nav_half);
+                    if (i >= 0 && j >= 0 && i < nav_n && j < nav_n) nav[j * nav_n + i] = 0;
+                }
+        }
+        const float wr = 0.32f;
+        for (int c = 0; c < ncol; ++c) {
+            const Collider &k = col[c];
+            if (k.area != AREA_ISLAND || k.door >= 0) continue;
+            if (k.y1 - k.y0 < 0.3f) continue;
+            float ext = (k.kind == COL_CIRCLE ? k.hx : rv_sqrt(k.hx * k.hx + k.hz * k.hz)) + wr + 1;
+            int i0 = rv_max(0, (int)(k.x - ext + nav_half)), i1 = rv_min(nav_n - 1, (int)(k.x + ext + nav_half));
+            int j0 = rv_max(0, (int)(k.z - ext + nav_half)), j1 = rv_min(nav_n - 1, (int)(k.z + ext + nav_half));
+            for (int j = j0; j <= j1; ++j)
+                for (int i = i0; i <= i1; ++i) {
+                    float x = -nav_half + i + 0.5f, z = -nav_half + j + 0.5f;
+                    float dx = x - k.x, dz = z - k.z;
+                    bool hit;
+                    if (k.kind == COL_CIRCLE) hit = dx * dx + dz * dz < (k.hx + wr) * (k.hx + wr);
+                    else {
+                        float lx = dx * k.c - dz * k.s, lz = dx * k.s + dz * k.c;
+                        hit = rv_fabs(lx) < k.hx + wr && rv_fabs(lz) < k.hz + wr;
+                    }
+                    if (hit) nav[j * nav_n + i] = 1;
+                }
+        }
+        search_init(nav_n);
+    }
+    rv_log("world: %d places, %d buildings, %d hotspots, %d colliders, %d props, %d lights",
+           nplace, nbld, nhs, ncol, props.n, nlight);
+}
+
+/* ---- queries ---- */
+
+float World::ground(V3 p, int ar, bool *on_floor) const
+{
+    float g = ar == AREA_ISLAND ? T.height(p.x, p.z) : area[ar].floor_y;
+    bool fl = false;
+    for (int i = 0; i < nfloor; ++i) {
+        const Floor &f = floor[i];
+        if (f.area != ar) continue;
+        float dx = p.x - f.x, dz = p.z - f.z;
+        float lx = dx * f.c - dz * f.s, lz = dx * f.s + dz * f.c;
+        if (rv_fabs(lx) > f.hx + 0.05f || rv_fabs(lz) > f.hz + 0.05f) continue;
+        if (f.y > p.y + 0.55f) continue;
+        if (f.y > g - 0.01f) { g = f.y; fl = true; }
+    }
+    if (on_floor) *on_floor = fl;
+    return g;
+}
+
+bool World::deep_water(V3 p, int ar) const
+{
+    if (ar != AREA_ISLAND) return false;
+    bool fl;
+    float g = ground(p, ar, &fl);
+    if (fl) return false;
+    return g < -0.9f && !(T.flags(p.x, p.z) & TF_POND);
+}
+
+namespace {
+
+bool push_out(const Collider &k, V3 *p, float r)
+{
+    float dx = p->x - k.x, dz = p->z - k.z;
+    if (k.kind == COL_CIRCLE) {
+        float R = k.hx + r;
+        float d2 = dx * dx + dz * dz;
+        if (d2 >= R * R) return false;
+        float d = rv_sqrt(d2);
+        if (d < 1e-4f) { p->x += R; return true; }
+        float m = (R - d) / d;
+        p->x += dx * m;
+        p->z += dz * m;
+        return true;
+    }
+    float lx = dx * k.c - dz * k.s, lz = dx * k.s + dz * k.c;
+    float qx = rv_clampf(lx, -k.hx, k.hx), qz = rv_clampf(lz, -k.hz, k.hz);
+    float ex = lx - qx, ez = lz - qz;
+    float d2 = ex * ex + ez * ez;
+    if (d2 >= r * r) return false;
+    float px, pz;
+    if (d2 > 1e-8f) {
+        float d = rv_sqrt(d2), m = (r - d) / d;
+        px = ex * m;
+        pz = ez * m;
+    } else {
+        float ox = k.hx - rv_fabs(lx) + r, oz = k.hz - rv_fabs(lz) + r;
+        if (ox < oz) { px = lx < 0 ? -ox : ox; pz = 0; }
+        else { px = 0; pz = lz < 0 ? -oz : oz; }
+    }
+    /* back to the world: local x is (c, -s), local z is (s, c) */
+    p->x += px * k.c + pz * k.s;
+    p->z += -px * k.s + pz * k.c;
+    return true;
+}
+
+}  // namespace
+
+bool World::collide(V3 *p, float radius, int ar) const
+{
+    bool any = false;
+    for (int it = 0; it < 3; ++it) {
+        bool moved = false;
+        if (ar == AREA_ISLAND) {
+            int ci = (int)((p->x + T.half) / gcell), cj = (int)((p->z + T.half) / gcell);
+            if (ci < 0 || cj < 0 || ci >= gn || cj >= gn) return any;
+            int c = cj * gn + ci;
+            for (int k = gstart[c]; k < gstart[c + 1]; ++k) {
+                const Collider &cl = col[glist[k]];
+                if (cl.off || p->y + 1.6f < cl.y0 || p->y + 0.3f > cl.y1) continue;
+                if (push_out(cl, p, radius)) moved = true;
+            }
+        } else {
+            for (int k = area[ar].col0; k < area[ar].col1; ++k) {
+                const Collider &cl = col[k];
+                if (cl.off || cl.area != ar) continue;
+                if (push_out(cl, p, radius)) moved = true;
+            }
+        }
+        if (!moved) break;
+        any = true;
+    }
+    return any;
+}
+
+bool World::blocked(V3 p, float radius, int ar) const
+{
+    V3 q2 = p;
+    return collide(&q2, radius, ar) && dist2d(q2, p) > 0.05f;
+}
+
+int World::find_path(V3 from, V3 to, int ar, V3 *out, int cap) const
+{
+    if (ar != AREA_ISLAND || !nav) {
+        if (cap > 0) { out[0] = to; return 1; }
+        return 0;
+    }
+    int si = rv_clamp((int)(from.x + nav_half), 0, nav_n - 1), sj = rv_clamp((int)(from.z + nav_half), 0, nav_n - 1);
+    int gi2 = rv_clamp((int)(to.x + nav_half), 0, nav_n - 1), gj = rv_clamp((int)(to.z + nav_half), 0, nav_n - 1);
+    /* a blocked goal (a door, a table): the nearest open cell */
+    if (nav[gj * nav_n + gi2]) {
+        int best = -1;
+        float bd = 1e9f;
+        for (int r = 1; r <= 3 && best < 0; ++r)
+            for (int dj = -r; dj <= r; ++dj)
+                for (int di = -r; di <= r; ++di) {
+                    int i = gi2 + di, j = gj + dj;
+                    if (i < 0 || j < 0 || i >= nav_n || j >= nav_n || nav[j * nav_n + i]) continue;
+                    float d = (float)(di * di + dj * dj);
+                    if (d < bd) { bd = d; best = j * nav_n + i; }
+                }
+        if (best >= 0) { gi2 = best % nav_n; gj = best / nav_n; }
+    }
+    u8 keep = nav[sj * nav_n + si];
+    ((World *)this)->nav[sj * nav_n + si] = 0;
+    static int cells[4096];
+    int n = astar(nav_n, nav_cost, this, si, sj, gi2, gj, cells, 4096, 120000);
+    ((World *)this)->nav[sj * nav_n + si] = keep;
+    if (n <= 1) { if (cap > 0) { out[0] = to; return 1; } return 0; }
+    /* pull the string: keep only corners the straight line can't skip */
+    int m = 0;
+    int anchor = 0;
+    for (int k = 2; k <= n; ++k) {
+        bool clear = true;
+        if (k < n) {
+            int a = cells[anchor], b = cells[k];
+            int ax = a % nav_n, az = a / nav_n, bx = b % nav_n, bz = b / nav_n;
+            int steps = rv_max(rv_iabs(bx - ax), rv_iabs(bz - az)) * 2;
+            for (int s2 = 1; s2 < steps; ++s2) {
+                float t = (float)s2 / steps;
+                int x = (int)(ax + (bx - ax) * t + 0.5f), z = (int)(az + (bz - az) * t + 0.5f);
+                if (nav[z * nav_n + x]) { clear = false; break; }
+            }
+        }
+        if (!clear || k == n) {
+            int c = cells[k - 1];
+            if (m < cap) out[m++] = v3(-nav_half + c % nav_n + 0.5f, 0, -nav_half + c / nav_n + 0.5f);
+            anchor = k - 1;
+        }
+    }
+    if (m > 0) out[m - 1] = (dist2d(out[m - 1], to) < 2.5f) ? to : out[m - 1];
+    for (int i = 0; i < m; ++i) out[i].y = ground(out[i], ar);
+    return m;
+}
+
+void World::nav_update_door(int d) { (void)d; }
+
+int World::inside(V3 p, int ar, int *section) const
+{
+    for (int b = 0; b < nbld; ++b) {
+        const Building &B = bld[b];
+        if (B.area != ar || B.nsec == 0) continue;
+        if (dist2d(p, B.pos) > B.radius + 4) continue;
+        for (int s = 0; s < B.nsec; ++s) {
+            const Section &sc = B.sec[s];
+            M4 m = M4::translate(B.pos.x, B.pos.y, B.pos.z) * M4::rot_y(B.yaw) * M4::translate(sc.c.x, sc.c.y, sc.c.z) * M4::rot_y(sc.yaw);
+            M4 inv;
+            if (!m.invert(inv)) continue;
+            V3 l = inv.point(p);
+            if (rv_fabs(l.x) < sc.w * 0.5f - 0.1f && rv_fabs(l.z) < sc.d * 0.5f - 0.1f && l.y > -1.0f && l.y < sc.wall_h + 0.5f) {
+                if (section) *section = s;
+                return b;
+            }
+        }
+    }
+    return -1;
+}
+
+int World::pick(V3 o, V3 d, int ar, float maxd, float *tout) const
+{
+    float tmax = maxd;
+    if (ar == AREA_ISLAND) {
+        V3 hit;
+        if (T.ray(o, d, maxd, &hit)) tmax = len(hit - o) + 0.5f;
+    }
+    int best = -1;
+    float bt = tmax;
+    for (int i = 0; i < nhs; ++i) {
+        const Hotspot &e = hs[i];
+        if (e.area != ar || (e.flags & (HF_HIDDEN | HF_TAKEN))) continue;
+        if (e.kind == HS_NONE) continue;
+        if (e.building >= 0 && e.kind != HS_DOOR && e.kind != HS_STAIRS) {
+            const Building &B = bld[e.building];
+            bool roofed = false;
+            for (int s = 0; s < B.nsec; ++s) if (!B.sec[s].roofless) roofed = true;
+            if (roofed && !B.inside && e.pos.y < B.floor_y + 4.0f) continue;
+        }
+        /* ray against an upright cylinder */
+        float ox = o.x - e.pos.x, oz = o.z - e.pos.z;
+        float a = d.x * d.x + d.z * d.z;
+        float t;
+        if (a < 1e-8f) continue;
+        float b = 2 * (ox * d.x + oz * d.z), c = ox * ox + oz * oz - e.r * e.r;
+        float disc = b * b - 4 * a * c;
+        if (disc < 0) continue;
+        float sq = rv_sqrt(disc);
+        float t0 = (-b - sq) / (2 * a), t1 = (-b + sq) / (2 * a);
+        float y0 = e.pos.y - e.h * 0.5f, y1 = e.pos.y + e.h * 0.5f;
+        t = -1;
+        for (int k = 0; k < 2; ++k) {
+            float tt = k == 0 ? t0 : t1;
+            if (tt < 0) continue;
+            float y = o.y + d.y * tt;
+            if (y >= y0 && y <= y1) { t = tt; break; }
+        }
+        if (t < 0) {
+            /* through the top or the bottom */
+            if (rv_fabs(d.y) > 1e-5f) {
+                for (int k = 0; k < 2; ++k) {
+                    float yy = k == 0 ? y1 : y0;
+                    float tt = (yy - o.y) / d.y;
+                    if (tt < 0) continue;
+                    float px = ox + d.x * tt, pz = oz + d.z * tt;
+                    if (px * px + pz * pz <= e.r * e.r) { if (t < 0 || tt < t) t = tt; }
+                }
+            }
+        }
+        if (t < 0 || t > bt) continue;
+        bt = t;
+        best = i;
+    }
+    if (tout) *tout = bt;
+    return best;
+}
+
+void World::update(float dt)
+{
+    for (int i = 0; i < ndoor; ++i) {
+        Door &d = door[i];
+        if (d.open < d.target) d.open = rv_min(d.target, d.open + dt * 1.4f);
+        else if (d.open > d.target) d.open = rv_max(d.target, d.open - dt * 1.4f);
+        if (d.col >= 0) col[d.col].off = d.target > 0.5f || d.open > 0.4f;
+    }
+}
+
+/* ---- drawing ---- */
+
+namespace {
+
+bool visible(V3 eye, V3 look, V3 c, float r, float maxd)
+{
+    V3 d = c - eye;
+    float l = len(d);
+    if (l > maxd + r) return false;
+    if (l < r + 2) return true;
+    float cs = dot(d, look) / l;
+    /* within a cone a little wider than the view, widened by the sphere */
+    float sn = r / l;
+    return cs > 0.35f - sn;
+}
+
+struct Blend { int kind, idx, sub; float d; };
+
+}  // namespace
+
+void World::draw(V3 eye, V3 look, int ar, const Sky &sky, float time, int player_bld)
+{
+    (void)sky;
+    (void)time;
+    Blend bl[256];
+    int nbl = 0;
+    if (ar == AREA_ISLAND) {
+        int nch = T.nch;
+        float csz = T.CHUNK * T.cell;
+        float fogfar = sky.L.fog_far;
+        float tdist = rv_min(fogfar + 50.0f, 1400.0f);
+        for (int c = 0; c < nch * nch; ++c) {
+            int cx = c % nch, cz = c / nch;
+            V3 cc = v3(-T.half + (cx + 0.5f) * csz, (T.ch_minh[c] + T.ch_maxh[c]) * 0.5f, -T.half + (cz + 0.5f) * csz);
+            float rr = csz * 0.75f + (T.ch_maxh[c] - T.ch_minh[c]) * 0.5f;
+            if (T.ch_maxh[c] < -20.0f) continue;
+            if (!visible(eye, look, cc, rr, tdist)) continue;
+            float d = dist(eye, cc);
+            if (d < 220.0f) T.mesh[c].draw(0, 0);
+            else T.mesh_far[c].draw(0, 0);
+            if (d < q.view + rr && chunk_props) chunk_props[c].draw(0, 0);
+        }
+    } else {
+        area[ar].mesh.draw(0, 0);
+    }
+    /* buildings */
+    for (int b = 0; b < nbld; ++b) {
+        Building &B = bld[b];
+        if (B.area != ar) continue;
+        if (!visible(eye, look, B.pos, B.radius + 6, q.view + 150)) continue;
+        bool in = b == player_bld;
+        B.inside = in;
+        M4 *none = 0;
+        B.outer.draw(none, 0);
+        float d = dist(eye, B.pos) - B.radius;
+        if (in || d < 90) B.inner.draw(none, 0);
+        M4 bm = M4::translate(B.pos.x, B.pos.y, B.pos.z) * M4::rot_y(B.yaw);
+        for (int s = 0; s < B.nsec; ++s) {
+            Section &sc = B.sec[s];
+            M4 sm = bm * M4::translate(sc.c.x, sc.c.y, sc.c.z) * M4::rot_y(sc.yaw);
+            for (int w = 0; w < 4; ++w) {
+                if (!sc.wall[w].n) continue;
+                bool fade = false;
+                if (in) {
+                    float hw = sc.w * 0.5f, hd = sc.d * 0.5f;
+                    V3 lc = w == 0 ? v3(0, 0, hd) : w == 1 ? v3(hw, 0, 0) : w == 2 ? v3(0, 0, -hd) : v3(-hw, 0, 0);
+                    V3 ln = w == 0 ? v3(0, 0, 1) : w == 1 ? v3(1, 0, 0) : w == 2 ? v3(0, 0, -1) : v3(-1, 0, 0);
+                    V3 wc = sm.point(lc), wn = sm.dir(ln);
+                    fade = dot(eye - wc, wn) > 0;
+                }
+                if (fade) {
+                    if (nbl < 256) { bl[nbl].kind = 1; bl[nbl].idx = b; bl[nbl].sub = s * 4 + w; bl[nbl].d = dist(eye, B.pos); ++nbl; }
+                } else {
+                    sc.wall[w].draw(none, 0);
+                }
+            }
+            if (!in || sc.roofless) sc.roof.draw(none, 0);
+        }
+        if (B.glass.n && nbl < 256) { bl[nbl].kind = 0; bl[nbl].idx = b; bl[nbl].sub = 0; bl[nbl].d = dist(eye, B.pos); ++nbl; }
+    }
+    /* doors */
+    for (int i = 0; i < ndoor; ++i) {
+        const Door &dr = door[i];
+        if (dr.area != ar) continue;
+        if (dist(eye, dr.hinge) > q.view + 40) continue;
+        M4 m = M4::translate(dr.hinge.x, dr.hinge.y, dr.hinge.z) * M4::rot_y(dr.yaw + dr.open * 1.75f);
+        dr.leaf.draw(&m, 0);
+    }
+    /* see-through things, far to near */
+    for (int i = 1; i < nbl; ++i)
+        for (int j = i; j > 0 && bl[j].d > bl[j - 1].d; --j) rv_swap(bl[j], bl[j - 1]);
+    if (ar == AREA_ISLAND) {
+        T.water.draw(0, RV_BLEND);
+        if (T.has_pond) T.pond.draw(0, RV_BLEND);
+    }
+    float fade_tint[4] = {1, 1, 1, 0.18f};
+    for (int i = 0; i < nbl; ++i) {
+        Building &B = bld[bl[i].idx];
+        if (bl[i].kind == 0) B.glass.draw(0, RV_BLEND | RV_TWOSIDED);
+        else B.sec[bl[i].sub / 4].wall[bl[i].sub % 4].draw(0, RV_BLEND, fade_tint);
+    }
+}
+
+void World::free_all()
+{
+    if (!col) return;
+    for (int b = 0; b < nbld; ++b) {
+        Building &B = bld[b];
+        B.outer.free(); B.glass.free(); B.inner.free();
+        for (int s = 0; s < B.nsec; ++s) {
+            for (int w = 0; w < 4; ++w) B.sec[s].wall[w].free();
+            B.sec[s].roof.free();
+        }
+    }
+    for (int i = 0; i < ndoor; ++i) door[i].leaf.free();
+    for (int i = 0; i < narea; ++i) area[i].mesh.free();
+    if (T.mesh) {
+        for (int c = 0; c < T.nch * T.nch; ++c) {
+            if (T.mesh_far[c].h[0] != T.mesh[c].h[0] || T.mesh_far[c].n != T.mesh[c].n) T.mesh_far[c].free();
+            T.mesh[c].free();
+            if (chunk_props) chunk_props[c].free();
+        }
+        T.water.free();
+        if (T.has_pond) T.pond.free();
+    }
+    nbld = ndoor = narea = nhs = ncol = nplace = nfloor = nlight = 0;
+    col = 0;
+    chunk_props = 0;
+    T.mesh = 0;
+    nav = 0;
+    S.n = 0;
+}

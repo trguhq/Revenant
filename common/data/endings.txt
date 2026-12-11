@@ -1,0 +1,95 @@
+# Revenant -- endings.
+# @ending <id>: title variants, and text lines. Each text line is a complete
+# version of the ending; \n separates its paragraphs.
+# escape_with, reunion, release and resurrection speak of {lover}; rest,
+# bargain, keeper, catastrophe and death name no other character, so that
+# they suit every theme that offers them; murderer names {helper}.
+
+@ending escape
+title: Escape
+title: The Mainland
+title: Ashore at Last
+text: The light of {island} dwindles astern until it is only a star, and then not even that.\nAt {town} the harbour-master asks your name twice before he writes it down, as though he cannot quite believe it.\nYou sleep for two days. When you wake there is salt in your hair, and you do not remember the sea putting it there.
+text: Dawn finds you on open water, with {island} a grey hump astern.\nNo one at {town} believes your account of it. In time you stop telling it.\nBut on still nights you go down to the quay and listen, and sometimes, very faintly, the bells answer.
+text: You leave {island} as castaways have always left their rocks: thinner, wiser, and lighter by one illusion.\nYears later you read that the island has been sold. You do not read on to see who bought it.\nYou keep a lamp burning in your window all your life. You could not say for whom.
+text: The crossing is rough, and you are glad of it; a calm sea would have felt like the island's mercy, and you want nothing more from {island}, not even that.\nAt {town} you walk up from the harbour into streets full of the living, and stand a long while simply listening to them.
+
+@ending escape_with
+title: Two Came Back
+title: Escape Together
+title: The Crossing
+text: {Lover.first} sits in the bow with {lover.his} face to the mainland and will not look back. You look back for both of you.\n{Island} closes behind you like a book.\nYou are married at {town} in the spring. On the wedding night {lover.first} wakes weeping and says the bells have stopped. You had not known they were still ringing.
+text: {Helper.name} brings you across in the grey before dawn, with {lover.first} asleep against your shoulder.\nAt the {town} quay {helper.first} will not step ashore. 'Somebody has to keep the island,' {helper.he} says, and pushes off.\nYou and {lover.first} walk up into the town together, and do not speak of {island} again, except in your sleep.
+text: The sea is calm, which is the island's last courtesy or its last cruelty.\n{Lover.first} holds your hand the whole way, as though one of you might yet be taken back.\nYears later, when your children ask how you met, you say: on an island. They ask which. You find you cannot remember its name, and are glad.
+
+@ending reunion
+title: Reunion
+title: The Wedding Under the Water
+title: Together
+text: You walk into the sea at the turn of the tide, and {lover.first} comes to meet you, and the cold lasts only for the first moment, as {lover.he} promised.\nThe fishermen find your boots on the strand at dawn, set neatly side by side.\nOn calm nights since, the drowned bells of {island} ring a wedding peal. The vicar says it is the wind.
+text: {Lover.first} takes your hand, and {lover.his} hand is warm.\nYou do not ask how. You do not ask what you have become, or what it cost. You walk together up the cliff path in the moonlight, and the island lets you pass.\nIn {town} they write you down as lost at sea. In a sense that is true.
+text: Whether it was a death or a wedding, {island} has never agreed.\nThe register of {church} records it both ways, in two hands: buried, and married.\nAt the full moon two figures walk the strand arm in arm, and the villagers who see them do not cross themselves. They nod, as one nods to neighbours.
+
+@ending release
+title: Release
+title: Letting Go
+title: The Last Goodbye
+text: You say the words {lover.first} has waited so long to hear: go. I will be all right. Go.\n{Lover.he} looks at you a long while, and then {lover.he} goes -- not into the dark, but into the morning.\nYou leave {island} alone. It is the hardest thing you have ever done, and the first thing in a long while you are sure was right.
+text: The bond breaks with a sound like a bell cracking.\nFor a moment {lover.first} is there entire, smiling as {lover.he} smiled before any of this; and then {lover.he} is not there, and the air is only air.\nYou grieve properly at last, on the boat to {town}, and it is not the same grief. This one ends.
+text: You open your hand, and {lover.first} is free.\nThe island does not thank you. Islands do not. But the fog lifts that morning for the first time in a year, and the gulls come back to the western shore.\nOn the mainland you keep one thing of {lover.hers}, and not, as you had feared, everything.
+
+@ending rest
+title: Laid to Rest
+title: Requiescat
+title: The Quiet Island
+text: The last prayer is said, and the island draws a long breath, like a sleeper turning over.\nThat night no one knocks. No bell rings under the sea. In {village}, for the first time in living memory, the doors are left on the latch.\nYou leave {island} in the morning. Behind you the churchyard is green and ordinary, and that is the miracle.
+text: The dead go down into the earth as they should have gone long ago, and the earth closes over them like a hand.\nThe bell of {church} is rung once, properly, and the whole island listens.\nYou leave on the next tide. The ghosts of {island} are at rest. Whether you will be is another matter.
+text: It is done. What walked, walks no more.\nThe old graves are filled and the service read over them, and for once nobody in {village} weeps out of fear.\nYou cross to {town} on a calm sea, lighter than when you came, as though you had been carrying the dead of {island} too, and have set them down.
+
+@ending bargain
+title: The Bargain
+title: A Price Paid
+title: Terms Agreed
+text: You sign, and the ink is warm.\nThe way off {island} opens as promised: a boat at the jetty, a fair wind, a calm sea. You do not learn what you have paid until you reach {town} and see your face in a shop window, and do not know it.\nThe bargain was kept to the letter. They always are.
+text: The price, in the end, is a small thing: a memory, chosen not by you.\nYou go home to {town} and live a long and comfortable life, and only sometimes, on still evenings, do you feel the shape of the gap, as the tongue feels for a missing tooth.\nYou never learn what it was. That, too, was in the terms.
+text: You give what was asked, freely, and the island lets you go.\nYears later you hear that {island} prospers, and that the one you bargained with still keeps the old ways there, and asks after you.\nEvery {month} a parcel arrives at your door with no name on it. You do not open them. You keep them all.
+
+@ending resurrection
+title: Resurrection
+title: Lazarus
+title: The Second Life
+text: The storm breaks, the current runs, and {lover.first} opens {lover.his} eyes.\n{Lover.he} knows you. {Lover.he} says your name in {lover.his} own voice. {Lover.he} is cold to the touch, and will be cold for ever, and does not seem to mind.\nYou take {lover.him} home to {town}. You never quite stop watching {lover.him} sleep.
+text: {Lover.first} comes back.\nNot all of {lover.him}: something stays on the far side, and {lover.he} looks for it sometimes, in mirrors and still water. But enough. Enough to laugh, and quarrel, and grow old beside you.\nWhen the second death comes, years later, it is gentle, and {lover.he} is not afraid. {Lover.he} has done it before.
+text: It works. That is the horror of it, and the glory.\n{Lover.first} breathes, and weeps, and asks for water, and asks where {lover.he} has been. You tell {lover.him} the truth, which is that you do not know.\nYou leave {island} together. The island lets you go, as a creditor does, knowing the debt will be called in.
+
+@ending keeper
+title: The Keeper
+title: The Island's Own
+title: Staying On
+text: The boat waits at the jetty, and you watch it go without you.\nSomeone must keep the light, ring the bell, say the prayers and remember the names. The island chose you, and in the end you chose it back.\nIn {town} they say a stranger keeps {island} now, that the drowned lie quiet there, and that nobody has ever seen the keeper sleep.
+text: You take up the keys, the lamp and the log.\nThe dead of {island} come to know your step, and the living your face, and after some years nobody remembers you were ever a stranger.\nOn clear nights you can see the lights of {town} across the water. You do not wish yourself there. Most nights.
+text: You stay.\nIt is not defeat; you are quite sure of that. It is only that the island needed someone, and you were the one who would not run away.\nThe {island} light has never once failed since. The fishermen say the keeper talks to someone on the stair. They do not say who answers.
+
+@ending catastrophe
+title: Too Late
+title: The End of {Island}
+title: The Last Night
+text: You heard the warnings, and you were too late.\nWhat had been coming for {island} for a hundred years comes in a single night, and the island goes down under it like a ship.\nIn {town} the papers report the loss with regret, and give the number of souls. They do not know to count yours.
+text: The end comes as the island always promised it would, and nothing you have found or done is enough to stop it.\nBy morning there is nothing on the chart where {island} lay but a mark and a note: Uninhabited. Dangerous.\nFishermen give it a wide berth. On calm nights they hear voices there, calling the hours.
+text: Time ran out. On {island} it always does.\nThe catastrophe takes the church, the village, the graves and all who walked among them, the living and the other kind.\nSome say the island will rise again in a hundred years, and someone else will be wrecked there, and it will all begin once more.
+
+@ending death
+title: Death
+title: The Island Keeps You
+title: Another Stone
+text: Your strength gives out at last, and the island takes you as it has taken so many: quietly, without malice.\nThey bury you in the yard of {church}, among the drowned and the forgotten.\nThe stone gives your name and nothing else. The sexton says it is enough. On {island}, it usually is.
+text: You fall, and the dark comes up to meet you, kindly.\nWhen you open your eyes again the island is very quiet and very beautiful, and you are standing on the strand with the others, waiting for the tide.\nYou are in no hurry now. None of you are.
+text: You die on {island}, as you were warned you might.\nThey find you in the morning. The vicar reads the service, the gravedigger digs, and someone you never met brings flowers.\nAt night you walk the cliff path, as the dead of {island} do, and you find that you are not lonely.
+
+@ending murderer
+title: Murderer
+title: Blood on the Shore
+title: The Unforgivable
+text: {Helper.name} lies dead, and with {helper.him} the only way off {island}.\nNo one will row you now, or sail you, or mend your boat. The island closes its doors one by one, until there is nowhere left but the cliff and the sea.\nIn the end you take the sea. It does not take you home.
+text: You killed {helper.name}. You cannot unkill {helper.him}.\nThe island knows. The living will not speak to you, and the dead will not stop. The boat that might have saved you rots at the jetty.\nYears later a ship puts in for water and finds a hermit on {island} who will not give a name, and will not leave.
+text: Murder on {island} is not punished by the law. The island punishes it itself.\nWithout {helper.name} there is no crossing. You wait for a ship that does not come, in a village that turns its back, beside a grave you dug yourself.\nAt last you understand the ghosts. You have become one of the reasons for them.

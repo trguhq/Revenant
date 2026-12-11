@@ -1,0 +1,714 @@
+# Revenant -- places.txt
+# One record per location type. name: templates; look: seen by day from
+# outside; night: seen by night; enter: on first going in or arriving.
+# Helper lists ({list:...}) live in names.txt.
+
+@place church
+name: St. {saint}'s Church
+name: the Church of St. {saint}
+name: St. {saint}'s
+name: the parish church of St. {saint}
+name: St. {saint}-by-the-Sea
+look: A squat stone church crouches among its graves, its tower leaning a little toward the sea, as though listening for something out there.
+look: The church stands foursquare against the weather, lichen gilding its slates and a weathercock rusted fast in the attitude of the last great gale.
+look: Grey walls, a low tower, a porch scoured white by salt; over the door a sundial bears the old motto, half effaced: they all wound, the last one kills.
+look: Three centuries of parsimony have patched the church, so that each window is of a different age and none of them quite agrees about God.
+look: Sea-pinks grow in the cracks of the churchyard wall, and the tower bears the stumps of iron where a lantern once hung to guide the boats home, or, some say, to lure them in.
+night: Lamplight shows faintly through the east window, though no service is held at this hour.
+night: The tower is a blacker shape against the black, and now and then the bell gives a small involuntary hum as the wind passes over its lip.
+night: Moonlight lies along the slates like frost, and the yews about the porch hold their darkness close.
+night: Someone has left a candle burning in the vestry; its little flame bows and recovers, bows and recovers, like a penitent.
+enter: The door groans on its hinges. Inside smells of tallow, damp hymnals and the cold particular breath of stone that has never once been warm.
+enter: Box pews stand in ranks like the stalls of an empty stable, and the brass plates on their doors still bear the names of families long since gone to the yard outside.
+enter: A hush falls that is more than the absence of sound; the hatchments on the walls, black lozenges of departed gentry, regard you with heraldic disapproval.
+enter: Dust turns slowly in the light from the high windows. On the lectern the great Bible lies open at Lamentations, as though someone had been reading, and had been interrupted.
+
+@place ruined_church
+name: the old church
+name: the ruins of St. {saint}'s
+name: the roofless church
+name: Old St. {saint}'s
+name: the burnt church
+look: Roofless and green at the heart, the old church keeps its gables up out of pride; jackdaws have the tower now, and they conduct their own offices.
+look: Only the west front stands entire, a stone mask with empty eyes; behind it the nave is a long room of nettles open to the sky.
+look: The ruin wears ivy like a widow's weeds, heavy and black-green, and the chancel arch frames nothing but weather.
+look: Fire took the roof, the islanders say, in the year of the great storm; the walls still bear a scorch like a shadow that will not wash off.
+look: Grass grows thick in the nave where the faithful once knelt, and an elder tree has rooted itself in the font.
+night: Moonlight pours through the empty windows and lies in long pale panes upon the nettles, as if the glass had fallen and kept its shape.
+night: Owls go in and out of the tower with no more sound than smoke.
+night: Something pale moves at the altar end, and is only a sheep, and then is not there at all.
+night: The wind fingers the broken tracery and draws from it a thin chord, the ghost of an anthem.
+enter: You step over the fallen door into a nave of nettles and broken memorial slabs, their lettering worn to a whisper.
+enter: Within the walls the wind drops suddenly, and the silence has the quality of a held breath; pigeons clatter up from the chancel like applause.
+enter: A cracked bell lies half buried in the turf where it fell when the tower burned, its mouth full of rainwater and dead leaves.
+enter: Under the green floor your foot finds the ring of an iron handle, a slab, a step: the dead here were laid beneath the feet of the living, and the living have since departed.
+
+@place chapel
+name: the Chapel of St. {saint}
+name: St. {saint}'s Chapel
+name: the Bethel
+name: the Seamen's Chapel
+name: the chapel of ease
+name: Zion Chapel
+look: A plain chapel with a slate roof and a date over the door in raised letters, built with fishermen's pennies in a year of revival and a year of wrecks.
+look: The little chapel sits alone on its knoll like a lantern set down by a giant and forgotten; its single bell hangs in an open cote above the gable.
+look: Whitewashed, square and severe, the chapel has the look of a conscience: everything plain, nothing hidden, the windows of clear glass so that God may see in.
+look: Its walls bow outward with age, and the door is painted the green of old seawater; a board by the porch lists the times of meetings that no longer meet.
+night: A single lamp burns in the chapel window, kept burning, the islanders say, for a boat that went out and did not return.
+night: The bell-cote is a little black cage against the stars.
+night: From within comes the faint wheeze of a harmonium, or of the wind in the eaves, playing the first line of a hymn and never the second.
+enter: Inside it is plain and cold: pine benches, a raised pulpit, and the Ten Commandments painted on two black boards behind it like the doors of a tomb.
+enter: The air smells of lamp oil and wet wool. Upon the walls hang small painted boards in memory of men lost at sea, each with a ship's name and a date.
+enter: A model ship hangs from the ceiling on a wire, turning very slowly, as though it were still looking for harbour.
+enter: Someone has scratched a name into the end of the front bench, and then, with greater care, tried to scratch it out again.
+
+@place abbey
+name: the Abbey of St. {saint}
+name: {island} Abbey
+name: the Priory
+name: the old Abbey
+name: Greyfriars
+look: The abbey's broken arches march across the turf in a long diminishing file, like monks in procession who have forgotten where they were going.
+look: What the Reformation left the weather has taken; a tall east window stands alone, its tracery bare as the ribs of a beached whale.
+look: Cloister walls enclose a square of rough grass where a single yew grows, older, perhaps, than the stones that were laid around it.
+look: The chapter house is still roofed, its vault fanned like the inside of a shell, and the rooks have made it a parliament.
+look: Fragments of carving lie in the grass: a hand raised in blessing, a gargoyle with its tongue out, a stone face whose eyes have been chiselled away with deliberate care.
+night: Under the moon the arches cast long shadows across the grass, and the shadows are exactly as many as there were monks.
+night: Somewhere in the cloister a slow sandalled tread goes round and round, and stops when you listen.
+night: Pale mist fills the nave to the height of a kneeling man.
+enter: You pass under the gatehouse into the abbey close, and the noise of the sea falls away behind you as if a door had shut.
+enter: In the cloister walk the flagstones are worn into hollows by centuries of pacing; you find, without meaning to, that you have fallen into step.
+enter: The night stair climbs into nothing now, ending in a doorway open to the sky, where the brothers once came down at midnight to sing the hours.
+enter: A smell of cold ash and old incense hangs in the slype, though no fire and no censer has been lit here since the Tudors.
+
+@place cemetery
+name: the churchyard
+name: the burying-ground
+name: the old graveyard
+name: God's Acre
+name: the Strangers' Ground
+look: Leaning stones crowd the slope above the sea, their faces all turned one way, like a congregation waiting for a ship.
+look: The graveyard is overgrown with long grass and cow-parsley; here and there an iron railing guards a grave from cattle, or from its occupant.
+look: Slate headstones, carved with cherubs whose faces have the round, surprised look of the newly dead, stand in rows as orderly as a ledger.
+look: In the corner by the wall the ground is uneven and unmarked: the Strangers' Ground, where the sea's leavings were laid without names.
+look: A lychgate of black timber stands at the entrance, with a coffin-stone beneath its roof where the bearers once rested their burden and their arms.
+night: The stones stand pale in the moonlight, and the shadows between them lie very still, as shadows are not always inclined to do.
+night: Corpse-candles, the old people call them: small blue lights that wander among the graves and go out when you look straight at them.
+night: An owl calls from the yew, and is answered from somewhere lower down, and closer to the ground.
+night: The grass is grey with dew and with the moon, and every grave is a little darker than the grass about it.
+enter: The lychgate creaks behind you. The grass is long and wet, and the stones lean together as if exchanging confidences about the newcomer.
+enter: Underfoot the ground is soft and gives a little, as churchyard ground will, and you find yourself treading carefully, as among sleepers.
+enter: A sexton's spade leans against the wall beside a fresh-turned mound; the earth is still dark, and there is no stone yet to say whose.
+enter: Rain has filled the letters of the nearest stone, so that a name and a date shine up at you like something newly written.
+
+@place crypt
+name: the crypt
+name: the charnel house
+name: the undercroft
+name: the bone-hole
+name: the vault beneath St. {saint}'s
+look: Worn steps lead down beside the chancel to a low iron door, black with age and furred with rust, padlocked against the living.
+look: A grating at the foot of the church wall breathes out a cold, mineral air that smells faintly of wet earth and old linen.
+look: The way down is a narrow stair beneath a slab carved with a skull and crossed bones and the words: As I am, so shall you be.
+look: Beneath the chancel a squat door no higher than a child stands half sunk in the earth, its hinges bleeding rust down the stone.
+night: A faint light shows through the grating, the colour of a candle that has burned a long time.
+night: Something within drips, slow and patient, like a clock that has decided to count only the important hours.
+night: The iron door is cold enough to sting the hand, even in summer.
+enter: Down you go into a low vault ribbed like the inside of a ship; coffins rest on shelves to either side, and some of their lids sit not quite square.
+enter: The air is dry and close and tastes of dust. Skulls are stacked in a niche with a pious neatness that is somehow worse than disorder.
+enter: Your candle finds lead coffins, their lids moulded with the faces of those within, every one wearing the same small calm smile.
+enter: Water has got in at some time and left a tidemark on the walls at the height of your heart.
+
+@place mausoleum
+name: the {founder.last} Mausoleum
+name: the family vault
+name: the Temple of Rest
+name: the mausoleum
+name: the {founder.last} tomb
+look: A small Grecian temple of grey stone sits among the yews, its pediment carved with an urn and a pair of downturned torches.
+look: The mausoleum is a domed cube of masonry with bronze doors gone as green as a drowned man's buttons; above them a winged hourglass, and no name.
+look: Two stone mourners flank the door, their faces hidden in their hands, as though even the statuary could not bear to look at what the family built.
+look: Ivy has nearly swallowed the vault, but the bronze doors are clean and bright, as though someone polishes them often, and lovingly.
+look: Its roof is a pyramid of black stone, outlandish on this wet green island, as if someone had brought a piece of Egypt home in a fit of grief.
+night: Moonlight glints on the bronze doors, and on the keyhole, which is the shape of a small and patient mouth.
+night: From inside the tomb comes a sound like breathing, which is the wind in the grille, which is probably the wind.
+night: The stone mourners look, in this light, as though they have moved their hands an inch from their faces.
+enter: The doors give with a sigh of trapped air, cold and sweet, like a room where flowers were left too long.
+enter: Within, marble shelves hold coffins draped in rotten velvet, and a bust of the founder regards you down a nose of extraordinary length.
+enter: A shaft of light from the oculus falls on a sarcophagus in the centre of the floor, where a marble woman sleeps with one hand open, as if something had been taken from it.
+enter: Dried wreaths hang from hooks on the walls, their ribbons faded to the colour of old teeth; one of them is fresh.
+
+@place mansion
+name: {founder.last} Hall
+name: {list:house.name}
+name: the Big House
+name: {list:house.name} House
+name: the Manor
+name: {founder.last} House
+look: The house stands above the cove behind a screen of storm-bent trees, its many windows catching the light like the eyes of something that has been waiting.
+look: A Georgian front of pale stone, chill and correct, with a Gothic wing added later by someone who had read too much and slept too little.
+look: Chimneys crowd the roofline like a congregation of mourners, and not one of them smokes.
+look: The carriage sweep is grassed over, the urns on the balustrade are cracked, and one shutter on the upper floor stands open, always, whatever the weather.
+look: Wisteria has strangled the south front with a slow, voluptuous patience, and the conservatory beyond is furred white with salt.
+night: One window burns on the second floor, though the house has stood empty, they say, since the old master died.
+night: The house is a black bulk against the stars, and its windows are blacker still, all but one, where a curtain moves.
+night: Somewhere within a door closes, softly, with the care of someone who does not wish to wake the house.
+night: Rooks settle on the chimneys at dusk and will not settle anywhere else.
+enter: The hall is vast and cold, floored in black and white marble like a chessboard on which the game has been abandoned in the middle.
+enter: Dust sheets shroud the furniture, and the house smells of mice, beeswax and the faint ghost of a lady's scent, violet perhaps, or orris.
+enter: A great staircase rises into gloom. On the half-landing a long-case clock has stopped at a quarter past three, and nobody has thought it proper to start it again.
+enter: Portraits line the stair, each face painted a little more like the founder than the last, as though the family had been slowly turning into him.
+
+@place witch_hut
+name: the old woman's cottage
+name: the Wise Woman's
+name: Hag's Hollow
+name: the cunning woman's house
+name: the hut in the hollow
+look: A crooked cottage of rough stone and black thatch squats in a hollow where the wind does not come, its chimney leaking a thin, green-smelling smoke.
+look: Bottles hang from the thorn tree by the door, blue and green and brown, chiming softly together: witch bottles, set to catch whatever comes calling.
+look: The hut is so low and so furred with moss that it might have grown there; a goat on the roof regards you with the yellow, slotted eye of a lawyer.
+look: Herbs dry in bunches under the eaves, and over the lintel someone has nailed a horseshoe upside down, which is either very ignorant or very knowing.
+look: A path of white shells leads to the door, and the shells are laid, if you look closely, in letters.
+night: Firelight flickers behind the small greenish panes, and a shadow passes and repasses before it, stooped over a pot.
+night: A cat sits on the doorstep and does not move as you come near, which is in its way more alarming than if it had fled.
+night: The witch bottles on the thorn tree glow faintly, as though each had caught something and were holding it.
+enter: Inside it is close and warm and smells of tallow, rue, woodsmoke and something beneath, sweet as a rotting apple.
+enter: The ceiling hangs with drying things: herbs, a hare's foot, a string of birds' eggs, and a bundle that might be a child's caul.
+enter: A three-legged pot simmers on the hearth, and a chair rocks gently beside it, as if someone had just risen and gone out by another door.
+enter: Every inch of wall is shelves, every shelf is jars, and in every jar something is suspended, pale and patient, like a thought in a sleeping mind.
+
+@place village
+name: {list:village.name}
+name: {list:village.name}
+name: St. {saint}'s Cove
+name: St. {saint}'s Haven
+name: St. {saint}'s Landing
+look: A huddle of slate-roofed cottages clings to the slope above the harbour, every one of them turned with its shoulder to the sea, like men in a gale.
+look: The village is one steep street of whitewash and tar, smelling of fish, smoke and the sea, with nets drying on the walls like the cast skins of something enormous.
+look: The doors are painted the same blue as the boats, from the same tins; the women on the steps stop talking as you pass and resume, lower, behind you.
+look: A pump, a pound, a chapel, a public house, a row of cottages and a fish cellar: the whole economy of the island stands within a stone's throw of the quay.
+look: Washing snaps on the lines like signal flags, and the gulls on the roof-ridges watch you with the narrow interest of creditors.
+night: A few lamps burn behind drawn curtains, and a dog barks once at nothing and thinks better of it.
+night: The street is empty and the doors are shut, and over each one, you notice now, hangs a sprig of rowan or a twist of iron.
+night: Somewhere a woman is singing a child to sleep in a language older than the hymns.
+night: The village sleeps like a crew below decks: all hands in, all lamps out, one watch kept, somewhere.
+enter: Cobbles slick with fish-scale and rain lead you down between the cottages; the smell of woodsmoke, stewed tea and drying fish closes about you like a coat.
+enter: Faces appear at windows and withdraw. A child stares at you from a doorway with the frank, incurious gaze of a gull.
+enter: Old men on the bench by the harbour wall look at you, and then at the sky, and then at each other, and say nothing at all.
+enter: The street smells of tar and bread, and somewhere a mallet is ringing on a boat's ribs, slow and regular as a heartbeat.
+
+@place cottage
+name: the end cottage
+name: the widow's cottage
+name: Rose Cottage
+name: the shepherd's cottage
+name: Wind's End
+name: the cottage by the stile
+look: A low whitewashed cottage with its thatch weighted down against the wind by ropes and stones, like a hat tied on in a gale.
+look: Smoke rises from the chimney and leans away inland; geraniums crowd the deep sill of the one small window as if trying to see out.
+look: A cottage with a stable door, the upper half open; inside, a kettle sings to itself and a clock ticks with a loud, provincial self-importance.
+look: The garden is a square of cabbages and sweet william, and the path is paved with gravestones salvaged from the old church, laid with their lettering upward.
+night: A candle burns in the window, set there, perhaps, for someone expected; it has burned a long time.
+night: The cottage is dark, but the door is ajar, and from within comes the slow creak of a rocking chair.
+night: Firelight shows red beneath the door, and a voice inside is talking quietly to someone who does not answer.
+enter: The kitchen is low and dim, smoked to the colour of a meerschaum pipe; a settle stands by the hearth and a Bible lies open on the table.
+enter: It is all one room: a box bed behind a curtain, a dresser of willow-pattern plates, a fire of driftwood, and a smell of peat smoke and porridge.
+enter: On the mantel stand a china dog, a ship in a bottle and a mourning card edged in black, propped where it will be seen every day.
+enter: The floor is beaten earth strewn with sand, and the sand has been swept into patterns, careful as lace, which your boots now ruin.
+
+@place inn
+name: the {list:inn.sign}
+name: the {list:inn.sign}
+name: the {list:inn.sign} Inn
+name: the Ferry House
+name: the Mariners' Rest
+look: A long low public house with a painted sign creaking on its iron bracket; the windows are small and bottle-green and give back nothing.
+look: The inn leans against the hillside as if it had drunk too much of its own stock; a bench by the door is polished by generations of idle breeches.
+look: Lobster pots are stacked against the wall, and a ship's figurehead, a woman with a chipped smile, has been fixed above the door to serve as a sign.
+look: Its slate roof sags in the middle like an old horse's back; there is a mounting-block, a water trough, and a notice concerning the sale of wrecked goods.
+look: The tavern has a cellar door at the level of the beach, convenient, one supposes, for the delivery of barrels at hours when the exciseman is abed.
+night: Light and voices spill from the open door; a fiddle scrapes a reel, and somebody is singing about a drowned sailor with every evidence of enjoyment.
+night: The sign swings and creaks, and the windows glow the colour of brandy.
+night: All is shut and dark, and yet from the cellar comes the low rumble of barrels being rolled across flagstones.
+night: A man sits alone on the bench outside, smoking, and does not answer when you bid him good evening.
+enter: The taproom is low and brown and full of pipe smoke; conversation stops, considers you, and resumes on the subject of the weather.
+enter: A fire of driftwood burns blue and green with the salt in it, and the landlord wipes a pewter pot with a rag that has seen better centuries.
+enter: Settles, sawdust, a stuffed conger in a glass case, and a row of men with their backs to you who all seem to be watching you in the mirror.
+enter: The air is thick with tobacco, wet dog and ale; behind the bar hangs a ship's bell, and by long custom nobody rings it.
+
+@place docks
+name: the quay
+name: the harbour
+name: the old jetty
+name: the landing stage
+name: the pier
+look: A stone quay curls around the harbour like a protective arm; boats lie aground on the mud at low water, heeled over, patient as dogs.
+look: Fish-boxes, coils of rope, broken creels, and a bollard worn to the shape of a woman's waist by the ropes of a hundred years.
+look: The harbour wall is built of great blocks laid without mortar, green to the tide-line and white with gulls above it.
+look: Weed hangs from the piles of the jetty like the hair of drowned women; the planks are grey and soft and give a little underfoot.
+look: An iron ladder goes down into the green water, and on, down, past where the rungs can be seen.
+night: Water slaps against the stones and the boats knock gently at their moorings, like people trying to get in.
+night: A lantern hangs at the end of the jetty, and its reflection in the black water does not quite move with it.
+night: The tide is making, and you can hear it climbing the steps, one by one, in the dark.
+enter: Your boots ring on the stone; gulls lift and resettle; the air smells of weed, tar, fish-guts and wet hemp.
+enter: The quay is slippery with weed and fish-scales, and the gulls stand about like customs men, examining each new arrival with official contempt.
+enter: Ropes creak, a halyard taps against a mast, and from somewhere under the planks comes the hollow knocking of water in a confined place.
+enter: An old man mending a net looks up as you pass, counts something on his fingers, and goes back to his mending without a word.
+
+@place boathouse
+name: the boathouse
+name: the lifeboat house
+name: the old boat shed
+name: the slipway shed
+name: the gig house
+look: A long shed of tarred boards stands at the head of the slip, its great doors facing the sea, as if forever on the point of letting something out.
+look: The lifeboat house is built of stone, with a board above the door recording rescues, and below them, in smaller letters, the names of rescuers who did not come back.
+look: Half the boathouse roof has gone, and the gulls use the rafters as a gallery from which to watch the sea.
+look: Rails run down from the doors into the water, rusted to the colour of dried blood, and weed grows thick upon them below the tide-line.
+night: The doors stand an inch ajar, and from within comes the slow creak of a hull shifting on its cradle.
+night: Water laps under the boathouse floor; something knocks gently against the piles, in no particular hurry.
+night: A lantern burns inside, though no one is working, and the shadows of the boats on the wall are the shadows of larger, older vessels.
+enter: Inside it is dim and smells of tar, varnish and cold salt water; a gig lies on trestles with her ribs bare, like a skeleton in an anatomy school.
+enter: Oars stand racked against the walls like the spears of a sleeping army, and a cork lifebelt hangs by the door with a ship's name half rubbed away.
+enter: Light comes green through the gaps in the planking. In the corner a heap of old sails lies shaped, for a moment, like a man.
+enter: A slipway runs down into black water at the far end; on the topmost board someone has left a pair of sea-boots, side by side, neatly, as one leaves shoes at a bedside.
+
+@place shipwreck
+name: the wreck of the {ship}
+name: the {ship}
+name: the old wreck
+name: the hulk
+name: the bones of the {ship}
+look: The wreck lies on her side on the rocks, her timbers bared to the ribs, and her bowsprit points accusingly at the sky.
+look: Of the {ship} there remains a black keel and a fan of ribs rising out of the sand like the fingers of a buried hand.
+look: Her masts are gone and her hull is broken-backed, but her figurehead, a woman in a blue gown, still faces the sea, looking for whatever she was looking for.
+look: The wreck is crusted with barnacles and hung with weed, and crabs go in and out of her ports on their small grey business.
+look: Rusted chain, a cracked capstan, and a sternboard on which the gilt letters of her name still show: the {ship}, out of {town}.
+night: At night the wreck groans as the tide works her, and the sound carries a long way over the water.
+night: A light moves along her deck: the moon on wet timber, or the lantern of a watchman who has stood his watch these many years.
+night: The tide fills her hold, and from within comes a sound like someone bailing, slow and hopeless.
+enter: You climb aboard by the broken rail. The deck slopes sharply, slick with weed, and the cabin hatch gapes black at your feet.
+enter: Below, the hull is a long dim cavern of dripping beams; water stands in the bilge, green and full of small, quick, startled lives.
+enter: In the master's cabin a sea-chest lies open and empty, and on the bulkhead hangs a framed sampler, swollen with damp: Thy will be done.
+enter: The ship creaks around you like a living thing turning over in its sleep, and you are briefly, unreasonably sure that it knows you are aboard.
+
+@place castle
+name: {founder.last} Castle
+name: the castle
+name: the Old Keep
+name: the Tower
+name: Black Castle
+look: A square keep of dark stone stands on the headland, its battlements broken like the teeth of an old dog, still guarding a coast that no one invades.
+look: The castle is mostly gone, carted off stone by stone to build byres and chapels; what remains is a tower, a curtain wall, and an air of having been deeply wronged.
+look: Arrow-slits watch the approach with narrow, thoughtful eyes, and a gatehouse without gates stands open like a mouth that has forgotten what it meant to say.
+look: Gulls wheel about the keep, and the sea booms in a cave beneath it with a sound like a cannon that has been firing, very slowly, for six hundred years.
+look: The walls are so thick that the ivy cannot strangle them, so it has settled down instead to wait.
+night: A light moves along the battlements, steady, at the pace of a sentry walking his round.
+night: The keep is black against the moon, and the wind howls in its arrow-slits like a hound locked out.
+night: From the empty great hall comes a sound of revelry, very faint, as if heard from the far end of several centuries.
+enter: You pass beneath the gatehouse, where the grooves of a vanished portcullis run up into darkness, and come out into a ward full of nettles and sheep.
+enter: The great hall is open to the sky; a fireplace big enough to roast an ox stands in the end wall, and in its back the soot is still black.
+enter: A spiral stair winds up into the keep, each step dished by the tread of men in mail; the walls are cold and wet and close as a coat.
+enter: In the deepest part of the castle a grating covers a pit; the stone you drop takes a long time to find water.
+
+@place stone_circle
+name: {list:circle.name}
+name: {list:circle.name}
+name: the Dancing Stones
+name: the Ring
+name: the old stones
+look: A ring of grey stones stands on the open moor, none much taller than a man, all leaning a little inward as though conferring.
+look: Nineteen stones, or twenty, or eighteen; the islanders say no one has ever counted them the same twice, and that it is unlucky to try.
+look: The stones stand in a perfect circle in the heather, furred with yellow lichen, and in the centre the grass is greener and does not grow long.
+look: They were girls, the story goes, turned to stone for dancing on the Sabbath; the piper who played for them stands apart, a little way off, still waiting to be paid.
+night: Under the moon the stones cast long shadows inward, so that the centre of the circle is a pool of overlapping dark.
+night: A low hum, like a wet finger on the rim of a glass, seems to come from the stones when the wind is in the west.
+night: Small lights move among the stones, at the height of a dancer's hand.
+enter: As you step within the circle the wind drops and the noise of the sea seems suddenly very far away, as though the stones had closed a door.
+enter: The stones are warmer to the touch than they should be, and slightly greasy, as though many hands had touched them for a very long time.
+enter: In the centre lies a flat stone with a hollow worn in its upper face; it holds rainwater, and in the rainwater a few drowned petals.
+
+@place standing_stone
+name: {list:stone.name}
+name: {list:stone.name}
+name: the Long Stone
+name: the Menhir
+name: the Leaning Stone
+look: A single stone, taller than two men, stands alone in the field, leaning slightly toward the sea like someone who has heard his name called.
+look: The stone is pierced near the top by a round hole worn smooth, through which, the islanders say, sick children were passed to be cured, and lovers' hands clasped to be bound.
+look: Cattle have rubbed the foot of the stone to a polish, and someone has cut a cross into its face, small and hasty, as if afraid of being seen.
+look: The stone stands in a ring of trampled grass; on its windward side the lichen grows in a shape that, from a certain angle, is very like a face.
+night: The stone stands black against the stars, and seems taller by night, as such things do.
+night: The wind whistles in the hole in the stone with a thin, wavering note, like a child calling from a great distance.
+night: When you look away the stone is where it was; when you look back, it is very nearly where it was.
+enter: Close to, the stone is pocked and weathered and seamed with quartz, and it hums faintly, or your blood does, when you lay your palm upon it.
+enter: Around its foot lie offerings: a bent pin, a ribbon, a copper coin, and a child's tooth wrapped in a twist of paper.
+enter: You walk around the stone once, sunwise, because it seems the thing to do, and feel obscurely that a bargain has been struck.
+
+@place fairy_circle
+name: the Fairy Ring
+name: the Pixie Ring
+name: the Gentry's Ring
+name: the Good People's Ring
+name: the Fairy Fort
+name: the Rath
+look: A ring of dark-green grass, perfectly round, lies on the slope; at its edge grow pale mushrooms close-set as the beads of a rosary.
+look: A low circular bank overgrown with hawthorn marks the old fort; no plough has touched it in living memory, and none will.
+look: The ring is wider than a cottage, and the grass within it is soft and short, as if cropped by something other than sheep.
+look: A solitary thorn stands in the middle of the ring, hung with rags and ribbons, and nobody on the island will cut it, not for any money.
+night: Tiny lights flicker in the ring at the height of the grass, and a music too small for the ear trembles at the edge of hearing.
+night: The ring is darker than the grass about it, as though the moonlight would rather not go in.
+night: Something laughs among the thorns, and it is not a bird.
+enter: You step into the ring and the air changes; it is warmer, sweeter, and the sound of the sea goes out like a snuffed candle.
+enter: The mushrooms at the ring's edge give off a faint smell of honey, and of earth that has just been dug.
+enter: Within the ring time seems to thicken, and when you step out again the shadows have moved further than they should have.
+
+@place fisher_hut
+name: the fisherman's hut
+name: the net loft
+name: the old fish cellar
+name: the bothy
+name: the fish store
+look: A hut of driftwood and tarred canvas crouches above the tide-line, nets hanging from its eaves like the beards of patriarchs.
+look: The net loft is a stone shed with an outside stair; floats of green glass hang in its window, catching the light like the eyes of fish.
+look: Lobster pots are stacked against the wall in a careful tower, and an upturned boat serves for half the roof.
+look: The hut is boarded with old ship's planking, and one board still bears a painted letter or two of a vessel's name.
+night: Smoke from a fire of wrack and driftwood rises from the hut's tin chimney and smells of salt and iodine.
+night: The hut is dark, and the nets hanging outside it stir and settle as if something were caught in them.
+night: A lantern hangs inside, turned low, and a shadow sits beside it mending a net that has no end.
+enter: Inside it smells overpoweringly of fish, tar and lamp oil; every surface is covered with coils of line, corks, hooks, knives and the patient clutter of a working life.
+enter: A pallet of sacking, a stove, a barrel of salt, and on the wall a cheap print of the Virgin, her blue robe gone green with the damp.
+enter: Nets hang from the rafters in great dun folds, and moving among them is like walking through the inside of a lung.
+
+@place pond
+name: {list:pond.name}
+name: {list:pond.name}
+name: the Mere
+name: the mill pond
+look: A dark pond lies in a hollow among alders, its surface so still and black that the sky in it looks deeper than the sky above.
+look: The mere is fringed with reeds and yellow flag; dragonflies stitch the air above it, and the water smells of iron and old leaves.
+look: Lilies crowd the surface, white and gold, each floating on its own green plate, as if laid out for a feast that never came.
+look: Nobody fishes the pond, though it is full of fish; they say it has no bottom, and that the fish are not the only things that rise.
+night: The pond holds the moon perfectly, without a tremor, and you have the impression that the moon is in the pond and the sky only a reflection.
+night: Something rises in the middle of the pond, leaving rings that spread and spread and never reach the shore.
+night: Mist lies on the water in a low white sheet, and the reeds whisper through it with a sound like many people praying.
+enter: The ground grows soft as you approach; your reflection rises to meet you, pale and grave, and, for a moment, slow.
+enter: A heron lifts from the shallows with a croak of disgust and flaps away over the alders.
+enter: At the edge of the water lies a woman's glove, very old, its fingers stiff and curled as if still holding something.
+
+@place lighthouse
+name: the lighthouse
+name: the {island} Light
+name: the Light
+name: the tower light
+name: the Pharos
+look: A white tower stands on the farthest rock, its lantern glittering in the sun like a jewel set in a very cold ring.
+look: The lighthouse is banded red and white like a stick of barley sugar, and the keepers' cottages huddle at its foot like children at a mother's skirts.
+look: Spray reaches halfway up the tower in a gale, and the salt has eaten the brass of the lantern gallery to a lace of green.
+look: The tower is built of dressed stone, dovetailed and bolted against the sea, as perfect and as lonely as a proof in geometry.
+look: Over the door is carved a date and the words To Give Light, and beneath them someone has scratched with a nail: and to be seen.
+night: The great light turns and turns, laying a white arm across the water, picking out the waves and letting them fall back into the dark.
+night: The lamp is dark. That is the first thing; the second is that someone is standing in the lantern room.
+night: Its beam sweeps the island in a slow circle, and each time it passes it shows you a little more than it showed before.
+night: The keeper's window is lit, and a figure sits at the desk, writing in the log by the hour, though nothing comes or goes.
+enter: A spiral stair of iron winds up the inside of the tower, each step ringing under your boot like a struck bell.
+enter: The air smells of paraffin, brass polish and cold stone; a logbook lies open on the desk, the last entry broken off in the middle of a word.
+enter: In the lantern room the great lens stands like a beehive of glass, and in each of its prisms a tiny inverted island hangs in the light.
+enter: The keepers' quarters are small and scrubbed and terribly neat: a Bible, a barometer, a bunk, and a window full of nothing but sea.
+
+@place well
+name: the well
+name: the village well
+name: the old well
+name: the draw-well
+name: the Wishing Well
+look: A round stone well with a wooden roof and a windlass stands at the meeting of three paths, its bucket hanging over the dark like a question.
+look: The well-head is carved with a crude face, open-mouthed, so that it seems to be shouting something down into the earth.
+look: Ferns grow from the inner walls of the well, and below the ferns there is a coin-glint of water a very long way down.
+look: Children have chalked a hopscotch on the flags about the well, and an old woman draws water there with the air of one performing a sacrament.
+night: The well breathes cold into the night air, and from far below comes the faint echo of a drip, regular as a pulse.
+night: The bucket hangs motionless above the shaft, and then, without wind, turns once on its rope.
+night: Moonlight reaches some way into the well and stops, as if it had come to a door.
+enter: You lean over the parapet; the cold breath of the well lifts your hair, and your own face looks up at you from a circle of distant light.
+enter: The windlass creaks as you turn it, and the rope comes up wet and green and longer than seems reasonable.
+enter: Scratched on the coping, among the initials of lovers, is a date a century old and the single word: Listen.
+
+@place windmill
+name: {list:mill.name}
+name: {list:mill.name}
+name: the windmill
+name: the old mill
+look: A round stone tower stands on the ridge with its sails spread like the arms of a man crucified upon the wind.
+look: The mill is tarred black, its cap turned toward the sea, its sails stripped to the lattice like the wings of a moth that has been in a spider's web.
+look: One sail is broken and hangs down, so that the mill seems to point at something in the grass, insistently, as a dog points.
+look: The sails turn slowly, creaking, though no one has ground corn here in a generation; the mill grinds now, the islanders say, for someone else.
+night: The great sails turn against the stars, and each pass of them blots out a portion of the heavens and gives it back.
+night: The mill groans and clacks in the dark, grinding nothing, and from the door comes a fine pale dust like the dust of bones.
+night: A light shows in the topmost window, where the miller's daughter was found, they say, in the year of the great storm.
+enter: Inside, the mill is round and dim and white with old flour, and the great wooden gears stand meshed and silent like the works of a monstrous watch.
+enter: Ladders climb from floor to floor through square holes in the boards; the whole tower creaks and shifts in the wind, like a ship at anchor.
+enter: Sacks of meal, long gone to mould, lie against the wall, and in the dust on the floor are footprints, small and bare, leading up the ladder and not down.
+
+@place folly
+name: {founder.last}'s Folly
+name: the Folly
+name: the Temple of Melancholy
+name: the Hermit's Tower
+name: the Belvedere
+name: the Sham Castle
+look: A tower with no purpose stands on the hill, three storeys high and one room wide, built by the founder, they say, to watch for a ship that never came.
+look: A little Grecian temple has been set down in the bracken, its columns slightly too thin, like a lady's ankles in a high wind.
+look: A sham ruin, built ruined at great expense, has since become a real one, which the islanders consider a judgement.
+look: The belvedere is a little octagon with a domed roof and windows on every side; it was built for the view, and the view has been looking back at it ever since.
+look: Over the folly's door are carved the words Et in Arcadia ego, and someone has painted beneath them, in tar, the reply: and here.
+night: A light burns at the top of the folly, high and steady, like a lamp set for a ship.
+night: The tower is black against the sky, and something at the top window is either a curtain or is not.
+night: The wind moans in the folly's hollow columns like someone blowing across the necks of bottles.
+enter: Inside, a stair spirals up around a hollow core; the walls are painted with faded murals of a classical landscape in which everyone is dead, or sleeping.
+enter: The room at the top holds a fireplace, a chair, a telescope on a brass stand, and a view of the sea so wide that it is like a grief.
+enter: The plaster has fallen in places, and beneath it, written over and over on the bare stone in a careful hand, is a single woman's name.
+
+@place orangery
+name: the Orangery
+name: the Conservatory
+name: the Palm House
+name: the Glass House
+name: the Winter Garden
+look: A long glasshouse of iron ribs and dim panes leans against the garden wall, its glass furred white with salt and cracked in a hundred places.
+look: Stone columns frame tall arched windows, and behind them the leaves press against the glass like faces at a carriage window.
+look: Half the panes are broken, and a fig tree has burst out through the roof, triumphant, like a prisoner through the bars.
+look: The conservatory is a cathedral of glass and iron, and inside it the green has grown so dense that it seems a jungle in a bottle.
+night: Moonlight turns the glasshouse into a lantern of grey panes, and inside the shapes of leaves are black and motionless and very large.
+night: Something moves in the orangery, brushing the glass from within with a soft, insistent, vegetable sound.
+night: Rain on the glass roof makes a sound like a great crowd whispering.
+enter: The air within is thick and warm and smells of rot, citrus and black soil; it is like stepping into the mouth of a sleeping animal.
+enter: Orange trees stand in tubs along the walls, gone leggy and wild, their fruit small and bitter and golden, falling and rotting on the tiles.
+enter: Vines have grown over the ironwork and through the broken panes, and in the middle of it all a stone nymph stands in a dry fountain, her face turned up toward the green.
+
+@place hermitage
+name: the Hermitage
+name: St. {saint}'s Cell
+name: the anchorhold
+name: the hermit's cave
+name: the Holy Man's House
+look: A beehive cell of dry stone squats on a ledge above the sea, so low that its builder must have prayed on his knees from necessity as well as devotion.
+look: The hermitage is a single room cut into the rock, with a doorway like a keyhole and a cross carved roughly above it.
+look: A tiny garden of thyme and kale clings beside the cell, walled against the wind with stones the size of a man's head.
+look: An anchorhold built against the old church wall, with a squint through which the anchoress watched the Mass for forty years without once coming out.
+night: A small light burns in the hermit's cell, steady and humble, as it has burned, the islanders say, for nine hundred years.
+night: The sea roars below the cell, and a voice above it is chanting, thin and tuneless and very far away.
+night: The doorway of the cell is blacker than the night around it.
+enter: You stoop through the doorway into a room you cannot stand up in; there is a stone shelf for a bed and a hollow in the floor worn by a thousand kneelings.
+enter: The walls are scratched with crosses, hundreds of them, small and close-set, counting something: days, prayers, temptations, sins.
+enter: A skull sits on the ledge by the bed, kept, perhaps, as a reminder; it has been there so long that it has become simply part of the furniture.
+
+@place holy_well
+name: St. {saint}'s Well
+name: the Holy Well
+name: the Lady Well
+name: the Rag Well
+name: the Healing Well
+look: A little stone shrine, roofed with slate and no bigger than a kennel, houses a spring that rises clear and cold into a carved basin.
+look: The hawthorn above the well is hung with rags, ribbons and strips of cloth, each one a wish or a sickness left behind for the saint to keep.
+look: Crutches lean against the wall of the well-house, left by those who walked away without them, or by those who could not walk away at all.
+look: The water is so clear that the pins and coins on the bottom seem to float an inch above the stones.
+night: The well gleams faintly in the dark, as though the water held a little of the day.
+night: The rags on the thorn stir and whisper together, each one telling its trouble to the wind.
+night: Someone has left a candle in the niche above the spring, and its reflection in the water burns upside down, steady and small.
+enter: You kneel by the basin; the water is cold enough to make the teeth ache, and it tastes of iron and stone and something like the smell of rain.
+enter: In the niche above the spring stands a worn figure of the saint, faceless now, its hands raised in a blessing that has outlasted its features.
+enter: The floor of the well-house is a mosaic of pins, buttons and coins, the offerings of four centuries, green with age and paid in faith.
+
+@place gibbet
+name: the gibbet
+name: Gallows Hill
+name: the hanging tree
+name: the gallows
+name: Dead Man's Post
+look: A tall post with a crossarm stands on the crown of the hill, a rusted chain swinging from it, so that it creaks in the wind like a sign outside an inn.
+look: The gibbet is grey and split with age and bound with iron; the cage that hangs from it is empty now, or nearly.
+look: Nothing grows within a yard of the gibbet's foot, and the sheep that graze the hill go round it in a wide and careful circle.
+look: Someone has carved initials into the post, and a heart, and a date; even here, it seems, people come to court.
+night: The chain creaks and the iron cage turns slowly in the wind, and its shadow turns with it on the moonlit grass.
+night: A crow sits on the crossarm and will not be frightened off; it watches you all the way up the hill.
+night: The gibbet is black against the stars, and the wind sings in its chain a little hanging tune.
+enter: You climb to the gibbet's foot. The post is studded with nails, driven in, the islanders say, to cure the toothache.
+enter: A bunch of wild flowers lies at the foot of the post, tied with a black ribbon; it is fresh, and the ground about it is trodden.
+enter: Close to, the cage is smaller than you expected, small enough to have held a man only with some folding; you look at it for some time.
+
+@place wayside_cross
+name: the wayside cross
+name: the Preaching Cross
+name: the Market Cross
+name: the Mourners' Cross
+name: the Lantern Cross
+look: An old stone cross stands where the paths divide, its head a disc of weathered stone pierced with four holes, so that it seems a round crude face peering over the hedge.
+look: The cross leans out of its socket-stone at an angle, as though it had been pushed by a tide, or had tried to get away.
+look: Lichen has turned the cross the colour of mustard and rust, and the Christ carved upon it has worn to a mere suggestion of a man.
+look: The base of the cross has been worn smooth by the knees of the faithful and the backs of the idle, in roughly equal measure.
+night: The cross stands pale at the meeting of the paths, and the paths seem to lead away from it in the dark rather further than they did by day.
+night: Someone has left a small lamp burning at the foot of the cross, shielded from the wind by a ring of stones.
+night: The wind round the cross makes a low murmuring, like a congregation that has forgotten the words.
+enter: You stop at the cross. At its foot the coffin-bearers once set down their load on the way to church; the flat stone is worn into two shallow hollows.
+enter: Carved on the shaft, under the moss, are the words Pray for the soul of, and then nothing; the name has been deliberately struck out.
+enter: Somebody has tied a twist of straw about the shaft of the cross, plaited into a shape older than the cross itself.
+
+@place bridge
+name: the bridge
+name: the Packhorse Bridge
+name: the Clapper Bridge
+name: the Devil's Bridge
+name: the Coffin Bridge
+look: A single stone arch, narrow and high-backed as a cat's spine, crosses the stream in a leap that seems more a matter of faith than of engineering.
+look: The clapper bridge is a row of great flat stones laid across piers of piled rock, older than the church and likely older than the saint.
+look: Moss grows thick on the parapets, and the keystone bears a worn carving: a horned face, or a ram, or a man who has had very bad news.
+look: The arch and its reflection make a perfect ring of stone and water, so that whoever crosses seems to walk upon the rim of an eye.
+night: Water roars under the bridge in the dark, louder than by day, and colder.
+night: There is a figure on the bridge, leaning on the parapet, looking down into the water; as you near it, it is only the parapet.
+night: The stream is black beneath the arch, and the moon in it breaks into pieces and flows away, and is whole again.
+enter: Your footsteps on the bridge sound hollow, as though there were a room beneath it; below, the water talks to itself among the stones.
+enter: The parapet is low, and the drop is further than it looked from the bank; you remember that the dead are carried over running water only with ceremony.
+enter: Halfway across you stop, because someone, you are almost sure, has stopped behind you.
+
+@place cave
+name: the cave
+name: the Smugglers' Cave
+name: the Seal Cave
+name: the Piper's Hole
+name: the Devil's Kitchen
+look: A black mouth opens at the foot of the cliff, its lip hung with ferns and dripping water, and the sea goes in and out of it with a sound like breathing.
+look: The cave can be reached only at low tide, across a beach of round grey stones that clatter like teeth as the backwash drags them.
+look: At the cave's mouth lies a heap of bleached bones, sheep or seal or something else, picked clean by gulls and polished by the tide.
+look: A piper went into the cave playing, the story goes, and the islanders followed the music underground for a mile before it stopped; he was never seen again, though he is sometimes heard.
+night: The cave mouth is a hole in the night, and from it comes a low, steady, rhythmic roaring, like a great beast asleep.
+night: A faint green light glows deep within the cave, the colour of phosphorescence, or of something worse.
+night: Thin music, a pipe or a reed, comes and goes on the wind from the mouth of the cave.
+enter: Inside, the light goes green and then grey and then nothing; the walls glisten, and the air smells of weed and cold stone and something long dead.
+enter: The roof of the cave is hung with dripping points of stone, and the floor is a pool where small crabs scuttle from your light.
+enter: Far back, above the high-water mark, someone has built a ledge of stones, and on it are kegs, rotten rope, and a lantern long burned out.
+enter: Your voice comes back to you from the depths of the cave, changed, a little lower, a little slower, as though something were trying it on.
+
+@place beach
+name: {list:bay.name} Cove
+name: {list:bay.name} Sands
+name: {list:bay.name} Bay
+name: the strand
+name: the shingle
+look: A crescent of pale sand lies between two arms of black rock, and the sea comes in upon it in long, slow, glassy rollers that break with the sound of a sigh.
+look: The shingle is a bank of round grey stones that roar and hiss as each wave draws back, as if the beach were breathing through its teeth.
+look: Wrack lies along the tide-line in a long dark scrawl, like the sea's signature on a document nobody else has read.
+look: The sands are ribbed by the ebb and pocked with the casts of lugworms, and the only footprints are those of birds, going down to the water and not coming back.
+look: Driftwood lies about the beach bleached as white as bone: spars, barrel staves, a chair leg, and the carved head of a cherub off some ship's stern.
+night: Moonlight lies on the wet sand like spilt mercury, and each wave that comes in is edged with cold green fire.
+night: The tide is far out, and the beach stretches away into the dark; somewhere out on it a lantern is moving.
+night: The sea comes in black and goes out silver, and between the coming and the going you hear a voice that might be the shingle.
+enter: Your boots sink into wet sand. The wind off the sea is cold and full of salt, and the gulls cry over you like mourners at a stranger's funeral.
+enter: The beach is strewn with the sea's gifts and thefts: a boot, a bottle, a doll with no face, a length of mahogany rail from some fine ship's saloon.
+enter: The shingle shifts and clatters under every step, and you find you cannot walk quietly here, however you try; the beach announces you.
+enter: Footprints lead out of the sea onto the sand, bare and narrow and wet, and stop.
+
+@place cliffs
+name: {list:cliff.name}
+name: {list:cliff.name}
+name: the cliffs
+name: the Head
+name: the Point
+look: The cliffs fall sheer to the sea, black and streaked with white where the birds nest in their thousands, shouting at the wind.
+look: Thrift and sea campion grow along the edge in a pink and white fringe, pretty as the trimming on a shroud.
+look: The headland ends in a stack of rock parted from the land by a gap of fifty feet and a drop of two hundred, across which the gulls go to and fro, idly.
+look: The turf grows to the very lip of the cliff and then stops, as a sentence stops; beyond is air, the wheel of birds, and far below the white seethe of the sea.
+night: The edge of the cliff is invisible in the dark, and the sea booms below it, near and enormous.
+night: A figure stands on the clifftop in the moonlight, very still, looking out to sea, as though waiting for a sail.
+night: The wind comes up over the edge in gusts that shove at your back like impatient hands.
+enter: You go to the edge and look over, and the sea far below surges against the rocks with a sound you feel in the soles of your feet.
+enter: The wind up here is ferocious and the grass is flattened silver by it; your coat claps about you and your breath is snatched from your mouth.
+enter: A small cairn stands at the very edge, and on its top stone someone has scratched a name and the word Jumped, and then, later, struck it through and written Fell.
+
+@place woods
+name: {list:wood.adj} Wood
+name: {list:wood.adj} Copse
+name: {list:wood.adj} Holt
+name: the woods
+name: the Old Wood
+look: The wood is stunted and bent by the sea wind, its trees all leaning inland as if fleeing something, and furred with grey lichen like old men's beards.
+look: Beneath the trees the light is green and thick and old, and moss covers everything, stones and roots and fallen trunks, in a soft continuous pall.
+look: A path goes into the wood and is lost almost at once among the bracken, as if the wood had swallowed it.
+look: The trees are hung with ivy, and the ivy with old man's beard, and the whole wood has the hushed, cluttered air of a house where someone has died.
+look: Rooks clamour in the high tops of the wood, and below them there is a silence so complete you can hear the leaves settle.
+night: The wood by night is a wall of darkness full of small sounds: a crack, a rustle, a sigh, and once, very clearly, a footstep.
+night: Pale fungus glows faintly on the rotten logs, and between the trunks you see, for a moment, a moving light.
+night: An owl calls, and another answers, and then a third voice, lower, that is not an owl.
+enter: You step under the trees, and the sound of the sea fades at once to a far-off sigh, as if the wood had drawn a curtain.
+enter: The bracken is wet and cold against your legs; a pigeon claps out of the branches and makes your heart leap like a hare.
+enter: Somewhere ahead a woodpecker is knocking, patient and hollow, like someone at a door who knows perfectly well that you are in.
+enter: The path forks, and forks again, and you begin to suspect that the wood is rearranging itself behind you.
+
+@place marsh
+name: {list:marsh.name} Fen
+name: {list:marsh.name} Marsh
+name: {list:marsh.name} Bog
+name: the Moss
+name: the Saltings
+look: The marsh stretches away flat and brown and shining, cut by channels of black water and spotted with tussocks of sedge like the heads of swimmers.
+look: Bog-cotton nods over the marsh in white tufts, and the pools between reflect the sky so perfectly that the ground seems riddled with holes into heaven.
+look: A causeway of old timbers crosses the marsh, sunk in places and missing in others, so that it goes on like a broken promise.
+look: The marsh smells of rot and salt and sweet bog-myrtle; a curlew rises from it calling, and its cry is the loneliest sound on the island.
+night: Will-o'-the-wisps dance over the marsh, small pale flames that drift and pause and drift again, always a little further off.
+night: The marsh is black and silver under the moon, and it bubbles and mutters to itself like a sleeper in a fever.
+night: Mist lies on the marsh, and out in the mist a bittern booms, slow and deep, like a bell rung under water.
+enter: The ground quakes underfoot, and black water oozes up around your boots with each step; the reeds hiss and close behind you.
+enter: You test each tussock before you trust it; between them the water is brown and very still and has no visible bottom.
+enter: Half sunk in a pool lies the curve of something smooth and pale, a bog-oak root or a bone, and you do not stop to learn which.
+
+@place hill
+name: {list:hill.name} Hill
+name: {list:hill.name} Knoll
+name: {list:hill.name} Down
+name: the Tor
+name: the Beacon
+look: The hill rises bald and green from the island, crowned with a cairn of grey stones to which each climber adds one, and from which none takes one away.
+look: The summit is a long hump of turf and heather with an old barrow on its back, like a whale with a smaller whale asleep upon it.
+look: An iron basket on a post marks the beacon on the hilltop, where fires were lit for invasion, for victory, and once, they say, for something else.
+look: From the hill you can see the whole island laid out like a map in a sea of hammered pewter, and beyond it the mainland, small and blue and unreachable.
+night: A fire burns on the hilltop where no one should be, small and bright and steady as a star come down to sit.
+night: The hill is a black shape against the stars, and the wind on it never stops, not for a moment, all night long.
+night: From the barrow on the hilltop comes, very faintly, a sound like a harp, or like a hand drawn across wire.
+enter: You climb, and the wind grows with every step; at the top the whole world is sky and sea and wind, and you are a small thing in it.
+enter: The barrow on the summit has a dark entrance, half choked with stones, and from it a cold breath comes out against your face.
+enter: On the cairn someone has set a white stone, round and polished, unlike any other on the island; you are careful not to touch it.
+
+@place garden
+name: {list:garden.name}
+name: {list:garden.name}
+name: the old garden
+name: the Lady's Garden
+name: the Pleasure Ground
+look: Behind a high brick wall lies a garden gone to riot: roses run wild over the paths, box hedges have grown into green giants, and a sundial stands up to its neck in lavender.
+look: The garden was laid out for a lady who loved it; it has gone on loving her in its own way, by growing over everything she touched.
+look: A yew walk leads to a stone seat where nobody sits, and the yews have been clipped, recently, into shapes that were not on any plan.
+look: Gravel paths divide the garden into beds where foxglove, monkshood and deadly nightshade grow with a profusion that seems almost deliberate.
+look: A dry fountain stands at the centre of the garden, and the stone cherub upon it holds a fish whose mouth is full of dead leaves.
+night: The garden smells overpoweringly of night-scented stock and jasmine, sweet enough to make the head ache.
+night: The white flowers in the borders glow in the dark like lamps, and between them the paths are black.
+night: The sundial casts a shadow by the moon, pointing to an hour that no clock keeps.
+enter: The gate sticks and then gives, and you are in a green, enclosed hush, warm and humming with bees, where the wind cannot reach you.
+enter: Rose thorns catch at your sleeves as if to detain you; the paths are mossy and soft and lead, every one of them, back to the sundial.
+enter: In a corner of the garden, under a weeping ash, is a small grave with a stone that says only: Fidele. A dog, perhaps. Perhaps.
+
+@place orchard
+name: the orchard
+name: the old orchard
+name: the cider orchard
+name: the Apple Garth
+name: the Bee Orchard
+look: Old apple trees stand in crooked rows in the long grass, grey with lichen and mistletoe, and bowed under their fruit like old women carrying washing.
+look: The orchard is walled with stone and set with hives, and the grass between the trees is starred with windfalls and loud with wasps.
+look: Some of the trees are dead and some are dying and some bear fruit in such profusion that their branches have split, and still the apples come.
+look: A swing hangs from the oldest tree, its rope green with age, its seat polished by someone who still uses it.
+night: The trees stand in their ranks under the moon, gnarled and silver, like a company of old soldiers who have forgotten the war is over.
+night: Apples drop in the dark, one by one, each with a soft thud, like slow footsteps coming toward you through the grass.
+night: The orchard smells of cider and rot, and the hives hum, though bees should be sleeping.
+enter: You wade through long wet grass; windfalls roll under your feet, and the air is drunk with the smell of fermenting apples.
+enter: At the foot of the oldest tree cider has been poured out on the roots, and a piece of toast left in the branches, as the old wassail requires.
+enter: The trees close round you, and the light is green and gold and full of drifting seeds; it is very quiet, and very sweet, and you do not entirely trust it.

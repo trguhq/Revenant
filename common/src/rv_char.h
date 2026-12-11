@@ -1,0 +1,80 @@
+/* Revenant Arisen: people. A character's look, and the low-polygon jointed
+ * model made from it, posed by simple animation.
+ * GPL-3.0-or-later; see LICENSE.
+ */
+#ifndef RV_CHAR_H
+#define RV_CHAR_H
+
+#include "rv_mesh.h"
+
+enum Dress {
+    DR_FROCK_COAT, DR_CASSOCK, DR_FISHER, DR_SAILOR, DR_DRESS, DR_MOURNING, DR_NIGHTGOWN, DR_APRON,
+    DR_SERVANT, DR_GENTLEMAN, DR_LADY, DR_WITCH_ROBE, DR_MONK_ROBE, DR_NUN_HABIT, DR_KNIGHT,
+    DR_CHILD, DR_RAGS, DR_DOCTOR, DR_KEEPER, DR_WORKMAN, DR_CLOAK, DR_COUNT
+};
+enum Hat {
+    HAT_NONE, HAT_TOP, HAT_BOWLER, HAT_CAP, HAT_BONNET, HAT_VEIL, HAT_WITCH, HAT_HOOD,
+    HAT_SOUWESTER, HAT_HELM, HAT_TRICORN, HAT_WIMPLE, HAT_COUNT
+};
+enum Hair { HAIR_BALD, HAIR_SHORT, HAIR_PARTED, HAIR_LONG, HAIR_BUN, HAIR_RINGLETS, HAIR_BRAID, HAIR_WILD, HAIR_COUNT };
+enum Beard { BEARD_NONE, BEARD_MOUSTACHE, BEARD_MUTTONCHOPS, BEARD_FULL, BEARD_GOATEE, BEARD_COUNT };
+
+/* How someone looks. Plain data: saved as it is with the player's
+ * character, so add fields only at the end. */
+struct Look {
+    u8 sex;              /* 0 a man, 1 a woman */
+    u8 build;            /* 0 slight, 1 average, 2 stout, 3 huge (the creature) */
+    u8 age;              /* years */
+    u8 dress, hat, hair, beard;
+    u8 spectacles;
+    float height;        /* metres, 1.0 (a child) to 2.3 (the creature) */
+    u32 skin, hair_col, eye_col;
+    u32 main_col;        /* coat, dress or robe */
+    u32 trim_col;        /* waistcoat, shawl, collar, apron */
+    u32 lower_col;       /* trousers, or the underskirt */
+};
+
+const char *dress_name(int d);     /* "frock_coat": as in archetypes.txt */
+const char *hat_name(int h);
+const char *hair_name(int h);
+const char *beard_name(int b);
+int dress_by_name(const char *s);  /* -1 if none */
+int hat_by_name(const char *s);
+
+/* Skin tones, most of them fair for the setting, a few darker. */
+int skin_tone_count();
+u32 skin_tone(int i);
+
+/* A plausible look for someone of this sex (0, 1, or -1 for either), age,
+ * dress and hat (-1 to choose): hair greys with age, colours fit the dress. */
+void look_random(Look *lk, Rng &r, int sex, int age, int dress, int hat);
+
+enum { PART_BODY, PART_HEAD, PART_ARM_L, PART_ARM_R, PART_LEG_L, PART_LEG_R, PART_COUNT };
+
+struct CharModel {
+    Group part[PART_COUNT];
+    V3 pivot[PART_COUNT];   /* the joint each part turns about, in the model's space */
+    float height;           /* to the top of the head or hat */
+    bool skirt;             /* long skirt or robe: the legs barely show */
+};
+
+/* Build the parts from a look (each part around its own pivot). */
+void char_build(CharModel *cm, const Look &lk);
+void char_free(CharModel *cm);
+
+enum Act {
+    ACT_IDLE, ACT_WALK, ACT_RUN, ACT_TALK, ACT_PUNCH, ACT_REACH, ACT_KNEEL, ACT_PRAY,
+    ACT_DEAD, ACT_FLOAT, ACT_SIT, ACT_SNEAK, ACT_SWING, ACT_COUNT
+};
+
+struct Pose {
+    int act;
+    float t;          /* seconds since the act began */
+    float phase;      /* the walk cycle, 0..1, advanced by distance walked */
+};
+
+/* Draw at world (feet at the origin, facing +z). flags and tint as for
+ * plat_draw: a ghost is drawn RV_BLEND with a pale, translucent tint. */
+void char_draw(const CharModel *cm, const M4 &world, const Pose &p, int flags, const float *tint);
+
+#endif

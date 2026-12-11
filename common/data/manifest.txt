@@ -1,0 +1,27 @@
+# Data files loaded at start, in order.
+fonts/timesr.jhf
+fonts/timesi.jhf
+fonts/timesrb.jhf
+fonts/gothgbt.jhf
+fonts/scriptc.jhf
+fonts/symbolic.jhf
+models.txt
+places.txt
+regions.txt
+spots.txt
+names.txt
+archetypes.txt
+themes.txt
+endings.txt
+escapes.txt
+doom.txt
+epitaphs.txt
+quotes.txt
+riddles.txt
+notes.txt
+hints.txt
+dialog.txt
+flavor.txt
+sfx.txt
+instruments.txt
+ambient.txt

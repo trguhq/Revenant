@@ -1,0 +1,217 @@
+# Revenant instruments: two-operator FM patches for music.
+#
+# Each `layer:` is one FM voice (a carrier sine whose phase is pushed by a
+# modulator sine, Chowning 1973), so a note costs as many voices as its
+# patch has layers. The Sun build mixes at most 8 voices and the web build
+# 16, so most patches here have one layer; solo melody patches have two and
+# only the church organ has three. Accompaniment parts (chords, arpeggios,
+# pads) should use the one-layer patches.
+#
+# The note sets the pitch and length: no freq, freq2 or len here. `fmul`
+# multiplies the note's pitch; `ratio` sets the modulator against the
+# carrier; `index` -> `index2` over `idecay` ms is how far the carrier is
+# pushed, i.e. how bright the note is as it sounds.
+#
+# The Sun mixes at 11025 Hz, so the brightest partials must stay under
+# about 5 kHz: patches meant for high notes (music box, celesta, glass,
+# bells) keep a low index, or let it die within a tenth of a second.
+#
+# Ratios follow cgsixdemo's sound_patch: glass 3.25 (partials at 2.25 and
+# 4.25 times the note), Chowning's bell 1:1.4, and his drum 80:55 (0.6875).
+# Ratio 2 gives odd harmonics only (stopped pipes, clarinet); ratio 1 with
+# a moderate index gives all harmonics (strings, reeds, brass).
+
+# ---------------------------------------------------------------- organs
+
+# Church pipe organ: an 8' principal, a 4' octave and a 16' stopped bourdon
+# (ratio 2, odd harmonics). The index falls a little after the attack for
+# the pipes' chiff. Three voices a note: use it for one line, and put the
+# other hymn parts on organ_flute and organ_pedal.
+@instrument organ
+layer: fmul=1 ratio=1 index=1.6 index2=1.1 idecay=90 fb=1 a=35 d=120 s=0.9 r=170 vol=0.5
+layer: fmul=2 ratio=1 index=0.2 a=45 d=120 s=0.85 r=150 vol=0.28
+layer: fmul=0.5 ratio=2 index=1.1 a=60 d=150 s=0.95 r=220 vol=0.42
+
+# A single soft 8' flute stop (Gedackt) for alto and tenor lines and chords.
+@instrument organ_flute
+layer: fmul=1 ratio=2 index=0.6 index2=0.45 idecay=70 a=40 d=120 s=0.9 r=160 vol=0.5
+
+# The pedal: a 16' bourdon for bass lines, round and hollow.
+@instrument organ_pedal
+layer: fmul=1 ratio=2 index=1.0 index2=0.8 idecay=120 a=70 d=150 s=0.95 r=260 vol=0.6
+
+# Vox humana: the Victorian reed stop with the tremulant on, a quavering
+# nasal voice. Eerie on slow chords.
+@instrument vox_humana
+layer: fmul=1 ratio=1 index=2.2 fb=2 mwave=1 a=60 d=150 s=0.85 r=200 vib=8 vibhz=5.5 trem=0.25 tremhz=5.5 vol=0.45
+
+# Harmonium (reed organ): bright free reeds, a slow bellows swell, and a
+# second rank of reeds an octave up and a few cents sharp.
+@instrument harmonium
+layer: fmul=1 ratio=1 index=2.4 index2=2.0 idecay=150 fb=2 a=80 d=150 s=0.9 r=130 trem=0.06 tremhz=4.5 vol=0.45
+layer: fmul=2 detune=6 ratio=1 index=1.2 a=100 d=150 s=0.85 r=130 vol=0.18
+
+# ------------------------------------------------- struck and plucked
+
+# Piano: one voice, bright at the hammer and mellowing as it dies away.
+@instrument piano
+layer: fmul=1 ratio=1 index=2.5 index2=0.6 idecay=700 a=2 d=2200 s=0 r=280 vol=0.7
+
+# Harpsichord: a buzzing pluck, an 8' and a 4' register.
+@instrument harpsichord
+layer: fmul=1 ratio=1 index=4.5 index2=1.4 idecay=250 fb=2 a=1 d=1100 s=0.15 r=90 vol=0.45
+layer: fmul=2 ratio=1 index=2.2 index2=0.4 idecay=200 a=1 d=700 s=0.05 r=70 vol=0.22
+
+# Music box: a steel tine. An inharmonic tink (ratio 3.5) that is gone in
+# under a tenth of a second, leaving a near-pure ring.
+@instrument music_box
+layer: fmul=1 ratio=3.5 index=0.7 index2=0 idecay=90 a=1 d=1300 s=0 r=500 vol=0.6
+
+# Celesta: hammered steel bars over resonators; warmer than the music box,
+# with a harmonic strike (ratio 4) and a longer ring.
+@instrument celesta
+layer: fmul=1 ratio=4 index=0.9 index2=0 idecay=60 a=1 d=1700 s=0 r=600 vol=0.6
+
+# Harp: a round pluck that rings on.
+@instrument harp
+layer: fmul=1 ratio=1 index=1.6 index2=0.2 idecay=300 a=2 d=1800 s=0 r=600 vol=0.6
+
+# Hammered dulcimer: a brighter, metallic pluck.
+@instrument dulcimer
+layer: fmul=1 ratio=1 index=2.5 index2=0.8 idecay=200 fb=1 a=1 d=1400 s=0 r=500 vol=0.55
+
+# Guitar (gut strings, as in a Victorian parlour).
+@instrument guitar
+layer: fmul=1 ratio=1 index=2.0 index2=0.3 idecay=180 mwave=1 a=2 d=1200 s=0 r=200 vol=0.6
+
+# Plucked bass strings, for bass lines under songs and waltzes.
+@instrument bass
+layer: fmul=1 ratio=1 index=1.6 index2=0.7 idecay=300 a=6 d=700 s=0.5 r=180 vol=0.7
+
+# Pizzicato strings: short and dry.
+@instrument pizzicato
+layer: fmul=1 ratio=1 index=1.5 index2=0.3 idecay=120 a=2 d=450 s=0 r=150 vol=0.6
+
+# ------------------------------------------------------------- winds
+
+# Flute: a soft tone with breath in it and a gentle vibrato.
+@instrument flute
+layer: fmul=1 ratio=1 index=0.8 index2=0.45 idecay=90 a=60 d=120 s=0.85 r=110 vib=12 vibhz=5 noise=0.06 ncolor=0.7 vol=0.6
+
+# Recorder: purer than the flute, a little chiff, hardly any vibrato.
+@instrument recorder
+layer: fmul=1 ratio=1 index=0.6 index2=0.3 idecay=40 a=25 d=80 s=0.9 r=60 vib=4 vibhz=4.5 noise=0.04 ncolor=0.8 vol=0.6
+
+# Tin whistle: quick and breathy, for Irish and Scottish airs.
+@instrument tin_whistle
+layer: fmul=1 ratio=1 index=0.9 index2=0.5 idecay=30 a=12 d=60 s=0.9 r=50 vib=8 vibhz=6 noise=0.05 ncolor=0.6 vol=0.55
+
+# Clarinet: ratio 2 gives the odd harmonics of a stopped tube.
+@instrument clarinet
+layer: fmul=1 ratio=2 index=1.6 index2=1.3 idecay=100 a=30 d=100 s=0.9 r=80 vib=4 vibhz=5 vol=0.55
+
+# Oboe: nasal and plaintive.
+@instrument oboe
+layer: fmul=1 ratio=1 index=2.4 fb=1 a=30 d=100 s=0.9 r=70 vib=10 vibhz=5.5 vol=0.5
+
+# Horn: brass brightens as it is blown, so the index rises after the attack.
+@instrument horn
+layer: fmul=1 ratio=1 index=0.6 index2=2.0 idecay=90 a=45 d=200 s=0.85 r=150 vib=5 vibhz=5 vol=0.55
+
+# Concertina: free reeds, two ranks a few cents apart.
+@instrument concertina
+layer: fmul=1 ratio=1 index=2.4 fb=1 mwave=1 a=30 d=100 s=0.85 r=70 vol=0.42
+layer: fmul=1 detune=9 ratio=1 index=1.8 a=40 d=100 s=0.85 r=70 vol=0.28
+
+# Bagpipe drones: a tenor drone and a bass drone an octave below, buzzing
+# (feedback 3). Hold one long note on the key note.
+@instrument bagpipe_drone
+layer: fmul=1 ratio=1 index=3.0 fb=3 a=400 d=100 s=1 r=500 vol=0.38
+layer: fmul=0.5 ratio=1 index=2.5 fb=2 a=500 d=100 s=1 r=500 vol=0.34
+
+# The pipe chanter: shrill and reedy.
+@instrument chanter
+layer: fmul=1 ratio=1 index=3.2 fb=3 mwave=1 a=15 d=60 s=0.95 r=40 vol=0.42
+
+# ---------------------------------------------------------- bowed strings
+
+# Fiddle: bright and bowed (feedback makes the modulator saw-like), with a
+# second voice a few cents off to thicken it.
+@instrument fiddle
+layer: fmul=1 ratio=1 index=2.6 index2=2.2 idecay=150 fb=2 a=60 d=150 s=0.85 r=120 vib=18 vibhz=5.6 vol=0.48
+layer: fmul=1 detune=7 ratio=1 index=1.4 fb=1 a=80 d=150 s=0.8 r=120 vib=14 vibhz=5.2 vol=0.24
+
+# Viola: one voice, darker than the fiddle.
+@instrument viola
+layer: fmul=1 ratio=1 index=2.0 fb=1 a=80 d=150 s=0.85 r=150 vib=14 vibhz=5.2 vol=0.5
+
+# Cello: one voice, warm, a slow bow.
+@instrument cello
+layer: fmul=1 ratio=1 index=2.2 index2=1.7 idecay=200 fb=1 a=90 d=200 s=0.85 r=200 vib=14 vibhz=5 vol=0.6
+
+# String section pad: a slow swell, two voices a few cents apart.
+@instrument strings
+layer: fmul=1 detune=-7 ratio=1 index=1.6 fb=1 a=600 d=300 s=0.9 r=800 vib=10 vibhz=5 vol=0.38
+layer: fmul=1 detune=7 ratio=1 index=1.3 fb=1 a=700 d=300 s=0.9 r=900 vib=9 vibhz=4.4 vol=0.38
+
+# -------------------------------------------------------------- voices
+
+# Choir "aah": a slow swell with vibrato and a gentle index, a breath of
+# noise, and a quieter voice an octave up for the vowel's brightness.
+@instrument choir
+layer: fmul=1 detune=-5 ratio=1 index=0.9 a=700 d=300 s=0.9 r=900 vib=16 vibhz=5 noise=0.03 ncolor=0.85 vol=0.45
+layer: fmul=2 detune=6 ratio=1 index=0.5 a=800 d=300 s=0.85 r=900 vib=14 vibhz=4.4 vol=0.18
+
+# A wordless ghostly voice: almost a sine, a wide slow vibrato, a sigh of
+# noise, sliding down into each note from a semitone above.
+@instrument ghost_voice
+layer: fmul=1 ratio=1 index=0.3 bend=1 glide=600 a=900 d=300 s=0.9 r=1200 vib=40 vibhz=4 trem=0.15 tremhz=0.7 noise=0.08 ncolor=0.6 vol=0.5
+
+# ------------------------------------------------------------- bells
+
+# Church bell: Chowning's 1:1.4 bell, its partials at no whole multiples,
+# ringing for seconds, with a hum tone an octave below. Best from C3 to C4.
+@instrument bell
+layer: fmul=1 ratio=1.4 index=5 index2=1.5 idecay=4000 a=2 d=7000 s=0 r=4000 vol=0.55
+layer: fmul=0.5 ratio=1 index=0 a=5 d=9000 s=0 r=4000 vol=0.3
+
+# Tubular bell (chime): a bright inharmonic strike (3.5) that settles into
+# a 1:1.4 bell tone.
+@instrument tubular_bell
+layer: fmul=1 ratio=3.5 index=1.6 index2=0.3 idecay=900 a=1 d=4500 s=0 r=2500 vol=0.45
+layer: fmul=1 ratio=1.4 index=1.2 index2=0.4 idecay=1500 a=1 d=3000 s=0 r=2000 vol=0.28
+
+# Handbell: ratio 2 puts the twelfth (3 times the note) over the
+# fundamental, as a tuned handbell has.
+@instrument handbell
+layer: fmul=1 ratio=2 index=1.2 index2=0.3 idecay=800 a=1 d=2500 s=0 r=1500 vol=0.5
+
+# Struck wine glass, as cgsixdemo's solids: ratio 3.25, partials at 2.25
+# and 4.25 times the note, dying a little before the note does.
+@instrument glass
+layer: fmul=1 ratio=3.25 index=1.6 index2=0 idecay=300 a=1 d=1600 s=0 r=800 vol=0.5
+
+# Franklin's glass harmonica: the same glass, but rubbed, so it swells and
+# sings with a faint beat.
+@instrument glass_harmonica
+layer: fmul=1 ratio=3.25 index=0.35 a=250 d=200 s=0.85 r=1000 trem=0.06 tremhz=3 vol=0.35
+layer: fmul=1 detune=3 ratio=1 index=0.15 a=300 d=200 s=0.9 r=1100 vol=0.4
+
+# Tam-tam: a gong's clangour (index 8, partials at 1.41), dying slowly.
+@instrument gong
+layer: fmul=1 ratio=1.41 index=8 index2=2 idecay=3000 fb=2 a=20 d=6000 s=0 r=3000 vol=0.45
+
+# ---------------------------------------------------------- percussion
+
+# Timpani: a membrane's partials near 1.5 times the note, a slight pitch
+# drop at the stroke, and a mallet thud of dark noise.
+@instrument timpani
+layer: fmul=1 ratio=1.5 index=2.5 index2=0.5 idecay=200 bend=0.6 glide=120 a=2 d=1800 s=0 r=600 vol=0.65
+layer: fmul=1 noise=1 ncolor=0.85 a=1 d=90 s=0 r=60 vol=0.3
+
+# ---------------------------------------------------------------- pads
+
+# Drone: a dark, hollow low pad (ratio 2) that breathes very slowly, for
+# ambient music. Hold it on the root.
+@instrument drone
+layer: fmul=1 ratio=2 index=1.2 a=2000 d=500 s=0.9 r=2500 trem=0.1 tremhz=0.2 vol=0.5

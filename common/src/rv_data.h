@@ -1,4 +1,5 @@
-/* Revenant: the text database (common/data/*.txt). See docs/data-format.md.
+/* Revenant Arisen: the text database (the text files in common/data).
+ * See docs/data-format.md.
  * GPL-3.0-or-later; see LICENSE.
  */
 #ifndef RV_DATA_H
@@ -6,45 +7,40 @@
 
 #include "rv_base.h"
 
-typedef struct { const char *key, *val; } RvField;
+struct Field { const char *key, *val; };
 
-typedef struct RvRec {
+struct Rec {
     const char *type, *id;
-    RvField *f;
+    Field *f;
     int nf;
-} RvRec;
+    const char *get(const char *key, int n = 0) const;
+    const char *get_def(const char *key, const char *def) const { const char *v = get(key); return v ? v : def; }
+    int count(const char *key) const;
+    const char *pick(const char *key, Rng &r) const;
+    float getf(const char *key, float def) const;
+    int geti(const char *key, int def) const;
+    bool has(const char *key) const { return get(key) != 0; }
+};
 
-typedef struct {
+struct List {
     const char *id;
     const char **e;
     int n, cap;
-} RvList;
+    const char *pick(Rng &r) const { return n ? e[r.below(n)] : 0; }
+};
 
-void rv_data_init(void);
-void rv_data_add(const char *name, const char *text, int len);
-void rv_data_done(void);           /* after the last file: index by type */
+void db_init();
+void db_add(const char *name, const char *text, int len);
+void db_done();                             /* after the last file */
 
-RvRec *rv_rec(const char *type, const char *id);
-int rv_recs(const char *type, RvRec ***out);
-RvRec *rv_rec_random(const char *type, RvRng *r);
-
-const char *rv_get(const RvRec *r, const char *key);
-const char *rv_get_def(const RvRec *r, const char *key, const char *def);
-int rv_count(const RvRec *r, const char *key);
-const char *rv_get_n(const RvRec *r, const char *key, int n);
-const char *rv_pick(const RvRec *r, const char *key, RvRng *rng);
-float rv_getf(const RvRec *r, const char *key, float def);
-int rv_geti(const RvRec *r, const char *key, int def);
-
-RvList *rv_list(const char *id);
-const char *rv_list_pick(const char *id, RvRng *rng);
+const Rec *db_rec(const char *type, const char *id);
+int db_recs(const char *type, const Rec *const **out);
+const Rec *db_random(const char *type, Rng &r);
+const List *db_list(const char *id);
+const char *db_pick(const char *list_id, Rng &r);
 
 /* key=value pairs inside a value: "inst=organ vol=0.5" */
-float rv_kv_f(const char *s, const char *key, float def);
-int rv_kv_s(const char *s, const char *key, char *out, int cap);
-
-/* the n-th space-separated word of s, into out; returns 0 past the end */
-int rv_word(const char *s, int n, char *out, int cap);
-int rv_nwords(const char *s);
+float kv_f(const char *s, const char *key, float def);
+bool kv_s(const char *s, const char *key, char *out, int cap);
 
 #endif

@@ -1,0 +1,354 @@
+# Revenant -- spots.txt
+# Hiding places. name: what it is called plainly ({spot}); look: what the
+# player sees; metaphor: oblique phrases for clue notes ({spotm}), written
+# to follow words such as "I have hidden it"; where: place ids.
+
+@spot hollow_tree
+name: the hollow tree
+name: the old hollow trunk
+name: the lightning-split tree
+look: A great old tree, split by lightning long ago, its trunk hollowed into a dark chamber large enough for a child to hide in.
+look: The tree is dead at the heart and green at the crown, and its hollow trunk gapes like a doorway into the dark.
+metaphor: where the old oak keeps its empty heart
+metaphor: in the heart of one who has no heart left
+metaphor: in the belly of the tree that the lightning gutted
+metaphor: where the wood has a mouth but no tongue
+metaphor: inside the old man of the wood, who has been hollowed out and does not mind
+metaphor: in the darkness the tree wears inside its coat
+where: woods orchard garden cemetery hill fairy_circle
+
+@spot loose_stone
+name: the loose stone
+name: a loose stone in the wall
+name: the stone that moves
+look: One stone in the wall sits a little proud of its fellows, and the mortar round it has crumbled away.
+look: A flat stone at the foot of the wall rocks very slightly under the hand, like a loose tooth.
+metaphor: where the wall has a loose tooth
+metaphor: behind the one stone that does not keep its place
+metaphor: in the gap where the mason's mortar failed his faith
+metaphor: in the wall's one unkept promise
+metaphor: where a stone has been taught to move
+metaphor: behind the stone that rocks like a cradle when you press it
+where: church ruined_church castle abbey cemetery well wayside_cross bridge hermitage crypt cottage
+
+@spot floorboard
+name: the loose floorboard
+name: a board that creaks
+name: the short board in the floor
+look: One board in the floor is shorter than the rest, and lifts at the corner when trodden on.
+look: A floorboard by the wall creaks louder than its neighbours, and its nails are bright where they have been drawn and driven again.
+metaphor: under the board that complains when it is stepped on
+metaphor: beneath the floor's one sore spot
+metaphor: where the house keeps something under its tongue
+metaphor: under the plank that tells tales on whoever treads on it
+metaphor: beneath the feet of everyone who ever passed, unnoticed
+metaphor: in the dark between the floor and the foundations
+where: mansion cottage inn chapel lighthouse windmill fisher_hut witch_hut boathouse
+
+@spot behind_painting
+name: the portrait
+name: the painting on the wall
+name: the picture in the gilt frame
+look: A dark portrait in a heavy gilt frame hangs slightly askew, as if it had been lifted and set down in a hurry.
+look: A painting of a stormy sea hangs on a cord; the wallpaper is faded all about it, but the patch behind it, glimpsed at the edge, is bright.
+metaphor: behind the face that watches the room
+metaphor: where the painted eyes keep watch in front and see nothing behind
+metaphor: at the back of a pretty lie in a gilt frame
+metaphor: behind the one who smiles and smiles and never turns round
+metaphor: where the canvas turns its back upon the wall
+metaphor: behind the storm that hangs indoors and never breaks
+where: mansion inn church chapel castle folly lighthouse
+
+@spot well_bucket
+name: the well bucket
+name: the bucket in the well
+name: the well shaft
+look: The bucket hangs on its rope over the shaft, and something is wedged beneath its iron rim.
+look: The well rope runs down into darkness, and a few feet down the shaft there is a niche, just within reach of a lowered bucket.
+metaphor: in the throat of the earth, where the bucket goes to drink
+metaphor: where the rope goes down for water and comes up with more than water
+metaphor: halfway between the daylight and the drowned
+metaphor: in the cold mouth that swallows buckets and gives them back
+metaphor: where you must lower your hand into the dark to drink
+metaphor: down where the moon goes to wash its face
+where: well holy_well village
+
+@spot birds_nest
+name: the bird's nest
+name: the jackdaw's nest
+name: the rook's nest
+look: High in a crevice a jackdaw's nest bristles with sticks and wool and something that catches the light.
+look: A nest of twigs and moss is wedged in a fork above your head; the bird that built it is a thief by nature, with a thief's taste for bright things.
+metaphor: where the thief in the black coat keeps her takings
+metaphor: in the cradle that the wind rocks
+metaphor: in the jackdaw's treasury
+metaphor: high in the house of the bird who steals for love of shining
+metaphor: where the eggs would be, if the bird had been honest
+metaphor: in the cup of sticks between the sky and the ground
+where: woods cliffs orchard ruined_church castle abbey windmill garden
+
+@spot under_altar
+name: under the altar
+name: the altar stone
+name: the relic niche in the altar
+look: The altar is a slab of stone on two pillars, and in its front a little door, a relic cupboard, is fastened with a wooden peg.
+look: The altar cloth hangs to the floor, and beneath it the stone has a hollow where relics were kept before the reformers came.
+metaphor: beneath the table where God is fed
+metaphor: under the Lord's feet, where the relics used to sleep
+metaphor: where the priest's back is turned to the people
+metaphor: under the holy board, among the old bones
+metaphor: beneath the sacrifice
+metaphor: where the bread and wine are kept from mice and men
+where: church ruined_church chapel abbey crypt hermitage
+
+@spot organ_pipe
+name: the organ pipes
+name: the dumb pipe of the organ
+name: the organ
+look: The organ's tall pipes stand in a row like a family in a photograph, and one of them, near the end, has never been heard to sound.
+look: Dust lies thick on the organ, and one pipe has been stopped at the mouth with a wad of something that is not cloth.
+metaphor: in the throat of the one who sings for the whole congregation
+metaphor: in the pipe that has forgotten its note
+metaphor: where the music is stopped up
+metaphor: in the one dumb mouth among many singing ones
+metaphor: where the hymn catches in the church's throat
+metaphor: inside the one voice in the choir that never joins in
+where: church chapel abbey
+
+@spot bell_frame
+name: the bell frame
+name: the belfry
+name: the bell-chamber
+look: The bells hang in a frame of black oak worn smooth by centuries of swinging, and the frame is full of crevices and ledges where the pigeons nest.
+look: High in the tower the great bell hangs silent; on the beam above it someone has left a small parcel tied with string.
+metaphor: where the iron tongue lives
+metaphor: up where the bells keep the hours, and the hours keep nothing
+metaphor: among the bronze mouths that cry for weddings and the dead alike
+metaphor: beside the one who speaks only when pulled
+metaphor: in the bell's house, above the heads of the faithful
+metaphor: where the tolling begins
+where: church chapel abbey ruined_church
+
+@spot chimney
+name: the chimney
+name: the chimney breast
+name: the smoke-shelf in the flue
+look: The wide old chimney has a ledge inside it, a smoke-shelf, black with soot and just within reach of a groping hand.
+look: A brick in the chimney breast is loose, and the soot around it has been disturbed.
+metaphor: in the black throat of the house
+metaphor: where the smoke goes up to heaven and leaves its secrets on the way
+metaphor: up the dark road that only soot and Saint Nicholas travel
+metaphor: in the gullet of the fireplace
+metaphor: where the sweep's boy was afraid to go
+metaphor: on the ledge in the house's black lung
+where: mansion cottage inn witch_hut fisher_hut castle lighthouse
+
+@spot clock_case
+name: the long-case clock
+name: the grandfather clock
+name: the clock case
+look: A tall clock in a case of dark oak stands against the wall, its pendulum still; the little door in its waist is not quite shut.
+look: The clock has stopped at a quarter past three, and behind the pendulum, in the long dark of the case, hangs something that is not a weight.
+metaphor: in the belly of time
+metaphor: where the hours hang by a thread
+metaphor: behind the pendulum, where time keeps its counterweight
+metaphor: in the coffin that ticks
+metaphor: where the old man of the hall keeps his heart
+metaphor: inside the one who always knows the hour and never tells it
+where: mansion inn church cottage lighthouse
+
+@spot coffin
+name: the coffin
+name: an old coffin
+name: the casket on the trestles
+look: A coffin rests on its trestles, the lid a little askew, the brass plate on it tarnished green.
+look: The coffin is of plain elm, swollen with damp, and its lid lifts a little at one corner.
+metaphor: in the bed that no one rises from
+metaphor: where the sleeper keeps it under his pillow
+metaphor: in the narrowest house on the island
+metaphor: in the last wardrobe
+metaphor: with the one who will not mind
+metaphor: in the box that every man is measured for at last
+where: crypt mausoleum cemetery church
+
+@spot urn
+name: the urn
+name: the stone urn
+name: the funeral urn
+look: A stone urn draped with a carved cloth stands on a pedestal, its lid fixed with old lead that has been cut and pressed back.
+look: The urn on the plinth is hollow, and its lid shifts when you touch it, grating stone on stone.
+metaphor: in the vessel that holds what is left
+metaphor: where the ashes would be, had the dead been burned
+metaphor: inside the stone mourner's cup
+metaphor: in the jar of remembrance
+metaphor: under the lid of a grief shaped like a jar
+metaphor: where the garden keeps its little hollow sorrow
+where: mausoleum cemetery garden mansion folly orangery
+
+@spot hearth
+name: the hearth
+name: the hearthstone
+name: the fireplace
+look: The hearthstone is cracked across, and one half sits a little lower than the other, black with years of soot.
+look: The fireplace is wide and old, and under the ash of the last fire the hearthstone rings hollow when struck.
+metaphor: beneath the heart of the house
+metaphor: under the stone where the fire sleeps
+metaphor: under the ashes of a hundred winters
+metaphor: where the household gods were warmed
+metaphor: beneath the cold heart that was once warm
+metaphor: where the cat sleeps and the kettle sings
+where: cottage mansion inn witch_hut castle fisher_hut hermitage
+
+@spot bookshelf
+name: the bookshelf
+name: the shelves of books
+name: a hollow book
+look: Shelves of calf-bound books rise to the ceiling; one volume stands a little forward of the rest, as if lately consulted.
+look: Among the sermons and almanacs is a fat book whose spine reads only Volume the Second, and which is far too light for its size.
+metaphor: between the pages of a book that no one reads
+metaphor: in a sermon with a hollow heart
+metaphor: among the unread, where knowledge keeps its secrets
+metaphor: in the second volume of a work that has no first
+metaphor: among the dead men's words
+metaphor: inside a fat book that has nothing to say
+where: mansion folly lighthouse church chapel abbey
+
+@spot mattress
+name: the mattress
+name: the bed
+name: the straw tick
+look: The bed is narrow and lumpy, its ticking stuffed with straw; a seam along one side has been unpicked and roughly sewn up again.
+look: The feather mattress is heaped high on the bedstead, and something beneath it makes a small hard ridge.
+metaphor: where the sleeper lays down her head and her secrets
+metaphor: under the dreams of whoever lay there last
+metaphor: in the bed's belly, among the straw
+metaphor: where the princess felt the pea
+metaphor: beneath the place where someone wept at night
+metaphor: in the softest hiding place in the house
+where: cottage inn mansion lighthouse witch_hut fisher_hut
+
+@spot boat_hull
+name: the upturned boat
+name: the old hull
+name: the boat's bilge
+look: An old boat lies keel-up on the shingle, her planks sprung and her bottom green with weed; beneath her is a dark, dry, wooden cave.
+look: A rowing boat rots in the shallows, half full of water, and under her thwarts is a locker with a swollen lid.
+metaphor: in the belly of the boat that will not sail again
+metaphor: under the keel of the one that came home
+metaphor: where the bilge water keeps its counsel
+metaphor: beneath the overturned cradle of the sea
+metaphor: in the hold of the smallest ship on the island
+metaphor: under the roof that was once a floor
+where: boathouse docks beach shipwreck fisher_hut
+
+@spot lobster_pot
+name: the lobster pot
+name: the creel
+name: the crab pot
+look: A stack of lobster pots stands by the wall, wicker and net and tarred rope; one is weighted with a stone, and has something besides a crab inside.
+look: An old creel hangs from a nail, its funnel mouth narrow, its belly dark and smelling of bait.
+metaphor: in the cage where the sea's armoured knights are taken
+metaphor: in the trap that lets things in and not out
+metaphor: where the crab goes in and the fisherman's luck comes out
+metaphor: in the wicker prison by the shore
+metaphor: in the lobster's little gaol
+metaphor: where the bait is kept, and what the bait is for
+where: fisher_hut docks beach boathouse
+
+@spot rafter
+name: the rafters
+name: a beam overhead
+name: the roof beams
+look: Above, the beams are black with age and hung with cobwebs; on top of one, out of sight from below, is a shelf of dust and something else.
+look: The rafters are within reach of a man standing on a chair, and one beam has been notched to hold something small.
+metaphor: above everyone's head, where no one thinks to look
+metaphor: where the spiders keep their accounts
+metaphor: up among the bones of the roof
+metaphor: in the house's high dark ribs
+metaphor: where the swallows would nest, if they were let in
+metaphor: over the heads of the righteous and the wicked alike
+where: boathouse fisher_hut windmill cottage inn church chapel mansion
+
+@spot grave_vase
+name: the grave vase
+name: the flower vase on the grave
+name: the jar of flowers at the headstone
+look: A small stone vase stands at the foot of a grave, full of dead flowers and green water, and its bottom is not as deep as it should be.
+look: A jar of wild flowers has been set before a headstone, and the earth beneath it has been lately dug.
+metaphor: where the dead keep their flowers
+metaphor: in the cup that is filled for someone who cannot drink
+metaphor: among the wilted tokens of remembrance
+metaphor: in the gift at the foot of the sleeper's bed
+metaphor: where the mourners leave what they cannot keep
+metaphor: in the vase the rain refills, as tears are meant to
+where: cemetery mausoleum
+
+@spot statue_base
+name: the statue's plinth
+name: the base of the statue
+name: the pedestal
+look: A stone figure stands on a square plinth; a panel in the plinth, carved with a wreath, is held in place only by its own weight.
+look: The statue has been knocked a little askew on its base, and a gap has opened beneath its feet.
+metaphor: at the feet of the one who never moves
+metaphor: beneath the stone one's stone feet
+metaphor: where the marble angel stands guard over nothing
+metaphor: under the pedestal of someone too grand to stoop
+metaphor: at the foot of the figure that outlived its sculptor
+metaphor: where the statue would look, if statues could look down
+where: garden mansion cemetery mausoleum church orangery folly abbey
+
+@spot drain
+name: the drain
+name: the iron grating
+name: the gutter grate
+look: An iron grating covers a drain at the foot of the wall; it sits loose in its frame, and the dark beneath it smells of wet stone.
+look: A stone gutter runs to a drain mouth carved as a gaping face, and something is wedged inside, just out of sight.
+metaphor: where the rain goes to hide
+metaphor: in the gutter's open mouth
+metaphor: under the iron, where the water runs underground
+metaphor: where everything that is washed away goes
+metaphor: in the throat of the stone face that swallows rain
+metaphor: below the street, among the rats and the runnels
+where: castle mansion orangery village docks abbey
+
+@spot beehive
+name: the beehive
+name: the bee skep
+name: the hives
+look: A row of straw skeps stands on a bench under a little roof; one of them is silent, and has been for some time.
+look: A wooden hive stands among the trees, humming; its roof lifts off, and the top box is not full of honey.
+metaphor: in the golden house of the little workers
+metaphor: where the sweetness is guarded by a thousand stings
+metaphor: in the hive that was told of the death, as one must always tell the bees
+metaphor: where the honey is kept, and the keeper is not
+metaphor: in the city of the bees, under the queen's protection
+metaphor: among the straw and wax, where the bees hum their psalm
+where: orchard garden cottage witch_hut
+
+@spot rabbit_hole
+name: the rabbit hole
+name: the burrow
+name: the old warren
+look: A rabbit hole opens in the bank beneath the roots, worn smooth, and wider than any rabbit needs.
+look: The turf is riddled with burrows; one, older than the rest, is half hidden by a fallen stone.
+metaphor: where the coney keeps house
+metaphor: down the hole where the warren sleeps
+metaphor: in the doorway of the little people of the turf
+metaphor: under the hill, where the rabbits keep their own counsel
+metaphor: in the earth's small dark pocket
+metaphor: where the hare's poor cousins go to ground
+where: hill woods fairy_circle stone_circle standing_stone cliffs orchard
+
+@spot tide_pool
+name: the rock pool
+name: the tide pool
+name: the pool among the rocks
+look: Among the rocks lies a pool left by the tide, clear and still, lined with pink weed and anemones like dropped jewels.
+look: A deep pool in the rock is half full of weed, and something glints beneath the anemones at the bottom.
+metaphor: where the sea leaves its little mirror
+metaphor: in the cup the tide forgets to empty
+metaphor: where the anemones keep their red rooms
+metaphor: in the pool that is only sea twice a day
+metaphor: under the water that the moon brings and the moon takes away
+metaphor: where the ebb leaves its small change
+where: beach cliffs docks cave shipwreck

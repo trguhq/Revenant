@@ -1,0 +1,883 @@
+# Revenant sound effects: two-operator FM voices and noise, made on the
+# processor. See docs/data-format.md, "Sound".
+#
+# A layer is one voice. `noise=1` makes it pure noise shaped by its
+# envelope: `ncolor` darkens it (0 hiss, 0.99 rumble) and `nhz` holds each
+# noise value for 1/nhz of a second, which gives grit or a pitch. FM
+# layers use the ratios of cgsixdemo's sound_patch: glass 3.25, metal and
+# bells Chowning's 1:1.4, wood his 80:55 knock (0.6875). A fixed `modhz`
+# of 20-50 Hz against a few hundred Hz carrier with a high index makes the
+# stick-slip buzz of a creak or a croak.
+#
+# The Sun mixes at 11025 Hz: keep energy under about 5 kHz. Footsteps are
+# 40-120 ms and vary by `jitter` (cents) and `vjitter` (level) each time.
+# Loops (`loop: 1`) hold their sustain until stopped and get their motion
+# from slow tremolo and vibrato, so they use one or two layers.
+
+# ------------------------------------------------------------ footsteps
+
+@sfx step_grass
+layer: noise=1 ncolor=0.55 a=4 d=50 s=0.25 len=45 r=35 vol=0.45
+layer: noise=1 ncolor=0.4 nhz=3200 a=2 d=30 s=0 len=25 r=20 vol=0.2 delay=30
+jitter: 300
+vjitter: 0.3
+
+@sfx step_gravel
+layer: noise=1 ncolor=0.2 nhz=2600 a=2 d=60 s=0.3 len=55 r=35 vol=0.5
+layer: noise=1 ncolor=0.35 nhz=1300 a=1 d=40 s=0 len=30 r=25 vol=0.35 delay=22
+jitter: 400
+vjitter: 0.3
+
+@sfx step_wood
+layer: freq=190 ratio=0.6875 index=6 index2=0 idecay=40 a=1 d=70 s=0 len=60 r=30 vol=0.6
+layer: noise=1 ncolor=0.8 a=1 d=30 s=0 len=20 r=20 vol=0.3
+jitter: 200
+vjitter: 0.25
+
+@sfx step_stone
+layer: noise=1 ncolor=0.3 a=1 d=25 s=0 len=20 r=20 vol=0.5
+layer: freq=420 ratio=0.6875 index=3 index2=0 idecay=25 a=1 d=40 s=0 len=30 r=20 vol=0.3
+layer: noise=1 ncolor=0.5 a=5 d=40 s=0 len=35 r=25 vol=0.18 delay=35
+jitter: 250
+vjitter: 0.25
+
+@sfx step_sand
+layer: noise=1 ncolor=0.7 nhz=4000 a=8 d=80 s=0.15 len=70 r=40 vol=0.42
+jitter: 300
+vjitter: 0.3
+
+@sfx step_water
+layer: noise=1 ncolor=0.3 a=5 d=100 s=0 len=80 r=40 vol=0.45
+layer: freq=600 freq2=1150 glide=40 ratio=1 index=0.5 a=2 d=60 s=0 len=50 r=30 vol=0.25 delay=12
+jitter: 350
+vjitter: 0.3
+
+@sfx step_mud
+layer: noise=1 ncolor=0.85 a=10 d=90 s=0.2 len=80 r=30 vol=0.45
+layer: freq=150 freq2=90 glide=80 ratio=1 index=4 fb=3 a=8 d=80 s=0.2 len=70 r=30 vol=0.3
+jitter: 250
+vjitter: 0.3
+
+# A stair or floorboard footstep inside the mansion, on carpet, on dead
+# leaves, and a ghost's step that is mostly not there.
+@sfx step_carpet
+layer: noise=1 ncolor=0.9 a=6 d=60 s=0.1 len=50 r=30 vol=0.4
+layer: freq=110 ratio=0.6875 index=2 index2=0 idecay=30 a=2 d=50 s=0 len=40 r=20 vol=0.25
+jitter: 200
+vjitter: 0.3
+
+@sfx step_leaves
+layer: noise=1 ncolor=0.1 nhz=3000 a=3 d=70 s=0.3 len=70 r=40 vol=0.35 trem=0.7 tremhz=40
+jitter: 300
+vjitter: 0.35
+
+@sfx step_ghost
+layer: noise=1 ncolor=0.75 a=20 d=80 s=0.1 len=60 r=80 vol=0.2
+layer: freq=220 ratio=1 index=0.3 a=10 d=100 s=0 len=60 r=80 vol=0.08 vib=30 vibhz=6
+jitter: 500
+vjitter: 0.5
+
+# ------------------------------------------------------------ doors, locks
+
+# A hinge creaking: a carrier rising through its resonance, pushed by a
+# fixed 45 Hz modulator into a stick-slip buzz.
+@sfx door_open
+layer: freq=480 freq2=760 glide=700 modhz=45 index=8 a=60 d=200 s=0.8 len=700 r=150 vol=0.4 vib=40 vibhz=7
+layer: noise=1 ncolor=0.3 a=1 d=20 s=0 len=15 r=15 vol=0.3
+jitter: 150
+
+@sfx door_close
+layer: freq=90 ratio=0.6875 index=5 index2=0 idecay=80 a=1 d=250 s=0 len=200 r=120 vol=0.7
+layer: noise=1 ncolor=0.9 a=1 d=150 s=0 len=120 r=80 vol=0.4
+layer: freq=1400 ratio=1.4 index=2 index2=0 idecay=30 a=1 d=40 s=0 len=30 r=20 vol=0.2 delay=70
+jitter: 120
+
+@sfx door_locked
+layer: noise=1 ncolor=0.4 a=1 d=25 s=0 len=15 r=15 vol=0.45
+layer: freq=300 ratio=0.6875 index=4 index2=0 idecay=30 a=1 d=50 s=0 len=30 r=20 vol=0.4
+layer: freq=1100 ratio=1.4 index=2 index2=0 idecay=20 a=1 d=30 s=0 len=20 r=20 vol=0.15 delay=10
+repeat: 3
+every: 95
+jitter: 150
+
+@sfx unlock
+layer: freq=1200 ratio=1.4 index=2 index2=0 idecay=30 a=1 d=40 s=0 len=30 r=20 vol=0.3
+layer: noise=1 ncolor=0.3 a=1 d=20 s=0 len=15 r=15 vol=0.25
+layer: freq=900 ratio=1.4 index=3 index2=0 idecay=50 a=1 d=90 s=0 len=60 r=40 vol=0.45 delay=130
+layer: noise=1 ncolor=0.5 a=1 d=40 s=0 len=30 r=25 vol=0.3 delay=130
+jitter: 100
+
+@sfx latch
+layer: freq=1500 ratio=1.4 index=2.5 index2=0 idecay=25 a=1 d=40 s=0 len=25 r=20 vol=0.35
+layer: noise=1 ncolor=0.35 a=1 d=25 s=0 len=20 r=15 vol=0.3
+jitter: 150
+
+@sfx knock
+layer: freq=150 ratio=0.6875 index=6 index2=0 idecay=35 a=1 d=90 s=0 len=60 r=30 vol=0.7
+layer: noise=1 ncolor=0.85 a=1 d=40 s=0 len=30 r=20 vol=0.3
+repeat: 3
+every: 260
+jitter: 100
+vjitter: 0.15
+
+@sfx gate_creak
+layer: freq=700 freq2=520 glide=900 modhz=31 index=7 a=80 d=200 s=0.8 len=900 r=200 vol=0.35 vib=60 vibhz=5
+layer: freq=1050 freq2=900 glide=800 modhz=38 index=4 a=120 d=200 s=0.6 len=800 r=200 vol=0.15
+layer: freq=180 ratio=1.4 index=4 index2=0 idecay=200 a=1 d=500 s=0 len=300 r=200 vol=0.35 delay=900
+jitter: 200
+
+@sfx creak_floor
+layer: freq=260 freq2=330 glide=350 modhz=28 index=6 a=40 d=150 s=0.6 len=350 r=120 vol=0.35 vib=30 vibhz=6
+jitter: 400
+vjitter: 0.3
+
+@sfx chest_open
+layer: freq=380 freq2=520 glide=450 modhz=38 index=7 a=40 d=150 s=0.7 len=450 r=100 vol=0.35 vib=30 vibhz=6
+layer: freq=120 ratio=0.6875 index=4 index2=0 idecay=60 a=1 d=200 s=0 len=150 r=100 vol=0.5 delay=480
+layer: noise=1 ncolor=0.85 a=1 d=120 s=0 len=100 r=80 vol=0.3 delay=480
+jitter: 120
+
+@sfx coffin_lid
+layer: noise=1 ncolor=0.88 nhz=160 a=200 d=300 s=0.8 len=1300 r=200 vol=0.5 trem=0.3 tremhz=9
+layer: freq=70 modhz=19 index=7 a=200 d=300 s=0.6 len=1200 r=300 vol=0.3
+layer: freq=80 ratio=0.6875 index=5 index2=0 idecay=100 a=1 d=500 s=0 len=300 r=300 vol=0.6 delay=1400
+jitter: 150
+
+@sfx church_door
+layer: freq=320 freq2=440 glide=1200 modhz=26 index=9 a=150 d=300 s=0.8 len=1300 r=250 vol=0.35 vib=50 vibhz=4
+layer: freq=60 ratio=0.6875 index=6 index2=0 idecay=120 a=1 d=700 s=0 len=500 r=500 vol=0.75 delay=1500
+layer: noise=1 ncolor=0.95 a=1 d=500 s=0 len=400 r=400 vol=0.45 delay=1500
+gain: 0.9
+
+# ------------------------------------------------------------ items
+
+@sfx pickup
+layer: freq=660 freq2=990 glide=70 ratio=1 index=1 index2=0.2 idecay=100 a=2 d=150 s=0 len=100 r=60 vol=0.45
+layer: freq=1320 ratio=1 index=0.6 a=2 d=250 s=0 len=150 r=100 vol=0.3 delay=70
+jitter: 40
+
+@sfx drop
+layer: freq=160 ratio=0.6875 index=4 index2=0 idecay=50 a=1 d=120 s=0 len=80 r=60 vol=0.6
+layer: noise=1 ncolor=0.75 a=1 d=60 s=0 len=40 r=40 vol=0.3
+jitter: 250
+vjitter: 0.2
+
+@sfx paper
+layer: noise=1 ncolor=0.1 a=10 d=200 s=0.5 len=160 r=80 vol=0.35 trem=0.8 tremhz=30
+jitter: 300
+vjitter: 0.2
+
+@sfx page
+layer: noise=1 ncolor=0.2 a=30 d=150 s=0.3 len=120 r=80 vol=0.35 trem=0.6 tremhz=25
+layer: noise=1 ncolor=0.1 a=1 d=40 s=0 len=30 r=20 vol=0.3 delay=130
+jitter: 250
+vjitter: 0.2
+
+@sfx pages_wind
+layer: noise=1 ncolor=0.15 a=20 d=60 s=0.4 len=60 r=40 vol=0.3 trem=0.7 tremhz=28
+repeat: 6
+every: 85
+jitter: 300
+vjitter: 0.3
+
+@sfx book
+layer: noise=1 ncolor=0.2 a=40 d=200 s=0.3 len=200 r=100 vol=0.25 trem=0.5 tremhz=22
+layer: freq=130 ratio=0.6875 index=3 index2=0 idecay=40 a=1 d=150 s=0 len=100 r=80 vol=0.5 delay=230
+layer: noise=1 ncolor=0.9 a=1 d=90 s=0 len=60 r=60 vol=0.35 delay=230
+jitter: 150
+
+@sfx quill
+layer: noise=1 ncolor=0.05 nhz=4200 a=20 d=100 s=0.6 len=500 r=80 vol=0.22 trem=0.8 tremhz=11
+layer: freq=1800 freq2=2400 glide=200 ratio=1 index=0.5 a=10 d=150 s=0.2 len=200 r=60 vol=0.05 delay=300
+jitter: 300
+
+@sfx coin
+layer: freq=1175 ratio=3.25 index=0.8 index2=0 idecay=120 a=1 d=300 s=0 len=200 r=150 vol=0.35
+layer: freq=2350 ratio=1.4 index=0.8 index2=0 idecay=80 a=1 d=500 s=0 len=300 r=250 vol=0.3 delay=80
+jitter: 80
+
+@sfx combine
+layer: noise=1 ncolor=0.4 a=1 d=30 s=0 len=20 r=20 vol=0.3
+layer: freq=440 freq2=880 glide=150 ratio=2 index=1 index2=0.3 idecay=150 a=5 d=250 s=0 len=200 r=80 vol=0.4 delay=40
+layer: freq=1320 ratio=1 index=0.5 a=2 d=300 s=0 len=200 r=150 vol=0.25 delay=190
+
+@sfx lever
+layer: noise=1 ncolor=0.25 a=5 d=300 s=0.3 len=250 r=50 vol=0.35 trem=1 tremhz=38
+layer: freq=150 ratio=0.6875 index=5 index2=0 idecay=60 a=1 d=200 s=0 len=150 r=100 vol=0.6 delay=260
+layer: freq=700 ratio=1.4 index=3 index2=0 idecay=80 a=1 d=200 s=0 len=150 r=100 vol=0.25 delay=260
+jitter: 100
+
+@sfx rope
+layer: noise=1 ncolor=0.5 a=50 d=200 s=0.6 len=500 r=100 vol=0.3 trem=0.6 tremhz=9
+layer: freq=400 freq2=500 glide=500 modhz=25 index=4 a=50 d=200 s=0.5 len=500 r=100 vol=0.18
+jitter: 250
+vjitter: 0.2
+
+@sfx stone_grind
+layer: noise=1 ncolor=0.88 nhz=180 a=300 d=200 s=0.9 len=1600 r=300 vol=0.55 trem=0.4 tremhz=7
+layer: freq=62 modhz=23 index=8 a=300 d=200 s=0.7 len=1500 r=300 vol=0.35
+jitter: 150
+
+@sfx match
+layer: noise=1 ncolor=0.1 a=2 d=120 s=0.2 len=100 r=50 vol=0.45
+layer: noise=1 ncolor=0.6 a=20 d=400 s=0.3 len=500 r=300 vol=0.3 trem=0.4 tremhz=13 delay=60
+jitter: 200
+
+@sfx candle_out
+layer: noise=1 ncolor=0.6 a=30 d=200 s=0 len=150 r=80 vol=0.35
+layer: freq=200 freq2=120 glide=200 ratio=1 index=0.5 a=20 d=200 s=0 len=150 r=60 vol=0.08
+jitter: 200
+
+@sfx music_box
+layer: freq=659.3 ratio=3.5 index=0.7 index2=0 idecay=90 a=1 d=1200 s=0 len=200 r=400 vol=0.45
+layer: freq=659.3 ratio=3.5 index=0.7 index2=0 idecay=90 a=1 d=1200 s=0 len=200 r=400 vol=0.45 delay=225
+layer: freq=784.0 ratio=3.5 index=0.7 index2=0 idecay=90 a=1 d=1500 s=0 len=500 r=500 vol=0.5 delay=450
+repeat: 2
+every: 900
+
+@sfx music_box_wind
+layer: noise=1 ncolor=0.2 nhz=1800 a=2 d=25 s=0 len=15 r=15 vol=0.3
+layer: freq=1200 ratio=1.4 index=2 index2=0 idecay=20 a=1 d=25 s=0 len=15 r=15 vol=0.15
+repeat: 8
+every: 110
+jitter: 120
+
+@sfx key_wind
+layer: noise=1 ncolor=0.3 nhz=2200 a=2 d=20 s=0 len=10 r=10 vol=0.25
+repeat: 6
+every: 70
+jitter: 150
+
+@sfx clock_tick
+layer: freq=1500 ratio=0.6875 index=2 index2=0 idecay=10 a=1 d=15 s=0 len=10 r=10 vol=0.3
+layer: noise=1 ncolor=0.5 a=1 d=10 s=0 len=5 r=8 vol=0.2
+layer: freq=1250 ratio=0.6875 index=2 index2=0 idecay=10 a=1 d=15 s=0 len=10 r=10 vol=0.25 delay=500
+repeat: 2
+every: 1000
+
+@sfx pocket_watch
+layer: freq=2600 ratio=0.6875 index=1.5 index2=0 idecay=8 a=1 d=10 s=0 len=5 r=5 vol=0.15
+repeat: 10
+every: 200
+
+# A mantel clock striking the first Westminster quarter (G# F# E B) on its
+# rod gong, 1:1.4.
+@sfx clock_chime
+layer: freq=415.3 ratio=1.4 index=2 index2=0.5 idecay=800 a=1 d=2200 s=0 len=600 r=1200 vol=0.4
+layer: freq=370.0 ratio=1.4 index=2 index2=0.5 idecay=800 a=1 d=2200 s=0 len=600 r=1200 vol=0.4 delay=600
+layer: freq=329.6 ratio=1.4 index=2 index2=0.5 idecay=800 a=1 d=2200 s=0 len=600 r=1200 vol=0.4 delay=1200
+layer: freq=246.9 ratio=1.4 index=2.5 index2=0.6 idecay=1500 a=1 d=3500 s=0 len=1500 r=2000 vol=0.5 delay=1800
+
+# ------------------------------------------------------------ bells, organ
+
+# The church's tenor bell, Chowning's bell (1:1.4), with its hum an octave
+# below. About seven seconds.
+@sfx bell_toll
+layer: freq=196 ratio=1.4 index=6 index2=1.5 idecay=4000 a=2 d=7000 s=0 len=7000 r=500 vol=0.6
+layer: freq=98 ratio=1 index=0 a=5 d=8000 s=0 len=8000 r=500 vol=0.3
+
+# The muffled bell rung at a funeral: duller, shorter.
+@sfx bell_funeral
+layer: freq=174.6 ratio=1.4 index=3 index2=0.8 idecay=1500 a=8 d=3500 s=0 len=3500 r=400 vol=0.55
+layer: noise=1 ncolor=0.95 a=2 d=150 s=0 len=100 r=100 vol=0.25
+
+@sfx handbell
+layer: freq=880 ratio=2 index=1.2 index2=0.3 idecay=600 a=1 d=1500 s=0 len=200 r=800 vol=0.35
+repeat: 4
+every: 190
+jitter: 30
+vjitter: 0.2
+
+@sfx ship_bell
+layer: freq=880 ratio=1.4 index=2.5 index2=0.8 idecay=1500 a=1 d=2500 s=0 len=2500 r=500 vol=0.4
+repeat: 2
+every: 450
+
+# A buoy bell rocking on the swell.
+@sfx bell_buoy
+layer: freq=587 ratio=1.4 index=3.5 index2=1 idecay=1500 a=1 d=2800 s=0 len=600 r=1500 vol=0.3
+repeat: 3
+every: 1700
+jitter: 40
+vjitter: 0.4
+
+# An A minor chord thundered on the full organ: 16', 8' and 4' together.
+@sfx organ
+layer: freq=110 ratio=2 index=1.2 a=80 d=100 s=0.9 len=1800 r=600 vol=0.45
+layer: freq=220 ratio=1 index=1.5 fb=1 a=80 d=100 s=0.9 len=1800 r=600 vol=0.35
+layer: freq=261.6 ratio=1 index=1.4 fb=1 a=80 d=100 s=0.9 len=1800 r=600 vol=0.3
+layer: freq=329.6 ratio=1 index=1.2 a=80 d=100 s=0.9 len=1800 r=600 vol=0.3
+
+# ------------------------------------------------------------ weather
+
+@sfx thunder
+layer: noise=1 ncolor=0.35 a=5 d=300 s=0.3 len=400 r=500 vol=0.6
+layer: noise=1 ncolor=0.97 a=150 d=1500 s=0.5 len=2500 r=2000 vol=1 trem=0.5 tremhz=3
+layer: noise=1 ncolor=0.99 nhz=90 a=300 d=1500 s=0.4 len=2500 r=2000 vol=0.6 trem=0.4 tremhz=1.7
+vjitter: 0.15
+
+@sfx thunder_far
+layer: noise=1 ncolor=0.98 a=400 d=1500 s=0.4 len=2500 r=2500 vol=0.8 trem=0.4 tremhz=2
+layer: noise=1 ncolor=0.99 nhz=70 a=600 d=1500 s=0.3 len=2000 r=2000 vol=0.4 trem=0.5 tremhz=1.3
+gain: 0.5
+vjitter: 0.2
+
+@sfx lightning
+layer: noise=1 ncolor=0 a=1 d=150 s=0.1 len=80 r=300 vol=0.7
+layer: noise=1 ncolor=0.5 nhz=1000 a=1 d=300 s=0.2 len=200 r=400 vol=0.5 trem=0.8 tremhz=25
+layer: noise=1 ncolor=0.97 a=50 d=1000 s=0.4 len=1500 r=1500 vol=0.8 delay=150
+
+# The wind over the island: dark noise in slow gusts, and a thin whistle
+# that wanders with them.
+@sfx wind
+layer: noise=1 ncolor=0.93 a=2000 d=100 s=1 len=4000 r=2000 vol=0.6 trem=0.6 tremhz=0.13
+layer: freq=520 ratio=1 index=0 noise=0.7 ncolor=0.5 a=3000 d=100 s=1 len=4000 r=2000 vol=0.18 vib=300 vibhz=0.11 trem=0.7 tremhz=0.21
+loop: 1
+
+@sfx wind_howl
+layer: freq=380 ratio=1 index=0.2 noise=0.5 ncolor=0.4 a=1500 d=200 s=1 len=4000 r=2000 vol=0.25 vib=500 vibhz=0.17 trem=0.8 tremhz=0.23
+layer: noise=1 ncolor=0.9 a=1500 d=100 s=1 len=4000 r=2000 vol=0.5 trem=0.5 tremhz=0.31
+loop: 1
+
+# Surf: the crash and the wash, offset by the second layer's delay.
+@sfx surf
+layer: noise=1 ncolor=0.8 a=1500 d=100 s=1 len=4000 r=2000 vol=0.6 trem=0.85 tremhz=0.09
+layer: noise=1 ncolor=0.25 a=1500 d=100 s=1 len=4000 r=2000 vol=0.3 trem=1 tremhz=0.09 delay=1200
+loop: 1
+
+@sfx rain
+layer: noise=1 ncolor=0.5 a=1000 d=100 s=1 len=4000 r=1500 vol=0.4 trem=0.1 tremhz=0.3
+layer: noise=1 ncolor=0.1 nhz=3500 a=1000 d=100 s=1 len=4000 r=1500 vol=0.15 trem=0.6 tremhz=13
+loop: 1
+
+@sfx rain_heavy
+layer: noise=1 ncolor=0.4 a=1500 d=100 s=1 len=4000 r=2000 vol=0.6 trem=0.2 tremhz=0.2
+layer: noise=1 ncolor=0.92 a=2000 d=100 s=1 len=4000 r=2000 vol=0.4 trem=0.3 tremhz=0.11
+loop: 1
+
+# A stream over stones, and water dripping in a cave.
+@sfx stream
+layer: noise=1 ncolor=0.6 a=1500 d=100 s=1 len=4000 r=1500 vol=0.3 trem=0.3 tremhz=1.7
+layer: freq=900 ratio=1 index=0.3 noise=0.5 ncolor=0.3 a=1500 d=100 s=1 len=4000 r=1500 vol=0.08 vib=600 vibhz=7 trem=0.9 tremhz=5.3
+loop: 1
+
+@sfx drip
+layer: freq=1400 freq2=2100 glide=25 ratio=1 index=0.4 index2=0 idecay=30 a=1 d=120 s=0 len=60 r=150 vol=0.35
+layer: freq=900 ratio=3.25 index=0.6 index2=0 idecay=40 a=1 d=300 s=0 len=100 r=300 vol=0.12 delay=20
+jitter: 500
+vjitter: 0.4
+
+@sfx fire
+layer: noise=1 ncolor=0.94 a=800 d=100 s=1 len=4000 r=1000 vol=0.45 trem=0.3 tremhz=0.7
+layer: noise=1 ncolor=0 nhz=2500 a=500 d=100 s=1 len=4000 r=1000 vol=0.12 trem=1 tremhz=11
+loop: 1
+
+@sfx torch
+layer: noise=1 ncolor=0.9 a=400 d=100 s=1 len=4000 r=500 vol=0.3 trem=0.4 tremhz=1.3
+layer: noise=1 ncolor=0.2 nhz=1800 a=400 d=100 s=1 len=4000 r=500 vol=0.06 trem=1 tremhz=7
+loop: 1
+
+# A cauldron or a pond bubbling: pitch sweeping up through each blip.
+@sfx bubble
+layer: freq=380 ratio=1 index=0.3 a=500 d=100 s=1 len=4000 r=500 vol=0.3 vib=700 vibhz=6.5 trem=1 tremhz=6.5
+layer: freq=520 ratio=1 index=0.3 a=500 d=100 s=1 len=4000 r=500 vol=0.2 vib=600 vibhz=4.3 trem=1 tremhz=4.3
+loop: 1
+
+@sfx steam_chug
+layer: noise=1 ncolor=0.45 a=300 d=100 s=1 len=4000 r=500 vol=0.45 trem=1 tremhz=4
+layer: freq=75 ratio=0.6875 index=4 a=300 d=100 s=1 len=4000 r=500 vol=0.3 trem=1 tremhz=2
+loop: 1
+
+@sfx steam_whistle
+layer: freq=500 freq2=523.3 glide=150 ratio=1 index=0.6 noise=0.25 ncolor=0.3 a=80 d=100 s=0.9 len=1400 r=300 vol=0.4
+layer: freq=595 freq2=622.3 glide=150 ratio=1 index=0.6 noise=0.25 ncolor=0.3 a=80 d=100 s=0.9 len=1400 r=300 vol=0.35
+layer: freq=740 freq2=784 glide=150 ratio=1 index=0.4 noise=0.2 ncolor=0.3 a=100 d=100 s=0.9 len=1400 r=300 vol=0.25
+
+@sfx kettle
+layer: freq=1800 freq2=2200 glide=1500 ratio=1 index=0.3 noise=0.4 ncolor=0.2 a=800 d=200 s=0.8 len=1800 r=200 vol=0.25 vib=20 vibhz=9
+layer: noise=1 ncolor=0.6 a=500 d=100 s=0.8 len=1800 r=200 vol=0.15
+
+# ------------------------------------------------------------ the sea, ships
+
+@sfx splash
+layer: noise=1 ncolor=0.3 a=5 d=400 s=0 len=300 r=200 vol=0.6
+layer: freq=300 freq2=900 glide=60 ratio=1 index=0.5 a=2 d=100 s=0 len=80 r=60 vol=0.25 delay=40
+layer: noise=1 ncolor=0.85 a=20 d=500 s=0 len=400 r=300 vol=0.4 delay=100
+jitter: 200
+vjitter: 0.2
+
+@sfx oar
+layer: noise=1 ncolor=0.6 a=40 d=250 s=0.2 len=250 r=150 vol=0.35
+layer: freq=200 freq2=420 glide=80 ratio=1 index=0.4 a=5 d=80 s=0 len=60 r=40 vol=0.15 delay=60
+jitter: 200
+vjitter: 0.25
+
+@sfx creak_boat
+layer: freq=300 freq2=260 glide=600 modhz=35 index=6 a=200 d=200 s=0.7 len=700 r=300 vol=0.3 vib=25 vibhz=5
+layer: freq=240 freq2=330 glide=500 modhz=28 index=5 a=150 d=200 s=0.6 len=600 r=300 vol=0.25 delay=600
+jitter: 250
+
+@sfx rigging
+layer: freq=420 freq2=470 glide=800 modhz=33 index=5 a=300 d=200 s=0.5 len=800 r=300 vol=0.18 vib=80 vibhz=3
+layer: noise=1 ncolor=0.85 a=400 d=100 s=0.5 len=900 r=400 vol=0.2 trem=0.5 tremhz=2
+jitter: 300
+
+@sfx sail_flap
+layer: noise=1 ncolor=0.75 a=5 d=90 s=0 len=60 r=50 vol=0.5
+repeat: 4
+every: 140
+jitter: 200
+vjitter: 0.4
+
+# A steamer's horn, and the lighthouse's fog signal with its falling grunt.
+@sfx ship_horn
+layer: freq=110 ratio=1 index=3 fb=2 noise=0.1 ncolor=0.5 a=150 d=200 s=0.9 len=2000 r=600 vol=0.45
+layer: freq=165 ratio=1 index=2.5 fb=1 a=150 d=200 s=0.9 len=2000 r=600 vol=0.3
+
+@sfx foghorn
+layer: freq=180 freq2=140 glide=2600 ratio=1 index=3.5 fb=2 a=300 d=300 s=0.9 len=2600 r=500 vol=0.5
+layer: freq=90 freq2=70 glide=2600 ratio=2 index=2 a=300 d=300 s=0.9 len=2600 r=500 vol=0.4
+
+@sfx cannon
+layer: noise=1 ncolor=0.6 a=1 d=300 s=0.2 len=200 r=600 vol=0.8
+layer: freq=55 freq2=35 glide=300 ratio=0.6875 index=6 index2=0 idecay=200 a=1 d=900 s=0 len=600 r=600 vol=0.8
+layer: noise=1 ncolor=0.98 a=100 d=1500 s=0.3 len=1500 r=1500 vol=0.6 delay=200
+
+# ------------------------------------------------------------ animals
+
+@sfx gull
+layer: freq=1300 freq2=950 glide=250 ratio=1 index=2.5 fb=1 noise=0.1 ncolor=0.3 a=20 d=100 s=0.7 len=250 r=80 vol=0.3 vib=80 vibhz=22
+repeat: 3
+every: 330
+jitter: 150
+vjitter: 0.3
+
+@sfx raven
+layer: freq=620 freq2=500 glide=200 ratio=1 index=6 fb=5 a=10 d=100 s=0.8 len=220 r=60 vol=0.4 trem=0.6 tremhz=45
+repeat: 2
+every: 450
+jitter: 120
+vjitter: 0.2
+
+@sfx crow
+layer: freq=780 freq2=640 glide=150 ratio=1 index=5 fb=4 a=8 d=80 s=0.7 len=160 r=50 vol=0.35 trem=0.5 tremhz=55
+repeat: 3
+every: 330
+jitter: 150
+vjitter: 0.2
+
+# A tawny owl: "hoo" ... "hoo-oo-oo", the second quavering.
+@sfx owl
+layer: freq=400 freq2=380 glide=300 ratio=1 index=0.3 a=40 d=100 s=0.8 len=350 r=150 vol=0.35 vib=15 vibhz=8
+layer: freq=420 freq2=360 glide=500 ratio=1 index=0.3 a=60 d=100 s=0.8 len=650 r=200 vol=0.35 vib=40 vibhz=9 delay=900
+jitter: 60
+
+@sfx wolf
+layer: freq=380 freq2=620 glide=1000 ratio=1 index=0.8 a=300 d=200 s=0.85 len=1100 r=300 vol=0.4 vib=25 vibhz=5
+layer: freq=620 freq2=420 glide=1500 ratio=1 index=0.8 a=100 d=200 s=0.85 len=1400 r=900 vol=0.4 vib=30 vibhz=5.5 delay=1000
+jitter: 150
+gain: 0.8
+
+@sfx dog
+layer: freq=350 freq2=250 glide=80 ratio=1 index=5 fb=4 noise=0.3 ncolor=0.5 a=5 d=80 s=0.4 len=100 r=50 vol=0.45
+repeat: 2
+every: 250
+jitter: 200
+vjitter: 0.2
+
+@sfx frog
+layer: freq=250 ratio=1 index=3 fb=2 a=10 d=100 s=0.7 len=250 r=50 vol=0.3 trem=1 tremhz=30
+repeat: 2
+every: 500
+jitter: 200
+vjitter: 0.3
+
+@sfx crickets
+layer: freq=3400 modhz=30 index=3 a=800 d=100 s=1 len=4000 r=800 vol=0.1 trem=1 tremhz=2.6
+layer: freq=3900 modhz=32 index=3 a=1200 d=100 s=1 len=4000 r=800 vol=0.07 trem=1 tremhz=3.1
+loop: 1
+
+@sfx horse
+layer: freq=240 ratio=0.6875 index=5 index2=0 idecay=30 a=1 d=60 s=0 len=40 r=30 vol=0.5
+layer: freq=300 ratio=0.6875 index=5 index2=0 idecay=30 a=1 d=60 s=0 len=40 r=30 vol=0.45 delay=120
+repeat: 4
+every: 330
+jitter: 100
+vjitter: 0.2
+
+@sfx horse_neigh
+layer: freq=700 freq2=1000 glide=200 ratio=1 index=3 fb=3 noise=0.2 ncolor=0.4 a=30 d=200 s=0.7 len=300 r=100 vol=0.35 vib=150 vibhz=18
+layer: freq=1000 freq2=500 glide=700 ratio=1 index=3 fb=3 noise=0.25 ncolor=0.5 a=20 d=200 s=0.7 len=700 r=200 vol=0.35 vib=200 vibhz=20 trem=0.5 tremhz=17 delay=300
+
+@sfx cat
+layer: freq=600 freq2=900 glide=250 ratio=1 index=1.8 fb=1 a=40 d=150 s=0.7 len=300 r=80 vol=0.3 vib=20 vibhz=6
+layer: freq=900 freq2=500 glide=400 ratio=1 index=2 fb=1 a=10 d=150 s=0.7 len=400 r=200 vol=0.3 vib=25 vibhz=6 delay=300
+jitter: 200
+
+@sfx bat
+layer: freq=2600 freq2=2200 glide=40 ratio=1 index=0.3 a=2 d=40 s=0 len=30 r=20 vol=0.12
+layer: noise=1 ncolor=0.85 a=5 d=40 s=0.2 len=150 r=40 vol=0.2 trem=1 tremhz=18
+repeat: 3
+every: 160
+jitter: 300
+vjitter: 0.3
+
+@sfx rat
+layer: freq=2000 freq2=2400 glide=60 ratio=1 index=0.6 a=5 d=60 s=0.3 len=60 r=30 vol=0.15
+repeat: 3
+every: 120
+jitter: 250
+vjitter: 0.3
+
+@sfx seal
+layer: freq=420 freq2=300 glide=500 ratio=1 index=2.5 fb=2 a=30 d=200 s=0.7 len=500 r=150 vol=0.35 vib=50 vibhz=7
+repeat: 2
+every: 700
+jitter: 200
+
+@sfx bees
+layer: freq=220 modhz=55 index=2.5 a=600 d=100 s=1 len=4000 r=600 vol=0.12 vib=40 vibhz=0.7
+layer: freq=233 modhz=57 index=2 a=800 d=100 s=1 len=4000 r=600 vol=0.09 vib=50 vibhz=0.5
+loop: 1
+
+@sfx fly
+layer: freq=170 modhz=95 index=3 a=60 d=100 s=0.8 len=1500 r=200 vol=0.15 vib=200 vibhz=1.7 trem=0.6 tremhz=0.9
+jitter: 300
+
+# ------------------------------------------------------------ the dead
+
+@sfx ghost_moan
+layer: freq=220 freq2=165 glide=2000 ratio=1 index=0.6 noise=0.1 ncolor=0.8 a=600 d=300 s=0.8 len=2200 r=1000 vol=0.4 vib=35 vibhz=4
+layer: freq=444 freq2=333 glide=2000 ratio=1 index=0.3 a=800 d=300 s=0.7 len=2000 r=1000 vol=0.12 vib=30 vibhz=3.3
+jitter: 200
+
+@sfx ghost_whisper
+layer: noise=1 ncolor=0.15 a=100 d=200 s=0.6 len=900 r=300 vol=0.3 trem=0.7 tremhz=6
+layer: noise=1 ncolor=0.55 a=150 d=200 s=0.6 len=600 r=300 vol=0.2 trem=0.8 tremhz=4.5 delay=350
+jitter: 300
+vjitter: 0.2
+
+# A breath of noise shaped like two syllables, then a fall in pitch.
+@sfx whisper_name
+layer: noise=1 ncolor=0.2 a=60 d=150 s=0.5 len=280 r=150 vol=0.3 trem=0.4 tremhz=8
+layer: noise=1 ncolor=0.35 a=80 d=200 s=0.4 len=380 r=300 vol=0.25 trem=0.3 tremhz=5 delay=420
+layer: freq=300 freq2=220 glide=500 ratio=1 index=0.2 noise=0.6 ncolor=0.5 a=100 d=200 s=0.4 len=400 r=300 vol=0.1 delay=420
+jitter: 150
+
+@sfx ghost_wail
+layer: freq=600 freq2=1050 glide=800 ratio=1 index=0.8 noise=0.1 ncolor=0.6 a=200 d=200 s=0.85 len=900 r=200 vol=0.3 vib=50 vibhz=6
+layer: freq=1050 freq2=500 glide=1600 ratio=1 index=0.8 noise=0.1 ncolor=0.6 a=100 d=200 s=0.85 len=1500 r=900 vol=0.3 vib=60 vibhz=6.5 delay=800
+jitter: 200
+
+@sfx ghost_laugh
+layer: freq=520 freq2=440 glide=100 ratio=1 index=0.5 noise=0.2 ncolor=0.5 a=15 d=80 s=0.6 len=120 r=150 vol=0.25 vib=30 vibhz=5
+repeat: 5
+every: 170
+jitter: 80
+
+@sfx ghost_appear
+layer: freq=300 freq2=900 glide=900 ratio=1.5 index=2 index2=0.5 idecay=1000 a=500 d=200 s=0.8 len=900 r=700 vol=0.3 vib=30 vibhz=7
+layer: noise=1 ncolor=0.5 a=600 d=200 s=0.6 len=800 r=600 vol=0.25
+layer: freq=880 ratio=3.25 index=0.8 index2=0 idecay=600 a=1 d=1500 s=0 len=500 r=800 vol=0.2 delay=900
+
+@sfx ghost_vanish
+layer: freq=900 freq2=200 glide=1000 ratio=1.5 index=2 index2=0.2 idecay=900 a=20 d=300 s=0.7 len=900 r=600 vol=0.3 vib=40 vibhz=8
+layer: noise=1 ncolor=0.6 a=10 d=900 s=0 len=600 r=500 vol=0.3
+
+# A choir of the dead holding a minor chord that will not resolve.
+@sfx choir_dead
+layer: freq=220 ratio=1 index=0.8 noise=0.04 ncolor=0.8 a=900 d=300 s=0.9 len=2500 r=1500 vol=0.25 vib=16 vibhz=5
+layer: freq=261.6 ratio=1 index=0.8 a=1000 d=300 s=0.9 len=2500 r=1500 vol=0.22 vib=14 vibhz=4.6
+layer: freq=311.1 ratio=1 index=0.8 a=1100 d=300 s=0.9 len=2500 r=1500 vol=0.2 vib=15 vibhz=5.3
+
+@sfx drowned
+layer: freq=180 freq2=120 glide=1500 ratio=1 index=2 noise=0.2 ncolor=0.7 a=300 d=300 s=0.8 len=1500 r=600 vol=0.4 vib=300 vibhz=9
+layer: freq=400 ratio=1 index=0.3 a=200 d=200 s=0.8 len=1500 r=400 vol=0.2 vib=800 vibhz=6 trem=1 tremhz=6
+
+@sfx bones
+layer: freq=900 ratio=0.6875 index=4 index2=0 idecay=20 a=1 d=40 s=0 len=20 r=20 vol=0.35
+layer: freq=1250 ratio=0.6875 index=3 index2=0 idecay=20 a=1 d=35 s=0 len=20 r=20 vol=0.3 delay=60
+layer: freq=700 ratio=0.6875 index=4 index2=0 idecay=20 a=1 d=40 s=0 len=20 r=20 vol=0.3 delay=110
+repeat: 3
+every: 180
+jitter: 300
+vjitter: 0.3
+
+@sfx chains
+layer: freq=900 ratio=1.4 index=2.5 noise=0.4 ncolor=0.2 a=5 d=200 s=0.4 len=500 r=150 vol=0.3 trem=1 tremhz=17
+layer: freq=1000 ratio=1.4 index=2 noise=0.3 ncolor=0.2 a=5 d=200 s=0.4 len=450 r=150 vol=0.22 trem=1 tremhz=13 delay=50
+jitter: 200
+vjitter: 0.2
+
+@sfx heartbeat
+layer: freq=55 freq2=45 glide=60 ratio=1 index=2 index2=0 idecay=40 a=3 d=120 s=0 len=80 r=60 vol=0.8
+layer: freq=50 freq2=40 glide=60 ratio=1 index=2 index2=0 idecay=40 a=3 d=120 s=0 len=80 r=60 vol=0.6 delay=220
+repeat: 2
+every: 850
+
+@sfx heart_stop
+layer: freq=55 freq2=45 glide=60 ratio=1 index=2 index2=0 idecay=40 a=3 d=120 s=0 len=80 r=60 vol=0.8
+layer: freq=50 freq2=40 glide=60 ratio=1 index=2 index2=0 idecay=40 a=3 d=120 s=0 len=80 r=60 vol=0.5 delay=220
+layer: freq=48 freq2=36 glide=200 ratio=1 index=1.5 index2=0 idecay=60 a=5 d=200 s=0 len=120 r=100 vol=0.45 delay=1400
+layer: freq=880 ratio=1 index=0 a=400 d=200 s=0.4 len=2000 r=1500 vol=0.06 delay=1800
+
+@sfx galvanic
+layer: noise=1 ncolor=0 nhz=2400 a=1 d=50 s=0.5 len=700 r=100 vol=0.35 trem=1 tremhz=31
+layer: freq=100 modhz=50 index=10 a=5 d=100 s=0.6 len=700 r=150 vol=0.25 trem=0.7 tremhz=8
+layer: noise=1 ncolor=0 a=1 d=40 s=0 len=20 r=30 vol=0.5 delay=350
+jitter: 150
+
+@sfx cackle
+layer: freq=900 freq2=700 glide=120 ratio=1 index=3 fb=2 noise=0.25 ncolor=0.4 a=5 d=60 s=0.6 len=90 r=40 vol=0.35
+repeat: 6
+every: 130
+jitter: 100
+vjitter: 0.2
+
+# ------------------------------------------------------------ people
+
+@sfx breath
+layer: noise=1 ncolor=0.6 a=500 d=200 s=0.6 len=700 r=500 vol=0.2
+layer: noise=1 ncolor=0.4 a=300 d=200 s=0.5 len=500 r=400 vol=0.15 delay=1400
+jitter: 200
+
+@sfx sigh
+layer: noise=1 ncolor=0.5 a=150 d=400 s=0.3 len=600 r=500 vol=0.25
+layer: freq=260 freq2=180 glide=900 ratio=1 index=0.4 noise=0.6 ncolor=0.5 a=150 d=400 s=0.3 len=600 r=500 vol=0.12
+
+@sfx gasp
+layer: noise=1 ncolor=0.35 a=20 d=200 s=0.2 len=150 r=80 vol=0.35
+layer: freq=500 freq2=650 glide=120 ratio=1 index=0.6 noise=0.5 ncolor=0.4 a=20 d=150 s=0.2 len=120 r=60 vol=0.12
+
+@sfx cough
+layer: noise=1 ncolor=0.55 a=5 d=120 s=0.2 len=90 r=60 vol=0.45
+layer: freq=200 freq2=150 glide=100 ratio=1 index=3 fb=3 a=5 d=100 s=0.2 len=80 r=50 vol=0.2
+repeat: 2
+every: 260
+jitter: 200
+vjitter: 0.2
+
+@sfx sob
+layer: freq=420 freq2=330 glide=250 ratio=1 index=0.8 noise=0.35 ncolor=0.5 a=30 d=150 s=0.4 len=260 r=150 vol=0.25 vib=60 vibhz=9
+repeat: 3
+every: 420
+jitter: 150
+vjitter: 0.3
+
+@sfx laugh_child
+layer: freq=700 freq2=620 glide=90 ratio=1 index=0.8 noise=0.15 ncolor=0.4 a=10 d=70 s=0.6 len=90 r=50 vol=0.25 vib=40 vibhz=8
+repeat: 5
+every: 140
+jitter: 150
+vjitter: 0.2
+
+@sfx scream
+layer: freq=900 freq2=1300 glide=300 ratio=1 index=2 fb=2 noise=0.2 ncolor=0.3 a=30 d=200 s=0.8 len=900 r=300 vol=0.4 vib=60 vibhz=7
+layer: freq=1300 freq2=800 glide=600 ratio=1 index=1.5 fb=1 noise=0.2 ncolor=0.3 a=10 d=200 s=0.7 len=600 r=400 vol=0.3 vib=80 vibhz=8 delay=800
+
+@sfx hurt
+layer: freq=200 freq2=140 glide=200 ratio=1 index=3 fb=2 noise=0.3 ncolor=0.5 a=10 d=100 s=0.6 len=180 r=80 vol=0.45 vib=30 vibhz=12
+jitter: 200
+vjitter: 0.15
+
+@sfx npc_hurt
+layer: freq=260 freq2=180 glide=200 ratio=1 index=3 fb=2 noise=0.3 ncolor=0.5 a=10 d=100 s=0.6 len=170 r=80 vol=0.4 vib=30 vibhz=11
+jitter: 400
+vjitter: 0.2
+
+@sfx death
+layer: freq=330 freq2=110 glide=1500 ratio=1 index=2 index2=0.5 idecay=1500 a=20 d=400 s=0.7 len=1500 r=800 vol=0.35 vib=20 vibhz=5
+layer: freq=110 ratio=1.4 index=4 index2=1 idecay=2500 a=2 d=3000 s=0 len=2500 r=1500 vol=0.45 delay=300
+
+# ------------------------------------------------------------ fighting
+
+@sfx swing
+layer: noise=1 ncolor=0.5 a=80 d=100 s=0.6 len=150 r=120 vol=0.45
+jitter: 300
+vjitter: 0.2
+
+@sfx punch
+layer: noise=1 ncolor=0.7 a=1 d=90 s=0 len=60 r=40 vol=0.5
+layer: freq=110 freq2=60 glide=60 ratio=0.6875 index=4 index2=0 idecay=50 a=1 d=110 s=0 len=70 r=50 vol=0.6
+jitter: 200
+vjitter: 0.2
+
+@sfx hit
+layer: noise=1 ncolor=0.3 a=1 d=70 s=0 len=50 r=40 vol=0.5
+layer: freq=180 ratio=0.6875 index=6 index2=0 idecay=60 a=1 d=120 s=0 len=80 r=60 vol=0.6
+jitter: 250
+vjitter: 0.2
+
+@sfx sword_draw
+layer: noise=1 ncolor=0.05 nhz=4000 a=30 d=300 s=0.5 len=350 r=150 vol=0.25
+layer: freq=1200 freq2=1600 glide=350 ratio=1.4 index=0.8 index2=0.4 idecay=400 a=30 d=500 s=0.2 len=400 r=400 vol=0.2
+jitter: 100
+
+@sfx gunshot
+layer: noise=1 ncolor=0.2 a=1 d=80 s=0.1 len=60 r=200 vol=0.8
+layer: freq=90 freq2=50 glide=120 ratio=0.6875 index=5 index2=0 idecay=80 a=1 d=250 s=0 len=150 r=200 vol=0.7
+layer: noise=1 ncolor=0.95 a=20 d=700 s=0 len=500 r=500 vol=0.45 delay=60
+vjitter: 0.1
+
+# ------------------------------------------------------------ work
+
+@sfx dig
+layer: noise=1 ncolor=0.15 nhz=1500 a=10 d=80 s=0.2 len=70 r=40 vol=0.3
+layer: noise=1 ncolor=0.65 a=20 d=150 s=0.2 len=180 r=100 vol=0.4 delay=60
+layer: freq=120 ratio=0.6875 index=3 index2=0 idecay=40 a=1 d=120 s=0 len=80 r=60 vol=0.45 delay=60
+jitter: 250
+vjitter: 0.2
+
+@sfx wood_break
+layer: noise=1 ncolor=0.1 a=1 d=80 s=0.2 len=60 r=120 vol=0.6
+layer: freq=240 ratio=0.6875 index=8 index2=0 idecay=40 a=1 d=100 s=0 len=60 r=60 vol=0.5
+layer: noise=1 ncolor=0.3 a=10 d=200 s=0.2 len=200 r=150 vol=0.4 trem=0.7 tremhz=40 delay=80
+jitter: 200
+
+@sfx glass_break
+layer: noise=1 ncolor=0 a=1 d=150 s=0 len=100 r=200 vol=0.5
+layer: freq=1318.5 ratio=3.25 index=0.8 index2=0 idecay=150 a=1 d=500 s=0 len=200 r=400 vol=0.3
+layer: freq=1760 ratio=3.25 index=0.5 index2=0 idecay=100 a=1 d=400 s=0 len=150 r=300 vol=0.2 delay=120
+layer: freq=1568 ratio=3.25 index=0.5 index2=0 idecay=100 a=1 d=300 s=0 len=100 r=250 vol=0.15 delay=230
+jitter: 200
+
+@sfx hammer
+layer: freq=800 ratio=1.4 index=3 index2=0 idecay=50 a=1 d=150 s=0 len=60 r=80 vol=0.4
+layer: noise=1 ncolor=0.5 a=1 d=40 s=0 len=20 r=20 vol=0.3
+repeat: 3
+every: 400
+jitter: 80
+vjitter: 0.2
+
+@sfx anvil
+layer: freq=700 ratio=1.4 index=3 index2=1 idecay=500 a=1 d=1500 s=0 len=300 r=800 vol=0.35
+layer: noise=1 ncolor=0.3 a=1 d=30 s=0 len=20 r=20 vol=0.3
+repeat: 2
+every: 600
+jitter: 60
+
+@sfx saw
+layer: noise=1 ncolor=0.25 nhz=1600 a=50 d=100 s=0.8 len=330 r=60 vol=0.3 trem=0.5 tremhz=12
+repeat: 4
+every: 400
+jitter: 200
+vjitter: 0.2
+
+@sfx well_winch
+layer: freq=500 freq2=560 glide=900 modhz=20 index=5 a=80 d=200 s=0.6 len=900 r=150 vol=0.2 trem=0.6 tremhz=5
+layer: noise=1 ncolor=0.3 nhz=900 a=50 d=100 s=0.5 len=900 r=100 vol=0.18 trem=1 tremhz=10
+jitter: 150
+
+@sfx telegraph
+layer: freq=1000 ratio=0.6875 index=2 index2=0 idecay=15 a=1 d=25 s=0 len=15 r=10 vol=0.3
+layer: freq=850 ratio=0.6875 index=2 index2=0 idecay=15 a=1 d=25 s=0 len=15 r=10 vol=0.25 delay=110
+repeat: 6
+every: 260
+jitter: 80
+
+# ------------------------------------------------------------ magic
+
+@sfx fairy
+layer: freq=1046.5 ratio=1 index=0.4 index2=0 idecay=200 a=1 d=600 s=0 len=200 r=300 vol=0.25
+layer: freq=1318.5 ratio=1 index=0.4 index2=0 idecay=200 a=1 d=600 s=0 len=200 r=300 vol=0.25 delay=70
+layer: freq=1568 ratio=1 index=0.4 index2=0 idecay=200 a=1 d=600 s=0 len=200 r=300 vol=0.25 delay=140
+layer: freq=2093 ratio=1 index=0.3 index2=0 idecay=200 a=1 d=800 s=0 len=300 r=400 vol=0.2 delay=210
+jitter: 300
+
+@sfx potion
+layer: freq=300 ratio=1 index=0.3 a=50 d=200 s=0.8 len=900 r=200 vol=0.25 vib=600 vibhz=8 trem=1 tremhz=8
+layer: freq=700 freq2=1100 glide=900 ratio=1.5 index=1 a=200 d=300 s=0.6 len=900 r=300 vol=0.12
+
+@sfx eat
+layer: noise=1 ncolor=0.3 nhz=2000 a=5 d=60 s=0.2 len=60 r=40 vol=0.3
+repeat: 3
+every: 220
+jitter: 200
+vjitter: 0.3
+
+@sfx drink
+layer: freq=300 freq2=500 glide=120 ratio=1 index=0.3 a=10 d=100 s=0.3 len=110 r=50 vol=0.25
+repeat: 3
+every: 300
+jitter: 150
+vjitter: 0.2
+
+@sfx shark
+layer: noise=1 ncolor=0.7 a=300 d=400 s=0.5 len=1200 r=500 vol=0.35 trem=0.5 tremhz=3
+layer: freq=55 freq2=62 glide=1500 ratio=1 index=3 index2=1.5 idecay=1500 a=600 d=300 s=0.8 len=1500 r=600 vol=0.45
+
+@sfx serpent
+layer: noise=1 ncolor=0.3 a=300 d=300 s=0.6 len=1200 r=500 vol=0.4
+layer: freq=70 freq2=55 glide=1500 ratio=0.5 index=6 fb=4 a=400 d=300 s=0.8 len=1400 r=800 vol=0.5
+
+# ------------------------------------------------------------ game events
+
+@sfx solve
+layer: freq=523.3 ratio=4 index=0.9 index2=0 idecay=60 a=1 d=900 s=0 len=300 r=400 vol=0.35
+layer: freq=659.3 ratio=4 index=0.9 index2=0 idecay=60 a=1 d=900 s=0 len=300 r=400 vol=0.35 delay=110
+layer: freq=784.0 ratio=4 index=0.9 index2=0 idecay=60 a=1 d=900 s=0 len=300 r=400 vol=0.35 delay=220
+layer: freq=1046.5 ratio=4 index=0.7 index2=0 idecay=60 a=1 d=1500 s=0 len=600 r=700 vol=0.4 delay=330
+
+@sfx hint
+layer: freq=880 ratio=3.25 index=1 index2=0 idecay=300 a=1 d=900 s=0 len=300 r=500 vol=0.3
+layer: freq=1318.5 ratio=3.25 index=0.6 index2=0 idecay=200 a=1 d=700 s=0 len=200 r=400 vol=0.2 delay=180
+
+# A whole-tone shimmer: something has been found that was meant to stay hidden.
+@sfx secret
+layer: freq=392 ratio=3.25 index=1 index2=0 idecay=400 a=1 d=1500 s=0 len=600 r=700 vol=0.3
+layer: freq=493.9 ratio=3.25 index=1 index2=0 idecay=400 a=1 d=1500 s=0 len=600 r=700 vol=0.3 delay=150
+layer: freq=622.3 ratio=3.25 index=0.8 index2=0 idecay=400 a=1 d=1500 s=0 len=600 r=700 vol=0.3 delay=300
+layer: freq=740 ratio=1 index=0.3 a=300 d=500 s=0.6 len=1200 r=1200 vol=0.25 vib=10 vibhz=5 delay=450
+
+# A horn call: a new purpose.
+@sfx quest
+layer: freq=392 ratio=1 index=0.6 index2=2 idecay=80 a=40 d=200 s=0.8 len=180 r=100 vol=0.4
+layer: freq=587.3 ratio=1 index=0.6 index2=2 idecay=80 a=40 d=200 s=0.8 len=180 r=100 vol=0.4 delay=220
+layer: freq=784 ratio=1 index=0.6 index2=2 idecay=80 a=40 d=300 s=0.8 len=700 r=400 vol=0.4 delay=440
+
+@sfx score
+layer: freq=987.8 ratio=1 index=0.7 index2=0.2 idecay=60 a=1 d=100 s=0 len=60 r=40 vol=0.3
+layer: freq=1318.5 ratio=1 index=0.6 index2=0 idecay=150 a=1 d=400 s=0 len=250 r=250 vol=0.3 delay=80
+
+@sfx fail
+layer: freq=330 freq2=220 glide=400 ratio=1 index=2 fb=1 a=10 d=200 s=0.6 len=450 r=150 vol=0.35
+layer: freq=311 freq2=207 glide=400 ratio=1 index=1.5 a=10 d=200 s=0.6 len=450 r=150 vol=0.25
+
+@sfx error
+layer: freq=180 ratio=1 index=3 fb=2 a=2 d=120 s=0.5 len=120 r=40 vol=0.3
+repeat: 2
+every: 170
+
+@sfx ui_click
+layer: freq=1200 ratio=1 index=1 index2=0 idecay=15 a=1 d=20 s=0 len=10 r=10 vol=0.3
+
+@sfx ui_hover
+layer: freq=1800 ratio=1 index=0 a=1 d=25 s=0 len=15 r=15 vol=0.12
+
+@sfx ui_open
+layer: freq=600 freq2=900 glide=80 ratio=1 index=0.8 index2=0 idecay=100 a=2 d=150 s=0 len=100 r=60 vol=0.3
+
+@sfx ui_close
+layer: freq=900 freq2=600 glide=80 ratio=1 index=0.8 index2=0 idecay=100 a=2 d=150 s=0 len=100 r=60 vol=0.3
+
+# ------------------------------------------------------------ endings
+
+# A C major chord swelling on strings with a bell above.
+@sfx ending_good
+layer: freq=130.8 ratio=1 index=1.4 fb=1 a=800 d=500 s=0.9 len=3000 r=2500 vol=0.3 vib=8 vibhz=5
+layer: freq=329.6 ratio=1 index=1.2 a=900 d=500 s=0.9 len=3000 r=2500 vol=0.25 vib=8 vibhz=4.5
+layer: freq=392 ratio=1 index=1.2 a=1000 d=500 s=0.9 len=3000 r=2500 vol=0.25 vib=8 vibhz=5.3
+layer: freq=523.3 ratio=1.4 index=3 index2=0.8 idecay=2000 a=2 d=4000 s=0 len=4000 r=2000 vol=0.25 delay=1200
+
+# A minor chord that sinks a semitone, with a low bell.
+@sfx ending_sad
+layer: freq=220 freq2=207.7 glide=2500 ratio=1 index=1.2 fb=1 a=900 d=500 s=0.9 len=3500 r=2500 vol=0.3 vib=10 vibhz=5
+layer: freq=261.6 freq2=246.9 glide=2500 ratio=1 index=1 a=1000 d=500 s=0.9 len=3500 r=2500 vol=0.25 vib=10 vibhz=4.6
+layer: freq=329.6 ratio=1 index=1 a=1100 d=500 s=0.9 len=3500 r=2500 vol=0.25 vib=10 vibhz=5.2
+layer: freq=110 ratio=1.4 index=4 index2=1 idecay=3000 a=2 d=6000 s=0 len=5000 r=2000 vol=0.3 delay=1500
+
+# A tam-tam over a low semitone that beats against itself, and a rumble.
+@sfx ending_dark
+layer: freq=55 ratio=1.41 index=10 index2=2 idecay=4000 fb=2 a=10 d=7000 s=0 len=6000 r=2000 vol=0.45
+layer: freq=58.3 ratio=2 index=2 a=1500 d=500 s=0.9 len=5000 r=3000 vol=0.35
+layer: noise=1 ncolor=0.98 a=2000 d=500 s=0.7 len=5000 r=3000 vol=0.4 trem=0.4 tremhz=0.5

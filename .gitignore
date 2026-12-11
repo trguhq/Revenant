@@ -1,0 +1,4 @@
+tools/rvtest
+tools/meshview
+tools/audiotest
+*.o

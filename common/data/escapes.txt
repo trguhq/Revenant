@@ -1,0 +1,123 @@
+# Revenant -- ways off the island.
+# @escape <id>: name (the vessel), look (seen broken or unready), need (a
+# line hinting at what is missing), helper (what the helper says of it),
+# ready (when it can go), depart (narration as the player leaves).
+
+@escape steam_launch
+name: the steam launch {list:ship}
+name: the launch {list:ship}
+name: the little steamer {list:ship}
+look: The launch lies at the jetty with her fire out and her brass gone green with salt.
+look: Her boiler is cold, and a gull has nested in the funnel.
+look: The engine is a puzzle of pipes, and some of the puzzle is missing.
+look: She rides low at her moorings, patient as a horse that has not been fed.
+need: Without coal, or something that will burn as well, she will never raise steam.
+need: There is a gap in the pipework where a valve should be. Someone has taken it, and not long ago.
+need: The water gauge is cracked; no one in their senses would fire the boiler without it.
+need: She wants a full bunker and a steady hand at the regulator.
+helper: Fire, water, and a valve that holds. Get me those and she'll fly.
+helper: She's sound. It's the island that isn't.
+helper: I've kept her ready for years. I never knew who for, till now.
+helper: Give me a head of steam and she'll make {town} by breakfast.
+ready: Steam hisses at the safety valve, and the launch trembles at her moorings like a dog that smells home.
+ready: The pressure gauge climbs and holds. She is ready.
+ready: Smoke stands up from the funnel, straight and black. The launch is waiting.
+depart: The screw bites, the jetty slides away, and the black shoulder of {island} falls astern in a long wake of sparks.
+depart: The launch beats out past the reef with her whistle shrieking, as though she, too, were glad to be gone.
+depart: You stand by the boiler for warmth and do not look back. The engine's beat is the steadiest heart you have heard in days.
+
+@escape cutter
+name: the cutter {list:ship}
+name: the sailing cutter {list:ship}
+name: the smugglers' cutter {list:ship}
+look: The cutter is hauled up on the slip, her mast unstepped and her sails in a mildewed heap.
+look: She is a fast, wicked-looking boat, built for running without lights, and she is going nowhere.
+look: Her rudder is gone, and her hull is scarred along the waterline where someone scraped off her name.
+need: Her mainsail is torn from luff to leech. She needs canvas, or something that will serve.
+need: She has no rudder. A boat without a rudder is only a raft with opinions.
+need: She wants a fair wind, a high tide, and someone who can read the reef in the dark.
+helper: She'll sail closer to the wind than anything on {island}. When she has a sail.
+helper: Built for the free trade. Never caught. Never will be, if we go tonight.
+helper: Get her afloat and I'll take her through the reef with my eyes shut. I've done it before, with my eyes shut.
+ready: The cutter swims at last, her new sail cracking in the wind, straining at the warp like a hound on a leash.
+ready: She sits trim on the water with her canvas bent on and her rudder shipped. Wind and tide serve.
+depart: The sail fills with a clap like a door slamming, and the cutter heels and leaps for the gap in the reef.
+depart: You slip out in the dark with no lights, as she was built to, and {island} is gone behind you before you have time to wish it goodbye.
+depart: Spray comes over the bow, salt and cold and clean. For the first time since the wreck, the sea feels like a road and not a wall.
+
+@escape ferry
+name: the ferry
+name: the {island} ferry
+name: the ferry-boat {list:ship}
+look: The ferry is drawn up on the shingle, chained to a post with a padlock the size of a fist.
+look: The ferry is sound, but no one will take her out.
+look: Fog lies on the crossing like wool. The ferry waits at the jetty with her oars shipped.
+need: The ferryman will not cross without the fare.
+need: The chain is locked, and the key is not here.
+need: The fog must lift, or someone must know the way through it.
+helper: One crossing, one fare. And don't look over the side.
+helper: I've rowed the dead over and I've rowed the living. The living complain more.
+helper: When the fog lifts and the fare's paid, we go. Not before.
+helper: Mind, the crossing's longer than it looks. It always is, going away.
+ready: The chain is off and the fare is paid. The ferryman takes his place at the oars and waits for you to step aboard.
+ready: The fog has thinned to a veil. The ferry is ready, and the tide is right.
+depart: The oars dip and rise, dip and rise, and the island slides back into the mist as though it had only been a rumour.
+depart: Halfway across the ferryman stops rowing and listens. You hear it too: bells, far down. Then he pulls on, and does not speak again till {town}.
+depart: The ferry noses out into the grey. You keep your eyes on the far shore, as you were told, and do not look over the side.
+
+@escape signal
+name: the packet {list:ship}
+name: the passing steamer {list:ship}
+name: the revenue cutter {list:ship}
+look: The beacon on the headland is a heap of sodden wood, black with old rain.
+look: The great lamp is dark, its lens cracked across like a frozen pond.
+look: Ships pass far out, their lights as small as sparks. None of them turns toward the island.
+need: The beacon needs fuel and fire, and the wood here is all wet.
+need: The lamp wants oil, and a whole lens to throw its light.
+need: No ship will see a signal by day. It must be lit at night.
+helper: Light the beacon after dark and the packet will see it. She passes {hour}, regular as church.
+helper: They'll not come for a candle. Give them a fire they can see from the mainland.
+helper: Many a ship's been drawn in by a false light here. Show a true one, and see what comes.
+ready: The beacon is built and dry and ready for the match.
+ready: Oil in the lamp, a whole glass, and the night coming on. All that is wanted is the light.
+depart: The fire roars up on the headland, and far out a ship's lights swing slowly round toward you, and a boat is lowered.
+depart: Rockets go up from the ship in answer, red and gold. Within the hour you are aboard, wrapped in a blanket, and the island is a dark shape with a fire on it.
+depart: The ship's boat grinds onto the shingle, and a sailor holds out a hand. You take it, and step off {island}, and the fire burns on behind you, telling no one anything now.
+
+@escape rowboat
+name: the rowing boat
+name: the old gig {list:ship}
+name: the jolly-boat of the {ship}
+look: The boat lies keel-up in the grass, with a hole in her you could put a fist through.
+look: There are no oars, only the rowlocks, empty as eye-sockets.
+look: Her seams have opened in the sun, and you can see daylight between the planks.
+need: She needs oars, or she is only a box on the water.
+need: The hole must be patched and the seams caulked, or she will sink before the reef.
+need: Rowing to {town} is a long pull. You will want the tide with you, and the weather fair.
+helper: Patch her, caulk her, and pray. That's all a rowing boat asks.
+helper: She's taken worse than this and floated. Mind, so has a coffin.
+helper: Go on the ebb. The sea will do half your rowing for you, if you let it.
+ready: The boat floats, dry inside, with a pair of oars across her thwarts.
+ready: Patched, caulked and afloat. She is small, but she is ready.
+depart: You pull until your hands blister and the island is a smudge, and then a line, and then nothing.
+depart: The ebb takes you, and the oars find their rhythm, and the island falls away astern with all its dead watching from the cliff.
+depart: It is a long, cold row. Every stroke is a word of a prayer you did not know you remembered. At dawn you see the harbour wall of {town}.
+
+@escape balloon
+name: the balloon {list:ship}
+name: the aerostat {list:ship}
+name: the great balloon {list:ship}
+look: The balloon lies across the meadow like a collapsed lung of oiled silk.
+look: The envelope is torn in a dozen places, and the basket is full of rainwater.
+look: The ropes are tangled, the ballast scattered, and there is nothing to fill her with.
+need: She needs gas, or a fire hot enough to lift her.
+need: The silk must be mended, every tear of it, or she will only flap.
+need: She wants rope to hold her, ballast to steady her, and a wind blowing toward the mainland.
+helper: Hot air or coal gas, it's all one to her. Fill her, and she'll rise.
+helper: I brought her here to study the storms. I never thought she'd carry anyone away from them.
+helper: Wait for a westerly. The wind is the only road there is, up there.
+ready: The balloon swells and rises, straining at her ropes, a great dark moon tethered to the meadow.
+ready: She is full and tight, and tugs at the basket like a living thing.
+depart: The ropes are cast off, and the ground lets go of you all at once, and {island} falls away beneath you, smaller and smaller, until it looks like what it always was: a stone in the sea.
+depart: You rise through the fog into sudden moonlight. Below, the island is lost in white, with only the church spire and the lighthouse showing, like two fingers raised in farewell.
+depart: The wind takes you east. You look down once and see figures on the strand, the living and the dead together, all looking up.

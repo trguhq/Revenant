@@ -1,4 +1,4 @@
-/* Revenant: what the game core asks of the platform it runs on.
+/* Revenant Arisen: what the game core asks of the platform it runs on.
  * The WebGL build implements these in JavaScript (web/revenant.js); a later
  * XGL build implements them in C with Sun XGL, /dev/audio and X11.
  *
@@ -45,6 +45,10 @@ typedef struct {
     float fog_near, fog_far;
 } RvLights;
 
+#ifdef __cplusplus
+extern "C" {
+#endif
+
 /* ---- memory and diagnostics ---- */
 void *plat_pages(u32 bytes);                  /* a large zeroed block, never freed */
 void plat_log(const char *msg);
@@ -76,5 +80,10 @@ void plat_import(void);
 u32 plat_entropy(void);                       /* for a fresh random seed */
 void plat_open_url(const char *url);
 void plat_quit(void);
+void plat_render_scale(float s);                /* draw at this share of the window's pixels */
+
+#ifdef __cplusplus
+}
+#endif
 
 #endif

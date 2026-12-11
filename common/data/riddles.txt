@@ -1,0 +1,684 @@
+# Revenant -- riddles.txt
+# Riddles posed by ghosts, witches, sphinx-like elders and locked doors.
+# q: lines are the riddle, in order; a: the answer; w: wrong answers.
+# Traditional riddles are quoted or paraphrased; the Old English riddles of
+# the Exeter Book are given in free modern paraphrase. Riddles marked
+# "original" are new, written in the traditional manner.
+
+@riddle sphinx
+q: What walks on four legs in the morning,
+q: on two at noon,
+q: and on three in the evening?
+a: a man
+w: a dog
+w: a crab
+w: a horse
+source: the riddle of the Sphinx (Greek, traditional)
+
+@riddle wisely_higher
+q: O what is higher than the tree?
+q: And what is deeper than the sea?
+a: heaven and hell
+w: the moon and a well
+w: a lark and a pearl
+source: traditional ballad, Riddles Wisely Expounded
+
+@riddle wisely_louder
+q: O what is louder than the horn?
+q: And what is sharper than the thorn?
+a: thunder and hunger
+w: a bell and a nail
+w: the sea and a sword
+source: traditional ballad, Riddles Wisely Expounded
+
+@riddle wisely_greener
+q: O what is greener than the grass?
+q: And what is worse than a woman was?
+a: poison and the devil
+w: an emerald and a witch
+w: envy and a liar
+source: traditional ballad, Riddles Wisely Expounded
+
+@riddle wisely_whiter
+q: O what is whiter than the milk?
+q: Or what is softer than the silk?
+a: snow and down
+w: a lily and a cloud
+w: chalk and a kitten's ear
+source: traditional ballad, Riddles Wisely Expounded
+
+@riddle cherry_stone
+q: How can there be a cherry
+q: that has no stone?
+a: a cherry in blossom
+w: a cherry in a pie
+w: a painted cherry
+source: traditional song, I Gave My Love a Cherry
+
+@riddle chicken_bone
+q: How can there be a chicken
+q: that has no bone?
+a: a chicken in the egg
+w: a chicken in the pot
+w: a weathercock
+source: traditional song, I Gave My Love a Cherry
+
+@riddle ring_end
+q: How can there be a ring
+q: that has no end?
+a: a ring when it is rolling
+w: a ring of smoke
+w: a fairy ring
+source: traditional song, I Gave My Love a Cherry
+
+@riddle baby_crying
+q: How can there be a baby
+q: with no crying?
+a: a baby sleeping
+w: a baby of wax
+w: a baby in a picture
+source: traditional song, I Gave My Love a Cherry
+
+@riddle exeter_bookworm
+q: A moth ate words. I thought it a marvel
+q: that a worm, a thief in the dark, should swallow
+q: the song of a man and his mighty sayings,
+q: and be not one whit the wiser for the words he ate.
+a: a bookworm
+w: a moth in wool
+w: a miser
+w: a scholar
+source: Exeter Book, Riddle 47 (Old English, paraphrased)
+
+@riddle exeter_fish
+q: My house is not quiet, but I am not loud.
+q: The Lord made us to travel together.
+q: I am swifter than he, and sometimes stronger,
+q: but he is more enduring. Sometimes I rest; he runs on.
+q: I live in him as long as I live. If we two part, I die.
+a: a fish in a river
+w: a soul in a body
+w: a sail on a ship
+w: a bird in the wind
+source: Exeter Book, Riddle 85 (Old English, paraphrased)
+
+@riddle exeter_ice
+q: I saw a wonder on the wave:
+q: the water had become bone.
+a: ice
+w: a whale's skeleton
+w: a sea-shell
+w: coral
+source: Exeter Book, Riddle 69 (Old English, paraphrased)
+
+@riddle exeter_swan
+q: My dress is silent when I walk the earth,
+q: or dwell among men, or stir the waters.
+q: Sometimes my trappings and the high air
+q: lift me over the houses of men,
+q: and then my garments sing aloud, clear and bright,
+q: a travelling spirit over flood and field.
+a: a swan
+w: an angel
+w: a ghost
+w: a ship under sail
+source: Exeter Book, Riddle 7 (Old English, paraphrased)
+
+@riddle exeter_iceberg
+q: A creature came over the waves, cold and lovely,
+q: calling from her keel to the land; terrible was her laughter,
+q: and sharp were her edges. She is the daughter of water,
+q: and the mother of water, and great with her own drowning child.
+a: an iceberg
+w: a mermaid
+w: a ship of war
+w: a storm cloud
+source: Exeter Book, Riddle 33 (Old English, paraphrased)
+
+@riddle exeter_moon
+q: I saw a creature carrying plunder between its horns,
+q: a bright vessel of the air, bringing home its spoil;
+q: but a greater one rose over the wall and drove it off,
+q: and it went away west, full of vengeance, and night fell.
+a: the moon
+w: a stag
+w: a longship
+w: a bull
+source: Exeter Book, Riddle 29 (Old English, paraphrased)
+
+@riddle exeter_pen
+q: I saw four fair creatures travelling together;
+q: their tracks were dark, their road was very black.
+q: Swift was their going; one flew through the air
+q: and dived under the wave.
+a: a pen and three fingers
+w: four crows
+w: four horses in the night
+w: the wind and the rain
+source: Exeter Book, Riddle 51 (Old English, paraphrased)
+
+@riddle exeter_anchor
+q: I fight with the wave and wrestle the wind;
+q: I go down into the dark to seek a strange land.
+q: If I hold, I am strong; if the stones fail me,
+q: the storm carries off what I was set to keep.
+a: an anchor
+w: a drowned man
+w: a fisherman's net
+w: a diver
+source: Exeter Book, Riddle 16 (Old English, paraphrased)
+
+@riddle nancy_etticoat
+q: Little Nancy Etticoat,
+q: in a white petticoat,
+q: and a red nose;
+q: the longer she stands,
+q: the shorter she grows.
+a: a candle
+w: a snowman
+w: an icicle
+w: a bride
+source: traditional English nursery riddle
+
+@riddle mother_twitchett
+q: Old Mother Twitchett has but one eye,
+q: and a long tail which she can let fly,
+q: and every time she goes over a gap,
+q: she leaves a bit of her tail in a trap.
+a: a needle and thread
+w: a kite
+w: a one-eyed cat
+w: a comet
+source: traditional English nursery riddle
+
+@riddle thirty_horses
+q: Thirty white horses upon a red hill,
+q: now they tramp, now they champ,
+q: now they stand still.
+a: teeth
+w: gravestones
+w: waves on the shore
+w: sheep on the hill
+source: traditional English nursery riddle
+
+@riddle st_ives
+q: As I was going to St. Ives,
+q: I met a man with seven wives;
+q: each wife had seven sacks,
+q: each sack had seven cats,
+q: each cat had seven kits.
+q: Kits, cats, sacks and wives,
+q: how many were going to St. Ives?
+a: one
+w: 2802
+w: 2401
+w: none
+source: traditional English nursery riddle
+
+@riddle egg_marble
+q: In marble walls as white as milk,
+q: lined with a skin as soft as silk,
+q: within a fountain crystal-clear,
+q: a golden apple doth appear.
+q: No doors there are to this stronghold,
+q: yet thieves break in and steal the gold.
+a: an egg
+w: a pearl
+w: a tomb
+w: a reliquary
+source: traditional English riddle
+
+@riddle icicle
+q: Lives in winter,
+q: dies in summer,
+q: and grows with its root upward.
+a: an icicle
+w: a turnip
+w: a bat
+w: a stalactite
+source: traditional English riddle
+
+@riddle chimney
+q: Black within and red without,
+q: four corners round about.
+a: a chimney
+w: a coffin
+w: a lantern
+w: a Bible
+source: traditional English riddle
+
+@riddle smoke
+q: A house full, a hole full,
+q: and you cannot gather a bowl full.
+a: smoke
+w: water
+w: darkness
+w: music
+source: traditional English riddle
+
+@riddle star
+q: Higher than a house,
+q: higher than a tree;
+q: oh, whatever can that be?
+a: a star
+w: a kite
+w: a church spire
+w: a rook
+source: traditional English nursery riddle
+
+@riddle sunshine
+q: Hick-a-more, Hack-a-more,
+q: hung on the kitchen door;
+q: nothing so long,
+q: and nothing so strong,
+q: as Hick-a-more, Hack-a-more,
+q: hung on the kitchen door.
+a: sunshine
+w: a horseshoe
+w: a rope
+w: a ham
+source: traditional English nursery riddle
+
+@riddle written_page
+q: The land was white,
+q: the seed was black;
+q: it will take a good scholar
+q: to riddle me that.
+a: a written page
+w: a ploughed field in snow
+w: a graveyard
+w: a magpie
+source: traditional English riddle
+
+@riddle coffin
+q: The man who made it did not want it;
+q: the man who bought it did not use it;
+q: the man who used it never saw it.
+a: a coffin
+w: a wedding ring
+w: a gallows
+w: a cradle
+source: traditional riddle
+
+@riddle river
+q: What has a mouth but never eats,
+q: a bed but never sleeps,
+q: and runs but never walks?
+a: a river
+w: a ghost
+w: a clock
+w: a road
+source: traditional riddle
+
+@riddle towel
+q: What grows wetter
+q: the more it dries?
+a: a towel
+w: the tide
+w: a mourner
+w: a sponge
+source: traditional riddle
+
+@riddle footsteps
+q: The more you take,
+q: the more you leave behind.
+a: footsteps
+w: breaths
+w: years
+w: lives
+source: traditional riddle
+
+@riddle tomorrow
+q: What is always coming,
+q: but never arrives?
+a: tomorrow
+w: the tide
+w: the ferry
+w: death
+source: traditional riddle
+
+@riddle letter_e
+q: The beginning of eternity,
+q: the end of time and space,
+q: the beginning of every end,
+q: and the end of every place.
+a: the letter E
+w: death
+w: God
+w: a circle
+source: Victorian parlour riddle
+
+@riddle letter_h
+q: 'Twas whispered in Heaven, 'twas muttered in hell,
+q: and echo caught faintly the sound as it fell;
+q: on the confines of earth 'twas permitted to rest,
+q: and the depths of the ocean its presence confessed.
+a: the letter H
+w: a prayer
+w: a sigh
+w: the name of God
+source: Catherine Maria Fanshawe, A Riddle (c. 1815)
+
+@riddle samson
+q: Out of the eater came forth meat,
+q: and out of the strong came forth sweetness.
+a: honey in a lion
+w: milk from a cow
+w: bread from a mill
+w: wine from a press
+source: Samson's riddle, Judges 14:14 (King James Version)
+
+@riddle promise
+q: What must you keep
+q: after you have given it?
+a: a promise
+w: a secret
+w: a kiss
+w: a gift
+source: traditional riddle
+
+@riddle silence
+q: Speak my name,
+q: and you break me.
+a: silence
+w: a spell
+w: a mirror
+w: a vow
+source: traditional riddle
+
+@riddle darkness
+q: The more of me there is,
+q: the less you see.
+a: darkness
+w: fog
+w: tears
+w: smoke
+source: traditional riddle
+
+@riddle secret
+q: If you have me, you want to share me;
+q: if you share me, you have not got me.
+a: a secret
+w: a sorrow
+w: a sweetheart
+w: a fortune
+source: traditional riddle
+
+@riddle name
+q: It belongs to you,
+q: yet others use it
+q: far more than you do.
+a: your name
+w: your grave
+w: your house
+w: your money
+source: traditional riddle
+
+@riddle son
+q: Brothers and sisters have I none,
+q: but that man's father is my father's son.
+a: my son
+w: myself
+w: my father
+w: my nephew
+source: traditional riddle
+
+@riddle nothing
+q: It is greater than God and more wicked than the Devil;
+q: the poor have it, the rich need it,
+q: and if you eat it, you die.
+a: nothing
+w: gold
+w: pride
+w: hunger
+source: traditional riddle
+
+@riddle grave
+q: I am a bed that no one rises from in the morning,
+q: made with a spade and never with a sheet;
+q: the longer my tenant keeps me, the lighter he grows.
+a: a grave
+w: a cradle
+w: a sickbed
+w: a hammock
+source: original, in the traditional manner
+
+@riddle key
+q: I have one tooth-comb and comb no hair;
+q: I sleep in pockets and wake in doors;
+q: I turn but once, and a world is opened or forbidden.
+a: a key
+w: a lock
+w: a ring
+w: a coin
+source: original, in the traditional manner
+
+@riddle candle
+q: The more I weep, the less I stand;
+q: my crown is the very thing that eats me;
+q: I die to light your way, and you blow me out for thanks.
+a: a candle
+w: a widow
+w: a lamp
+w: a martyr
+source: original, in the traditional manner
+
+@riddle bell
+q: I have a tongue and never taste,
+q: a mouth that opens to the sky;
+q: I speak at weddings and for the dead,
+q: and never once have I asked why.
+a: a bell
+w: a priest
+w: a raven
+w: a gun
+source: original, in the traditional manner
+
+@riddle sea
+q: I have no hands, yet I take the drowned;
+q: no voice, yet I sing all night;
+q: no churchyard, yet I keep more dead
+q: than all the churchyards in the land.
+a: the sea
+w: the earth
+w: the night
+w: the wind
+source: original, in the traditional manner
+
+@riddle shadow
+q: I walk beside you all the day,
+q: but at noon I am almost gone;
+q: by lamplight I am a giant,
+q: and in the dark I am nowhere and everywhere.
+a: a shadow
+w: a ghost
+w: a dog
+w: a conscience
+source: original, in the traditional manner
+
+@riddle clock
+q: I have a face but no eyes,
+q: and hands but no fingers;
+q: I go all day and never leave the room,
+q: and I strike, but never in anger.
+a: a clock
+w: a portrait
+w: a sundial
+w: a mirror
+source: traditional riddle, enlarged
+
+@riddle echo
+q: I answer every question in the voice of him who asks;
+q: I live in caves and churches and empty wells;
+q: I have no tongue, yet I always have the last word.
+a: an echo
+w: a parrot
+w: a ghost
+w: a priest
+source: original, in the traditional manner
+
+@riddle mirror
+q: I show the living their own faces
+q: and the dead nothing at all;
+q: in a house of mourning
+q: they hang a cloth upon me.
+a: a mirror
+w: a window
+w: a portrait
+w: a still pond
+source: original, in the traditional manner
+
+@riddle fog
+q: I come without feet and leave without wings;
+q: I put out the lighthouse without touching its lamp;
+q: I fill the whole harbour, and weigh nothing at all.
+a: fog
+w: night
+w: a ghost
+w: smoke
+source: original, in the traditional manner
+
+@riddle lighthouse
+q: I stand all night with one bright eye,
+q: and never sleep, and never weep;
+q: I warn the ships away from me,
+q: though I am lonely, and the rock is steep.
+a: a lighthouse
+w: a sentry
+w: the moon
+w: a widow at a window
+source: original, in the traditional manner
+
+@riddle hourglass
+q: I have two bellies and a narrow waist;
+q: what I hold falls from one into the other,
+q: and is never more nor less, and always running out.
+a: an hourglass
+w: a heart
+w: a mill
+w: a bellows
+source: original, in the traditional manner
+
+@riddle tide
+q: Twice a day I come to the door and knock;
+q: twice a day I go away again;
+q: I keep no hours, and yet the whole island keeps mine.
+a: the tide
+w: the postman
+w: the ferry
+w: the moon
+source: original, in the traditional manner
+
+@riddle gravestone
+q: I stand at the head of the bed
+q: but never wake the sleeper;
+q: I tell his name to every stranger,
+q: and never once to him.
+a: a gravestone
+w: a bedpost
+w: a nurse
+w: a guardian angel
+source: original, in the traditional manner
+
+@riddle wedding_ring
+q: I have no beginning and no end;
+q: I am bought by one and worn by another,
+q: and I bind them both until one of them is buried.
+a: a wedding ring
+w: a chain
+w: a halter
+w: a vow
+source: original, in the traditional manner
+
+@riddle moon
+q: I am a lamp that no man lit,
+q: a coin that no man can spend;
+q: I lose a little every night,
+q: and find it all again in the end.
+a: the moon
+w: a star
+w: a lighthouse
+w: hope
+source: original, in the traditional manner
+
+@riddle gibbet
+q: I have one leg and one arm,
+q: and from my arm there hangs a necklace;
+q: whoever wears it once
+q: will never need another.
+a: a gibbet
+w: a crane
+w: a weathervane
+w: a signpost
+source: original, in the traditional manner
+
+@riddle spade
+q: I break the earth for the living to eat,
+q: and break it again for the dead to sleep;
+q: the farmer and the sexton both call me friend.
+a: a spade
+w: a plough
+w: a pickaxe
+w: a sickle
+source: original, in the traditional manner
+
+@riddle rain
+q: I fall and never break;
+q: I run and have no legs;
+q: I am counted on the window-panes
+q: by those who cannot sleep.
+a: rain
+w: tears
+w: snow
+w: the hours
+source: original, in the traditional manner
+
+@riddle ghost
+q: I live in the house but pay no rent;
+q: I walk the stairs but leave no print;
+q: I was master here once, and I think I am master still.
+a: a ghost
+w: a cat
+w: a draught
+w: a mouse
+source: original, in the traditional manner
+
+@riddle wind
+q: I whistle without lips,
+q: I push without hands,
+q: I fly without wings;
+q: I am felt by all, and seen by none.
+a: the wind
+w: a spirit
+w: a bird
+w: a rumour
+source: original, in the traditional manner
+
+@riddle ink
+q: I am black as the raven and wet as the sea;
+q: a love-letter, a will and a curse are made of me.
+a: ink
+w: tar
+w: blood
+w: night
+source: original, in the traditional manner
+
+@riddle shroud
+q: I am the last coat a man will wear;
+q: it has no pockets, for he takes nothing with him,
+q: and no buttons, for he will not be taking it off.
+a: a shroud
+w: a uniform
+w: a nightgown
+w: a sail
+source: original, in the traditional manner
+
+@riddle letter
+q: I travel far without legs and speak without a mouth;
+q: I may carry a kiss across the sea,
+q: or a death, and I do not know which until I am opened.
+a: a letter
+w: a ship
+w: a bird
+w: a bottle
+source: original, in the traditional manner

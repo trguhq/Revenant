@@ -1,0 +1,167 @@
+# Revenant -- epitaphs.txt
+# Gravestone inscriptions. @list epitaph holds templates for the stone
+# (\n is a line break); @list epitaph.verse holds short verses that may be
+# added beneath. Verses are hymn lines and scripture (KJV), traditional
+# memorial verse, and original verse in the Victorian manner.
+
+@list epitaph
+Sacred to the Memory of\n{dead.full}\nwho departed this life {dead.died}\naged {dead.age} years.
+In Loving Memory of\n{dead.full}\nBorn {dead.born}. Died {dead.died}.\nThy will be done.
+Here lieth the body of\n{dead.full}\nwho died in the year of our Lord {dead.died}\naged {dead.age}.
+{dead.full}\n{dead.born} - {dead.died}\nLost at sea.\nThe sea shall give up her dead.
+In memory of\n{dead.full}\nwho was drowned off this island\nin the year {dead.died}, aged {dead.age}.\n{Dead.his} body was never recovered.
+{dead.full}\nFell asleep {dead.died}\nin sure and certain hope\nof the Resurrection.
+Here lies {dead.full},\nwho in {dead.age} years\nnever once told a lie,\nsave on this stone.
+{dead.full}\naged {dead.age}\n{Dead.he} hath done what {dead.he} could.
+Remember, friend, as you pass by,\nAs you are now, so once was I;\nAs I am now, so you must be;\nPrepare for death, and follow me.\n{dead.full}, {dead.died}
+Not dead, but sleeping.\n{dead.full}\n{dead.born} - {dead.died}
+Also {dead.full},\nbeloved {dead.husband} of the above,\nwho followed after\n{dead.died}.
+Also {dead.full},\n{dead.widower} of the above,\nreunited {dead.died}.
+Thy will be done.\n{dead.full}\ndied {dead.died}, aged {dead.age}.
+{dead.full}\naged {dead.age}\nSuffer the little children to come unto me.
+{dead.full}\nthe dearly beloved {dead.son} of a sorrowing house,\ntaken {dead.died}, aged {dead.age}.\nThe Lord gave, and the Lord hath taken away.
+Budded on earth to bloom in heaven.\n{dead.full}\naged {dead.age}
+{dead.full}\nwho was killed by a fall from the cliffs\n{dead.died}.\nIn the midst of life we are in death.
+{dead.full}\nwho perished in the wreck of the {ship}\n{dead.died}, aged {dead.age}.
+Erected by a sorrowing heart\nin memory of {dead.full}\n{dead.born} - {dead.died}
+Weep not for me.\n{dead.full}\naged {dead.age}
+{dead.full}\nwho departed this life {dead.died}.\nPeace, perfect peace.
+Pause, stranger, and consider:\n{dead.full} was {dead.age} years in the making\nand one night in the unmaking.\n{dead.died}
+{dead.full}\nDrowned {dead.died}\nThe sea is His, and He made it.
+{dead.full}\n{dead.born} - {dead.died}\nI shall go to {dead.him},\nbut {dead.he} shall not return to me.
+Underneath this sod lies\n{dead.full},\na good neighbour, an honest dealer,\nand an indifferent judge of weather.\n{dead.died}
+Here lies {dead.full},\nwho did not expect to die,\nand was very much surprised.\n{dead.died}
+{dead.full}\nHe giveth His beloved sleep.\n{dead.died}
+Gone home.\n{dead.full}\n{dead.died}
+{dead.full}\nwho was lost upon the waters\n{dead.died}, aged {dead.age}.\nThis stone stands for {dead.him};\nthe sea keeps the rest.
+In affectionate remembrance of\n{dead.full}\nwho died {dead.died}\naged {dead.age} years.\nGone, but not forgotten.
+{dead.full}\nAt rest.\n{dead.born} - {dead.died}\nUntil the day break,\nand the shadows flee away.
+Here lies one who loved not wisely.\n{dead.full}\n{dead.died}
+{dead.full}\n{dead.born} - {dead.died}\n{Dead.he} is not dead, but sleepeth.
+{dead.full}\nwhose name is known to God\nand to very few besides.\n{dead.died}
+Pray for the soul of\n{dead.full}\n{dead.died}\nR.I.P.
+Sacred to the memory of\n{dead.full}\nwho was cruelly murdered\nupon this island {dead.died}.\nVengeance is mine; I will repay, saith the Lord.
+{dead.full}\nwhose hand was cold before its time.\n{dead.died}
+{dead.full}\nwho died of a fever {dead.died}\naged {dead.age}.\nThy will, not mine.
+Here rests {dead.full},\nwho was born on this island in {dead.born}\nand never once left it\nuntil {dead.died}.
+{dead.full}\n{Dead.he} was a stranger,\nand we took {dead.him} in.\n{dead.died}
+{dead.full}\naged {dead.age}\nWho sleeps in Jesus, sleeps secure.
+To the memory of\n{dead.full}\nthis stone was raised\nby one who could not raise {dead.him}.\n{dead.died}
+Called home {dead.died}\n{dead.full}\naged {dead.age}\nBe thou faithful unto death.
+{dead.full}\nwho walked these cliffs in life,\nand walks them still, it is said.\n{dead.died}
+Here lies {dead.full}.\nDo not wake {dead.him}.
+{dead.full}\ndied {dead.died}.\nThe stone was paid for.\nThe grief was given freely.
+{dead.full}\nborn {dead.born}\ndied {dead.died}\nand that is all that need be said.
+In memory of\n{dead.full}\nwho was taken by the sea\n{dead.died}\nand given back.
+{dead.full}\n{dead.born} - {dead.died}\nAsleep in the arms of the sea.
+Beneath this turf doth {dead.full} lie,\nwho lived {dead.age} years, and longed to die.
+{dead.full}\nwho was struck by lightning in this churchyard\n{dead.died}.\nHis ways are not our ways.
+Here lies the body of {dead.full}.\nThe soul is elsewhere,\nand is respectfully requested\nto remain there.
+{dead.full}\nThe Lord gave, and the Lord hath taken away;\nblessed be the name of the Lord.\n{dead.died}
+{dead.full}\nwho kept the faith,\nand kept the light,\nand kept {dead.his} own counsel.\n{dead.died}
+In memory of {dead.full},\nwho was {dead.age}.\nWe shall not look upon {dead.his} like again.
+{dead.full}\n{dead.born} - {dead.died}\nFaithful, kind, and too soon gone.
+Stranger, tread softly:\n{dead.full}\nsleeps lightly.\n{dead.died}
+{dead.full}\naged {dead.age}\nIt is well with the child.
+Sacred to the memory of\n{dead.full},\nmaster mariner of this port,\nwho was lost with all hands\n{dead.died}.
+{dead.full}\naged {dead.age}\nFor ever with the Lord.
+{dead.full}\nwho died {dead.died}\nof a broken heart, the physician said,\nthough he wrote it down as fever.
+Here lies {dead.full}.\n{Dead.he} was warned.
+{dead.full}\nwho died {dead.died}\nwaiting.
+{dead.full}\n{dead.born} - {dead.died}\nLent, not given.
+Remember\n{dead.full}\nwhom no one else remembers.\n{dead.died}
+{dead.full}\nthe last of {dead.his} name.\n{dead.died}
+Erected by public subscription\nin memory of {dead.full}\nwho gave {dead.his} life\nto save others from the sea\n{dead.died}.
+{dead.full}\n{dead.job} of this parish\nwho departed {dead.died}\naged {dead.age}.\nWell done, thou good and faithful servant.
+Here sleeps {dead.full}\nuntil the trumpet sounds;\nlet no one sound it sooner.\n{dead.died}
+{dead.full}\n{dead.born} - {dead.died}\nWhat I was, you are;\nwhat I am, you shall be.
+In loving memory of\n{dead.full}\nwho was called away suddenly\n{dead.died}.\nWatch therefore.
+{dead.full}\nDied {dead.died}\nAged {dead.age}\nThe night is far spent, the day is at hand.
+Here lies {dead.full}\nwho was cast up by the sea\nand given Christian burial\nby the people of this island.\n{dead.died}
+{dead.full}\naged {dead.age}\nWhat {dead.he} was, God knows.\nGod keep {dead.him}.
+{dead.full}\nwho died {dead.died}\nin the faith of Christ\nand the fear of the sea.
+Mourn not.\n{dead.full}\n{dead.born} - {dead.died}\nI am not far.
+{dead.full}\n{dead.born} - {dead.died}\nOne of the faithful;\none of the few.
+
+@list epitaph.verse
+Abide with me; fast falls the eventide;\nThe darkness deepens; Lord, with me abide.
+Swift to its close ebbs out life's little day;\nEarth's joys grow dim, its glories pass away.
+Hold Thou Thy cross before my closing eyes;\nShine through the gloom, and point me to the skies.
+Lead, kindly Light, amid the encircling gloom,\nLead Thou me on!
+And with the morn those angel faces smile,\nWhich I have loved long since, and lost awhile.
+Eternal Father, strong to save,\nWhose arm hath bound the restless wave.
+O hear us when we cry to Thee\nFor those in peril on the sea.
+Rock of Ages, cleft for me,\nLet me hide myself in Thee.
+Jesu, Lover of my soul,\nLet me to Thy bosom fly,\nWhile the nearer waters roll,\nWhile the tempest still is high.
+Time, like an ever-rolling stream,\nBears all its sons away;\nThey fly, forgotten, as a dream\nDies at the opening day.
+O God, our help in ages past,\nOur hope for years to come,\nOur shelter from the stormy blast,\nAnd our eternal home.
+Safe in the arms of Jesus,\nSafe on His gentle breast.
+Asleep in Jesus! blessed sleep,\nFrom which none ever wakes to weep.
+Nearer, my God, to Thee,\nNearer to Thee!
+Shall we gather at the river,\nWhere bright angel feet have trod?
+Brief life is here our portion;\nBrief sorrow, short-lived care.
+Peace, perfect peace, in this dark world of sin?\nThe Blood of Jesus whispers peace within.
+Now the day is over,\nNight is drawing nigh,\nShadows of the evening\nSteal across the sky.
+For all the saints who from their labours rest.
+Thy way, not mine, O Lord,\nHowever dark it be.
+I heard the voice of Jesus say,\nCome unto Me and rest.
+Blessed are they that mourn:\nfor they shall be comforted.
+I know that my redeemer liveth.
+Precious in the sight of the Lord\nis the death of his saints.
+Be thou faithful unto death,\nand I will give thee a crown of life.
+Until the day break,\nand the shadows flee away.
+There the wicked cease from troubling;\nand there the weary be at rest.
+In my Father's house are many mansions.
+I have fought a good fight, I have finished my course,\nI have kept the faith.
+For here have we no continuing city,\nbut we seek one to come.
+The sea is his, and he made it.
+He maketh the storm a calm,\nso that the waves thereof are still.
+Then are they glad because they be quiet;\nso he bringeth them unto their desired haven.
+So teach us to number our days,\nthat we may apply our hearts unto wisdom.
+Our days on the earth are as a shadow,\nand there is none abiding.
+Watch therefore: for ye know not\nwhat hour your Lord doth come.
+The night cometh, when no man can work.
+As for man, his days are as grass:\nas a flower of the field, so he flourisheth.\nFor the wind passeth over it, and it is gone.
+Let not your heart be troubled,\nneither let it be afraid.
+Thou shalt come to thy grave in a full age,\nlike as a shock of corn cometh in in his season.
+And there was no more sea.
+The last enemy that shall be destroyed is death.
+Lovely and pleasant in their lives,\nand in their death they were not divided.
+He shall gather the lambs with his arm,\nand carry them in his bosom.
+Mark the perfect man, and behold the upright:\nfor the end of that man is peace.
+Sleep on now, and take your rest.
+Gone, but not forgotten.
+Not lost, but gone before.
+Though lost to sight, to memory dear.
+A light is from our household gone,\nA voice we loved is stilled;\nA place is vacant in our home\nWhich never can be filled.
+Afflictions sore long time I bore,\nPhysicians were in vain,\nTill God did please to give me ease\nAnd free me from my pain.
+The cup was bitter, the sting severe,\nTo part with one we loved so dear.
+This lovely bud, so young and fair,\nCalled hence by early doom,\nJust came to show how sweet a flower\nIn paradise would bloom.
+Life's race well run,\nLife's work well done,\nLife's crown well won,\nNow comes rest.
+Death is the gate of life.
+The tide that bore thee out to sea\nShall bring thee home again to me.
+Here the wind may cease to cry;\nHere the weary eyelids lie.
+We watched the lamp until the dawn;\nThe lamp burned on; the life was gone.
+Grieve not that the bell is tolled;\nThe gate is open, and the fold.
+No sound of oar, no sight of sail;\nThe harbour reached, beyond the gale.
+What the sea took, the Lord shall keep;\nRest, then, sailor; rest, and sleep.
+Short was the day, and long the night;\nGod grant the morning bring the light.
+We laid thee here where thou wouldst be,\nWithin the sound of the sea.
+Weep not: the grass will grow again,\nAnd love outlast the winter rain.
+One less to walk this island shore;\nOne more on that which needs no oar.
+The candle out, the curtain drawn;\nGood night, beloved, till the dawn.
+Not here, not here the heart is laid;\nOnly the house the heart had made.
+Earth to earth and dust to dust;\nThe Lord is merciful and just.
+The bell rang once, the bell rang twice;\nThe third time it was paradise.
+Mourn not the leaf that falls in May;\nThe tree is God's, and so the day.
+Here, out of reach of wind and wave,\nThe sea's own child has found a grave.
+When the last bell shall cease to toll,\nThe Lord have mercy on this soul.
+Sleep sound beneath the turf and stone;\nThou art not, though thou seem'st, alone.
+The sea is wide, the night is deep,\nAnd God is near to all who sleep.
+Tread softly here, for here is laid\nA heart that loved, and was afraid.
+Too soon the flower, too soon the frost;\nWhat heaven gains, the earth has lost.
+Lost in the storm; at rest in the calm.
+Long the watch and cold the light;\nNow the keeper's done. Good night.
+The waves that took thee could not keep;\nThe Lord has thee. Sleep, darling, sleep.
+I wait for thee beyond the bar;\nThe way is short, though it seem far.
+The rich man's dust, the poor man's dust,\nLie equal here, as all dust must.

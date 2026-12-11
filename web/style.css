@@ -1,0 +1,32 @@
+:root {
+  --bg: #07080b;
+  --fg: #d9cfb8;
+  --err: #e6a08a;
+}
+html, body {
+  margin: 0;
+  height: 100%;
+  overflow: hidden;
+  background: var(--bg);
+  color: var(--fg);
+  font-family: Georgia, "Times New Roman", serif;
+}
+#game {
+  display: block;
+  width: 100vw;
+  height: 100vh;
+  outline: none;
+  cursor: none;
+  touch-action: none;
+}
+#status {
+  position: fixed;
+  left: 50%;
+  top: 50%;
+  transform: translate(-50%, -50%);
+  font-size: 18px;
+  letter-spacing: 0.05em;
+  text-align: center;
+  max-width: calc(100vw - 32px);
+}
+.error { color: var(--err); }

@@ -1,4 +1,4 @@
-/* Revenant: building meshes from basic shapes.
+/* Revenant Arisen: building meshes from basic shapes.
  * GPL-3.0-or-later; see LICENSE.
  */
 #ifndef RV_MESH_H
@@ -7,80 +7,96 @@
 #include "rv_base.h"
 #include "rv_plat.h"
 
-#define MB_MAXV 65000
-#define MB_STACK 16
+/* What one built model became: one or more uploaded meshes. */
+struct Group {
+    short h[6];
+    short n;
+    void draw(const M4 *model, int flags, const float *tint = 0) const;
+    void free();
+};
 
-typedef struct {
+struct Col {
+    float r, g, b, a;
+};
+inline Col col(float r, float g, float b, float a = 1.0f) { Col c; c.r = r; c.g = g; c.b = b; c.a = a; return c; }
+Col hexcol(u32 rgb, float a = 1.0f);
+Col colscale(Col c, float s);
+Col colmix(Col a, Col b, float t);
+
+/* The mesh builder. Shapes are added in the current transform; when the
+ * builder fills it uploads what it has and goes on (or, when it is a
+ * per-frame builder, draws what it has). */
+struct MB {
+    enum { MAXV = 65000, STACK = 16 };
     RvVert *v;
     u16 *idx;
     int nv, ni, capv, capi;
-    RvArena *a;
-    float m[16];
-    float stack[MB_STACK][16];
+    Arena *a;
+    M4 m;
+    M4 stack[STACK];
     int sp;
-    float col[4];
+    Col c;
     u8 expo;
     float jitter;          /* random brightness per face, 0..0.2 */
     u32 jseed;
-    int detail;            /* 0 coarse .. 3 fine: segments of round things */
-    int handles[32];       /* meshes already uploaded when this one filled */
+    int detail;            /* 0 coarse .. 3 fine */
+    short handles[32];
     int nh;
-    int dyn, dyn_flags;    /* a per-frame builder: when full it draws and starts again */
-} RvMB;
+    bool dyn;
+    int dyn_flags;
 
-/* What one built model became: one or more uploaded meshes. */
-typedef struct { short h[6]; short n; } RvGroup;
-void rv_group_draw(const RvGroup *g, const float *model, int flags, const float *tint);
-void rv_group_free(RvGroup *g);
+    void init(Arena *ar, int capv, int capi);
+    void reset();
+    void color(Col k) { c = k; }
+    void color(float r, float g, float b) { c.r = r; c.g = g; c.b = b; }
+    void hex(u32 rgb) { float al = c.a; c = hexcol(rgb, al); }
+    void alpha(float al) { c.a = al; }
+    void exposure(float e) { expo = (u8)(rv_clampf(e, 0, 1) * 255.0f); }
 
-void mb_init(RvMB *b, RvArena *a, int capv, int capi);
-void mb_reset(RvMB *b);
-void mb_color(RvMB *b, float r, float g, float bl);
-void mb_hex(RvMB *b, u32 rgb);
-void mb_alpha(RvMB *b, float a);
-void mb_expo(RvMB *b, float e);
-u32 mb_hex_scale(u32 rgb, float s);
-u32 mb_hex_mix(u32 a, u32 b, float t);
+    void push();
+    void pop();
+    void identity() { m = M4::identity(); }
+    void mul(const M4 &t) { m = m * t; }
+    void translate(float x, float y, float z) { mul(M4::translate(x, y, z)); }
+    void translate(V3 p) { mul(M4::translate(p.x, p.y, p.z)); }
+    void rotate_x(float an) { mul(M4::rot_x(an)); }
+    void rotate_y(float an) { mul(M4::rot_y(an)); }
+    void rotate_z(float an) { mul(M4::rot_z(an)); }
+    void scale(float x, float y, float z) { mul(M4::scale(x, y, z)); }
+    void scale(float s) { mul(M4::scale(s, s, s)); }
 
-void mb_push(RvMB *b);
-void mb_pop(RvMB *b);
-void mb_identity(RvMB *b);
-void mb_translate(RvMB *b, float x, float y, float z);
-void mb_rotate_x(RvMB *b, float a);
-void mb_rotate_y(RvMB *b, float a);
-void mb_rotate_z(RvMB *b, float a);
-void mb_scale(RvMB *b, float x, float y, float z);
-void mb_mul(RvMB *b, const float *m);
+    void reserve(int nverts, int nidx);
+    int vert(V3 p, V3 n);
+    int vert(V3 p, V3 n, Col k);
+    void tri(int i0, int i1, int i2);
+    /* flat triangle and quad, counter-clockwise seen from the front */
+    void ftri(V3 p0, V3 p1, V3 p2);
+    void fquad(V3 p0, V3 p1, V3 p2, V3 p3);
+    /* two-sided flat quad */
+    void fquad2(V3 p0, V3 p1, V3 p2, V3 p3) { fquad(p0, p1, p2, p3); fquad(p3, p2, p1, p0); }
 
-void mb_reserve(RvMB *b, int nv, int ni);
-int mb_vert(RvMB *b, V3 p, V3 n);
-int mb_vert_c(RvMB *b, V3 p, V3 n, const float *col);
-void mb_tri(RvMB *b, int i0, int i1, int i2);
-/* flat triangle and quad (counter-clockwise seen from the front) */
-void mb_ftri(RvMB *b, V3 a, V3 c, V3 d);
-void mb_fquad(RvMB *b, V3 a, V3 c, V3 d, V3 e);
+    /* shapes */
+    void box(float x0, float y0, float z0, float x1, float y1, float z1, int faces = 63);
+    void boxc(float w, float h, float d) { box(-w / 2, 0, -d / 2, w / 2, h, d / 2); }  /* centred, on y=0 */
+    void cyl(float r0, float r1, float h, int segs, int caps = 3, bool smooth = false);
+    void sphere(float r, int segs, int rings, bool smooth = true) { ellipsoid(r, r, r, segs, rings, smooth); }
+    void ellipsoid(float rx, float ry, float rz, int segs, int rings, bool smooth = true);
+    void disk(float r, int segs);
+    void lathe(const float *prof, int np, int segs, bool smooth = false);
+    void prism(const float *xz, int n, float y0, float y1, int caps = 3);
+    void torus(float R, float r, int segs, int sides);
+    void gable(float w, float d, float h, float over);   /* ridge along x */
+    void hip(float w, float d, float h, float over);
+    void pyramid(float w, float d, float h);
+    void wedge(float w, float d, float h);
+    void tube(V3 a, V3 b, float r0, float r1, int segs);   /* a cylinder between two points */
 
-/* shapes, in the current transform */
-void mb_box(RvMB *b, float x0, float y0, float z0, float x1, float y1, float z1);
-void mb_box_open(RvMB *b, float x0, float y0, float z0, float x1, float y1, float z1, int faces);
-void mb_cyl(RvMB *b, float r0, float r1, float h, int segs, int caps, int smooth);
-void mb_sphere(RvMB *b, float r, int segs, int rings, int smooth);
-void mb_ellipsoid(RvMB *b, float rx, float ry, float rz, int segs, int rings);
-void mb_disk(RvMB *b, float r, int segs);
-void mb_lathe(RvMB *b, const float *prof, int np, int segs, int smooth);
-void mb_prism(RvMB *b, const float *xz, int n, float y0, float y1, int caps);
-void mb_torus(RvMB *b, float R, float r, int segs, int sides);
-void mb_gable(RvMB *b, float w, float d, float h, float over);   /* roof over x -w/2..w/2, z -d/2..d/2 */
-void mb_hip(RvMB *b, float w, float d, float h, float over);
-void mb_pyramid(RvMB *b, float w, float d, float h);
-void mb_wedge(RvMB *b, float w, float d, float h);
+    int segs(int base) const;
 
-int mb_segs(RvMB *b, int base);   /* segments scaled by detail */
-
-/* upload what has been built into g (which may then hold several meshes) */
-void mb_finish(RvMB *b, RvGroup *g);
-/* a per-frame builder: everything added is drawn with flags by mb_dyn_end */
-void mb_dyn_begin(RvMB *b, int flags);
-void mb_dyn_end(RvMB *b);
+    void finish(Group *g);          /* upload */
+    void dyn_begin(int flags);      /* a per-frame builder */
+    void dyn_end();
+    void flush();
+};
 
 #endif

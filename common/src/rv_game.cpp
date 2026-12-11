@@ -1959,7 +1959,7 @@ void move_player(float dt)
         G.go_hs = G.go_npc = -1;
         V3 fwd = v3(-rv_sin(G.cam_yaw), 0, -rv_cos(G.cam_yaw));
         V3 right = v3(-fwd.z, 0, fwd.x);
-        move = norm(fwd * fz + right * fx * -1.0f) * speed;
+        move = norm(fwd * fz + right * fx) * speed;
         if (fz < 0) move = move * 0.6f;    /* stepping back is slower */
     } else if (G.npath > 0 && G.ipath < G.npath) {
         V3 t = G.path[G.ipath];

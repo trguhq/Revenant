@@ -310,9 +310,21 @@ void main() { gl_FragColor = vCol; }`;
     if (c.startsWith('Numpad') && c.length === 7) return c.charCodeAt(6);
     return KEYS[c] || 0;
   }
-  let audioCtx = null;
+  // Browsers let a page make sound only after a click or a key press (some
+  // allow it at once). Audio is started as soon as the game is running, and
+  // resumed by the first click or key anywhere; until then a hint says so.
+  let audioCtx = null, started = false;
+  const soundHint = document.getElementById('soundhint');
+  function audioState() {
+    const on = audioCtx && audioCtx.state === 'running';
+    if (soundHint) soundHint.style.display = started && !on ? 'block' : 'none';
+  }
   function wantAudio() {
-    if (audioCtx || !exports) return;
+    if (!started) return;
+    if (audioCtx) {
+      if (audioCtx.state === 'suspended') audioCtx.resume().then(audioState, audioState);
+      return;
+    }
     const AC = window.AudioContext || window.webkitAudioContext;
     if (!AC) return;
     try { audioCtx = new AC({ sampleRate: 22050 }); } catch (e) { audioCtx = new AC(); }
@@ -327,12 +339,15 @@ void main() { gl_FragColor = vCol; }`;
       for (let i = 0; i < n; i++) { L[i] = i16[b + i * 2] / 32768; R[i] = i16[b + i * 2 + 1] / 32768; }
     };
     node.connect(audioCtx.destination);
-    if (audioCtx.state === 'suspended') audioCtx.resume();
+    audioCtx.onstatechange = audioState;
+    if (audioCtx.state === 'suspended') audioCtx.resume().then(audioState, audioState);
+    audioState();
   }
+  for (const ev of ['pointerdown', 'keydown', 'touchend'])
+    window.addEventListener(ev, wantAudio, { capture: true });
   function scale() { return (window.devicePixelRatio || 1) * renderScale; }
   window.addEventListener('keydown', (e) => {
     if (!exports) return;
-    wantAudio();
     const k = keyCode(e);
     if (k) exports.rv_key(k, 1);
     if (e.key && e.key.length === 1 && !e.ctrlKey && !e.metaKey) exports.rv_char(e.key.charCodeAt(0));
@@ -346,7 +361,6 @@ void main() { gl_FragColor = vCol; }`;
   });
   canvas.addEventListener('mousedown', (e) => {
     if (!exports) return;
-    wantAudio();
     const b = e.button === 0 ? 0 : e.button === 2 ? 1 : 2;
     exports.rv_button(b, 1);
     e.preventDefault();
@@ -370,7 +384,6 @@ void main() { gl_FragColor = vCol; }`;
   }
   canvas.addEventListener('touchstart', (e) => {
     if (!exports) return;
-    wantAudio();
     const p = touchPos(e.touches[0]);
     exports.rv_mouse(p[0], p[1]);
     touchCount = e.touches.length;
@@ -430,6 +443,8 @@ void main() { gl_FragColor = vCol; }`;
     exports.rv_start(canvas.width, canvas.height);
     status.style.display = 'none';
     exports.rv_focus(1);
+    started = true;
+    wantAudio();
     let last = performance.now();
     function frame(now) {
       resize();

@@ -39,6 +39,11 @@ jobs:
           rm -f _site/web/wasm_glue.cpp
           cp -r common/data _site/common/data
           cp index.html _site/index.html
+          # tag the page's files with this commit, so browsers fetch new ones
+          v="${GITHUB_SHA::12}"
+          sed -i -e "s|href=\"style.css\"|href=\"style.css?v=$v\"|" \
+                 -e "s|src=\"revenant.js\"|src=\"revenant.js?v=$v\"|" _site/web/index.html
+          grep -q "revenant.js?v=$v" _site/web/index.html
 
       - uses: actions/upload-pages-artifact@v3
         if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request'

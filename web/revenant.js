@@ -6,6 +6,10 @@
 
 (function () {
   const DATA = '../common/data/';
+  // The published page loads this script as revenant.js?v=<commit>; the same
+  // tag goes on everything else it fetches, so a browser never mixes files
+  // from two versions out of its cache.
+  const VER = (document.currentScript && new URL(document.currentScript.src).search) || '';
   const canvas = document.getElementById('game');
   const status = document.getElementById('status');
   let wasm = null, memory = null, exports = null;
@@ -411,7 +415,7 @@ void main() { gl_FragColor = vCol; }`;
   async function load() {
     status.textContent = 'Loading...';
     const enc = new TextEncoder();
-    const resp = await fetch('revenant.wasm');
+    const resp = await fetch('revenant.wasm' + VER);
     if (!resp.ok) throw new Error('revenant.wasm: ' + resp.status);
     const bytes = await resp.arrayBuffer();
     const inst = await WebAssembly.instantiate(bytes, { env });
@@ -420,11 +424,11 @@ void main() { gl_FragColor = vCol; }`;
     memory = exports.memory;
     if (exports.__wasm_call_ctors) exports.__wasm_call_ctors();
     exports.rv_boot();
-    const man = await fetch(DATA + 'manifest.txt');
+    const man = await fetch(DATA + 'manifest.txt' + VER);
     if (!man.ok) throw new Error('manifest.txt: ' + man.status);
     const names = (await man.text()).split('\n').map(s => s.trim()).filter(s => s && s[0] !== '#');
     const files = await Promise.all(names.map(async (n) => {
-      const r = await fetch(DATA + n);
+      const r = await fetch(DATA + n + VER);
       return r.ok ? [n, new Uint8Array(await r.arrayBuffer())] : null;
     }));
     for (const f of files) {

@@ -53,7 +53,7 @@ motive: You followed {lover.first}'s last letter, which spoke of a cottage in a 
 motive: You came because the mainland had given up on {lover.first}, and you had not.
 intro: The path from the shore runs down into a hollow where the mist lies like milk in a bowl. At the bottom, a thread of smoke. At the top, a church spire, watching.
 intro: {Island} is two islands: the one with the church and the one with the hollow. The people of the first will not speak of the second, except to pray against it.
-intro: You come ashore at {village} as the bell rings for a meeting in the church. The subject, a boy tells you, is the witch. It is always the witch.
+intro: The church bell of {village} is ringing for a meeting as the sea puts you ashore. The subject, you will learn, is the witch. It is always the witch.
 backstory: For three hundred years a woman has lived in the hollow, and for three hundred years the parish has tried to be rid of her. The register records her burial four times.
 backstory: {Witch.name} cured the cattle-murrain of {year}, and the village thanked {witch.him} with a mob. When the mob reached the hollow, the hollow was not there.
 backstory: A former vicar wrote that the witch keeps the island's sorrows in jars upon a shelf, and that every jar broken lets one out.
@@ -89,7 +89,7 @@ motive: An advertisement in a {town} paper offered work on {island} to 'a person
 motive: A letter in a stranger's hand told you that {lover.first} could be had back, for a price. You could not leave the letter unanswered.
 intro: Storm clouds stack over {island} like slates on a roof, and from the folly on the cliff a thin blue light flickers between the lightning strokes.
 intro: The churchyard of {church} has iron cages over its newest graves. Mortsafes, the sexton calls them. He does not say what they are meant to keep out -- or in.
-intro: You come ashore to find every grave in the yard newly turfed, and the sexton sitting among them with a loaded fowling-piece across his knees.
+intro: Even from the shore you can see that every grave in the churchyard has been newly turfed, and that the sexton sits among them with a fowling-piece across his knees.
 backstory: For two winters the graves of {island} have been robbed: not of rings and coffin-plates, but of their tenants, always the freshest, always on a night of storm.
 backstory: {Villain.name} bought the folly on the cliff and filled it with copper wire and glass jars. The island assumed it was a telegraph. It was not a telegraph.
 backstory: The coffin that went into the ground under {lover.first}'s name was heavier than it should have been, and the sexton who noticed was paid to forget.
@@ -120,9 +120,9 @@ places: cemetery church chapel mausoleum gibbet woods
 motive: {Lover.first} was buried on {island} in {month}. In {season}, {lover.he} wrote to you.
 motive: You came because the letters kept arriving in {lover.first}'s hand, and each one smelled more of earth.
 motive: You came because a sailor in {town} swore he had seen {lover.first} on the quay at midnight, waiting for a boat to {island}.
-intro: The ferry leaves you at the jetty at dusk and does not wait. Up the hill a lamp is burning in the mausoleum, and someone inside is singing a song you once taught {lover.first}.
+intro: The ferry turned back in the swell and left you to fight the last of it alone. Up the hill a lamp is burning in the mausoleum, and someone inside is singing a song you once taught {lover.first}.
 intro: {Island} smells of turned earth and lilies. On the lych-gate someone has chalked a cross, and someone else has rubbed it out.
-intro: The villagers bolt their doors as you pass. An old woman presses a sprig of rowan into your hand and tells you, quite kindly, that it is too late.
+intro: Above the beach the villagers are bolting their doors. Someone has left a sprig of rowan on the shingle beside you, tied with a strip of black.
 backstory: The dead of {island} were once buried face down, with a sickle across the throat. The new vicar thought this barbarous and put a stop to it.
 backstory: When {witch.name} was hanged on {island}, {witch.he} swore that whoever was most dearly loved on the island would never lie quiet. The island has been careful about love ever since.
 backstory: Three years ago a corpse was found sitting upright in its coffin, its fingernails worn to the quick. The parish said the coffin had been dropped.
@@ -154,9 +154,9 @@ places: mansion pond garden orangery folly woods
 motive: {Lover.first} wrote from {island} that you had arrived the day before, and how glad {lover.he} was to see you. You had not yet left {town}.
 motive: You came to {island} to marry {lover.first}, and found the banns already read, and a guest in the best bedroom with your face.
 motive: A photograph came in the post: you, standing before a house on {island} you have never visited, smiling a smile you do not own.
-intro: On the jetty a figure in your coat lifts a hand to you, then turns and walks up into the trees. The ferryman looks from it to you, and crosses himself.
-intro: The house on {island} has a hundred windows, and in one of them, as you climb the drive, you see yourself watching you arrive.
-intro: The innkeeper hands you a key before you speak. 'Back again so soon? You left your gloves.' They are your gloves.
+intro: As you dragged yourself out of the surf, a figure on the jetty in your coat lifted a hand to you, then turned and walked up into the trees. You are wearing your coat.
+intro: The house on {island} has a hundred windows, and in one of them, as you look up from the shore, you see yourself watching you arrive.
+intro: In your pocket, where it was not when you sailed, is the key to a room at the inn on {island}, and a note: 'Back again so soon? You left your gloves.'
 backstory: The founder, {founder.name}, met {founder.himself} in the garden one evening and was dead by Michaelmas. The family has avoided mirrors since.
 backstory: On {island} they call it the fetch: the double that comes to fetch you. To see it by morning is long life. To see it by night is the other thing.
 backstory: The pond in the garden is said to show the drowned their living faces, and the living their drowned ones.
@@ -184,9 +184,9 @@ places: church cemetery hermitage village cottage wayside_cross
 motive: You came to {island} to bury your father, who left word that he was to lie in {church}'s yard and that 'the old custom' was to be kept.
 motive: A solicitor in {town} paid your passage to {island} to settle an estate. He did not mention that the estate came with a duty.
 motive: You came because you had done something in {town} that no priest would absolve, and you had heard there was someone on {island} who would take it from you for a crust and a coin.
-intro: On {island} the dead are laid out with a loaf upon the breast and a bowl of ale beside them. You arrive to find six corpses laid so, and no one to eat.
+intro: On {island} the dead are laid out with a loaf upon the breast and a bowl of ale beside them. There are six laid so this week, and no one to eat.
 intro: The bell of {church} has tolled for a week. The sexton will not dig, the vicar will not bury, and the village waits for someone who does not come.
-intro: A crowd at the lych-gate parts for you, and an old woman says, 'He's come, then,' and nobody looks relieved.
+intro: From the water you saw a crowd at the lych-gate above the shore, and an old woman's voice came down to you: 'So it's come, then.' Nobody sounded relieved.
 backstory: For three hundred years {island} kept a sin-eater: a beggar who ate bread from the breast of the dead and took their sins into himself, so that they might go clean to God.
 backstory: The last sin-eater lived by the wayside cross. He died in {month} with a sin in him that he could not swallow, and since then no one on {island} has been able to die properly.
 backstory: The sin-eater was shunned in life; folk crossed the road from him and burned his bowl after. The island fed its sins to one man and then despised him for being full.
@@ -256,8 +256,8 @@ places: fairy_circle stone_circle hill cottage village well woods
 motive: You came to {island} as tutor to {child.first}, a child described in the letter as 'lately much altered'.
 motive: You came because your sister's child was born on {island}, and your sister writes that it is not the child she bore.
 motive: The parish of {church} sent to {town} for a doctor of the mind. You were the only one who would go.
-intro: The child who meets you at the jetty is small, pale and very old about the eyes. It takes your hand and says your name before anyone has told it.
-intro: In every cottage window on {island} hangs an open pair of iron scissors. A boy tells you they keep the good people out. He does not say what keeps them in.
+intro: The child who watched you crawl out of the sea was small, pale and very old about the eyes. It said your name before anyone had told it, and then it was gone.
+intro: In every cottage window on {island} hangs an open pair of iron scissors. They keep the good people out, you will be told. No one will say what keeps them in.
 intro: A ring of mushrooms on the hill has been fenced with iron hurdles. Within it the grass is greener than anywhere on {island}, and quite dry in the rain.
 backstory: The good people of the hill have always taken children from {island}, and left their own in the cradles: thin, sharp-eyed, hungry things that do not grow.
 backstory: {Child.first} was christened at {church}. On the way home the cart passed the fairy ring at dusk, and the child in the shawl stopped crying, and has not cried since.
@@ -324,7 +324,7 @@ motive: You were sent by the Board of Health in {town} to report on a fever that
 motive: You came to {island} to dig. An antiquary's letter promised Roman coins in the orchard. The antiquary has not answered since.
 intro: The orchard on {island} bears out of season, and the fruit is very red. No one eats it. The children are told it is for the pigs, and the pigs will not touch it.
 intro: Every house in {village} has a faded red cross on its door, scrubbed and repainted, scrubbed and repainted, for two hundred years.
-intro: The sexton stops you at the orchard gate. 'Not there,' he says. 'Never dig there. There's forty under the apples, and they're waiting to be prayed for.'
+intro: The sexton, they say, stops strangers at the orchard gate. 'Not there. Never dig there. There's forty under the apples, and they're waiting to be prayed for.'
 backstory: When the pestilence came to {island} on a trading ship, the sick were shut in their houses and the doors nailed fast. Forty died. They were buried in a pit under the orchard, without rites.
 backstory: A woman of the village was blamed for the sickness and hanged for a witch on the green. The sickness did not stop, but by then nobody was counting.
 backstory: The island doctor of those days kept a ledger of every door he nailed shut. The ledger is in the doctor's house still. The present doctor has not read it.
@@ -462,7 +462,7 @@ motive: You came to {island} because a medium in {town} told you {lover.first} w
 motive: {Lover.first} died before you could say what you meant to say. You came to {island} to say it.
 motive: You came as a sceptic, to expose the medium who has been taking money from {lover.first}'s grieving family. You did not expect {lover.first} to answer.
 intro: In the drawing room of the house on {island} the chairs are set in a circle about a draped table, and the candles have been burning for an hour already.
-intro: The medium meets you at the door in black silk. 'They have been waiting,' she says. 'One of them very impatiently.'
+intro: The medium's last letter is still in your pocket, pulped by the sea, but you know it by heart: 'They have been waiting. One of them very impatiently.'
 intro: A tambourine lies on the hall table beside a slate, and on the slate is a word chalked in a hand you know too well.
 backstory: The house on {island} has held sittings every Friday since its lady was found dead in the blue room, in the reign of the second George.
 backstory: The medium came to {island} with a cabinet, a speaking-trumpet and a trunk of muslin. The muslin is for the spirits. The spirits came anyway.
@@ -634,7 +634,7 @@ motive: A portrait of {lover.first} was hung at the Academy, and everyone who sa
 motive: You came to buy back the portrait of {lover.first} that was sold to pay {lover.his} family's debts. The new owner will not sell.
 intro: The gallery of the house on {island} is hung with portraits, every sitter young and lovely, every one painted by the same hand.
 intro: The house on {island} has no mirrors. In their places hang paintings, and the paintings watch you pass.
-intro: An old servant shows you to the gallery and says, 'Mind you don't sit for the painter.' He is twenty-three, he tells you. He looks seventy.
+intro: The letter from the house is still in your pocket, its ink run by the sea: 'Mind you don't sit for the painter.' It is signed by a servant who gives his age as twenty-three.
 backstory: {Villain.name} came to {island} to paint, and found that on the island a likeness, well enough taken, takes the years from the sitter and keeps them in the paint.
 backstory: The lady of the house sat for her portrait in the reign of the second George. The portrait is still young. The lady died at twenty-six, of extreme old age.
 backstory: There is a locked room at the top of the folly where the painter keeps the portraits that have gone wrong.
@@ -670,7 +670,7 @@ motive: You came because {lover.first} told you, the night before {lover.he} die
 motive: You came to {island} to hear the drowned bells. Everyone who loses someone at sea comes to hear the bells, sooner or later.
 intro: At low water, if the sea is calm, you can see the tops of walls far out on the sand off {island}, and the stump of a tower, and something glinting in it.
 intro: On Sunday mornings, before the bell of {church} rings, other bells ring first: faint, deep, out at sea.
-intro: The ferryman ships his oars halfway across and sits listening, and you hear it too: a peal, rung by drowned hands, coming up through the keel.
+intro: Before the boat went over, the ferryman shipped his oars and sat listening, and you heard it too: a peal, rung by drowned hands, coming up through the keel.
 backstory: There was a parish beyond {island} once, with a church and a hundred houses, guarded from the sea by a well that had to be kept covered. One night the cover was left off, and the sea came up through the well and took the parish by morning.
 backstory: The bells of the drowned church still ring. The old people say they ring for every soul the sea takes, and that the dead hear them and come up the sand to church.
 backstory: The keeper of the well was blamed and called a witch, and when {witch.he} died the island would not bury {witch.him}. {Witch.he} lies under the sand with the parish {witch.he} lost.
@@ -706,7 +706,7 @@ motive: {Lover.first} speaks every night in your dreams from a house on {island}
 motive: You came because the doctors say {lover.first} died last {season}, and the mesmerist says {lover.he} did not, and you need to know which of them is lying.
 intro: In a bedroom of the house on {island}, {lover.first} lies with open eyes, perfectly still, breathing once a minute. When you speak, {lover.his} lips move.
 intro: The house on {island} is very quiet. Even the clocks have been stopped, at the mesmerist's direction, so as not to disturb the sleeper.
-intro: You meet the doctor leaving the house, white-faced. 'Whatever you do,' he says, 'do not let the sleeper be woken.'
+intro: The doctor's telegram is still in your pocket, sodden but legible: WHATEVER YOU DO STOP DO NOT LET THE SLEEPER BE WOKEN.
 backstory: {Villain.name} put {lover.first} into the magnetic sleep at the moment of death, and {lover.he} has lain between the worlds ever since, neither dying nor living.
 backstory: It is known in the science of magnetism that a sleeper can be held at the threshold for a time. No one knows for how long, or what waits on the far side when the sleep ends.
 backstory: Visitors to the house have heard {lover.first} speak in the night, in a voice that comes from much further away than the bed.
@@ -739,7 +739,7 @@ motive: A letter reached you in {town} in {lover.first}'s hand, dated after the 
 motive: You came to {island} to find the necromancer, because you wanted what the necromancer has, and you were ashamed of wanting it.
 intro: Every grave in the yard of {church} stands open, the earth heaped neatly beside it like bedclothes turned back. The coffin lids have been unscrewed from inside.
 intro: At night the dead of {island} work the fields. The harvest has never been better. The living keep indoors and do not look out.
-intro: A procession passes you on the cliff road at dusk: twelve figures in grave-clothes walking in step, and behind them someone living, carrying a lantern and weeping.
+intro: From the water, as you struggled in, you saw a procession on the cliff road: twelve figures in grave-clothes walking in step, and behind them someone living, carrying a lantern and weeping.
 backstory: {Villain.name} came to {island} after a death, and bought the old house and the crypt beneath it, and the vicar soon found that his burials were not staying buried.
 backstory: The rites need grave-dirt, a name, and something the dead loved in life. The graves of the island have been robbed of all three.
 backstory: Those the necromancer raises are obedient, tireless and silent. Their families say they were never so well behaved in life, and then cannot stop weeping.

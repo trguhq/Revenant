@@ -107,6 +107,7 @@ void inv_add(int t)
         sfx("pickup");
     }
     if (th.step >= 0) step_done(th.step);
+    if (t == S.open_thing && !G.opened) game_examine(t);
     /* the story may want another of the same, not yet made: if it is a
      * tool that is never used up, this one serves for both */
     for (int k = 0; k < S.nthing && !used_up(th.def); ++k) {
@@ -164,7 +165,19 @@ void know_goal(int kind)
     if (g >= 0 && !S.goal[g].known) {
         S.goal[g].known = true;
         sfx("quest");
+        char t[120];
+        game_messagef("Added to your tasks: %s.", goal_title(S.goal[g], t, sizeof t));
     }
+}
+
+/* the opening has been dealt with: its quest is known, and whoever waited
+ * on the shore may go about their business */
+void open_done()
+{
+    if (G.opened) return;
+    G.opened = true;
+    if (S.open_goal >= 0) know_goal(S.goal[S.open_goal].kind);
+    if (S.open_npc >= 0) G.npc[S.open_npc].flags &= (u16)~NF_WAIT;
 }
 
 void step_done(int s)
@@ -582,18 +595,24 @@ bool game_new_q(const NewGame &ng, const Quality &q)
         r.think_t = (float)i * 0.37f;
     }
     /* the player wakes where the sea left them */
-    int start = W.find_place("beach");
-    if (start < 0) start = W.find_place("shipwreck");
-    if (start < 0) start = W.find_place("docks");
-    if (start < 0) start = 0;
-    const Place &sp = W.place[start];
-    V3 at = len(sp.entry) > 0.01f ? sp.entry : sp.pos;
-    /* step inland until dry */
-    V3 inland = norm(v3(-at.x, 0, -at.z) + v3(0.001f, 0, 0));
-    for (int k = 0; k < 40 && (W.T.height(at.x, at.z) < 0.5f || W.blocked(at, 0.35f, AREA_ISLAND)); ++k) at = at + inland * 1.5f;
-    at.y = W.ground(at + v3(0, 2, 0), AREA_ISLAND);
-    G.pos = at;
-    G.yaw = rv_atan2(inland.x, inland.z);
+    G.pos = S.spawn_pos;
+    G.yaw = S.spawn_yaw;
+    /* and someone may be waiting there */
+    if (S.open_npc >= 0) {
+        NpcRt &r = G.npc[S.open_npc];
+        V3 fwd = v3(rv_sin(G.yaw), 0, rv_cos(G.yaw)), side = v3(fwd.z, 0, -fwd.x);
+        V3 at = G.pos + fwd * 2.4f;
+        for (int k = 0; k < 10; ++k) {
+            V3 c = G.pos + fwd * (2.4f + 0.4f * k) + side * (k & 1 ? -0.9f : 0.9f);
+            c.y = W.ground(c + v3(0, 1.5f, 0), AREA_ISLAND);
+            if (!W.blocked(c, 0.35f, AREA_ISLAND) && W.T.height(c.x, c.z) > 0.3f) { at = c; break; }
+        }
+        at.y = W.ground(at + v3(0, 1.5f, 0), AREA_ISLAND);
+        r.pos = r.dest = at;
+        r.area = AREA_ISLAND;
+        r.yaw = rv_atan2(G.pos.x - at.x, G.pos.z - at.z);
+        r.flags |= NF_WAIT;
+    }
     G.cam_yaw = G.yaw + RV_PI;
     G.cam_pitch = 0.32f;
     G.cam_dist = 7.0f;
@@ -1131,6 +1150,7 @@ void game_examine(int t)
     G.pop_thing = t;
     G.pop_note = S.thing[t].note;
     rep(M_CURIOSITY, 0.3f);
+    if (t == S.open_thing) open_done();
     if (S.thing[t].note >= 0) {
         int ni = S.thing[t].note;
         if (!G.note_read[ni]) {
@@ -1244,6 +1264,34 @@ bool escape_ready()
     return true;
 }
 
+bool fresh(const NpcRt &r, int topic) { return !(r.asked & (1u << topic)); }
+
+/* a threat that would make them give up what they hold back */
+bool threat_works(int n)
+{
+    const Npc &np = S.npc[n];
+    return !is_ghost(n) && G.metric[M_STRENGTH] >= 4 && np.step >= 0 && !(S.step[np.step].flags & SF_DONE) &&
+           S.step[np.step].tmpl == T_PERSUADE && np.gives >= 0;
+}
+
+int npc_open_step(int n);
+
+/* asking for help again only when there is something new in it: another
+ * matter, a riddle to try again, or a refusal they might now take back */
+bool help_worth(int n)
+{
+    const NpcRt &r = G.npc[n];
+    if (fresh(r, TP_HELP)) return true;
+    int s = npc_open_step(n);
+    if (s < 0 || (S.step[s].flags & SF_DONE)) return false;
+    if (r.help_step != s + 1) return true;
+    switch (S.step[s].tmpl) {
+    case T_RIDDLE: return S.npc[n].riddle >= 0;
+    case T_PERSUADE: return npc_attitude(n) > r.help_att;
+    default: return false;
+    }
+}
+
 void build_choices(int n)
 {
     Dialog &D = G.dlg;
@@ -1281,31 +1329,36 @@ void build_choices(int n)
         if (want || ((item_def(d).kind == IK_GIFT || item_def(d).kind == IK_FOOD) && !is_ghost(n) && D.nch < 5))
             dlg_add(CH_GIVE, TP_GIVE, TN_KIND, t, g_frame.fmt("[Give %s]", item_def(d).name));
     }
-    /* talk */
+    /* talk: each thing is asked of each person once */
     int who_tone = ASK_TONES[cr.below(6)];
     if (!(r.flags & NF_INTRO)) dlg_add(CH_TOPIC, TP_WHO, who_tone, 0, player_line(TP_WHO, who_tone));
     int it = ASK_TONES[cr.below(5)];
-    dlg_add(CH_TOPIC, TP_ISLAND, it, 0, player_line(TP_ISLAND, it));
-    /* someone to ask about */
+    if (fresh(r, TP_ISLAND)) dlg_add(CH_TOPIC, TP_ISLAND, it, 0, player_line(TP_ISLAND, it));
+    /* someone to ask about, not yet asked about */
     subject_npc = -1;
     static const int ROLES[] = {R_LOVER, R_HELPER, R_WITCH, R_VILLAIN, R_GHOST, R_ELDER};
     for (int k = 0; k < 6 && subject_npc < 0; ++k) {
         int ri = ROLES[(k + (int)(G.played / 40.0f)) % 6];
         int si = S.role[ri];
-        if (si >= 0 && si != n) subject_npc = si;
+        if (si >= 0 && si != n && !(r.asked_about & (1u << ri))) subject_npc = si;
     }
     if (subject_npc >= 0) {
         int at = ASK_TONES[cr.below(5)];
         dlg_add(CH_TOPIC, TP_ABOUT, at, subject_npc, player_line(TP_ABOUT, at));
     }
     int ht = att >= ATT_FRIENDLY ? TN_KIND : ASK_TONES[cr.below(5)];
-    dlg_add(CH_TOPIC, TP_HELP, ht, 0, player_line(TP_HELP, ht));
-    if (np.role == R_LOVER || att >= ATT_FRIENDLY) dlg_add(CH_TOPIC, TP_FLIRT, TN_CHARM, 0, player_line(TP_FLIRT, TN_CHARM));
-    if (is_ghost(n) || rv_streq(np.arch->id, "widow") || att == ATT_HOSTILE)
-        dlg_add(CH_TOPIC, is_ghost(n) ? TP_PRAY : TP_COMFORT, is_ghost(n) ? TN_PIOUS : TN_KIND, 0,
-                player_line(is_ghost(n) ? TP_PRAY : TP_COMFORT, is_ghost(n) ? TN_PIOUS : TN_KIND));
-    if (cr.chance(0.5f)) dlg_add(CH_TOPIC, TP_INSULT, TN_RUDE, 0, player_line(TP_INSULT, TN_RUDE));
-    else dlg_add(CH_TOPIC, TP_THREATEN, TN_THREAT, 0, player_line(TP_THREATEN, TN_THREAT));
+    if (help_worth(n)) dlg_add(CH_TOPIC, TP_HELP, ht, 0, player_line(TP_HELP, ht));
+    if ((np.role == R_LOVER || att >= ATT_FRIENDLY) && fresh(r, TP_FLIRT))
+        dlg_add(CH_TOPIC, TP_FLIRT, TN_CHARM, 0, player_line(TP_FLIRT, TN_CHARM));
+    int ct = is_ghost(n) ? TP_PRAY : TP_COMFORT;
+    if ((is_ghost(n) || rv_streq(np.arch->id, "widow") || att == ATT_HOSTILE) && fresh(r, ct))
+        dlg_add(CH_TOPIC, ct, is_ghost(n) ? TN_PIOUS : TN_KIND, 0, player_line(ct, is_ghost(n) ? TN_PIOUS : TN_KIND));
+    /* a hard word: an insult or a threat, whichever is left; a threat again
+     * when it would now get somewhere */
+    bool ins = fresh(r, TP_INSULT), thr = fresh(r, TP_THREATEN) || threat_works(n);
+    if (ins && thr) { if (cr.chance(0.5f)) thr = false; else ins = false; }
+    if (ins) dlg_add(CH_TOPIC, TP_INSULT, TN_RUDE, 0, player_line(TP_INSULT, TN_RUDE));
+    else if (thr) dlg_add(CH_TOPIC, TP_THREATEN, TN_THREAT, 0, player_line(TP_THREATEN, TN_THREAT));
     dlg_add(CH_BYE, TP_BYE, TN_PLAIN, 0, player_line(TP_BYE, TN_PLAIN));
 }
 
@@ -1452,8 +1505,21 @@ void talk_to(int n)
     game_npc_label(n, D.who, sizeof D.who);
     if (r.flags & NF_DEAD) { rv_strcpy(D.line, "They will never speak again.", sizeof D.line); D.nch = 0; dlg_add(CH_BYE, TP_BYE, 0, 0, "[Leave]"); return; }
     int att = npc_attitude(n);
-    npc_say(n, att_key(att));
-    if (np.role == R_LOVER && !(r.flags & NF_INTRO)) {
+    bool opening = n == S.open_npc && !G.opened && S.opening;
+    if (opening) {
+        /* the opening: what they came down to the shore to say */
+        TextCtx c;
+        ctx_clear(&c, np.voice);
+        c.speaker = &np.p;
+        dlg_line(rec_text(S.opening, "line", &c));
+        if (np.role == R_LOVER) r.flags |= NF_INTRO;
+        open_done();
+    } else {
+        npc_say(n, att_key(att));
+    }
+    if (opening) {
+        /* the opening speech is enough for one meeting */
+    } else if (np.role == R_LOVER && !(r.flags & NF_INTRO)) {
         const char *l = rec_text(S.theme, "lover_line", 0);
         TextCtx c;
         ctx_clear(&c, np.voice);
@@ -1640,9 +1706,32 @@ void game_dialog_choose(int i)
     } else {
         react(n, ch.tone);
         NpcRt &r = G.npc[n];
+        if (ch.kind == CH_TOPIC && ch.topic < 16) r.asked |= (u16)(1u << ch.topic);
+        if (ch.topic == TP_ABOUT && ch.arg >= 0 && S.npc[ch.arg].role >= 0) r.asked_about |= (u16)(1u << S.npc[ch.arg].role);
+        if (ch.topic == TP_HELP) {
+            r.help_step = (short)(npc_open_step(n) + 1);
+            r.help_att = (s8)npc_attitude(n);
+        }
         switch (ch.topic) {
         case TP_WHO: npc_say(n, "intro"); r.flags |= NF_INTRO; game_npc_label(n, D.who, sizeof D.who); break;
-        case TP_ISLAND: npc_say(n, "island"); break;
+        case TP_ISLAND: {
+            /* the islanders tell the island's past, a piece at a time */
+            const Npc &np = S.npc[n];
+            int b = 1 + G.told;
+            bool local = np.role < 0 || np.role == R_ELDER || np.role == R_HELPER || np.role == R_CHILD;
+            if (b < 3 && S.backstory[b] && S.backstory[b][0] && local && npc_attitude(n) != ATT_HOSTILE) {
+                TextCtx c;
+                ctx_clear(&c, rv_hash2(np.voice, (u32)b));
+                c.speaker = &np.p;
+                dlg_line(text_frame("{Since you ask.|Everyone here knows it, so you may as well.|They don't like it told, but I'll tell it.|You'll hear it soon enough; better from me.}", &c));
+                dlg_line(text_frame(S.backstory[b], &c));
+                ++G.told;
+                rep(M_CURIOSITY, 1.0f);
+            } else {
+                npc_say(n, "island");
+            }
+            break;
+        }
         case TP_ABOUT: subject_npc = ch.arg; npc_say(n, "gossip"); break;
         case TP_HELP: ask_help(n); if (D.riddle >= 0) return; break;
         case TP_FLIRT: rep(M_CHARM, 0.5f); npc_say(n, npc_attitude(n) >= ATT_FRIENDLY ? "greet.affection" : "refuse"); break;
@@ -2069,6 +2158,13 @@ void update_npc(int n, float dt)
     bool same = r.area == G.area;
     V3 goal = np.home_pos;
     float speed = 1.4f;
+    if (r.flags & NF_WAIT) {
+        goal = r.dest;                     /* waiting on the shore */
+    } else if (r.area != np.area && !(r.flags & NF_FOLLOW)) {
+        /* brought out of doors by the opening: home again once out of sight */
+        goal = r.pos;
+        if (!same || dp > 30.0f) { r.pos = np.home_pos; r.area = np.area; r.yaw = np.home_yaw; goal = r.pos; }
+    }
     bool chase = same && (r.flags & NF_ANGRY) && (np.aggressive || np.state == NS_UNDEAD || is_ghost(n)) && dp < 25.0f;
     if (r.flags & NF_FOLLOW) {
         if (!same) { r.area = (u8)G.area; r.pos = G.pos - v3(rv_sin(G.yaw), 0, rv_cos(G.yaw)) * 1.5f; }

@@ -408,10 +408,17 @@ void popup_intro()
     int np = 0;
     TextCtx c;
     ctx_clear(&c, rv_hash2(S.ng.seed, 0x1a7u));
+    if (S.open_thing >= 0) c.item = thing_name(S.open_thing);
     if (S.intro) paras[np++] = text_frame(S.intro, &c);
-    for (int i = 0; i < 3; ++i)
-        if (S.backstory[i] && S.backstory[i][0]) paras[np++] = text_frame(S.backstory[i], &c);
+    /* the first of the island's past; the islanders tell the rest */
+    if (S.backstory[0] && S.backstory[0][0]) paras[np++] = text_frame(S.backstory[0], &c);
     if (S.motive) paras[np++] = text_frame(S.motive, &c);
+    /* and what meets you on the shore */
+    if (S.opening && S.opening->has("intro")) {
+        Rng r;
+        r.seed(S.ng.seed, "opening.intro");
+        paras[np++] = text_frame(S.opening->pick("intro", r), &c);
+    }
     float th = 0;
     for (int i = 0; i < np; ++i) th += g_draw.wrap_height(FONT_ROMAN, 15 * s, tw, paras[i], 1.5f) + 12 * s;
     float ph = rv_min(g_app.h - 30 * s, 150 * s + th + 60 * s);
@@ -437,19 +444,36 @@ void popup_examine()
     int t = G.pop_thing;
     if (t < 0) { G.popup = POP_NONE; return; }
     const ItemDef &d = item_def(S.thing[t].def);
-    float w = rv_min(g_app.w - 40 * s, 600 * s), ph = 300 * s;
+    float w = rv_min(g_app.w - 40 * s, 640 * s);
+    float isz = 200 * s;
+    float tw = w - isz - 64 * s;
+    /* what is written of it: the opening's object says what it means, which
+     * is the first quest; anything else, what it is */
+    TextCtx c;
+    ctx_clear(&c, rv_hash2(S.ng.seed, (u32)t));
+    c.item = thing_name(t);
+    const char *para[8];
+    int np = 0;
+    if (t == S.open_thing && S.opening && S.opening->has("text")) {
+        for (int i = 0; i < S.opening->count("text") && np < 8; ++i) para[np++] = text_frame(S.opening->get("text", i), &c);
+    } else {
+        para[np++] = d.desc ? text_frame(d.desc, &c) : "";
+        if (d.examine && d.examine[0] && d.examine != d.desc) para[np++] = text_frame(d.examine, &c);
+    }
+    float th = 0;
+    for (int i = 0; i < np; ++i) th += g_draw.wrap_height(i ? FONT_ITALIC : FONT_ROMAN, 14 * s, tw, para[i], 1.45f) + 8 * s;
+    float ph = rv_min(g_app.h - 30 * s, rv_max(300 * s, 62 * s + th + 60 * s));
     float x = (g_app.w - w) * 0.5f, y = (g_app.h - ph) * 0.45f;
     ui_panel(x, y, w, ph);
-    float isz = 200 * s;
     g_draw.rect(x + 20 * s, y + 30 * s, isz, isz, col(0.05f, 0.04f, 0.035f, 0.9f));
     char nm[96];
     rv_strcpy(nm, thing_name(t), sizeof nm);
     text_cap(nm);
-    float tx = x + 40 * s + isz, tw = w - isz - 64 * s;
+    float tx = x + 40 * s + isz;
     ui_heading(tx, y + 26 * s, 20 * s, nm);
     float ty = y + 62 * s;
-    ty += g_draw.text_wrap(FONT_ROMAN, tx, ty, 14 * s, tw, UI_INK, d.desc ? d.desc : "", 1.45f) + 10 * s;
-    if (d.examine && d.examine[0]) g_draw.text_wrap(FONT_ITALIC, tx, ty, 14 * s, tw, UI_DIM, d.examine, 1.45f);
+    for (int i = 0; i < np && ty < y + ph - 60 * s; ++i)
+        ty += g_draw.text_wrap(i ? FONT_ITALIC : FONT_ROMAN, tx, ty, 14 * s, tw, i ? UI_DIM : UI_INK, para[i], 1.45f) + 8 * s;
     float by = y + ph - 46 * s;
     if (ui_button(UI_ID(0) + (4 << 24), tx, by, 110 * s, 30 * s, "Hold it")) { G.held = t; G.popup = POP_NONE; }
     if (ui_button(UI_ID(1) + (4 << 24), tx + 120 * s, by, 110 * s, 30 * s, "Close") || g_in.pressed[KEY_ESC]) G.popup = POP_NONE;
@@ -828,12 +852,15 @@ void hud_frame(float dt)
                     if (e.area != G.area || e.kind == HS_WATER || e.kind == HS_FEATURE) continue;
                     if (e.kind == HS_ITEM && (e.flags & HF_TAKEN)) continue;
                     float d = dist2d(e.pos, G.pos) - e.r;
+                    /* until the first quest is found, what gives it comes first */
+                    if (!G.opened && S.open_thing >= 0 && S.thing[S.open_thing].at == i) d -= 1.5f;
                     if (d < bd && rv_fabs(e.pos.y - G.pos.y) < 2.5f) { bd = d; best = i; }
                 }
+                /* people are spoken to from a little further off */
                 int bn = -1;
                 for (int n = 0; n < S.nnpc; ++n) {
                     if (!npc_visible(n) || (G.npc[n].flags & NF_DEAD)) continue;
-                    float d = dist2d(G.npc[n].pos, G.pos) - 0.4f;
+                    float d = dist2d(G.npc[n].pos, G.pos) - 1.2f - (!G.opened && n == S.open_npc ? 1.5f : 0.0f);
                     if (d < bd) { bd = d; bn = n; best = -1; }
                 }
                 int v[10];

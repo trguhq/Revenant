@@ -19,7 +19,7 @@ namespace {
 const u32 SET_MAGIC = 0x52565331u;   /* RVS1 */
 const u32 CHAR_MAGIC = 0x52564331u;  /* RVC1 */
 const u32 SAVE_MAGIC = 0x52564731u;  /* RVG1 */
-const u32 SAVE_VERSION = 2;
+const u32 SAVE_VERSION = 3;
 
 struct Out {
     u8 *p;
@@ -251,8 +251,6 @@ void char_save()
 
 /* -------------------------------------------------------------- tracker */
 
-namespace {
-
 const char *goal_title(const Goal &g, char *buf, int cap)
 {
     const char *t = "{Island}";
@@ -276,12 +274,22 @@ const char *goal_title(const Goal &g, char *buf, int cap)
     return buf;
 }
 
-}  // namespace
-
 int game_tracker(char lines[][200], int *indent, int *steps, int cap)
 {
     Story &S = g_story;
     int n = 0;
+    /* until the opening is dealt with, it is the one thing to do */
+    if (!g_game.opened && S.opening && S.open_goal >= 0 && !S.goal[S.open_goal].known && n + 1 < cap) {
+        TextCtx c;
+        ctx_clear(&c, rv_hash2(S.ng.seed, 0x0be7u));
+        if (S.open_thing >= 0) c.item = thing_name(S.open_thing);
+        text_expand(lines[n], 200, "{Ashore|Come ashore|Cast up} on {island}", &c);
+        text_cap(lines[n]);
+        indent[n] = 0; steps[n] = -1; ++n;
+        text_expand(lines[n], 200, S.opening->get_def("task", "Look about you."), &c);
+        text_cap(lines[n]);
+        indent[n] = 1; steps[n] = -1; ++n;
+    }
     for (int g = 0; g < S.ngoal && n < cap; ++g) {
         const Goal &gl = S.goal[g];
         if (!gl.known) continue;
@@ -387,7 +395,8 @@ void put_game(Out &o)
     o.u8_((u32)G.ninv);
     for (int i = 0; i < G.ninv; ++i) o.i16(G.inv[i]);
     o.u8_((u32)G.doom_stage);
-    o.u8_((u32)(G.released | (G.rested << 1) | (G.bargained << 2) | (G.resurrected << 3)));
+    o.u8_((u32)(G.released | (G.rested << 1) | (G.bargained << 2) | (G.resurrected << 3) | (G.opened << 4)));
+    o.u8_((u32)G.told);
     o.u8_((u32)g_sky.weather);
     for (int i = 0; i < MAX_NOTES; ++i) o.u8_(G.note_read[i]);
     for (int i = 0; i < MAX_PLACES; ++i) o.u8_(G.visited[i]);
@@ -406,6 +415,7 @@ void put_game(Out &o)
         const NpcRt &r = G.npc[n];
         o.u8_(np.state); o.u32_(np.look.skin); o.i16(np.want); o.i16(np.gives); o.i16(np.step);
         o.v3_(r.pos); o.f32(r.yaw); o.u8_(r.area); o.f32(r.hp); o.u16_(r.flags); o.f32(r.regard);
+        o.u16_(r.asked); o.u16_(r.asked_about); o.i16(r.help_step); o.u8_((u8)r.help_att);
     }
     /* the world's changes */
     for (int h = 0; h < W.nhs; ++h) {
@@ -487,6 +497,8 @@ bool game_load_blob(const u8 *data, int len)
     G.doom_stage = (int)i.u8_();
     u32 fl = i.u8_();
     G.released = fl & 1; G.rested = (fl >> 1) & 1; G.bargained = (fl >> 2) & 1; G.resurrected = (fl >> 3) & 1;
+    G.opened = (fl >> 4) & 1;
+    G.told = (u8)i.u8_();
     g_sky.weather = (int)i.u8_();
     for (int k = 0; k < MAX_NOTES; ++k) G.note_read[k] = (u8)i.u8_();
     for (int k = 0; k < MAX_PLACES; ++k) G.visited[k] = (u8)i.u8_();
@@ -507,6 +519,7 @@ bool game_load_blob(const u8 *data, int len)
         np.state = (u8)i.u8_(); np.look.skin = i.u32_(); np.want = (short)i.i16(); np.gives = (short)i.i16();
         np.step = (short)i.i16();
         r.pos = i.v3_(); r.yaw = i.f32(); r.area = (u8)i.u8_(); r.hp = i.f32(); r.flags = (u16)i.u16_(); r.regard = i.f32();
+        r.asked = (u16)i.u16_(); r.asked_about = (u16)i.u16_(); r.help_step = (short)i.i16(); r.help_att = (s8)i.u8_();
         if (r.flags & NF_DEAD) { r.pose.act = ACT_DEAD; }
     }
     for (int h = 0; h < nhs; ++h) {

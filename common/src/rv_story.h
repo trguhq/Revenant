@@ -56,7 +56,7 @@ enum NpcState { NS_LIVING, NS_GHOST, NS_WITCH, NS_UNDEAD };
 enum {
     NF_MET = 1, NF_DEAD = 2, NF_FOLLOW = 4, NF_HIDDEN = 8,      /* hidden: not yet summoned or found */
     NF_GAVE = 16, NF_ANGRY = 32, NF_RIDDLE_OK = 64, NF_INTRO = 128, NF_FREED = 256, NF_STRUCK = 512,
-    NF_WANT_KNOWN = 1024
+    NF_WANT_KNOWN = 1024, NF_WAIT = 2048      /* wait: kept on the shore by the opening */
 };
 
 struct Npc {
@@ -196,6 +196,17 @@ struct Story {
     int nnote;
     int max_points;         /* all the points there are */
     int lover_grave;        /* hotspot, or -1 */
+
+    /* where the player comes ashore, and what meets them there: the opening
+     * gives the first of the goals, and the rest are found on the island */
+    V3 spawn_pos;
+    float spawn_yaw;
+    short spawn_place;
+    const Rec *opening;
+    short open_goal;        /* the goal it gives, or -1 */
+    short open_npc;         /* the person waiting there, or -1 */
+    short open_thing;       /* the paper lying there, or -1 */
+    char vehicle[48], vehicle_place[64];
 };
 
 extern Story g_story;

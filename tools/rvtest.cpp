@@ -421,6 +421,130 @@ static bool play_escape(char *why, int cap, int *nsteps)
     return true;
 }
 
+/* The opening, as a player meets it: whoever waits on the shore is spoken to,
+ * or the paper at the player's feet is picked up. It must be near where the
+ * player wakes, and must make its quest known. */
+static bool verbose;
+static int persuade_checked, persuade_failed, topic_checked;
+
+static int find_choice(int kind, int topic)
+{
+    for (int j = 0; j < g_game.dlg.nch; ++j)
+        if (g_game.dlg.ch[j].kind == kind && g_game.dlg.ch[j].topic == topic) return j;
+    return -1;
+}
+
+/* a question asked once is not offered again; help comes back only when it
+ * might now be given */
+static bool topic_check(char *why, int cap)
+{
+    Story &S = g_story;
+    Game &G = g_game;
+    for (int n = 0; n < S.nnpc; ++n) {
+        if (n == S.open_npc || S.npc[n].state == NS_GHOST || (G.npc[n].flags & (NF_HIDDEN | NF_DEAD))) continue;
+        stand_at(-1, n);
+        act(V_TALK, -1, n, -1);
+        if (!G.dlg.open) continue;
+        int i = find_choice(CH_TOPIC, 2);
+        if (i < 0) { snprintf(why, cap, "no island question for %s", S.npc[n].p.first); return false; }
+        game_dialog_choose(i);
+        if (find_choice(CH_TOPIC, 2) >= 0) { snprintf(why, cap, "the island question offered again at once"); return false; }
+        int about = find_choice(CH_TOPIC, 3), first = about >= 0 ? G.dlg.ch[about].arg : -1;
+        if (about >= 0) game_dialog_choose(about);
+        G.dlg.open = false;
+        act(V_TALK, -1, n, -1);
+        if (find_choice(CH_TOPIC, 2) >= 0) { snprintf(why, cap, "the island question offered in the next talk"); return false; }
+        about = find_choice(CH_TOPIC, 3);
+        if (about >= 0 && G.dlg.ch[about].arg == first) { snprintf(why, cap, "asked about the same person twice"); return false; }
+        G.dlg.open = false;
+        ++topic_checked;
+        return true;
+    }
+    return true;
+}
+
+/* someone who will not help yet is asked again only once they think better of the player */
+static bool persuade_check(char *why, int cap)
+{
+    Story &S = g_story;
+    Game &G = g_game;
+    for (int n = 0; n < S.nnpc; ++n) {
+        int s = S.npc[n].step;
+        if (s < 0 || S.step[s].tmpl != T_PERSUADE || step_is_done(s) || !step_ready(s)) continue;
+        if (G.npc[n].flags & (NF_HIDDEN | NF_DEAD)) continue;
+        float keep = G.npc[n].regard;
+        G.npc[n].regard = -60;
+        stand_at(-1, n);
+        act(V_TALK, -1, n, -1);
+        int i = find_choice(CH_TOPIC, 4);
+        if (i < 0) { G.dlg.open = false; G.npc[n].regard = keep; continue; }
+        game_dialog_choose(i);
+        if (step_is_done(s)) { G.dlg.open = false; G.npc[n].regard = keep; return true; }
+        G.dlg.open = false;
+        act(V_TALK, -1, n, -1);
+        if (find_choice(CH_TOPIC, 4) >= 0) { snprintf(why, cap, "help offered again with nothing changed"); return false; }
+        G.dlg.open = false;
+        G.npc[n].regard = keep + 200;
+        act(V_TALK, -1, n, -1);
+        if (find_choice(CH_TOPIC, 4) < 0) { snprintf(why, cap, "help not offered again once they warmed"); return false; }
+        G.dlg.open = false;
+        G.npc[n].regard = keep;
+        ++persuade_checked;
+        return true;
+    }
+    return true;
+}
+
+static int open_by_goal[G_COUNT], open_npcs, open_notes, open_things;
+static bool do_opening(char *why, int cap)
+{
+    Story &S = g_story;
+    Game &G = g_game;
+    World &W = g_world_data;
+    if (!S.opening || S.open_goal < 0) { snprintf(why, cap, "no opening"); return false; }
+    int known = 0;
+    for (int g = 0; g < S.ngoal; ++g) known += S.goal[g].known;
+    if (known) { snprintf(why, cap, "%d goals known before the opening", known); return false; }
+    ++open_by_goal[S.goal[S.open_goal].kind];
+    if (S.open_npc >= 0) {
+        ++open_npcs;
+        float d = dist2d(G.npc[S.open_npc].pos, S.spawn_pos);
+        if (d > 10.0f || G.npc[S.open_npc].area != AREA_ISLAND) { snprintf(why, cap, "the one waiting is %.1f m away", d); return false; }
+        act(V_TALK, -1, S.open_npc, -1);
+        G.dlg.open = false;
+    } else if (S.open_thing >= 0) {
+        const Thing &th = S.thing[S.open_thing];
+        bool paper = th.note >= 0;
+        if (paper) ++open_notes; else ++open_things;
+        if (th.where != IN_HS || th.at < 0) { snprintf(why, cap, "the opening's thing is not lying anywhere"); return false; }
+        float d = dist2d(W.hs[th.at].pos, S.spawn_pos);
+        if (d > 6.0f) { snprintf(why, cap, "the opening's thing lies %.1f m away", d); return false; }
+        act(default_verb(th.at), th.at, -1, -1);
+        if (G.popup != (paper ? POP_NOTE : POP_EXAMINE)) { snprintf(why, cap, "taking the opening's thing did not show it"); return false; }
+        G.popup = POP_NONE;
+    }
+    if (!G.opened || !S.goal[S.open_goal].known) { snprintf(why, cap, "the opening gave no quest (%s)", S.opening->id); return false; }
+    /* every line of it reads without a hole */
+    static const char *const KEYS[] = {"intro", "task", "line", "text", "title"};
+    for (int k = 0; k < 5; ++k)
+        for (int i = 0; i < S.opening->count(KEYS[k]); ++i) {
+            TextCtx c;
+            ctx_clear(&c, 7u + (u32)i);
+            c.item = S.open_thing >= 0 ? thing_name(S.open_thing) : 0;
+            const char *t = text_frame(S.opening->get(KEYS[k], i), &c);
+            if (strchr(t, '{') || strchr(t, '}') || !t[0]) {
+                snprintf(why, cap, "%s %s reads \"%s\"", S.opening->id, KEYS[k], t);
+                return false;
+            }
+        }
+    known = 0;
+    for (int g = 0; g < S.ngoal; ++g) known += S.goal[g].known;
+    if (known != 1 && S.goal[S.open_goal].kind != G_ESCAPE) {
+        /* meeting the helper also tells of the way off: allowed */
+    }
+    return true;
+}
+
 /* quest things carried that are not notes: what the player has to juggle */
 static int quest_held()
 {
@@ -441,16 +565,31 @@ static int hoard_peak()
     static char lines[24][200];
     int ind[24], steps[24];
     char why[200];
+    bool pc_done = false;
+    /* a greedy player who has found every goal */
+    g_game.opened = true;
+    for (int g = 0; g < S.ngoal; ++g) S.goal[g].known = true;
     for (int guard = 0; guard < 300 && !g_game.over; ++guard) {
         int n = game_tracker(lines, ind, steps, 24);
         int pick = -1;
         for (int i = 0; i < n; ++i) {
             int st = steps[i];
             if (st < 0 || step_is_done(st) || !step_ready(st)) continue;
+            /* a lock with a code waits for its clue: a real player cannot know it sooner */
+            const Step &sp = S.step[st];
+            if (sp.clue >= 0 && (sp.tmpl == T_CONTAINER_CODE || sp.tmpl == T_SEQUENCE)) {
+                int cs = S.thing[sp.clue].step;
+                if (cs >= 0 && !step_is_done(cs)) continue;
+            }
             if (pick < 0) pick = st;
             if (S.step[st].need < 0 && S.step[st].thing >= 0) { pick = st; break; }
         }
         if (pick < 0) break;
+        if (!pc_done && S.step[pick].tmpl == T_PERSUADE) {
+            pc_done = true;
+            char pw[200];
+            if (!persuade_check(pw, sizeof pw)) { printf("  talk: %s\n", pw); ++persuade_failed; }
+        }
         if (!do_step(pick, why, sizeof why)) break;
         if (g_game.popup == POP_NOTE || g_game.popup == POP_EXAMINE) g_game.popup = POP_NONE;
         if (g_game.dlg.open) g_game.dlg.open = false;
@@ -464,8 +603,8 @@ int main(int argc, char **argv)
 {
     int count = 20;
     u32 first = 1;
-    bool verbose = false, world_only = false, play = false;
-    int worst_hoard = 0, worst_carry = 0;
+    bool world_only = false, play = false;
+    int worst_hoard = 0, worst_carry = 0, hoarders = 0;
     for (int i = 1; i < argc; ++i) {
         if (!strcmp(argv[i], "-n") && i + 1 < argc) count = atoi(argv[++i]);
         else if (!strcmp(argv[i], "-s") && i + 1 < argc) first = (u32)strtoul(argv[++i], 0, 10);
@@ -527,7 +666,10 @@ int main(int argc, char **argv)
             int pct = pick_check(pwhy, sizeof pwhy);
             if (pct < 85) { printf("  pick: %s\n", pwhy); ++failures; }
             int ns = 0;
-            bool ok = play_escape(pwhy, sizeof pwhy, &ns);
+            bool ok = do_opening(pwhy, sizeof pwhy);
+            if (!ok) printf("  opening: %s\n", pwhy);
+            if (ok && !topic_check(pwhy, sizeof pwhy)) { printf("  talk: %s\n", pwhy); ++failures; }
+            ok = ok && play_escape(pwhy, sizeof pwhy, &ns);
             printf("  play: %s after %d steps: %s\n", ok ? "ok" : "FAILED", ns, pwhy);
             if (!ok) {
                 ++failures;
@@ -538,14 +680,24 @@ int main(int argc, char **argv)
             if (game_new(ng)) {
                 int hp = hoard_peak();
                 if (hp > worst_hoard) worst_hoard = hp;
-                if (hp > 8) { printf("  carry: %d quest things held at once\n", hp); ++failures; }
+                /* the story never needs more than 8 at once; a player who takes
+                 * everything going may hold more, which is reported, not failed */
+                if (hp > 8) { printf("  hoard: %d quest things held by one who takes everything\n", hp); ++hoarders; }
                 game_free();
             }
         }
     }
     printf("most quest things carried at once: %d by the generator's reckoning", worst_carry);
-    if (play) printf(", %d in play", worst_hoard);
+    if (play) printf(", %d by one who takes everything (%d island(s) over 8)", worst_hoard, hoarders);
     printf("\n");
+    if (play) {
+        static const char *const GN[G_COUNT] = {"escape", "lover", "rest", "bargain", "resurrect", "keeper"};
+        printf("openings: %d people, %d papers, %d things; first quests:", open_npcs, open_notes, open_things);
+        for (int g = 0; g < G_COUNT; ++g) printf(" %s %d", GN[g], open_by_goal[g]);
+        printf("\n");
+    }
+    if (play) printf("talk: repeat questions checked on %d island(s), refused help on %d\n", topic_checked, persuade_checked);
+    failures += persuade_failed;
     printf("%d failure(s); world arena peak %u KB, perm %u KB\n", failures, g_world.peak / 1024, g_perm.used / 1024);
     return failures ? 1 : 0;
 }

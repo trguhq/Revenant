@@ -2915,3 +2915,14 @@ bread cheese = bread_cheese
 clay_pipe tobacco = pipe_filled
 ether handkerchief = ether_pad
 brandy laudanum = brandy_drugged
+
+@item hourglass
+name: an hourglass
+kind: trinket
+model: hourglass
+desc: A sandglass in a frame of black wood, the glass clouded with salt.
+examine: The sand runs, and keeps running, though you have not turned it.
+points: 0
+tags: time curio
+verbs: 
+damage: 0

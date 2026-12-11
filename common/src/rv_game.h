@@ -80,6 +80,10 @@ struct NpcRt {
     bool model_ok;
     float alpha;
     V3 dest;
+    u16 asked;             /* the topics already raised with them, one bit each */
+    u16 asked_about;       /* the people already asked about, one bit per role */
+    short help_step;       /* the step asked about for help, plus one; 0 for none */
+    s8 help_att;           /* their attitude when asked */
 };
 
 enum ChoiceKind { CH_TOPIC, CH_GIVE, CH_ANSWER, CH_ENDING, CH_FOLLOW, CH_LEAVE, CH_RELEASE, CH_BYE, CH_CODE_OK };
@@ -163,6 +167,8 @@ struct Game {
     float death_t;         /* counting down to an ending */
     const char *pending_ending;
     bool released, rested, bargained, resurrected;
+    bool opened;           /* the opening has given its quest */
+    u8 told;               /* how much of the island's past the islanders have told */
     int dark_warned;
     int last_place;
     float lit_t;
@@ -212,6 +218,7 @@ void rep(int metric, float amount);
 
 /* the tracker */
 int game_tracker(char lines[][200], int *indent, int *steps, int cap);   /* returns line count */
+const char *goal_title(const Goal &g, char *buf, int cap);
 void game_hint(int step);            /* take the next hint for a step */
 int hint_cost(int level);
 bool step_is_done(int s);

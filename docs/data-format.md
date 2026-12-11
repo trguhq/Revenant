@@ -167,6 +167,27 @@ A theme sets the story. Fields:
 | `music` | Preferred song or ambient tags. |
 | `quote` | A quote id from `quotes.txt`. |
 
+### Openings: `openings.txt`
+
+`@opening <id>`: what meets the player where they come ashore, and gives the
+first quest. Fields:
+
+| Field | Meaning |
+| --- | --- |
+| `goal` | The quest it gives: `escape lover rest bargain resurrect keeper`. |
+| `by` | `npc <role>` (that person waits on the shore), `note` (a paper lies at the player's feet) or `thing <item ids>` (one of those objects lies there). |
+| `needs` | Roles that must be in the story. |
+| `escapes` | Only for these ways off (`escapes.txt` ids). |
+| `intro` | The last paragraph of the opening page: what the player sees. |
+| `task` | The tracker line until it is dealt with: "Investigate the ...", naming what can be seen, not who it is. |
+| `line` | (npc) What they say when first spoken to. Several. |
+| `kind`, `font`, `title`, `text` | (note) As for notes. (thing) `text` only: the first line plain, the rest in italics. |
+
+Extra globals here: `{vehicle}` (the way off, e.g. "the cutter Mary Rose"),
+`{vehicle_place}` (where it lies), `{landing}` (where the player came ashore),
+and `{item}` for a thing opening's object. The player always comes ashore
+from the sea, so theme intros should not have someone else meet them.
+
 ### Character archetypes: `archetypes.txt`
 
 `@npc <id>` with:

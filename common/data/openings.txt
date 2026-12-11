@@ -1,0 +1,370 @@
+# Openings: what meets the player where they come ashore, and gives them the
+# first of the story's quests. The others are found on the island.
+#
+# goal:   the quest it gives: escape, lover, rest, bargain, resurrect, keeper
+# by:     "npc <role>" (that person waits on the shore), "note" (a paper
+#         lies at the player's feet, read like any note) or "thing <item ids>"
+#         (one of those objects lies there; examining it shows the text lines)
+# needs:  roles that must be in the story (lover, helper, witch, villain,
+#         ghost, elder, child)
+# intro:  the closing paragraph of the opening page: what the player sees
+# task:   the tracker's line until the player has dealt with it: always
+#         "Investigate ...", naming what the player can see, not who it is
+# line:   (npc) what they say when first spoken to
+# kind, font, title, text: (note) as for notes.txt; (thing) text only, the
+#         first line plain and the rest in italics, with {item} for the object
+#
+# Templates may use the roles, the globals, and also {vehicle} (the way off,
+# e.g. "the cutter Mary Rose"), {vehicle_place} (where it lies) and
+# {landing} (where the player came ashore).
+
+# ================================================================ escape
+
+@opening escape.helper_waiting
+escapes: steam_launch cutter ferry rowboat
+goal: escape
+by: npc helper
+needs: helper
+intro: A {helper.man} is waiting at the water's edge, as if told to expect you, and does not look surprised to see you breathing.
+task: Investigate the {helper.man} waiting at the water's edge.
+line: You'll be wanting off {island}. Everyone does, the first morning. There's {vehicle} at {vehicle_place}, and she'll carry you -- but not as she is. Bring me what she's missing and we'll talk about tides.
+line: Don't try the water. {Menace} have the run of it, and they're not particular. If you want off, it's {vehicle} or nothing, and {vehicle} wants mending first. Go and look at her. Then come and find me.
+
+@opening escape.helper_mending
+escapes: steam_launch cutter ferry rowboat
+goal: escape
+by: npc helper
+needs: helper
+intro: Above the tide-line a {helper.man} with a half-mended net over one arm is watching you come out of the sea, the way one watches weather.
+task: Investigate the {helper.man} with the net.
+line: I saw you come in. Nobody swims {sea} and lives, so you were lucky, or you were let. Either way you'll want to leave before your luck notices. {Vehicle} at {vehicle_place} -- see what she lacks.
+line: Another one the sea couldn't be bothered to keep. Well. There's one way off this rock, and that's {vehicle}, lying at {vehicle_place}. She needs work. I need a reason to help you. We'll start with the work.
+
+@opening escape.bottle
+goal: escape
+by: note
+kind: letter
+font: script
+intro: A bottle rolls in the wash at your feet, stoppered with wax. There is a paper inside, and the paper has been written on in a hurry.
+task: Investigate the bottle rolling in the wash.
+title: Found in a Bottle at the Tide-Line
+text: To whoever the sea brings next. Do not try to swim. I tried. {Menace} are not a story.
+text: There is a way off: {vehicle}, at {vehicle_place}. She is sound in the hull but wants parts that the island has hidden from her, one by one, the way it hides everything.
+text: I did not finish. I hope you will. -- a fellow castaway
+
+@opening escape.notice
+goal: escape
+by: note
+kind: notice
+font: roman
+intro: A board is nailed to a post above the shingle, its paint flaking. Someone has pinned a fresh notice over the old one.
+task: Investigate the notice nailed to the post.
+title: NOTICE
+text: No boat leaves {island} until further notice, by order. All craft are laid up.
+text: {Vehicle}, at {vehicle_place}, has been rendered unserviceable for the protection of the public, and the parts removed to places of safety.
+text: Persons wishing to leave the island should apply in person. Persons wishing to leave without applying are reminded of the condition of the water.
+
+@opening escape.timetable
+escapes: steam_launch cutter ferry rowboat
+goal: escape
+by: note
+kind: notice
+font: roman
+intro: Caught on a thorn above the beach, a printed sheet is flapping in the wind like something trying to get your attention.
+task: Investigate the sheet caught on the thorn bush.
+title: Sailings from {island} to {town}
+text: SAILINGS. {Vehicle} departs {vehicle_place} for {town} when the tide serves and the passage is paid.
+text: Across the print, in pencil: NOT SINCE THE {ship}. SHE WANTS MENDING AND NO ONE WILL MEND HER.
+text: And under that, in another hand: Someone will have to.
+
+# ================================================================= lover
+
+@opening lover.letter_stone
+goal: lover
+by: note
+needs: lover
+kind: letter
+font: script
+intro: On a flat rock just above the waves lies a letter, weighted with a stone, addressed in a hand you would know anywhere.
+task: Investigate the letter weighted with a stone.
+title: To {player.first}, When You Come
+text: You will come. You always said you would come, and you were always late, and you always came.
+text: I am on {island}. I cannot tell you how, or where, or what I am now. Look for me where the island keeps what it loves.
+text: Do not let them tell you I am gone. -- {lover.first}
+
+@opening lover.ring
+goal: lover
+by: note
+needs: lover
+kind: letter
+font: script
+intro: Something glints in the sand where you lie: a ring, tied with a ribbon to a folded card. The card has your name on it.
+task: Investigate the card tied with ribbon.
+title: A Card Tied with Ribbon
+text: {Player.first} -- this is yours. You gave it to me, and I am giving it back, which does not mean what you think it means.
+text: It means come and find me. It means I am still here, on {island}, in whatever way I am still anywhere.
+text: -- {lover.first}
+
+@opening lover.waiting
+goal: lover
+by: npc lover
+needs: lover
+intro: There is a figure further along the strand, standing where the waves come in, quite still. When you lift your head, it lifts a hand.
+task: Investigate the figure standing at the edge of the sea.
+line: You came. I knew you would come, if I waited at the edge long enough. Don't come closer yet. There are things that have to be done first, and I can't do them. You can.
+line: {Player.first}. Oh, {player.first}. No -- stay there. I'm not what I was. But you can help me, if you still want to. There is a way, on this island. There is always a way.
+
+# ================================================================== rest
+
+@opening rest.ghost_shore
+goal: rest
+by: npc ghost
+needs: ghost
+intro: In the grey light someone is standing at the tide-line, quite still, and the waves go through their feet without breaking.
+task: Investigate the figure standing at the tide-line.
+line: You can see me. Few can, now. I have walked this shore since {ghost.died}, and I am so tired. Something keeps me. Find what it is. Let me go.
+line: Don't be afraid. I can do you no harm -- I can do nothing at all, that is the trouble. Something on this island holds me here. I would give anything to lie down.
+
+@opening rest.driftwood
+goal: rest
+by: note
+kind: inscription
+font: roman
+intro: A plank of driftwood has been driven upright into the sand at your feet. Words are scratched into it, deep, as if by fingernails.
+task: Investigate the words scratched into the driftwood.
+title: Scratched into Driftwood
+text: WE ARE NOT AT REST. WE ARE NOT AT REST.
+text: The {ship} went down and we went down with her, and the island will not let us go further down than this.
+text: Whoever reads this: find what holds us. Break it. We have waited a long time for someone who could read.
+
+@opening rest.child_drawing
+goal: rest
+by: note
+kind: letter
+font: script
+intro: Pressed into the wet sand is a child's drawing, folded small: a house, a church, and a great many figures with no faces.
+task: Investigate the drawing folded in the sand.
+title: A Child's Drawing
+text: These are the people in the church at night. They are sad because they cannot go home.
+text: The lady says somebody has to help them go to sleep properly. She says it will be a grown-up from the sea.
+text: That is you, I think. (There is a small drawing of a person lying on a beach.)
+
+# =============================================================== bargain
+
+@opening bargain.witch_shore
+goal: bargain
+by: npc witch
+needs: witch
+intro: A {witch.man} in a shawl is gathering wrack along the beach, and {witch.he} has stopped to watch you, smiling as if you owe {witch.him} something already.
+task: Investigate the {witch.man} gathering wrack on the beach.
+line: The sea brought you to me, and the sea and I have an understanding. You'll want things on this island, dearie. I have most of them. We should talk about the price.
+line: There you are. I put a light in my window for you three nights running. Don't look like that -- everybody on {island} pays me something, sooner or later. You may as well start sooner.
+
+@opening bargain.charm
+goal: bargain
+by: note
+needs: witch
+kind: recipe
+font: script
+intro: Tied to a stake above the tide-line is a little bag of knotted cloth. It smells of herbs, and there is a scrap of paper tucked into the knot.
+task: Investigate the charm bag tied to the stake.
+title: Tucked into a Charm Bag
+text: This charm kept you from drowning. You are welcome.
+text: Every charm has a price, and this one's price is a visit. Find my door. Bring an open mind and empty pockets, and we will see what they can be filled with.
+text: -- {witch.first}, of the hollow
+
+@opening bargain.villain_shore
+goal: bargain
+by: npc villain
+needs: villain
+intro: Someone in a good coat is standing on the dunes above you, hands in pockets, plainly waiting for you to finish being half-drowned.
+task: Investigate the {villain.man} waiting on the dunes.
+line: Alive. Good. A corpse is no use to me, and a living soul might be. I have a proposition, and you're in no position to refuse it -- but by all means, look around first. You'll come back.
+line: Welcome to {island}. I own most of it that's worth owning. You'll find the rest wants things from you. I only want one thing, and I pay. Think about that, when you've seen the place.
+
+# ============================================================= resurrect
+
+@opening resurrect.notes
+goal: resurrect
+by: note
+kind: diary
+font: script
+intro: Half-buried in the sand beside you is an oilskin packet, washed out of some wreck. Inside are pages of close, excited handwriting and a diagram of a human heart.
+task: Investigate the oilskin packet in the sand.
+title: Pages from an Oilskin Packet
+text: It can be done. Galvani showed the way and the rest have been cowards. Life is a current, and a current can be restored.
+text: Everything needed is on {island}: the apparatus, the storm, and the body. I shall not live to use them. I enclose the method for whoever comes after.
+text: Do not let them tell you it is blasphemy. Love is never blasphemy. Only waste is.
+
+@opening resurrect.lover_letter
+goal: resurrect
+by: note
+needs: lover
+kind: letter
+font: script
+intro: Wedged between two stones above the waves is a letter, its envelope edged in black, with your name on the front.
+task: Investigate the black-edged letter between the stones.
+title: A Letter Edged in Black
+text: {Player.first} -- they will tell you {lover.first} is dead. It is true, and it does not have to be.
+text: There are old things on {island}, older than the church, and some of them remember how to put back what death has taken. It will cost. Everything costs.
+text: Come and find out how much you are willing to pay. -- a friend
+
+# ================================================================ keeper
+
+@opening keeper.elder_waiting
+goal: keeper
+by: npc elder
+needs: elder
+intro: An old {elder.man} in black has come down to the water, leaning on a stick, and calls out to you as if you were expected and late.
+task: Investigate the old {elder.man} in black.
+line: There you are. The island chooses, you know. It chose you. Every keeper of {island} came out of the sea like that, and the last one is nearly done. Have a look about you before you decide to leave.
+line: Don't get up too fast. They never do, the ones the sea brings. Welcome home -- no, I mean it. {Island} has been waiting for someone, and you'll do, if you'll learn its ways.
+
+@opening keeper.appointment
+goal: keeper
+by: note
+kind: letter
+font: roman
+intro: A stiff envelope with a black seal lies on the ground beside you, addressed to you in full. It is perfectly dry, though everything else here is wet.
+task: Investigate the sealed envelope on the ground.
+title: Letter of Appointment
+text: Sir or Madam, You are hereby appointed Keeper of {island}, with all its rights, duties, dead and dues, the post having fallen vacant in the usual manner.
+text: You will find your predecessor's affairs in some disorder. Put them right. Learn the island, and let it learn you.
+text: The appointment may be declined by leaving the island. Few have managed it.
+
+# ============================================================== objects
+
+@opening escape.hourglass
+goal: escape
+by: thing hourglass
+intro: Half-buried in the sand beside you is an hourglass in a black frame. The sand is running, though no one has turned it.
+task: Investigate the hourglass on the ground.
+text: The sand is running out, grain by grain, and there is less in the top than there should be.
+text: Scratched into the frame: {Island} keeps what stays. Leave before it empties.
+text: Whatever is coming to {island}, the glass is counting down to it. There is a way off -- {vehicle}, at {vehicle_place} -- and not much sand left.
+
+@opening escape.watch
+goal: escape
+by: thing pocket_watch pocket_watch_wound
+intro: A gold watch lies open on the shingle by your hand, and it is ticking.
+task: Investigate the watch ticking on the ground.
+text: It is ticking, which a watch that has been in the sea should not be doing.
+text: Folded inside the lid is a ticket for {vehicle}, from {vehicle_place} to {town}, unclipped.
+text: A ticket is a promise. Someone on {island} owes you a passage, though by the look of the place {vehicle} will want mending first.
+
+@opening escape.signal_watcher
+goal: escape
+by: npc helper
+needs: helper
+escapes: signal
+intro: A {helper.man} with a coil of rope over one shoulder is watching the horizon from the rocks, and turns when you cough up the sea.
+task: Investigate the {helper.man} watching the horizon.
+line: No boat's put in at {island} this month, nor will. But {vehicle} at {vehicle_place} can be seen from the shipping lane, if ever it's lit. Get it burning after dark and something will come for you. Only everything it needs has gone walking.
+
+@opening lover.locket
+goal: lover
+by: thing locket locket_hair
+needs: lover
+intro: Something glints in the sand by your hand: a locket on a broken chain.
+task: Investigate the locket glinting on the ground.
+text: Inside is a likeness of {lover.first}, and a curl of {lover.hair} hair.
+text: It is warm, as if it had just been taken from a living throat.
+text: {Lover.first} is somewhere on {island}. You are as sure of it as of your own name.
+
+@opening lover.music_box
+goal: lover
+by: thing music_box
+needs: lover
+intro: A music box has washed up beside you, its lid open, and it is playing -- slow, and broken, and a tune you know.
+task: Investigate the music box playing on the ground.
+text: It plays the tune {lover.first} used to hum, though no music box was ever made to play it.
+text: Scratched on the underside, in {lover.first}'s hand: I am on {island}. Come and find me.
+
+@opening rest.doll
+goal: rest
+by: thing porcelain_doll rag_doll
+intro: A child's doll sits upright in the sand, facing the sea, as if someone had set it there to watch for you.
+task: Investigate the doll propped on the ground.
+text: Its dress is wet, and its face has been wiped clean, carefully, by someone who loved it.
+text: Pinned to the dress, in a child's capitals: PLEASE HELP THEM GO HOME.
+text: The dead of {island} are not at rest, and someone has been waiting for a grown-up to do something about it.
+
+@opening rest.skull
+goal: rest
+by: thing skull
+intro: The tide has left a skull at your feet, clean as a cup, turned up to look at you.
+task: Investigate the skull on the ground.
+text: There is a hole in the back of it that the sea did not make.
+text: Whoever this was, they were never buried, and the island does not let the unburied lie quiet.
+text: Somewhere on {island} the dead are waiting to be put to rest. This one, at least, has asked.
+
+@opening bargain.witch_bottle
+goal: bargain
+by: thing witch_bottle
+needs: witch
+intro: A stoppered bottle full of pins and something darker stands upright in the sand, where no tide could have stood it.
+task: Investigate the bottle standing on the ground.
+text: It is a witch-bottle: pins, thread, and things best not looked at too closely.
+text: Tied to its neck, a label: For the one from the sea. Come to the hollow. We have things to discuss.
+text: {Witch.first}, the island calls {witch.him}. Everyone here owes {witch.him} something, and now, it seems, so do you.
+
+@opening keeper.compass
+goal: keeper
+by: thing compass
+intro: A brass compass lies by your hand. Its needle does not point north.
+task: Investigate the compass on the ground.
+text: The needle does not point north. It points inland, steadily, at the heart of {island}.
+text: Engraved inside the lid: For the next keeper.
+text: The island, it seems, has been expecting you -- and not to leave.
+
+# ============================================================== people, more
+
+@opening escape.elder_stick
+goal: escape
+by: npc elder
+needs: elder
+intro: An old {elder.man} is prodding you with a walking stick, the way one prods something the tide has left to see if it is dead.
+task: Investigate the old {elder.man} with the walking stick.
+line: Not dead, then. That's a pity for you, in a way -- the dead don't have to get off {island}, and the living find it hard. {Vehicle} lies at {vehicle_place}. Nobody's touched it since its master went. Make it go, if you can, and go before the weather turns.
+line: You'll not swim it. {Menace} see to that. There's {vehicle} at {vehicle_place} -- it was meant for leaving, once. Whether it still is, you'll have to see.
+
+@opening escape.child_rock
+goal: escape
+by: npc child
+needs: child
+intro: A child is standing above the tide-line, very still, watching you as if you were a seal that had come up the beach.
+task: Investigate the child watching you.
+line: Are you from the boat? There's always a boat, and then there's somebody on the beach. They all want to go home. You can go in {vehicle}, at {vehicle_place}, only it's broken. I know where some of the bits went. I'm not supposed to say.
+line: Mam says not to talk to the ones from the sea. But you look all right. If you want to get away, it's {vehicle} at {vehicle_place}. Everybody knows. Nobody's mended it.
+
+@opening rest.child_ghost
+goal: rest
+by: npc child
+needs: child ghost
+intro: A child is standing at the edge of the surf, holding out a hand to the empty air, as if someone you cannot see were holding the other.
+task: Investigate the child at the edge of the surf.
+line: {Ghost.first} says you can help. {Ghost.he} says you can see things, nearly. {Ghost.he} can't go where the dead go, and {ghost.he} cries at night. Will you help {ghost.him}? Please? Nobody grown-up ever listens.
+
+@opening resurrect.villain_dunes
+goal: resurrect
+by: npc villain
+needs: villain lover
+intro: Someone in a good dark coat is standing on the dunes above you, looking at you the way a surgeon looks at a patient.
+task: Investigate the {villain.man} watching from the dunes.
+line: You'll be the one who lost {lover.first}. Oh, word gets about. What if I told you that death on {island} is not quite what it is elsewhere -- that it can be argued with? Come and see my work, when you've rested. Then decide how much you loved {lover.him}.
+
+@opening bargain.witch_tideline
+goal: bargain
+by: npc witch
+needs: witch
+intro: A {witch.man} in a shawl is gathering wrack along the tide-line, and stops, and straightens, and looks at you as if you were something else the sea had brought for {witch.him}.
+task: Investigate the {witch.man} gathering wrack on the tide-line.
+line: Well. The sea doesn't give me much these days, and now it gives me you. Everything on {island} has its price, my dear, and so does getting off it. Come to me when you know what you want. I'll know what it costs.
+
+@opening lover.elder_ring
+goal: lover
+by: npc elder
+needs: elder lover
+intro: An old {elder.man} is standing over you holding something small and bright, as if waiting for you to wake to give it back.
+task: Investigate the old {elder.man} standing over you.
+line: This was in your hand when the sea brought you. A ring. I've seen its pair -- on {lover.first}, who came here before you. No, I won't say more. It isn't mine to say. Ask the island.

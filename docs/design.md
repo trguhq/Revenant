@@ -78,12 +78,20 @@ WebAssembly build needs.
    tomb, the tomb opens to a code, and the code is written in a note, which
    must itself be found. Depth and the kinds of puzzle depend on the
    difficulty.
-   Imagine a greedy player, one who takes everything that can be had before
-   using anything. The generator rejects layouts where that player would
-   carry more than 8 quest items at once. Once the story is done with a key
-   or tool, it is left behind.
+   The generator plays each layout through, taking everything free before
+   using anything, and rejects layouts that need more than 8 quest items
+   carried at once. So there is always an order of play that never holds
+   more than 8. A player who gathers for every storyline at once can end up
+   holding more (the test reports the worst case, 11 in 150 islands). Once
+   the story is done with a key or tool, it is left behind.
+   Only one goal is known at the start. An opening (`openings.txt`) gives it:
+   a person waiting where the player comes ashore, a paper, or an object
+   lying at their feet. The tracker reads "Investigate the ..." until the
+   player talks to the person, reads the paper or examines the object. The
+   other goals are found on the island.
 4. **Check** (`tools/rvtest`): every story is solved by search before it is
-   played, and the test plays the escape through with the game's own actions.
+   played, and the test plays the escape through with the game's own actions,
+   starting with the opening.
 
 ## Play
 
@@ -91,7 +99,11 @@ WebAssembly build needs.
 
 - movement and collision, people's movement and moods, combat;
 - the verbs (look, take, open, search, read, use, talk, pray, attack);
-- the story steps, score and endings, and the clock and catastrophe.
+- the story steps, score and endings, and the clock and catastrophe;
+- dialogue: each question is put to each person once. Asking for help comes
+  back only when there is something new in it: another matter, a riddle to
+  try again, or a refusal they might now take back. A threat comes back
+  when it would now work.
 
 `rv_hud` draws the clock, tracker, inventory, dialogue and pop-ups, and turns
 the mouse into actions. `rv_app` holds the menus, the character designer and

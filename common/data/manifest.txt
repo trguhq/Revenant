@@ -20,6 +20,7 @@ epitaphs.txt
 quotes.txt
 riddles.txt
 notes.txt
+openings.txt
 hints.txt
 dialog.txt
 flavor.txt

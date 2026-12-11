@@ -203,6 +203,9 @@ const char *global(const char *k, char *buf, int cap, const TextCtx *c)
     if (rv_streq(k, "saint")) return S.saint;
     if (rv_streq(k, "menace")) return S.menace;
     if (rv_streq(k, "ship")) return S.ship;
+    if (rv_streq(k, "vehicle")) return S.vehicle[0] ? S.vehicle : "the boat";
+    if (rv_streq(k, "vehicle_place")) return S.vehicle_place[0] ? S.vehicle_place : "the jetty";
+    if (rv_streq(k, "landing")) return S.spawn_place >= 0 && S.spawn_place < g_world_data.nplace ? g_world_data.place[S.spawn_place].name : "the shore";
     if (rv_streq(k, "hour")) return "this hour";
     if (!c) return 0;
     if (rv_streq(k, "item")) return item_bare(c->item);

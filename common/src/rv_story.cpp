@@ -653,6 +653,43 @@ int tool_for(const char *verb, Ctx c)
     return t;
 }
 
+/* the thing a note is written on, named for its heading so that two
+ * letters are not the same letter */
+int note_thing(int ni, bool needed)
+{
+    const Note &nt = S.note[ni];
+    const char *kind = nt.rec->get_def("kind", "letter");
+    static const char *const PAPER[][2] = {
+        {"diary", "diary"}, {"letter", "letter"}, {"sermon", "sermon"}, {"ledger", "ledger"}, {"will", "will"},
+        {"prayer", "prayer_card"}, {"recipe", "scroll"}, {"log", "ships_log"}, {"poem", "letter"},
+        {"notice", "clipping"}, {"clipping", "clipping"}, {"inscription", "rubbing"}
+    };
+    int d = -1;
+    for (int i = 0; i < RV_COUNT(PAPER) && d < 0; ++i)
+        if (rv_streq(kind, PAPER[i][0])) d = item_by_id(PAPER[i][1]);
+    if (d < 0) d = def_with(0, "paper", IK_NOTE);
+    if (d < 0) d = def_with(0, 0, IK_NOTE);
+    int t = new_thing(d, needed);
+    if (t < 0) return -1;
+    S.thing[t].note = (short)ni;
+    {
+        TextCtx tc;
+        note_ctx(ni, &tc);
+        char title[160];
+        text_expand(title, sizeof title, nt.rec->get_def("title", ""), &tc);
+        static const char *const NOUN[][2] = {
+            {"diary", "diary"}, {"letter", "letter"}, {"sermon", "sermon"}, {"ledger", "ledger"}, {"will", "will"},
+            {"prayer", "prayer card"}, {"recipe", "scrap"}, {"log", "log"}, {"poem", "poem"},
+            {"notice", "paper"}, {"clipping", "cutting"}, {"inscription", "rubbing"}
+        };
+        const char *kn = "paper";
+        for (int i = 0; i < RV_COUNT(NOUN); ++i)
+            if (rv_streq(kind, NOUN[i][0])) kn = NOUN[i][1];
+        if (title[0]) S.thing[t].name = g_world.fmt("the %s \"%s\"", kn, title);
+    }
+    return t;
+}
+
 /* a note carrying a clue, which itself must be found */
 int clue_note(const char *use, int step, Ctx c, const char *code, const char *spot, const char *spotm,
               const char *place, const char *item, const char *seq, bool needed)
@@ -680,37 +717,8 @@ int clue_note(const char *use, int step, Ctx c, const char *code, const char *sp
     if (code) rv_strcpy(nt.code, code, sizeof nt.code);
     nt.spot = spot; nt.spotm = spotm; nt.place = place; nt.item = item; nt.seq = seq;
     int ni = S.nnote++;
-    /* the paper it is written on */
-    const char *kind = nt.rec->get_def("kind", "letter");
-    static const char *const PAPER[][2] = {
-        {"diary", "diary"}, {"letter", "letter"}, {"sermon", "sermon"}, {"ledger", "ledger"}, {"will", "will"},
-        {"prayer", "prayer_card"}, {"recipe", "scroll"}, {"log", "ships_log"}, {"poem", "letter"},
-        {"notice", "clipping"}, {"clipping", "clipping"}, {"inscription", "rubbing"}
-    };
-    int d = -1;
-    for (int i = 0; i < RV_COUNT(PAPER) && d < 0; ++i)
-        if (rv_streq(kind, PAPER[i][0])) d = item_by_id(PAPER[i][1]);
-    if (d < 0) d = def_with(0, "paper", IK_NOTE);
-    if (d < 0) d = def_with(0, 0, IK_NOTE);
-    int t = new_thing(d, needed);
+    int t = note_thing(ni, needed);
     if (t < 0) return -1;
-    S.thing[t].note = (short)ni;
-    /* named for its heading, so that two letters are not the same letter */
-    {
-        TextCtx tc;
-        note_ctx(ni, &tc);
-        char title[160];
-        text_expand(title, sizeof title, nt.rec->get_def("title", ""), &tc);
-        static const char *const NOUN[][2] = {
-            {"diary", "diary"}, {"letter", "letter"}, {"sermon", "sermon"}, {"ledger", "ledger"}, {"will", "will"},
-            {"prayer", "prayer card"}, {"recipe", "scrap"}, {"log", "log"}, {"poem", "poem"},
-            {"notice", "paper"}, {"clipping", "cutting"}, {"inscription", "rubbing"}
-        };
-        const char *kn = "paper";
-        for (int i = 0; i < RV_COUNT(NOUN); ++i)
-            if (rv_streq(kind, NOUN[i][0])) kn = NOUN[i][1];
-        if (title[0]) S.thing[t].name = g_world.fmt("the %s \"%s\"", kn, title);
-    }
     Ctx nc = c;
     nc.depth = rv_max(c.depth + 1, max_depth);   /* clues are found, not won */
     if (needed) {
@@ -1277,7 +1285,6 @@ bool theme_ending(const char *e) { return rv_word_in(S.theme->get_def("endings",
 void make_escape()
 {
     int g = add_goal(G_ESCAPE, "escape");
-    S.goal[g].known = true;
     int vh = vehicle_hs();
     if (vh < 0) { rv_log("story: no escape vehicle"); return; }
     int nparts = 2 + S.ng.difficulty;
@@ -1333,7 +1340,6 @@ void make_lover()
                                : (theme_ending("escape_with") ? "escape_with" : 0);
     if (!ending && !theme_ending("resurrection")) return;
     int g = add_goal(G_LOVER, ending ? ending : "escape_with");
-    S.goal[g].known = true;
     Ctx c = root_ctx(g);
     int li = S.role[R_LOVER];
     if (ghost) {
@@ -1829,6 +1835,160 @@ bool make_puzzles(int attempt)
 /* no more than this many quest things in hand at once, where it can be helped */
 const int CARRY_MAX = 8;
 
+/* where the sea leaves the player: a beach, the wreck or the docks, a step
+ * inland from the water */
+void make_spawn()
+{
+    int start = W.find_place("beach");
+    if (start < 0) start = W.find_place("shipwreck");
+    if (start < 0) start = W.find_place("docks");
+    if (start < 0) start = 0;
+    const Place &sp = W.place[start];
+    V3 at = len(sp.entry) > 0.01f ? sp.entry : sp.pos;
+    V3 inland = norm(v3(-at.x, 0, -at.z) + v3(0.001f, 0, 0));
+    for (int k = 0; k < 40 && (W.T.height(at.x, at.z) < 0.5f || W.blocked(at, 0.35f, AREA_ISLAND)); ++k) at = at + inland * 1.5f;
+    at.y = W.ground(at + v3(0, 2, 0), AREA_ISLAND);
+    S.spawn_place = (short)start;
+    S.spawn_pos = at;
+    S.spawn_yaw = rv_atan2(inland.x, inland.z);
+}
+
+const char *const GOAL_ID[G_COUNT] = {"escape", "lover", "rest", "bargain", "resurrect", "keeper"};
+const char *const ROLE_ID[R_COUNT] = {"player", "lover", "helper", "witch", "villain", "ghost", "elder", "child", "founder"};
+
+int role_id(const char *w)
+{
+    for (int r = 0; r < R_COUNT; ++r)
+        if (rv_streq(w, ROLE_ID[r])) return r;
+    return -1;
+}
+
+/* for "by: thing a b c": one of those items the story has no other use for, or -1 */
+int opening_def(const Rec *o, bool choose)
+{
+    char w[32];
+    const char *by = o->get_def("by", "note");
+    if (!rv_word(by, 0, w, sizeof w) || !rv_streq(w, "thing")) return -1;
+    int cand[16], n = 0;
+    for (int k = 1; rv_word(by, k, w, sizeof w) && n < 16; ++k) {
+        int d = item_by_id(w);
+        if (d < 0) continue;
+        bool taken = false;
+        for (int t = 0; t < S.nthing && !taken; ++t) taken = S.thing[t].def == d;
+        if (!taken) cand[n++] = d;
+    }
+    if (!n) return -2;
+    return choose ? cand[R.below(n)] : cand[0];
+}
+
+/* the person an opening has wait on the shore, -1 for none, -2 if it cannot be had */
+int opening_npc(const Rec *o)
+{
+    char w[32];
+    const char *by = o->get_def("by", "note");
+    if (!rv_word(by, 0, w, sizeof w) || !rv_streq(w, "npc")) return -1;
+    if (!rv_word(by, 1, w, sizeof w)) return -2;
+    int r = role_id(w);
+    int n = r >= 0 ? S.role[r] : -1;
+    if (n < 0 || n >= S.nnpc) return -2;
+    if (S.npc[n].init_flags & (NF_HIDDEN | NF_DEAD)) return -2;
+    return n;
+}
+
+bool opening_fits(const Rec *o, int kind)
+{
+    if (!rv_streq(o->get_def("goal", ""), GOAL_ID[kind])) return false;
+    const char *needs = o->get_def("needs", "");
+    char w[32];
+    for (int k = 0; rv_word(needs, k, w, sizeof w); ++k) {
+        int r = role_id(w);
+        if (r < 0 || (S.role[r] < 0 && S.role_person[r] < 0)) return false;
+    }
+    const char *esc = o->get_def("escapes", 0);
+    if (esc && (!S.escape || !rv_word_in(esc, S.escape->id))) return false;
+    return opening_npc(o) != -2 && opening_def(o, false) != -2;
+}
+
+/* lay a thing on the ground a few steps from where the player wakes */
+bool lay_at_feet(int t)
+{
+    V3 fwd = v3(rv_sin(S.spawn_yaw), 0, rv_cos(S.spawn_yaw)), side = v3(fwd.z, 0, -fwd.x);
+    V3 at = S.spawn_pos;
+    for (int tries = 0; tries < 8; ++tries) {
+        V3 c = S.spawn_pos + fwd * (2.2f + 0.3f * tries) + side * (tries & 1 ? -0.8f : 0.8f);
+        c.y = W.ground(c + v3(0, 1.5f, 0), AREA_ISLAND);
+        if (!W.blocked(c, 0.3f, AREA_ISLAND) && W.T.height(c.x, c.z) > 0.3f) { at = c; break; }
+    }
+    int h = W.add_hotspot(HS_ITEM, at + v3(0, 0.25f, 0), 0.45f, 0.7f, thing_name(t), S.spawn_place, AREA_ISLAND);
+    if (h < 0) return false;
+    W.hs[h].building = -1;
+    W.hs[h].yaw = R.f(0, RV_TAU);
+    put_in(t, h);
+    return true;
+}
+
+/* The first quest, and what gives it: a person waiting where the player
+ * comes ashore, or a paper lying there. Every other goal starts unknown. */
+void make_opening()
+{
+    S.opening = 0;
+    S.open_goal = S.open_npc = S.open_thing = -1;
+    for (int g = 0; g < S.ngoal; ++g) S.goal[g].known = false;
+    const Rec *const *rs;
+    int n = db_recs("opening", &rs);
+    R.seed(S.ng.seed, "opening");
+    /* which goal: the way off most often, the heart next */
+    int gw[MAX_GOALS], total = 0;
+    for (int g = 0; g < S.ngoal; ++g) {
+        int k = S.goal[g].kind;
+        bool any = false;
+        for (int i = 0; i < n && !any; ++i) any = opening_fits(rs[i], k);
+        gw[g] = !any ? 0 : k == G_ESCAPE ? 4 : k == G_LOVER ? 3 : 2;
+        total += gw[g];
+    }
+    if (!total) {
+        /* nothing in the data fits: the way off is simply known */
+        for (int g = 0; g < S.ngoal; ++g)
+            if (S.goal[g].kind == G_ESCAPE) S.goal[g].known = true;
+        return;
+    }
+    int pick = R.below(total), g = 0;
+    while (g < S.ngoal && pick >= gw[g]) pick -= gw[g++];
+    const Rec *cand[64];
+    int k = 0;
+    for (int i = 0; i < n && k < 64; ++i)
+        if (opening_fits(rs[i], S.goal[g].kind)) cand[k++] = rs[i];
+    const Rec *o = cand[R.below(k)];
+    S.opening = o;
+    rv_log("story: opens with %s", o->id);
+    S.open_goal = (short)g;
+    int np = opening_npc(o);
+    if (np >= 0) {
+        S.open_npc = (short)np;
+        return;
+    }
+    /* a thing at the player's feet */
+    int od = opening_def(o, true);
+    if (od >= 0) {
+        int t = new_thing(od, false);
+        if (t < 0 || !lay_at_feet(t)) { S.goal[g].known = true; return; }
+        S.open_thing = (short)t;
+        return;
+    }
+    /* a paper at the player's feet */
+    if (S.nnote >= MAX_NOTES) { S.goal[g].known = true; return; }
+    Note &nt = S.note[S.nnote];
+    rv_memset(&nt, 0, sizeof nt);
+    nt.rec = o;
+    nt.step = -1;
+    nt.author = -1;
+    nt.seed = R.next();
+    int ni = S.nnote++;
+    int t = note_thing(ni, false);
+    if (t < 0 || !lay_at_feet(t)) { S.goal[g].known = true; return; }
+    S.open_thing = (short)t;
+}
+
 }  // namespace
 
 bool story_make(const NewGame &ng, const Person &player, const Look &look, int calling, const Quality &q)
@@ -1877,6 +2037,14 @@ bool story_make(const NewGame &ng, const Person &player, const Look &look, int c
     if (best >= 0) ok = best == last ? true : make_puzzles(best);
     if (!ok) { rv_log("story: no solvable story for seed %u", ng.seed); return false; }
     S.carry = best_peak;
+    make_spawn();
+    {
+        int vh = vehicle_hs();
+        rv_strcpy(S.vehicle, vh >= 0 ? W.hs[vh].name : "the boat", sizeof S.vehicle);
+        int vp = vh >= 0 ? W.hs[vh].place : -1;
+        rv_strcpy(S.vehicle_place, vp >= 0 ? W.place[vp].name : "the jetty", sizeof S.vehicle_place);
+    }
+    make_opening();
     /* everything there is to score */
     int pts = 0;
     for (int s = 0; s < S.nstep; ++s) pts += S.step[s].points;

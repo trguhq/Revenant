@@ -296,21 +296,36 @@ void draw_messages(float bottom)
 
 /* ----------------------------------------------------------------- words */
 
+struct BarkBox {
+    float x, y, w, h;      /* the box */
+    const char *text;
+    Col c;
+    float a, d;
+};
+
 void draw_barks()
 {
     float s = SC();
+    BarkBox b[MAX_NPCS + 8];
+    int nb = 0;
+    float w = 280 * s;
     for (int n = 0; n < S.nnpc; ++n) {
         const NpcRt &r = G.npc[n];
         if (r.bark_t <= 0 || !r.bark || r.area != G.area || (r.flags & NF_HIDDEN)) continue;
-        if (dist(r.pos, G.pos) > 22.0f) continue;
+        float d = dist(r.pos, G.pos);
+        if (d > 22.0f) continue;
         float sx, sy;
         if (!hud_project(r.pos + v3(0, S.npc[n].look.height + 0.45f, 0), &sx, &sy)) continue;
-        float a = rv_clampf(r.bark_t / 0.8f, 0, 1);
-        float w = 280 * s;
+        BarkBox &k = b[nb++];
         float hh = g_draw.wrap_height(FONT_ITALIC, 13 * s, w, r.bark, 1.35f);
-        float bx = sx - w * 0.5f - 8 * s, by = sy - hh - 10 * s;
-        g_draw.rect(bx, by, w + 16 * s, hh + 10 * s, col(0.05f, 0.04f, 0.03f, 0.6f * a));
-        g_draw.text_wrap(FONT_ITALIC, bx + 8 * s, by + 5 * s, 13 * s, w, fade(S.npc[n].state == NS_GHOST ? col(0.75f, 0.85f, 1, 1) : UI_INK, a), r.bark, 1.35f);
+        k.w = w + 16 * s;
+        k.h = hh + 10 * s;
+        k.x = sx - k.w * 0.5f;
+        k.y = sy - k.h;
+        k.text = r.bark;
+        k.c = S.npc[n].state == NS_GHOST ? col(0.75f, 0.85f, 1, 1) : UI_INK;
+        k.a = rv_clampf(r.bark_t / 0.8f, 0, 1);
+        k.d = d;
     }
     /* what a crow or the cat says */
     V3 ap[8];
@@ -320,11 +335,36 @@ void draw_barks()
     for (int i = 0; i < na; ++i) {
         float sx, sy;
         if (!hud_project(ap[i], &sx, &sy)) continue;
-        float w = 260 * s;
-        float hh = g_draw.wrap_height(FONT_ITALIC, 13 * s, w, at[i], 1.35f);
-        float bx = sx - w * 0.5f - 8 * s, by = sy - hh - 10 * s;
-        g_draw.rect(bx, by, w + 16 * s, hh + 10 * s, col(0.05f, 0.04f, 0.03f, 0.6f * aa[i]));
-        g_draw.text_wrap(FONT_ITALIC, bx + 8 * s, by + 5 * s, 13 * s, w, fade(UI_GOLD, aa[i]), at[i], 1.35f);
+        BarkBox &k = b[nb++];
+        float aw = 260 * s;
+        float hh = g_draw.wrap_height(FONT_ITALIC, 13 * s, aw, at[i], 1.35f);
+        k.w = aw + 16 * s;
+        k.h = hh + 10 * s;
+        k.x = sx - k.w * 0.5f;
+        k.y = sy - k.h;
+        k.text = at[i];
+        k.c = UI_GOLD;
+        k.a = aa[i];
+        k.d = dist(ap[i], G.pos);
+    }
+    /* the nearest speaker keeps their place; the rest stand aside upward */
+    for (int i = 1; i < nb; ++i)
+        for (int j = i; j > 0 && b[j].d < b[j - 1].d; --j) { BarkBox t = b[j]; b[j] = b[j - 1]; b[j - 1] = t; }
+    for (int i = 1; i < nb; ++i) {
+        for (int pass = 0; pass < nb; ++pass) {
+            bool moved = false;
+            for (int j = 0; j < i; ++j) {
+                BarkBox &p = b[j], &q = b[i];
+                bool ox = q.x < p.x + p.w && p.x < q.x + q.w, oy = q.y < p.y + p.h + 3 * s && p.y < q.y + q.h + 3 * s;
+                if (ox && oy) { q.y = p.y - q.h - 4 * s; moved = true; }
+            }
+            if (!moved) break;
+        }
+    }
+    for (int i = nb - 1; i >= 0; --i) {
+        const BarkBox &k = b[i];
+        g_draw.rect(k.x, k.y, k.w, k.h, col(0.05f, 0.04f, 0.03f, 0.6f * k.a));
+        g_draw.text_wrap(FONT_ITALIC, k.x + 8 * s, k.y + 5 * s, 13 * s, k.w - 16 * s, fade(k.c, k.a), k.text, 1.35f);
     }
 }
 
@@ -376,10 +416,92 @@ void draw_context()
 
 /* --------------------------------------------------------------- talking */
 
+/* the one who is speaking, head and shoulders, in a frame above the words:
+ * they talk while their line is being said, then listen */
+struct Portrait {
+    int npc;
+    u32 line;
+    float speak, last_t, turn;
+} PT;
+
+void draw_portrait(int n, float x, float y, float w, float h)
+{
+    NpcRt &r = G.npc[n];
+    const Npc &np = S.npc[n];
+    if (!r.model_ok) { char_build(&r.model, np.look); r.model_ok = true; }
+    const CharModel &cm = r.model;
+    float s = SC();
+    /* the frame, and a dim painted ground behind them */
+    ui_panel(x, y, w, h);
+    float ix = x + 7 * s, iy = y + 7 * s, iw = w - 14 * s, ih = h - 14 * s;
+    bool ghost = np.state == NS_GHOST;
+    Col ctop = ghost ? col(0.10f, 0.13f, 0.17f, 1) : col(0.22f, 0.16f, 0.11f, 1);
+    Col cbot = ghost ? col(0.03f, 0.04f, 0.06f, 1) : col(0.07f, 0.05f, 0.04f, 1);
+    for (int k = 0; k < 8; ++k) {
+        float f = k / 8.0f;
+        Col c = col(ctop.r + (cbot.r - ctop.r) * f, ctop.g + (cbot.g - ctop.g) * f, ctop.b + (cbot.b - ctop.b) * f, 1);
+        g_draw.rect(ix, iy + ih * f, iw, ih / 8.0f + 1, c);
+    }
+    /* their talking: begun when the line changes, as long as it takes to say */
+    u32 lh = rv_hash_str(G.dlg.line);
+    float now = g_app.t, dt = rv_clampf(now - PT.last_t, 0, 0.1f);
+    PT.last_t = now;
+    if (PT.npc != n || PT.line != lh) {
+        PT.npc = n;
+        PT.line = lh;
+        PT.speak = rv_clampf(0.045f * (float)rv_strlen(G.dlg.line), 1.2f, 7.0f);
+    }
+    PT.speak -= dt;
+    bool talking = PT.speak > 0;
+    PT.turn += ((talking ? 0.05f * rv_sin(now * 0.9f) : 0.12f * rv_sin(now * 0.35f)) - PT.turn) * rv_clampf(dt * 2.0f, 0, 1);
+    g_draw.flush();
+    int sw = g_app.w, sh = g_app.h;
+    plat_clear(0, 0, 0, 0, 1);
+    plat_viewport((int)ix, sh - (int)(iy + ih), (int)iw, (int)ih);
+    /* frame from the chest to the top of the head or hat */
+    float neck = cm.pivot[PART_HEAD].y;
+    float top = rv_max(neck + 0.27f, cm.height + 0.02f), bottom = neck - 0.21f;
+    float cy = (top + bottom) * 0.5f, half = (top - bottom) * 0.5f;
+    float fov = 26.0f * RV_DEG;
+    float aspect = iw / ih;
+    float d = half / rv_tan(fov * 0.5f) * 1.05f;
+    if (aspect < 1.0f) d /= aspect * 1.1f;
+    M4 view = M4::lookat(v3(0.02f, cy + 0.04f, d), v3(0, cy, 0), v3(0, 1, 0));
+    M4 proj = M4::perspective(fov, aspect, 0.05f, 20.0f);
+    plat_camera(view.m, proj.m);
+    RvLights L;
+    rv_memset(&L, 0, sizeof L);
+    if (ghost) {
+        L.sky[0] = 0.48f; L.sky[1] = 0.56f; L.sky[2] = 0.70f;
+        L.ground[0] = 0.12f; L.ground[1] = 0.14f; L.ground[2] = 0.20f;
+        L.sun[0] = 0.62f; L.sun[1] = 0.74f; L.sun[2] = 0.95f;
+    } else {
+        /* candle-warm from the front and one side */
+        L.sky[0] = 0.42f; L.sky[1] = 0.39f; L.sky[2] = 0.37f;
+        L.ground[0] = 0.20f; L.ground[1] = 0.16f; L.ground[2] = 0.13f;
+        L.sun[0] = 0.95f; L.sun[1] = 0.84f; L.sun[2] = 0.66f;
+    }
+    L.sun_dir[0] = -0.45f; L.sun_dir[1] = 0.30f; L.sun_dir[2] = 0.85f;
+    L.npoint = 1;
+    L.ppos[0][0] = 0.9f; L.ppos[0][1] = cy + 0.5f; L.ppos[0][2] = -0.6f;     /* a rim from behind */
+    L.pcol[0][0] = ghost ? 0.3f : 0.5f; L.pcol[0][1] = ghost ? 0.45f : 0.38f; L.pcol[0][2] = ghost ? 0.7f : 0.25f;
+    L.prange[0] = 3;
+    L.fog_near = 100; L.fog_far = 200;
+    plat_lights(&L);
+    Pose p;
+    p.act = talking ? ACT_TALK : ACT_IDLE;
+    p.t = now;
+    p.phase = 0;
+    float tint[4] = {0.85f, 0.95f, 1.15f, 0.85f};
+    char_draw(&cm, M4::rot_y(0.32f + PT.turn), p, ghost ? RV_BLEND : 0, ghost ? tint : 0);
+    plat_viewport(0, 0, sw, sh);
+    plat_camera(M4::identity().m, g_draw.proj.m);
+}
+
 void draw_dialog()
 {
     Dialog &D = G.dlg;
-    if (!D.open) return;
+    if (!D.open) { PT.npc = -1; return; }
     float s = SC();
     float w = rv_min(g_app.w - 40 * s, 780 * s);
     float tw = w - 60 * s;
@@ -394,6 +516,14 @@ void draw_dialog()
     float ph = 60 * s + lh + 14 * s + chs + 16 * s;
     float x = (g_app.w - w) * 0.5f, y = g_app.h - ph - SLOT * s - 40 * s;
     if (y < 10 * s) y = 10 * s;
+    /* the speaker's likeness, above the words, or beside them if there is
+     * no room above */
+    if (D.npc >= 0 && D.npc < S.nnpc && !(G.npc[D.npc].flags & NF_DEAD)) {
+        float pw = 176 * s, phh = 212 * s;
+        float px = x + 20 * s, py = y - phh + 6 * s;
+        if (py < 8 * s) { px = x - pw - 10 * s; py = y; }
+        if (px >= 4 * s && py >= 4 * s) draw_portrait(D.npc, px, py, pw, phh);
+    }
     ui_panel(x, y, w, ph);
     ui_heading(x + 30 * s, y + 16 * s, 20 * s, D.who);
     if (ui_button(UI_ID(0) + (3 << 24), x + w - 34 * s, y + 12 * s, 20 * s, 20 * s, "x", BTN_SMALL)) { D.open = false; return; }

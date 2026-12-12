@@ -2798,7 +2798,7 @@ bool life_dev_near(int kind, int i)
     }
     for (int k = 0; k < 16; ++k) {
         float ang = (float)k * (RV_TAU / 16.0f);
-        V3 p = at + fwd_of(ang) * 5.0f;
+        V3 p = at + fwd_of(ang) * (kind < 0 ? 2.0f : 5.0f);
         p.y = W.ground(p + v3(0, 1.5f, 0), ar);
         if (W.blocked(p, 0.34f, ar) || (ar == AREA_ISLAND && W.T.height(p.x, p.z) < 0.1f)) continue;
         G.area = ar;
@@ -2809,6 +2809,7 @@ bool life_dev_near(int kind, int i)
         G.cam_pitch = 0.25f;
         G.npath = 0;
         G.popup = POP_NONE;
+        G.dlg.open = false;
         return true;
     }
     return false;

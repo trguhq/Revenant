@@ -1,7 +1,8 @@
 # Revenant Arisen
 #
 #   make            build web/revenant.wasm (needs clang with the wasm32 target and wasm-ld)
-#   make test       build and run tools/rvtest: makes 25 islands and plays each to an ending
+#   make test       build and run tools/rvtest: makes 25 islands and plays each to an ending,
+#                   walks through every door, and runs an hour of island life on 10
 #   make meshview   build tools/meshview, which draws models, props and people to a PNG
 #   make serve      serve the repository on http://localhost:8000/web/
 #
@@ -68,6 +69,7 @@ meshview: tools/meshview
 test: tools/rvtest
 	./tools/rvtest -n 25 -p
 	./tools/rvtest -n 20 -d
+	./tools/rvtest -n 10 -l
 
 serve:
 	python3 -m http.server 8000

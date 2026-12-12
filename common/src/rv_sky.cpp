@@ -1,4 +1,4 @@
-/* Revenant Arisen: sky, sun and moon, weather, and the light they give.
+/* Revenant Risen: sky, sun and moon, weather, and the light they give.
  * GPL-3.0-or-later; see LICENSE.
  */
 #include "rv_sky.h"

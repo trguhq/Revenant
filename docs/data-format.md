@@ -198,6 +198,8 @@ from the sea, so theme intros should not have someone else meet them.
 | `sex` | `m`, `f` or `any` |
 | `age` | `min max` |
 | `state` | `living ghost witch undead` |
+| `ghost` | For a ghost, how it may show itself, with weights: `glow` (a shining body that lights what is near), `faint` (barely there), `light` (a light, no body), `unseen` (no body, only a faint light; heard now and then), `seeming` (solid as the living, but for a flicker now and then), `fitful` (a faint light, but now and then there as plainly as anyone). The seed picks one. If omitted, any form may be picked |
+| `glow` | For a ghost, the colour of its light, as `rrggbb`. If omitted, the seed picks a cold colour |
 | `era` | `victorian georgian medieval ancient` |
 | `dress` | One of `frock_coat cassock fisher sailor dress mourning nightgown apron servant gentleman lady witch_robe monk_robe nun_habit knight child rags doctor keeper workman cloak` |
 | `hat` | One of `none top bowler cap bonnet veil witch hood souwester helm tricorn wimple`; several lines for a choice |
@@ -259,6 +261,7 @@ key. Lines are spoken, one remark each, without quote marks.
 | --- | --- |
 | `doing.<activity>` | Muttered while busy, as the player comes near. Activities: `pray mourn tend work fish watch read drink rest wander lamp haunt dig sweep brood study` (`haunt` a ghost lingering, `brood` dark muttering, `lamp` tending a lamp or light, `watch` the sea or a view, `rest` sitting up awake) |
 | `hail.warm`, `hail.reserved`, `hail.suspicious`, `hail.shy` | As the player comes near: a wave, a nod, a challenge, a startled word |
+| `demand` | A suspicious or hostile person who has come over to the player: the dialogue opens on this, and the player must answer or walk away |
 | `observe` | Half to themselves, watching the player; `{place}` |
 | `remark.night`, `.dawn`, `.dusk`, `.rain`, `.fog` | On the hour and the weather |
 | `remark.wet`, `.hurt`, `.carry`, `.late` | The player soaked, wounded, holding `{item}`; the end near (`{menace}`) |

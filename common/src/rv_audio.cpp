@@ -1,4 +1,4 @@
-/* Revenant Arisen: sound. What is played is specified in the sound section
+/* Revenant Risen: sound. What is played is specified in the sound section
  * of docs/data-format.md: sound effects (sfx.txt), instruments
  * (instruments.txt), songs (music.txt) and procedural music (ambient.txt).
  *

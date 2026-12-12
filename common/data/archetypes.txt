@@ -2736,6 +2736,8 @@ job: nun
 sex: f
 age: 18 70
 state: ghost
+ghost: glow 3 faint 2 seeming 1 fitful 1
+glow: e8ecff
 era: medieval
 dress: nun_habit
 hat: wimple
@@ -2819,6 +2821,8 @@ job: monk
 sex: m
 age: 20 80
 state: ghost
+ghost: glow 2 light 2 faint 2 unseen 1
+glow: e8dca0
 era: medieval
 dress: monk_robe
 hat: hood
@@ -2899,6 +2903,8 @@ job: knight
 sex: m
 age: 20 60
 state: ghost
+ghost: glow 3 faint 2 unseen 1
+glow: 9ab8ff
 era: medieval
 dress: knight
 hat: helm
@@ -2979,6 +2985,8 @@ job: sailor
 sex: m
 age: 14 50
 state: ghost
+ghost: glow 2 faint 2 light 2 fitful 1
+glow: 70f0d0
 era: georgian
 dress: sailor
 hat: cap
@@ -3061,6 +3069,8 @@ job: bride
 sex: f
 age: 16 30
 state: ghost
+ghost: glow 3 faint 2 seeming 2 fitful 2
+glow: d8f4ff
 era: victorian
 dress: dress
 hat: veil
@@ -3143,6 +3153,8 @@ job: lover
 sex: any
 age: 18 35
 state: ghost
+ghost: seeming 3 fitful 3 glow 2 faint 1
+glow: f0d8ff
 era: victorian
 dress: cloak
 hat: none
@@ -3224,6 +3236,8 @@ job: child
 sex: any
 age: 4 12
 state: ghost
+ghost: faint 3 unseen 2 fitful 2 glow 1
+glow: c8e0ff
 era: victorian
 dress: nightgown
 hat: none
@@ -3305,6 +3319,8 @@ job: lady
 sex: f
 age: 18 60
 state: ghost
+ghost: faint 3 glow 2 seeming 2 fitful 1
+glow: c8ccd8
 era: georgian
 dress: lady
 hat: none
@@ -3386,6 +3402,8 @@ job: highwayman
 sex: m
 age: 18 40
 state: ghost
+ghost: fitful 3 seeming 2 glow 1 unseen 1
+glow: a0b0ff
 era: georgian
 dress: cloak
 hat: tricorn
@@ -3467,6 +3485,8 @@ job: plague victim
 sex: any
 age: 5 70
 state: ghost
+ghost: unseen 3 faint 2 light 1 glow 1
+glow: a0f070
 era: medieval
 dress: rags
 hat: hood
@@ -3548,6 +3568,8 @@ job: witch
 sex: f
 age: 20 90
 state: ghost
+ghost: light 3 glow 2 unseen 1 fitful 1
+glow: 90ff90
 era: georgian
 dress: witch_robe
 hat: witch
@@ -3630,6 +3652,8 @@ job: ship's master
 sex: m
 age: 30 65
 state: ghost
+ghost: glow 2 light 2 fitful 2 seeming 1
+glow: 60e0c8
 era: georgian
 dress: sailor
 hat: tricorn

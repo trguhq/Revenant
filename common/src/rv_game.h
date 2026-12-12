@@ -1,4 +1,4 @@
-/* Revenant Arisen: the game being played. The player and the camera, the
+/* Revenant Risen: the game being played. The player and the camera, the
  * island's people and what they think of the player, inventory and the
  * verbs, dialogue, combat, the clock and the coming catastrophe, the score,
  * the endings, and saving.
@@ -218,6 +218,30 @@ void game_messagef(const char *fmt, ...);
 
 /* reputation */
 int npc_attitude(int npc);           /* an Attitude */
+/* How a ghost shows itself, chosen by the seed among what its archetype
+ * allows ("ghost: glow 3 faint 2 light 1 unseen 1 seeming 1 fitful 1"):
+ *   glow     a body that shines and lights what is about it
+ *   faint    a body so faint it is barely there
+ *   light    a light and no body
+ *   unseen   nothing to see at all
+ *   seeming  solid as the living, but for a flicker now and then
+ *   fitful   unseen, but now and then there as plain as anyone, for a while
+ * -1 for anyone who is not a ghost. */
+enum GhostForm { GF_GLOW, GF_FAINT, GF_LIGHT, GF_UNSEEN, GF_SEEMING, GF_FITFUL, GF_COUNT };
+int ghost_form(int npc);
+void ghost_colour(int npc, float *rgb);  /* the colour of its light ("glow: rrggbb") */
+/* how much a seeming ghost is flickering, or a fitful one is there, 0..1;
+ * 0 for the other forms */
+float ghost_presence(int npc);
+/* nothing of them to be seen just now (unseen, or fitful and away) */
+bool ghost_hidden(int npc);
+extern int g_dev_ghost_form;          /* testing: every ghost in this form, or -1 */
+/* a ghost that cannot be seen speaks to the player first, out of the air
+ * beside them: the dialogue opens as if the player had spoken to it */
+void game_ghost_speaks(int npc);
+/* someone come over to demand an answer: the dialogue opens on their
+ * demand, and the player must answer it or walk away */
+void game_npc_demands(int npc, const char *line);
 float npc_regard(int npc);
 void rep(int metric, float amount);
 

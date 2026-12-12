@@ -1,4 +1,4 @@
-/* Revenant Arisen: the application around the game: the title, the menus,
+/* Revenant Risen: the application around the game: the title, the menus,
  * the character designer, and the interface laid over the world.
  * GPL-3.0-or-later; see LICENSE.
  */

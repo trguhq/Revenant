@@ -1,4 +1,4 @@
-/* Revenant Arisen: the interface over the world: the clock and the score,
+/* Revenant Risen: the interface over the world: the clock and the score,
  * the things carried, the tracker and its hints, messages, the words people
  * say, the verb menu, the panels for talking, reading, examining and locks,
  * the map, and the endings.
@@ -296,12 +296,117 @@ void draw_messages(float bottom)
 
 /* ----------------------------------------------------------------- words */
 
+/* A speech bubble, as in a comic: a rounded box with a tail to the one
+ * speaking. Said plainly it has an ink edge; shouted, it bristles; said
+ * low, its edge is broken; a ghost's wavers. */
+enum { BB_SAY, BB_SHOUT, BB_WHISPER, BB_GHOST, BB_BEAST };
+
 struct BarkBox {
     float x, y, w, h;      /* the box */
+    float ax, ay;          /* the speaker's head, where the tail points */
     const char *text;
-    Col c;
+    int style;
     float a, d;
 };
+
+/* a filled rounded box, of pieces that do not overlap (so it fades evenly) */
+void rrect(float x, float y, float w, float h, float r, Col c)
+{
+    r = rv_min(r, rv_min(w, h) * 0.5f);
+    g_draw.rect(x + r, y, w - 2 * r, h, c);
+    g_draw.rect(x, y + r, r, h - 2 * r, c);
+    g_draw.rect(x + w - r, y + r, r, h - 2 * r, c);
+    const float cx[4] = {x + r, x + w - r, x + w - r, x + r}, cy[4] = {y + r, y + r, y + h - r, y + h - r};
+    for (int k = 0; k < 4; ++k) {
+        float a0 = RV_PI + k * (RV_PI * 0.5f);
+        const int SEG = 4;
+        for (int i = 0; i < SEG; ++i) {
+            float t0 = a0 + i * (RV_PI * 0.5f / SEG), t1 = a0 + (i + 1) * (RV_PI * 0.5f / SEG);
+            g_draw.tri(cx[k], cy[k], cx[k] + rv_cos(t0) * r, cy[k] + rv_sin(t0) * r, cx[k] + rv_cos(t1) * r, cy[k] + rv_sin(t1) * r, c);
+        }
+    }
+}
+
+/* a point u of the way round a rounded box (0..1, clockwise from the top
+ * left), and the way out from it */
+void rr_point(float x, float y, float w, float h, float r, float u, float *px, float *py, float *nx, float *ny)
+{
+    float sw = w - 2 * r, sh = h - 2 * r, arc = r * RV_PI * 0.5f;
+    float L = 2 * sw + 2 * sh + 4 * arc, d = rv_fmod(u, 1.0f) * L;
+    const float segs[8] = {sw, arc, sh, arc, sw, arc, sh, arc};
+    int k = 0;
+    while (k < 7 && d > segs[k]) d -= segs[k++];
+    float t = segs[k] > 0 ? d / segs[k] : 0;
+    float ang = 0, cx = 0, cy = 0;
+    switch (k) {
+    case 0: *px = x + r + sw * t; *py = y; *nx = 0; *ny = -1; return;
+    case 2: *px = x + w; *py = y + r + sh * t; *nx = 1; *ny = 0; return;
+    case 4: *px = x + w - r - sw * t; *py = y + h; *nx = 0; *ny = 1; return;
+    case 6: *px = x; *py = y + h - r - sh * t; *nx = -1; *ny = 0; return;
+    case 1: cx = x + w - r; cy = y + r; ang = -RV_PI * 0.5f; break;
+    case 3: cx = x + w - r; cy = y + h - r; ang = 0; break;
+    case 5: cx = x + r; cy = y + h - r; ang = RV_PI * 0.5f; break;
+    default: cx = x + r; cy = y + r; ang = RV_PI; break;
+    }
+    ang += t * RV_PI * 0.5f;
+    *nx = rv_cos(ang); *ny = rv_sin(ang);
+    *px = cx + *nx * r; *py = cy + *ny * r;
+}
+
+void draw_bubble(const BarkBox &k)
+{
+    float s = SC();
+    float a = k.a;
+    Col fill, ink, txt;
+    int font = FONT_ITALIC;
+    switch (k.style) {
+    case BB_SHOUT: fill = col(1.0f, 0.95f, 0.86f, 0.96f * a); ink = col(0.36f, 0.07f, 0.04f, a); txt = col(0.25f, 0.05f, 0.03f, a); font = FONT_BOLD; break;
+    case BB_WHISPER: fill = col(0.88f, 0.86f, 0.80f, 0.82f * a); ink = col(0.30f, 0.28f, 0.25f, 0.9f * a); txt = col(0.22f, 0.2f, 0.18f, a); break;
+    case BB_GHOST: fill = col(0.80f, 0.87f, 0.98f, 0.72f * a); ink = col(0.36f, 0.48f, 0.70f, 0.9f * a); txt = col(0.12f, 0.17f, 0.32f, a); break;
+    case BB_BEAST: fill = col(0.96f, 0.91f, 0.74f, 0.95f * a); ink = col(0.45f, 0.32f, 0.10f, a); txt = col(0.18f, 0.12f, 0.04f, a); break;
+    default: fill = col(0.95f, 0.92f, 0.84f, 0.95f * a); ink = col(0.12f, 0.10f, 0.08f, a); txt = col(0.10f, 0.08f, 0.06f, a); break;
+    }
+    float x = k.x, y = k.y, w = k.w, h = k.h, r = rv_min(12 * s, h * 0.5f), t = 1.6f * s;
+    /* the tail: from the bottom edge, near above the speaker, down to them */
+    float bx = rv_clampf(k.ax, x + r + 8 * s, x + w - r - 8 * s), half = 7 * s;
+    float tx = k.ax, ty = rv_max(k.ay, y + h + 8 * s);
+    bool solid = k.style == BB_SAY || k.style == BB_SHOUT || k.style == BB_BEAST;
+    if (k.style == BB_SHOUT) {
+        /* it bristles: teeth all round */
+        const int N = 26;
+        for (int i = 0; i < N; ++i) {
+            float px, py, nx, ny, qx, qy, mx, my;
+            rr_point(x, y, w, h, r, (float)i / N, &px, &py, &nx, &ny);
+            rr_point(x, y, w, h, r, (i + 1.0f) / N, &qx, &qy, &mx, &my);
+            float cx = (px + qx) * 0.5f + (nx + mx) * 4.5f * s, cy = (py + qy) * 0.5f + (ny + my) * 4.5f * s;
+            g_draw.tri(px, py, cx, cy, qx, qy, ink);
+        }
+    }
+    if (solid) {
+        rrect(x - t, y - t, w + 2 * t, h + 2 * t, r + t, ink);
+        g_draw.tri(bx - half - t, y + h, bx + half + t, y + h, tx, ty + t, ink);
+    }
+    rrect(x, y, w, h, r, fill);
+    if (!solid) {
+        /* an edge of strokes: broken for a whisper, wavering for a ghost */
+        const int N = 48;
+        float wob = k.style == BB_GHOST ? 2.2f * s : 0;
+        for (int i = 0; i < N; ++i) {
+            if (k.style == BB_WHISPER && (i & 1)) continue;
+            float px, py, nx, ny, qx, qy, mx, my;
+            rr_point(x, y, w, h, r, (float)i / N, &px, &py, &nx, &ny);
+            rr_point(x, y, w, h, r, (i + 1.0f) / N, &qx, &qy, &mx, &my);
+            float o0 = wob * rv_sin(i * 1.6f + g_app.t * 2.3f), o1 = wob * rv_sin((i + 1) * 1.6f + g_app.t * 2.3f);
+            g_draw.line(px + nx * o0, py + ny * o0, qx + mx * o1, qy + my * o1, 1.4f * s, ink);
+        }
+    }
+    g_draw.tri(bx - half, y + h - 2.5f * s, bx + half, y + h - 2.5f * s, tx, ty, fill);
+    if (!solid) {
+        g_draw.line(bx - half, y + h, tx, ty, 1.4f * s, ink);
+        g_draw.line(bx + half, y + h, tx, ty, 1.4f * s, ink);
+    }
+    g_draw.text_wrap(font, x + 10 * s, y + 6 * s, 13 * s, w - 20 * s, txt, k.text, 1.35f);
+}
 
 void draw_barks()
 {
@@ -315,15 +420,21 @@ void draw_barks()
         float d = dist(r.pos, G.pos);
         if (d > 22.0f) continue;
         float sx, sy;
-        if (!hud_project(r.pos + v3(0, S.npc[n].look.height + 0.45f, 0), &sx, &sy)) continue;
+        V3 head = r.pos + v3(0, S.npc[n].look.height + 0.15f, 0);
+        if (!hud_project(head, &sx, &sy)) continue;
         BarkBox &k = b[nb++];
-        float hh = g_draw.wrap_height(FONT_ITALIC, 13 * s, w, r.bark, 1.35f);
-        k.w = w + 16 * s;
-        k.h = hh + 10 * s;
+        int st = life_bark_style(n);
+        k.style = S.npc[n].state == NS_GHOST ? BB_GHOST : st == BS_SHOUT ? BB_SHOUT : st == BS_WHISPER ? BB_WHISPER : BB_SAY;
+        int font = k.style == BB_SHOUT ? FONT_BOLD : FONT_ITALIC;
+        float tw = rv_min(w, g_draw.text_width(font, 13 * s, r.bark) + 2 * s);
+        float hh = g_draw.wrap_height(font, 13 * s, tw, r.bark, 1.35f);
+        k.w = tw + 20 * s;
+        k.h = hh + 12 * s;
+        k.ax = sx;
+        k.ay = sy;
         k.x = sx - k.w * 0.5f;
-        k.y = sy - k.h;
+        k.y = sy - k.h - 22 * s;
         k.text = r.bark;
-        k.c = S.npc[n].state == NS_GHOST ? col(0.75f, 0.85f, 1, 1) : UI_INK;
         k.a = rv_clampf(r.bark_t / 0.8f, 0, 1);
         k.d = d;
     }
@@ -336,16 +447,23 @@ void draw_barks()
         float sx, sy;
         if (!hud_project(ap[i], &sx, &sy)) continue;
         BarkBox &k = b[nb++];
-        float aw = 260 * s;
+        float aw = rv_min(260 * s, g_draw.text_width(FONT_ITALIC, 13 * s, at[i]) + 2 * s);
         float hh = g_draw.wrap_height(FONT_ITALIC, 13 * s, aw, at[i], 1.35f);
-        k.w = aw + 16 * s;
-        k.h = hh + 10 * s;
+        k.w = aw + 20 * s;
+        k.h = hh + 12 * s;
+        k.ax = sx;
+        k.ay = sy;
         k.x = sx - k.w * 0.5f;
-        k.y = sy - k.h;
+        k.y = sy - k.h - 18 * s;
         k.text = at[i];
-        k.c = UI_GOLD;
+        k.style = BB_BEAST;
         k.a = aa[i];
         k.d = dist(ap[i], G.pos);
+    }
+    /* kept on the screen */
+    for (int i = 0; i < nb; ++i) {
+        b[i].x = rv_clampf(b[i].x, 8 * s, g_app.w - b[i].w - 8 * s);
+        if (b[i].y < 8 * s) b[i].y = 8 * s;
     }
     /* the nearest speaker keeps their place; the rest stand aside upward */
     for (int i = 1; i < nb; ++i)
@@ -361,11 +479,7 @@ void draw_barks()
             if (!moved) break;
         }
     }
-    for (int i = nb - 1; i >= 0; --i) {
-        const BarkBox &k = b[i];
-        g_draw.rect(k.x, k.y, k.w, k.h, col(0.05f, 0.04f, 0.03f, 0.6f * k.a));
-        g_draw.text_wrap(FONT_ITALIC, k.x + 8 * s, k.y + 5 * s, 13 * s, k.w - 16 * s, fade(k.c, k.a), k.text, 1.35f);
-    }
+    for (int i = nb - 1; i >= 0; --i) draw_bubble(b[i]);
 }
 
 /* -------------------------------------------------------- the verb menu */
@@ -433,7 +547,7 @@ bool pmb_ok;
 
 void draw_mouth(const CharModel &cm, const M4 &world, const Pose &p, bool talking, bool ghost)
 {
-    if (!pmb_ok) { pmb.init(&g_perm, 64, 192); pmb_ok = true; }
+    if (!pmb_ok) { pmb.init(&g_perm, 256, 768); pmb_ok = true; }
     float k = rv_clampf(cm.height / 1.75f, 0.6f, 1.15f);      /* a child's mouth is smaller */
     float t = p.t, open = 0;
     if (talking) {
@@ -459,6 +573,40 @@ void draw_mouth(const CharModel &cm, const M4 &world, const Pose &p, bool talkin
     pmb.dyn_end();
 }
 
+/* a soft round glow facing the portrait's camera, added to what is behind */
+void portrait_halo(V3 c, float r, const float *rgb, float a)
+{
+    const int SEG = 14;
+    V3 nrm = v3(0, 0, 1);
+    int ci = pmb.vert(c, nrm, col(rgb[0], rgb[1], rgb[2], a));
+    for (int i = 0; i < SEG; ++i) {
+        float t = i * (RV_TAU / SEG);
+        pmb.vert(c + v3(rv_cos(t) * r, rv_sin(t) * r, 0), nrm, col(rgb[0], rgb[1], rgb[2], 0));
+    }
+    for (int i = 0; i < SEG; ++i) pmb.tri(ci, ci + 1 + i, ci + 1 + (i + 1) % SEG);
+}
+
+/* a ghost with no body to show: its light, bright or faint, brighter as it
+ * speaks */
+void portrait_bodiless(int n, int gf, float cy, float speak)
+{
+    if (!pmb_ok) { pmb.init(&g_perm, 256, 768); pmb_ok = true; }
+    float rgb[3];
+    ghost_colour(n, rgb);
+    float t = g_app.t;
+    float voice = speak > 0 ? 0.75f + 0.25f * rv_sin(t * 13.0f) * rv_sin(t * 5.3f + 0.7f) : 0.6f;
+    pmb.dyn_begin(RV_UNLIT | RV_ADDITIVE | RV_TWOSIDED | RV_NOFOG);
+    /* a light with no body; dimmer and smaller for one that is barely
+     * seen at all */
+    float k = gf == GF_LIGHT ? 1.0f : 0.55f;
+    V3 c = v3(0.02f * rv_sin(t * 0.7f), cy + 0.05f + 0.02f * rv_sin(t * 1.3f), 0);
+    float white[3] = {0.6f + 0.4f * rgb[0], 0.6f + 0.4f * rgb[1], 0.6f + 0.4f * rgb[2]};
+    portrait_halo(c, (0.05f + 0.01f * voice) * (0.6f + 0.4f * k), white, 0.95f * k);
+    portrait_halo(c, 0.16f * (0.7f + 0.3f * k), rgb, 0.55f * voice * k);
+    portrait_halo(c, 0.36f, rgb, 0.22f * voice * k);
+    pmb.dyn_end();
+}
+
 void draw_portrait(int n, float x, float y, float w, float h)
 {
     NpcRt &r = G.npc[n];
@@ -469,7 +617,11 @@ void draw_portrait(int n, float x, float y, float w, float h)
     /* the frame, and a dim painted ground behind them */
     ui_panel(x, y, w, h);
     float ix = x + 7 * s, iy = y + 7 * s, iw = w - 14 * s, ih = h - 14 * s;
-    bool ghost = np.state == NS_GHOST;
+    /* a ghost that passes for one of the living is shown as one, unless it
+     * is flickering just now; one with no body shows its light or nothing */
+    int gf = ghost_form(n);
+    bool ghost = gf >= 0 && !((gf == GF_SEEMING || gf == GF_FITFUL) && G.npc[n].alpha > 0.9f);
+    bool bodiless = gf == GF_LIGHT || ghost_hidden(n);
     Col ctop = ghost ? col(0.10f, 0.13f, 0.17f, 1) : col(0.22f, 0.16f, 0.11f, 1);
     Col cbot = ghost ? col(0.03f, 0.04f, 0.06f, 1) : col(0.07f, 0.05f, 0.04f, 1);
     for (int k = 0; k < 8; ++k) {
@@ -527,10 +679,18 @@ void draw_portrait(int n, float x, float y, float w, float h)
     p.act = talking ? ACT_TALK : ACT_IDLE;
     p.t = now;
     p.phase = 0;
-    float tint[4] = {0.85f, 0.95f, 1.15f, 0.85f};
-    M4 world = M4::rot_y(0.32f + PT.turn);
-    char_draw(&cm, world, p, ghost ? RV_BLEND : 0, ghost ? tint : 0);
-    draw_mouth(cm, world, p, talking, ghost);
+    if (bodiless) {
+        portrait_bodiless(n, gf, neck + 0.1f, PT.speak);
+    } else {
+        float rgb[3];
+        ghost_colour(n, rgb);
+        float tint[4] = {0.75f + 0.35f * rgb[0], 0.75f + 0.35f * rgb[1], 0.75f + 0.35f * rgb[2], 0.85f};
+        if (gf == GF_FAINT) tint[3] = 0.4f;
+        else if (gf == GF_SEEMING || gf == GF_FITFUL) { tint[0] = tint[1] = tint[2] = 1.0f; tint[3] = rv_max(0.3f, G.npc[n].alpha); }
+        M4 world = M4::rot_y(0.32f + PT.turn);
+        char_draw(&cm, world, p, ghost ? RV_BLEND : 0, ghost ? tint : 0);
+        draw_mouth(cm, world, p, talking, ghost);
+    }
     plat_viewport(0, 0, sw, sh);
     plat_camera(M4::identity().m, g_draw.proj.m);
 }

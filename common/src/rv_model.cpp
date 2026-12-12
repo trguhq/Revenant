@@ -1,4 +1,4 @@
-/* Revenant Arisen: models described in models.txt.
+/* Revenant Risen: models described in models.txt.
  * GPL-3.0-or-later; see LICENSE.
  *
  * A model is a list of lines, run in order:

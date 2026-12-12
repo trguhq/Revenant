@@ -1,4 +1,4 @@
-/* Revenant Arisen: the island's life. People keep to a day: they work,
+/* Revenant Risen: the island's life. People keep to a day: they work,
  * pray, mourn at a grave, drink at the inn and sleep, and between times
  * look about them, greet the player or challenge them, lose patience with
  * them, and pass on what they have seen them do. Those who like the player
@@ -79,8 +79,13 @@ struct LifeStats {
     int familiar_id;          /* the black cat, as an id for the game, or -1 */
 };
 void life_stats(LifeStats *s);
+/* how a person's last bark is spoken, for its bubble */
+enum BarkStyle { BS_SAY, BS_SHOUT, BS_WHISPER };
+int life_bark_style(int n);
+void life_set_bark_style(int n, int style);
 /* testing: the player a few steps from the i-th animal of a kind (or, for
- * kind -1, the i-th person), looking at it; false if there is none */
+ * kind -1, the i-th person; -2, the i-th ghost), looking at it; false if
+ * there is none */
 bool life_dev_near(int kind, int i);
 /* testing: an animal's state, job phase, how far it is from where it is
  * going and from the end of its job, and how long it has waited */

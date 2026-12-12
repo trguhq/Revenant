@@ -1,4 +1,4 @@
-/* Revenant Arisen: immediate-mode interface widgets.
+/* Revenant Risen: immediate-mode interface widgets.
  * GPL-3.0-or-later; see LICENSE.
  */
 #include "rv_ui.h"

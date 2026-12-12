@@ -1,4 +1,4 @@
-/* Revenant Arisen: the game being played: the player and the camera, the
+/* Revenant Risen: the game being played: the player and the camera, the
  * people of the island, the verbs, locks and puzzles, combat, the clock and
  * the catastrophe, and the endings.
  * GPL-3.0-or-later; see LICENSE.
@@ -29,6 +29,15 @@ float cam_dt = 1.0f / 30.0f;    /* the last frame's time, for the camera's easin
 float clampf(float v, float a, float b) { return v < a ? a : v > b ? b : v; }
 
 void sfx(const char *id, float vol = 1.0f) { snd_play(id, vol, 0, 1); }
+/* a sound from somewhere: quieter far off, to the side it is on */
+void sfx_at(const char *id, V3 p, float vol)
+{
+    V3 d = flat(p - G.cam_eye);
+    float l = len(d);
+    V3 right = v3(rv_cos(G.cam_yaw), 0, -rv_sin(G.cam_yaw));
+    float pan = l > 0.01f ? rv_clampf(dot(d, right) / l, -1, 1) * 0.8f : 0;
+    snd_play(id, vol / (1.0f + len(flat(p - G.pos)) / 6.0f), pan, 1);
+}
 
 /* which building a thing is in (-1 out of doors); a thing set into a wall
  * (a chimney breast, a cupboard) counts as in the building whose room it
@@ -291,6 +300,7 @@ void npc_bark(int n, const char *key)
     if (s && s[0]) {
         G.npc[n].bark = g_perm.dup(s);
         G.npc[n].bark_t = 4.5f;
+        life_set_bark_style(n, BS_SAY);
     }
 }
 
@@ -543,6 +553,143 @@ float npc_regard(int n)
     return a;
 }
 
+namespace {
+u32 gf_seed;
+int gf_n;
+s8 gf_form[MAX_NPCS];
+float gf_rgb[MAX_NPCS][3];
+
+void ghost_forms_make()
+{
+    gf_seed = S.ng.seed;
+    gf_n = S.nnpc;
+    /* colours a ghost may shine with when its archetype names none */
+    static const float PAL[5][3] = {
+        {0.55f, 0.75f, 1.00f},    /* moonlight blue */
+        {0.80f, 0.86f, 1.00f},    /* bone white */
+        {0.45f, 0.95f, 0.82f},    /* sea green */
+        {0.72f, 0.62f, 1.00f},    /* cold violet */
+        {0.62f, 0.95f, 0.55f},    /* marsh green */
+    };
+    static const char *const NAMES[GF_COUNT] = {"glow", "faint", "light", "unseen", "seeming", "fitful"};
+    for (int n = 0; n < S.nnpc; ++n) {
+        gf_form[n] = -1;
+        if (S.npc[n].state != NS_GHOST) continue;
+        const Rec *r = S.npc[n].arch;
+        int w[GF_COUNT] = {4, 3, 2, 2, 2, 2};
+        const char *spec = r ? r->get_def("ghost", 0) : 0;
+        if (spec) {
+            /* "glow 3 faint 2 ...": the forms allowed and their weights */
+            for (int k = 0; k < GF_COUNT; ++k) w[k] = 0;
+            const char *q = spec;
+            while (*q) {
+                while (*q == ' ') ++q;
+                char word[16];
+                int i = 0;
+                while (*q && *q != ' ' && i < 15) word[i++] = *q++;
+                word[i] = 0;
+                while (*q == ' ') ++q;
+                int wt = 1;
+                if (*q >= '0' && *q <= '9') { wt = rv_atoi(q); while (*q >= '0' && *q <= '9') ++q; }
+                for (int k = 0; k < GF_COUNT; ++k) if (rv_streq(word, NAMES[k])) w[k] = wt;
+            }
+        }
+        int tot = 0;
+        for (int k = 0; k < GF_COUNT; ++k) tot += w[k];
+        if (tot <= 0) { w[GF_GLOW] = 1; tot = 1; }
+        u32 h = rv_hash2(S.ng.seed ^ 0x67686f73u, (u32)n * 2654435761u + S.npc[n].voice);
+        int pick = (int)(h % (u32)tot), f = 0;
+        while (f < GF_COUNT - 1 && pick >= w[f]) pick -= w[f++];
+        gf_form[n] = (s8)f;
+        const char *hex = r ? r->get_def("glow", 0) : 0;
+        if (hex && hex[0]) {
+            u32 v = 0;
+            for (int i = 0; i < 6 && hex[i]; ++i) {
+                int c = hex[i];
+                v = v * 16 + (u32)(c >= 'a' ? c - 'a' + 10 : c >= 'A' ? c - 'A' + 10 : c - '0');
+            }
+            Col c = hexcol(v, 1);
+            gf_rgb[n][0] = c.r; gf_rgb[n][1] = c.g; gf_rgb[n][2] = c.b;
+        } else {
+            const float *c = PAL[(h >> 8) % 5];
+            for (int k = 0; k < 3; ++k) gf_rgb[n][k] = c[k];
+        }
+    }
+}
+}  // namespace
+
+namespace {
+float ghost_shine(int n);   /* below, with the drawing */
+float ghost_wisp(int n);
+void talk_to(int n);        /* below, with the dialogue */
+}
+
+int g_dev_ghost_form = -1;
+
+int ghost_form(int n)
+{
+    if (n < 0 || n >= S.nnpc || S.npc[n].state != NS_GHOST) return -1;
+    if (g_dev_ghost_form >= 0 && g_dev_ghost_form < GF_COUNT) return g_dev_ghost_form;
+    if (gf_seed != S.ng.seed || gf_n != S.nnpc || gf_form[n] < 0) ghost_forms_make();
+    return gf_form[n];
+}
+
+float ghost_presence(int n)
+{
+    int gf = ghost_form(n);
+    if (gf != GF_SEEMING && gf != GF_FITFUL) return 0;
+    u32 h = rv_hash2(S.ng.seed ^ 0x70726573u, (u32)n);
+    float off = (float)(h % 997u);
+    if (gf == GF_SEEMING) {
+        /* every minute and a half to three, a couple of seconds' flicker */
+        float per = 90.0f + (float)((h >> 10) % 90u);
+        float t = rv_fmod(G.played + off, per);
+        if (t > 2.6f) return 0;
+        float f = rv_sin(t / 2.6f * RV_PI);
+        return f * (0.6f + 0.4f * rv_fabs(rv_sin(t * 23.0f)));
+    }
+    /* there for a while every few minutes, longer by night; and there for
+     * as long as they are being spoken with */
+    if (G.dlg.open && G.dlg.npc == n) return 1;
+    float per = 160.0f + (float)((h >> 10) % 140u);
+    float stay = (30.0f + (float)((h >> 20) % 30u)) * (1.0f + 0.8f * g_sky.darkness);
+    float t = rv_fmod(G.played + off, per);
+    if (t > stay) return 0;
+    const float FADE = 3.0f;
+    return rv_clampf(rv_min(t, stay - t) / FADE, 0, 1);
+}
+
+bool ghost_hidden(int n)
+{
+    int gf = ghost_form(n);
+    return gf == GF_UNSEEN || (gf == GF_FITFUL && ghost_presence(n) < 0.05f);
+}
+
+void ghost_colour(int n, float *rgb)
+{
+    rgb[0] = rgb[1] = rgb[2] = 0.8f;
+    if (ghost_form(n) < 0) return;
+    for (int k = 0; k < 3; ++k) rgb[k] = gf_rgb[n][k];
+}
+
+void game_ghost_speaks(int n)
+{
+    if (n < 0 || n >= S.nnpc || G.dlg.open || G.over) return;
+    G.npc[n].flags |= NF_SPOKE;
+    sfx_at("whisper_name", G.npc[n].pos + v3(0, 1.5f, 0), 0.8f);
+    game_message("A voice speaks out of the faint light beside you.", UI_DIM);
+    talk_to(n);
+}
+
+void game_npc_demands(int n, const char *line)
+{
+    if (n < 0 || n >= S.nnpc || G.dlg.open || G.over) return;
+    talk_to(n);
+    if (!G.dlg.open || !line || !line[0]) return;
+    rv_fmt(G.dlg.line, sizeof G.dlg.line, "\"%s\"", line);
+    sfx("ui_open");
+}
+
 int npc_attitude(int n)
 {
     if (G.npc[n].flags & NF_ANGRY) return ATT_HOSTILE;
@@ -787,17 +934,26 @@ Pick game_pick(float mx, float my, int w, int h)
     }
     /* people */
     for (int n = 0; n < S.nnpc; ++n) {
-        if (!npc_visible(n) || dark) continue;
+        if (!npc_visible(n) || (dark && ghost_shine(n) <= 0.02f && ghost_wisp(n) <= 0.02f)) continue;
         const NpcRt &r = G.npc[n];
         float ox = o.x - r.pos.x, oz = o.z - r.pos.z;
         float aa = d.x * d.x + d.z * d.z, bb = 2 * (ox * d.x + oz * d.z), cc = ox * ox + oz * oz - 0.45f * 0.45f;
         float disc = bb * bb - 4 * aa * cc;
         if (disc < 0 || aa < 1e-8f) continue;
-        float t = (-bb - rv_sqrt(disc)) / (2 * aa);
-        if (t < 0) continue;
-        float y = o.y + d.y * t;
-        if (y < r.pos.y || y > r.pos.y + S.npc[n].look.height + 0.1f) continue;
-        if (t < p.t) { p.t = t; p.npc = n; }
+        /* the stretch of the ray inside their column, cut to their height,
+         * so that one seen from above is found through the top */
+        float sq = rv_sqrt(disc), t0 = (-bb - sq) / (2 * aa), t1 = (-bb + sq) / (2 * aa);
+        if (t1 < 0) continue;
+        if (t0 < 0) t0 = 0;
+        float ylo = r.pos.y, yhi = r.pos.y + S.npc[n].look.height + 0.1f;
+        if (rv_fabs(d.y) > 1e-6f) {
+            float ta = (ylo - o.y) / d.y, tb = (yhi - o.y) / d.y;
+            if (ta > tb) { float q = ta; ta = tb; tb = q; }
+            if (ta > t0) t0 = ta;
+            if (tb < t1) t1 = tb;
+        } else if (o.y < ylo || o.y > yhi) continue;
+        if (t0 > t1) continue;
+        if (t0 < p.t) { p.t = t0; p.npc = n; }
     }
     /* animals */
     if (!dark) {
@@ -831,7 +987,10 @@ const char *game_npc_label(int n, char *buf, int cap)
     if (is_animal_id(n)) { life_animal_label(n, buf, cap); text_cap(buf); return buf; }
     const NpcRt &r = G.npc[n];
     const Npc &np = S.npc[n];
+    int gf = ghost_form(n);
     if (r.flags & NF_INTRO) person_name(&np.p, buf, cap);
+    else if (ghost_hidden(n)) rv_strcpy(buf, "a faint light", cap);
+    else if (gf == GF_LIGHT) rv_strcpy(buf, "a drifting light", cap);
     else rv_strcpy(buf, np.arch->get_def("title", "a stranger"), cap);
     if (r.flags & NF_DEAD) rv_strcat(buf, " (dead)", cap);
     text_cap(buf);
@@ -846,7 +1005,10 @@ int game_verbs(int h, int n, int *out, int cap)
     if (n >= 0) {
         if (!(G.npc[n].flags & NF_DEAD)) { ADD(V_TALK); ADD(V_LOOK); ADD(V_ATTACK); }
         else ADD(V_LOOK);
-        if (is_ghost(n) && k < cap) ADD(V_PRAY);
+        /* one who passes for the living is not prayed for until they are
+         * known, or seen to flicker */
+        if (is_ghost(n) && k < cap &&
+            (ghost_form(n) != GF_SEEMING || (G.npc[n].flags & NF_INTRO) || ghost_presence(n) > 0.1f)) ADD(V_PRAY);
         return k;
     }
     if (h < 0) return 0;
@@ -2033,8 +2195,22 @@ void perform(int verb, int h, int n, int thing)
             TextCtx c;
             ctx_clear(&c, np.voice);
             c.subject = &np.p;
-            game_messagef("%s: %s, %s-eyed, %s.", game_npc_label(n, nm, sizeof nm), np.arch->get_def("title", "a stranger"),
-                          np.p.eyes, is_ghost(n) ? "and you can see the wall through them" : npc_attitude(n) == ATT_HOSTILE ? "watching you with dislike" : npc_attitude(n) >= ATT_FRIENDLY ? "with a friendly look" : "wary");
+            int gf = ghost_form(n);
+            game_npc_label(n, nm, sizeof nm);
+            if (ghost_hidden(n)) {
+                game_messagef("%s: a light so dim you might have walked past it wavers in the air, and the air about it is cold. Something breathes that is not you.", nm);
+                break;
+            }
+            if (gf == GF_LIGHT) {
+                game_messagef("%s: a cold light hangs in the air at the height of a face, and moves as a person would.", nm);
+                break;
+            }
+            const char *how = npc_attitude(n) == ATT_HOSTILE ? "watching you with dislike" : npc_attitude(n) >= ATT_FRIENDLY ? "with a friendly look" : "wary";
+            if (gf == GF_GLOW) how = "shining with a cold light of their own, and you can see the wall through them";
+            else if (gf == GF_FAINT) how = "so faint that you are not sure they are there at all";
+            else if (gf == GF_SEEMING && ghost_presence(n) > 0.1f) how = "and for a moment you could see through them";
+            else if (gf == GF_FITFUL && ghost_presence(n) < 0.9f) how = "not quite all there, and less so as you look";
+            game_messagef("%s: %s, %s-eyed, %s.", nm, np.arch->get_def("title", "a stranger"), np.p.eyes, how);
             break;
         }
         case V_PRAY: pray_at(-1, n); break;
@@ -2352,6 +2528,34 @@ void move_player(float dt)
     }
 }
 
+/* what is heard of a ghost that cannot be seen: a whisper or a breath now
+ * and then, close by; and a fitful one's coming and going */
+float ghost_hear_t[MAX_NPCS];
+bool ghost_was_there[MAX_NPCS];
+
+void ghost_sounds(int n, float dt)
+{
+    int gf = ghost_form(n);
+    if (gf != GF_UNSEEN && gf != GF_FITFUL) return;
+    const NpcRt &r = G.npc[n];
+    if (r.area != G.area || (r.flags & NF_FREED)) return;
+    float dp = dist(r.pos, G.pos);
+    if (gf == GF_FITFUL) {
+        bool there = ghost_presence(n) > 0.5f;
+        if (there != ghost_was_there[n] && dp < 25.0f && !(G.dlg.open && G.dlg.npc == n))
+            sfx_at(there ? "ghost_appear" : "ghost_vanish", r.pos, 0.55f);
+        ghost_was_there[n] = there;
+        if (there) return;
+    }
+    if (dp > 12.0f || G.dlg.open) { ghost_hear_t[n] = rv_min(ghost_hear_t[n], 4.0f); return; }
+    ghost_hear_t[n] -= dt;
+    if (ghost_hear_t[n] > 0) return;
+    u32 h = rv_hash2((u32)n, (u32)G.played);
+    static const char *const SOUNDS[4] = {"ghost_whisper", "breath", "sigh", "whisper_name"};
+    sfx_at(SOUNDS[h % 4u], r.pos + v3(0, 1.5f, 0), 0.5f);
+    ghost_hear_t[n] = 7.0f + (float)((h >> 8) % 12u);
+}
+
 void update_npc(int n, float dt)
 {
     NpcRt &r = G.npc[n];
@@ -2360,9 +2564,21 @@ void update_npc(int n, float dt)
     if (r.bark_t > 0) r.bark_t -= dt;
     if (r.flags & NF_DEAD) { r.pose.act = ACT_DEAD; return; }
     if (r.flags & NF_HIDDEN) return;
-    float target_alpha = is_ghost(n) ? 0.35f + 0.25f * g_sky.darkness + 0.08f * rv_sin(G.played * 2.1f + n) : 1.0f;
+    float target_alpha = 1.0f;
+    switch (ghost_form(n)) {
+    case GF_GLOW: target_alpha = 0.38f + 0.25f * g_sky.darkness + 0.08f * rv_sin(G.played * 2.1f + n); break;
+    case GF_FAINT:
+        /* there and not there: it comes and goes, a little more at night */
+        target_alpha = 0.07f + 0.09f * g_sky.darkness + 0.05f * rv_sin(G.played * 0.9f + n) * rv_sin(G.played * 2.3f + 2.0f * n);
+        break;
+    case GF_SEEMING: target_alpha = 1.0f - 0.8f * ghost_presence(n); break;
+    case GF_FITFUL: target_alpha = ghost_presence(n); break;
+    default: break;       /* a light, or nothing: alpha is how strongly it is there */
+    }
     if ((r.flags & NF_FREED) && is_ghost(n)) target_alpha = 0;
-    r.alpha += (target_alpha - r.alpha) * clampf(dt * 2.0f, 0, 1);
+    int gfn = ghost_form(n);
+    r.alpha += (target_alpha - r.alpha) * clampf(dt * (gfn == GF_SEEMING || gfn == GF_FITFUL ? 12.0f : 2.0f), 0, 1);
+    ghost_sounds(n, dt);
     V3 to_p = G.pos - r.pos;
     float dp = len(flat(to_p));
     bool same = r.area == G.area;
@@ -2671,16 +2887,133 @@ void draw_glints()
     if (any) fx.dyn_end();
 }
 
-void draw_person(const CharModel *cm, V3 pos, float yaw, const Pose &p, float alpha, bool ghost)
+/* someone drawn: n is the person (for a ghost's form and colour), or -1 */
+void draw_person(const CharModel *cm, V3 pos, float yaw, const Pose &p, float alpha, int n)
 {
     M4 m = M4::translate(pos.x, pos.y, pos.z) * M4::rot_y(yaw);
-    float tint[4] = {1, 1, 1, 1};
-    int flags = 0;
-    if (ghost) {
-        tint[0] = 0.75f; tint[1] = 0.88f; tint[2] = 1.1f; tint[3] = alpha;
-        flags = RV_BLEND | RV_ADDITIVE * 0;
+    int gf = n >= 0 ? ghost_form(n) : -1;
+    if (gf < 0) { char_draw(cm, m, p, 0, 0); return; }
+    float rgb[3], tint[4];
+    ghost_colour(n, rgb);
+    if (gf == GF_SEEMING || gf == GF_FITFUL) {
+        /* as solid as anyone, but for the moments they are not */
+        if (alpha >= 0.98f) { char_draw(cm, m, p, 0, 0); return; }
+        tint[0] = tint[1] = tint[2] = 1.0f;
+        tint[3] = alpha;
+        char_draw(cm, m, p, RV_BLEND, tint);
+        return;
     }
-    char_draw(cm, m, p, flags, ghost ? tint : 0);
+    if (gf == GF_GLOW) {
+        /* lit from within: its own colour, brighter than anything about it */
+        float k = 1.05f + 0.35f * g_sky.darkness;
+        for (int i = 0; i < 3; ++i) tint[i] = (0.35f + 0.65f * rgb[i]) * k;
+    } else {
+        for (int i = 0; i < 3; ++i) tint[i] = 0.7f + 0.3f * rgb[i];
+    }
+    tint[3] = alpha;
+    char_draw(cm, m, p, RV_BLEND, tint);
+}
+
+/* A halo about a point, facing the camera: bright at the middle, gone at
+ * the edge, added to what is behind it. */
+void halo(V3 c, V3 right, V3 up, float r, const float *rgb, float a)
+{
+    const int SEG = 12;
+    Col mid = col(rgb[0], rgb[1], rgb[2], a), rim = col(rgb[0], rgb[1], rgb[2], 0);
+    V3 nrm = norm(cross(right, up));
+    int ci = fx.vert(c, nrm, mid);
+    for (int i = 0; i < SEG; ++i) {
+        float t = i * (RV_TAU / SEG);
+        fx.vert(c + right * (rv_cos(t) * r) + up * (rv_sin(t) * r), nrm, rim);
+    }
+    for (int i = 0; i < SEG; ++i) fx.tri(ci, ci + 1 + i, ci + 1 + (i + 1) % SEG);
+}
+
+/* where a ghost's light hangs: about the chest of one with a body, at head
+ * height for a light with none, drifting */
+V3 ghost_light_pos(int n)
+{
+    const NpcRt &r = G.npc[n];
+    float h = S.npc[n].look.height;
+    int gf = ghost_form(n);
+    if (gf == GF_LIGHT || gf == GF_UNSEEN || gf == GF_FITFUL)
+        return r.pos + v3(0.25f * rv_sin(G.played * 0.7f + n), h * 0.8f + 0.12f * rv_sin(G.played * 1.3f + n),
+                          0.25f * rv_cos(G.played * 0.55f + 2.0f * n));
+    return r.pos + v3(0, h * 0.6f, 0);
+}
+
+/* how strongly a ghost's light shines now, 0..1 */
+float ghost_shine(int n)
+{
+    const NpcRt &r = G.npc[n];
+    int gf = ghost_form(n);
+    if (gf != GF_GLOW && gf != GF_LIGHT) return 0;
+    if (!npc_visible(n) && !((r.flags & NF_FREED) && r.alpha > 0.02f && r.area == G.area)) return 0;
+    float a = gf == GF_GLOW ? rv_clampf(r.alpha / 0.6f, 0, 1) : rv_clampf(r.alpha, 0, 1);
+    return a * (0.45f + 0.55f * (G.area != AREA_ISLAND ? 1.0f : g_sky.darkness));
+}
+
+/* how plain the faint light of a ghost that is otherwise not seen is now,
+ * 0..1: always for the unseen, and for the fitful while they are away */
+float ghost_wisp(int n)
+{
+    const NpcRt &r = G.npc[n];
+    int gf = ghost_form(n);
+    if (gf != GF_UNSEEN && gf != GF_FITFUL) return 0;
+    if (!npc_visible(n) || (r.flags & NF_FREED)) return 0;
+    float away = gf == GF_FITFUL ? 1.0f - rv_clampf(r.alpha, 0, 1) : rv_clampf(r.alpha, 0, 1);
+    return away * (0.55f + 0.45f * (G.area != AREA_ISLAND ? 1.0f : g_sky.darkness));
+}
+
+/* The glow of ghosts that shine, and the faint light of one that is not
+ * otherwise seen, once the world is drawn. */
+void draw_ghost_lights(V3 look)
+{
+    V3 right = norm(cross(look, v3(0, 1, 0)));
+    V3 up = norm(cross(right, look));
+    bool any = false;
+    for (int n = 0; n < S.nnpc; ++n) {
+        int gf = ghost_form(n);
+        if (gf < 0) continue;
+        const NpcRt &r = G.npc[n];
+        float d = dist(r.pos, G.cam_eye);
+        if (d > 90.0f) continue;
+        float rgb[3];
+        ghost_colour(n, rgb);
+        if (gf == GF_GLOW || gf == GF_LIGHT) {
+            float sh = ghost_shine(n);
+            if (sh <= 0.01f) continue;
+            if (!any) { fx.dyn_begin(RV_UNLIT | RV_ADDITIVE | RV_TWOSIDED | RV_NOFOG); any = true; }
+            float far = 1.0f - rv_clampf((d - 40.0f) / 50.0f, 0, 1);     /* lost in the murk far off */
+            V3 c = ghost_light_pos(n);
+            float pulse = 0.9f + 0.1f * rv_sin(G.played * 2.7f + n);
+            if (gf == GF_GLOW) {
+                halo(c, right, up, 1.05f * pulse, rgb, 0.22f * sh * far);
+            } else {
+                /* a bright heart, a glow, and a wide faint bloom */
+                float white[3] = {0.6f + 0.4f * rgb[0], 0.6f + 0.4f * rgb[1], 0.6f + 0.4f * rgb[2]};
+                halo(c, right, up, 0.16f * pulse, white, 0.95f * sh * far);
+                halo(c, right, up, 0.55f * pulse, rgb, 0.45f * sh * far);
+                halo(c, right, up, 1.7f, rgb, 0.16f * sh * far);
+            }
+        } else if (gf == GF_UNSEEN || gf == GF_FITFUL) {
+            /* a faint light, like that of a ghost with no body but much
+             * dimmer, that wavers and breathes; lost from 45 m off */
+            float wi = ghost_wisp(n);
+            if (wi <= 0.01f) continue;
+            float far = 1.0f - rv_clampf((d - 22.0f) / 23.0f, 0, 1);
+            if (far <= 0) continue;
+            if (!any) { fx.dyn_begin(RV_UNLIT | RV_ADDITIVE | RV_TWOSIDED | RV_NOFOG); any = true; }
+            V3 c = ghost_light_pos(n);
+            float br = 0.7f + 0.2f * rv_sin(G.played * 0.9f + n) + 0.1f * rv_sin(G.played * 4.3f + 2.0f * n);
+            float a = wi * far * br;
+            float pale[3] = {0.5f + 0.5f * rgb[0], 0.5f + 0.5f * rgb[1], 0.5f + 0.5f * rgb[2]};
+            halo(c, right, up, 0.08f, pale, 0.7f * a);
+            halo(c, right, up, 0.32f, rgb, 0.26f * a);
+            halo(c, right, up, 0.8f, rgb, 0.08f * a);
+        }
+    }
+    if (any) fx.dyn_end();
 }
 
 }  // namespace
@@ -2724,25 +3057,50 @@ void game_draw(int w, int h)
         L.npoint = 1;
     }
     {
+        /* the nearest lamps and shining ghosts; a ghost's own light is
+         * numbered from GHOST up */
+        const int GHOST = 1 << 20;
         int best[4] = {-1, -1, -1, -1};
         float bd[4] = {1e9f, 1e9f, 1e9f, 1e9f};
-        for (int i = 0; i < W.nlight; ++i) {
-            const Light &l = W.light[i];
-            if (l.area != G.area || !l.on) continue;
-            float d = dist(l.pos, G.pos);
-            if (d > l.range + 25.0f) continue;
+        for (int i = 0; i < W.nlight + S.nnpc; ++i) {
+            float d;
+            int id = i;
+            if (i < W.nlight) {
+                const Light &l = W.light[i];
+                if (l.area != G.area || !l.on) continue;
+                d = dist(l.pos, G.pos);
+                if (d > l.range + 25.0f) continue;
+            } else {
+                int n = i - W.nlight;
+                if (ghost_shine(n) <= 0.02f || G.npc[n].area != G.area) continue;
+                d = dist(G.npc[n].pos, G.pos);
+                if (d > 40.0f) continue;
+                d -= 6.0f;        /* it is the thing to see: before a lamp as far */
+                id = GHOST + n;
+            }
             for (int k = 0; k < 4; ++k)
                 if (d < bd[k]) {
                     for (int j = 3; j > k; --j) { bd[j] = bd[j - 1]; best[j] = best[j - 1]; }
-                    bd[k] = d; best[k] = i;
+                    bd[k] = d; best[k] = id;
                     break;
                 }
         }
         for (int k = 0; k < 4 && L.npoint < RV_MAX_POINT_LIGHTS; ++k) {
             if (best[k] < 0) break;
+            int j = L.npoint++;
+            if (best[k] >= GHOST) {
+                int n = best[k] - GHOST;
+                float rgb[3], sh = ghost_shine(n) * (0.9f + 0.1f * rv_sin(G.played * 2.7f + n));
+                ghost_colour(n, rgb);
+                V3 c = ghost_light_pos(n);
+                float k2 = ghost_form(n) == GF_LIGHT ? 1.1f : 0.85f;
+                L.ppos[j][0] = c.x; L.ppos[j][1] = c.y; L.ppos[j][2] = c.z;
+                for (int q = 0; q < 3; ++q) L.pcol[j][q] = rgb[q] * sh * k2;
+                L.prange[j] = ghost_form(n) == GF_LIGHT ? 9.0f : 7.0f;
+                continue;
+            }
             const Light &l = W.light[best[k]];
             float fl = l.flicker ? 0.85f + 0.15f * rv_sin(G.played * 9.0f + (float)best[k]) : 1.0f;
-            int j = L.npoint++;
             L.ppos[j][0] = l.pos.x; L.ppos[j][1] = l.pos.y; L.ppos[j][2] = l.pos.z;
             L.pcol[j][0] = l.col[0] * fl; L.pcol[j][1] = l.col[1] * fl; L.pcol[j][2] = l.col[2] * fl;
             L.prange[j] = l.range;
@@ -2780,11 +3138,15 @@ void game_draw(int w, int h)
         NpcRt &r = G.npc[n];
         if (!npc_visible(n) && !((r.flags & NF_FREED) && r.alpha > 0.02f && r.area == G.area)) continue;
         if (dist(r.pos, G.cam_eye) > 90.0f) continue;
-        if (game_dark_here() && dist(r.pos, G.pos) > 3.0f) continue;
+        int gf = ghost_form(n);
+        if (gf == GF_LIGHT || gf == GF_UNSEEN) continue;      /* no body to see */
+        if (gf == GF_FITFUL && r.alpha < 0.02f) continue;      /* away just now */
+        if (game_dark_here() && dist(r.pos, G.pos) > 3.0f && gf != GF_GLOW) continue;
         if (!r.model_ok) { char_build(&r.model, S.npc[n].look); r.model_ok = true; }
-        draw_person(&r.model, r.pos, r.yaw, r.pose, r.alpha, is_ghost(n));
+        draw_person(&r.model, r.pos, r.yaw, r.pose, r.alpha, n);
     }
-    if (G.model_ok) draw_person(&G.model, G.pos, G.yaw, G.pose, 1, false);
+    if (G.model_ok) draw_person(&G.model, G.pos, G.yaw, G.pose, 1, -1);
     life_draw();
     draw_glints();
+    draw_ghost_lights(look);
 }

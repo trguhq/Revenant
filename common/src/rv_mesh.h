@@ -1,4 +1,4 @@
-/* Revenant Arisen: building meshes from basic shapes.
+/* Revenant Risen: building meshes from basic shapes.
  * GPL-3.0-or-later; see LICENSE.
  */
 #ifndef RV_MESH_H

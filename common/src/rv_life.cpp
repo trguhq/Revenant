@@ -1,4 +1,4 @@
-/* Revenant Arisen: the island's life: people's days, what they see and say,
+/* Revenant Risen: the island's life: people's days, what they see and say,
  * and the animals. See rv_life.h.
  * GPL-3.0-or-later; see LICENSE.
  */
@@ -100,6 +100,8 @@ struct PLife {
     bool met;           /* the player is about: an encounter */
     float remark_t, nudge_t, lie_t;
     float approach_t;   /* coming over to hail or challenge */
+    bool demand;        /* coming over to demand an answer */
+    float demand_t;     /* until they will demand one again */
     float flee_t;
     V3 flee_from;
     float wander_t;
@@ -173,11 +175,27 @@ const char *person_line(int n, const char *key, TextCtx *c)
     return 0;
 }
 
+u8 bstyle[MAX_NPCS];
+
 void bark_text(int n, const char *s)
 {
     if (!s || !s[0]) return;
+    bstyle[n] = BS_SAY;
     G.npc[n].bark = g_perm.dup(s);
     G.npc[n].bark_t = 3.5f + 0.035f * (float)rv_strlen(s);
+}
+
+/* a challenge or a complaint is shouted; an aside, a confidence or a
+ * shy word is said low */
+int style_of(const char *key)
+{
+    static const char *const BAD[] = {"theft", "grave", "desecrate", "break", "violence", "murder", "cruelty", "witchcraft", "trespass"};
+    if (rv_starts(key, "annoyed") || rv_streq(key, "hail.suspicious") || rv_streq(key, "demand")) return BS_SHOUT;
+    if (rv_starts(key, "saw."))
+        for (int i = 0; i < (int)RV_COUNT(BAD); ++i)
+            if (rv_streq(key + 4, BAD[i])) return BS_SHOUT;
+    if (rv_streq(key, "hail.shy") || rv_streq(key, "observe") || rv_starts(key, "nudge") || rv_starts(key, "gossip")) return BS_WHISPER;
+    return BS_SAY;
 }
 
 bool bark(int n, const char *key, TextCtx *cx = 0)
@@ -189,6 +207,7 @@ bool bark(int n, const char *key, TextCtx *cx = 0)
     const char *s = person_line(n, key, &c);
     if (!s) return false;
     bark_text(n, s);
+    bstyle[n] = (u8)style_of(key);
     ++n_barks;
     return true;
 }
@@ -770,6 +789,9 @@ void annoy(int n, float a)
 
 const char *deed_name(int d) { return d >= 0 && d < D_COUNT ? DEED[d] : "?"; }
 
+int life_bark_style(int n) { return n >= 0 && n < MAX_NPCS ? (int)bstyle[n] : (int)BS_SAY; }
+void life_set_bark_style(int n, int style) { if (n >= 0 && n < MAX_NPCS) bstyle[n] = (u8)style; }
+
 /* ---------------------------------------------------------- a person's day */
 
 namespace {
@@ -781,13 +803,21 @@ void hail(int n)
     const Npc &np = S.npc[n];
     int a = npc_attitude(n);
     bool busy = L.arrived && L.cur >= 0 && (L.haunt[L.cur].seat || L.act == ACT_KNEEL || L.act == ACT_PRAY);
+    /* a ghost that cannot be seen, and has something to do with the story,
+     * speaks first, the first time the player comes by: else they might
+     * never know it was there */
+    if (ghost_hidden(n) && !(G.npc[n].flags & (NF_SPOKE | NF_INTRO)) && (np.step >= 0 || np.role >= 0) &&
+        a != ATT_HOSTILE && !G.dlg.open && G.popup == POP_NONE) {
+        game_ghost_speaks(n);
+        return;
+    }
     if (speak_of_deeds(n, false)) return;
     if (a == ATT_HOSTILE) {
         if (L.manner == MN_SUSPICIOUS || np.aggressive) {
             bark(n, "hail.suspicious");
             L.gesture = ACT_SCOLD;
             L.gesture_t = 3.0f;
-            if (!busy) L.approach_t = 6.0f;
+            if (!busy) { L.approach_t = 6.0f; L.demand = L.demand_t <= 0; }
         } else {
             bark(n, "observe");
             L.gesture = ACT_FOLD;
@@ -806,7 +836,8 @@ void hail(int n)
         bark(n, "hail.suspicious");
         L.gesture = ACT_FOLD;
         L.gesture_t = 4.0f;
-        if (!busy) L.approach_t = 5.0f;
+        /* a stranger they have never spoken with is asked their business */
+        if (!busy) { L.approach_t = 5.0f; L.demand = L.demand_t <= 0 && !(G.npc[n].flags & NF_MET); }
         break;
     case MN_SHY:
         bark(n, "hail.shy");
@@ -970,6 +1001,18 @@ void life_person(int n, float dt)
     V3 goal = L.goal;
     float speed = ghost ? 0.9f : 1.25f;
     bool approach = L.approach_t > 0 && same && dp > 2.6f && !in_dlg;
+    L.demand_t -= dt;
+    if (L.demand && (L.approach_t <= 0 || !same)) L.demand = false;
+    if (L.demand && dp <= 2.9f && !in_dlg && !G.dlg.open && G.popup == POP_NONE && L.sulk_t <= 0) {
+        /* close enough to have it out: they will have an answer */
+        L.demand = false;
+        L.demand_t = 600.0f;
+        TextCtx c;
+        ctx_clear(&c, rv_hash2(np.voice, (u32)G.played));
+        const char *line = person_line(n, "demand", &c);
+        game_npc_demands(n, line);
+        return;
+    }
     bool flee = L.flee_t > 0 && same;
     if (approach) { goal = G.pos - norm(flat(to_p) + v3(0.001f, 0, 0)) * 2.4f; speed = 1.5f; }
     if (flee) { goal = r.pos + norm(flat(r.pos - L.flee_from) + v3(0.001f, 0, 0)) * 3.0f; speed = 2.6f; }
@@ -2805,7 +2848,7 @@ bool life_dev_near(int kind, int i)
     if (kind < 0) {
         int seen = 0, n = -1;
         for (int k = 0; k < S.nnpc && n < 0; ++k)
-            if (present(k) && seen++ == i) n = k;
+            if ((kind == -2 ? is_ghost(k) && !(G.npc[k].flags & (NF_HIDDEN | NF_DEAD)) : present(k)) && seen++ == i) n = k;
         if (n < 0) return false;
         at = G.npc[n].pos;
         ar = G.npc[n].area;
@@ -2821,7 +2864,7 @@ bool life_dev_near(int kind, int i)
     }
     for (int k = 0; k < 16; ++k) {
         float ang = (float)k * (RV_TAU / 16.0f);
-        V3 p = at + fwd_of(ang) * (kind < 0 ? 2.0f : 5.0f);
+        V3 p = at + fwd_of(ang) * (kind == -2 ? 4.0f : kind < 0 ? 2.0f : 5.0f);
         p.y = W.ground(p + v3(0, 1.5f, 0), ar);
         if (W.blocked(p, 0.34f, ar) || (ar == AREA_ISLAND && W.T.height(p.x, p.z) < 0.1f)) continue;
         G.area = ar;

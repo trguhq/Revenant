@@ -1,4 +1,4 @@
-/* Revenant Arisen: people. A character's look, and the low-polygon jointed
+/* Revenant Risen: people. A character's look, and the low-polygon jointed
  * model made from it, posed by simple animation.
  * GPL-3.0-or-later; see LICENSE.
  */

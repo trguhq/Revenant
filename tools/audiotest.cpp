@@ -1,4 +1,4 @@
-/* Revenant Arisen: a headless check of the sound engine on the host. It
+/* Revenant Risen: a headless check of the sound engine on the host. It
  * loads the data as the game does, renders every sound effect, the first
  * 8 seconds of every song and ambient generator, and a crowded moment (eight
  * effects over a song), writes each to a WAV file and prints its peak, RMS

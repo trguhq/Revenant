@@ -1,4 +1,4 @@
-/* Revenant Arisen: the island's animals as models.
+/* Revenant Risen: the island's animals as models.
  *
  * Each kind is a small jointed figure, built once a game: a body, a head,
  * legs, wings and tail as fits, each part made around its own joint (as

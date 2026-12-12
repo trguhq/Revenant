@@ -1,4 +1,4 @@
-/* Revenant Arisen: base maths, random numbers, strings and memory.
+/* Revenant Risen: base maths, random numbers, strings and memory.
  * GPL-3.0-or-later; see LICENSE.
  */
 #include "rv_base.h"

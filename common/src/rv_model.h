@@ -1,4 +1,4 @@
-/* Revenant Arisen: models described in models.txt, built from basic shapes.
+/* Revenant Risen: models described in models.txt, built from basic shapes.
  * Every inventory item has one; the inventory draws them as small turning
  * 3D icons, and the world can set them down at full size.
  * GPL-3.0-or-later; see LICENSE.

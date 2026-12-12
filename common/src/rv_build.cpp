@@ -1,4 +1,4 @@
-/* Revenant Arisen: the building generator. Buildings are put together from
+/* Revenant Risen: the building generator. Buildings are put together from
  * basic shapes: rectangular rooms ("sections") with walls pierced by doors
  * and windows, roofs (gable, hip, pyramid, spire, flat), towers, porches,
  * columns and steps, then furnished. Interiors are seamless: the roof is a

@@ -1,4 +1,4 @@
-/* Revenant Arisen: the text database (the text files in common/data).
+/* Revenant Risen: the text database (the text files in common/data).
  * See docs/data-format.md.
  * GPL-3.0-or-later; see LICENSE.
  */

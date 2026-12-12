@@ -1,4 +1,4 @@
-// Revenant Arisen: the browser platform.
+// Revenant Risen: the browser platform.
 // The game itself is C++ compiled to WebAssembly (revenant.wasm); this file
 // gives it what common/src/rv_plat.h asks for: WebGL drawing, the keyboard
 // and mouse, sound out, and storage. GPL-3.0-or-later; see LICENSE.
@@ -427,6 +427,7 @@ void main() { gl_FragColor = vCol; }`;
       visit: (n) => exports.rv_dev_visit ? exports.rv_dev_visit(n | 0) : -1,
       give: (n) => exports.rv_dev_give ? exports.rv_dev_give(n | 0) : 0,
       near: (k, i) => exports.rv_dev_near ? exports.rv_dev_near(k | 0, (i || 0) | 0) : 0,
+      ghost: (f) => exports.rv_dev_ghost ? exports.rv_dev_ghost(f | 0) : 0,
     };
     if (exports.__wasm_call_ctors) exports.__wasm_call_ctors();
     exports.rv_boot();

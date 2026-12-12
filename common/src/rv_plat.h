@@ -1,4 +1,4 @@
-/* Revenant Arisen: what the game core asks of the platform it runs on.
+/* Revenant Risen: what the game core asks of the platform it runs on.
  * The WebGL build implements these in JavaScript (web/revenant.js); a later
  * XGL build implements them in C with Sun XGL, /dev/audio and X11.
  *

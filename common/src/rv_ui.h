@@ -1,4 +1,4 @@
-/* Revenant Arisen: immediate-mode interface widgets over Draw2D.
+/* Revenant Risen: immediate-mode interface widgets over Draw2D.
  * Each widget is drawn and handled in one call; ids tell widgets apart
  * between frames (UI_ID() makes one from the line it is written on).
  * GPL-3.0-or-later; see LICENSE.

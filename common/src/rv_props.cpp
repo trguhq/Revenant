@@ -1,4 +1,4 @@
-/* Revenant Arisen: the library of stock models drawn from basic shapes.
+/* Revenant Risen: the library of stock models drawn from basic shapes.
  * Every prop stands on y = 0, faces +z and is measured in metres; things
  * that hang on a wall (PF_WALL) have their back at z = 0 and their lowest
  * edge at y = 0. A seed varies each one; the builder's detail sets how

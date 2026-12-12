@@ -1,4 +1,4 @@
-/* Revenant Arisen: sound. Two-operator FM synthesis and noise on the
+/* Revenant Risen: sound. Two-operator FM synthesis and noise on the
  * processor, after xglbench's cgsixdemo: sound effects, looping ambiences,
  * songs from music.txt and procedural music from ambient.txt.
  * GPL-3.0-or-later; see LICENSE.

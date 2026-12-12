@@ -1,4 +1,4 @@
-# Revenant Arisen -- what people say as they go about their lives.
+# Revenant Risen -- what people say as they go about their lives.
 # See docs/data-format.md, "Life".
 #
 # A person's lines come from their own @npc record in archetypes.txt first;
@@ -17,6 +17,10 @@
 # "rest" is sitting up awake, by a fire or in a chair: nobody sleeps here.
 
 @life default
+demand: Well? I asked you a question. What are you doing here?
+demand: Not another step till you tell me your business.
+demand: Strangers don't come to this island for the air. Why are you here?
+demand: You'll answer me before you go poking about. Who are you?
 
 # ---------------------------------------------------------- busy at
 doing.pray: Our Father, which art in heaven... and on {island}, I hope, as well.
@@ -547,6 +551,11 @@ heard.kindness: {subject.name} speaks well of you.
 heard.kindness: Heard you did a kindness. {subject.name} told me. Good.
 
 @life suspicious
+demand: I'll have your name, and your reason, and I'll have them now.
+demand: Stand still. You've been seen nosing about. Explain yourself.
+demand: There's nothing here for the likes of you. So what is it you want?
+demand: I know a thief's walk when I see one. Turn out your story.
+demand: Answer straight, mind. I can tell a lie from here.
 hail.warm: Oh, it's you. Well. Come on, then.
 hail.warm: You. I'll allow you're not the worst on {island}.
 hail.reserved: Hm. You.
@@ -711,6 +720,10 @@ heard.kindness: I heard what you did. {subject.name} told me. It was lovely.
 # ================================================================ states
 
 @life ghost
+demand: Why do you walk where I walk? Answer me.
+demand: You can hear me. Do not pretend you cannot. What do you want of the dead?
+demand: Stay. You will not pass until you have told me why you came.
+demand: Living thing. Speak. What brings you among us?
 doing.haunt: Here. Always here. The stones remember me, if no one else does.
 doing.haunt: Is it still the same year? It feels the same year.
 doing.haunt: I was looking for something. I have been looking a long while.
@@ -852,6 +865,9 @@ gossip.tell: ...did you see? It carried a spade...
 gossip.tell: ...a hundred years, and never one like this...
 
 @life undead
+demand: Hold. Warm one. Tell me why I should not stop your heart.
+demand: You smell of the mainland. What do you want here?
+demand: Speak, and speak well. I have not been patient for a century.
 doing.rest: The earth was warmer than this. Let me sit.
 doing.rest: I do not sleep. I wait with my eyes shut.
 doing.rest: Go. I am gathering what strength I have.
@@ -956,6 +972,9 @@ heard.kindness: {subject.name} says you are kind. I am glad there is still kindn
 heard.kindness: I heard of your kindness. From {subject.name}. It warmed me a little.
 
 @life witch
+demand: Now then, little wanderer. What is it you're after? And don't say nothing.
+demand: You've come a long way to stand on my doorstep. Say why.
+demand: Everyone who comes here wants something. Out with it.
 doing.work: Stir widdershins, never sunwise. Never sunwise.
 doing.work: A pinch of this, a drop of that, and a word you'll not hear.
 doing.work: Hush. It's at the turning point. Stand still.

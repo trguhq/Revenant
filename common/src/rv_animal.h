@@ -1,4 +1,4 @@
-/* Revenant Arisen: the island's animals as models. Each kind is one small
+/* Revenant Risen: the island's animals as models. Each kind is one small
  * jointed model built once a game from basic shapes (no textures), posed by
  * simple animation, as people are in rv_char. What the animals do is in
  * rv_life.

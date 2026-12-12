@@ -1,4 +1,4 @@
-# Revenant Arisen: models for items, built from basic shapes.
+# Revenant Risen: models for items, built from basic shapes.
 # The shape language is described at the top of common/src/rv_model.cpp.
 # Sizes are metres; most models stand on y = 0. Flat things (cards,
 # coins, medals) stand on edge facing +z, leaning back a little, so the

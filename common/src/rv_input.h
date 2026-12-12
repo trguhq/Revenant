@@ -1,4 +1,4 @@
-/* Revenant Arisen: keyboard and mouse state, and the entry points a platform
+/* Revenant Risen: keyboard and mouse state, and the entry points a platform
  * calls into the game.
  * GPL-3.0-or-later; see LICENSE.
  */

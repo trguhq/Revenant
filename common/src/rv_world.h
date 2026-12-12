@@ -1,4 +1,4 @@
-/* Revenant Arisen: the generated world: the island's places and buildings,
+/* Revenant Risen: the generated world: the island's places and buildings,
  * the underground areas, what blocks the way, and what can be clicked.
  * GPL-3.0-or-later; see LICENSE.
  */

@@ -1,4 +1,4 @@
-/* Revenant Arisen: 2D drawing for the interface, and Hershey stroke fonts.
+/* Revenant Risen: 2D drawing for the interface, and Hershey stroke fonts.
  * GPL-3.0-or-later; see LICENSE.
  */
 #include "rv_draw.h"

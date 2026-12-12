@@ -1,4 +1,4 @@
-# Revenant Arisen -- the island's animals. See docs/data-format.md, "Animals".
+# Revenant Risen -- the island's animals. See docs/data-format.md, "Animals".
 #
 # where:  place types (places.txt) or terrain (shore, field, wood, marsh,
 #         water) where they are found; "any" for anywhere on the island

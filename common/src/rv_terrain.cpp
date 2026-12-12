@@ -1,4 +1,4 @@
-/* Revenant Arisen: the island's terrain.
+/* Revenant Risen: the island's terrain.
  *
  * The island is a heightfield: a rough disc whose coast is bent by noise,
  * rising to hills, with cliffs along one stretch of coast and beaches

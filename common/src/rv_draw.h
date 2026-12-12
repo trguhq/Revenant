@@ -1,4 +1,4 @@
-/* Revenant Arisen: 2D drawing for the interface, and Hershey stroke fonts.
+/* Revenant Risen: 2D drawing for the interface, and Hershey stroke fonts.
  * The fonts are the US National Bureau of Standards' Hershey vector fonts
  * (public domain), the same kind of stroke text XGL draws natively.
  * GPL-3.0-or-later; see LICENSE.

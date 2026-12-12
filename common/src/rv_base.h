@@ -1,4 +1,4 @@
-/* Revenant Arisen: base types, deterministic maths, random numbers, strings,
+/* Revenant Risen: base types, deterministic maths, random numbers, strings,
  * memory arenas and small containers.
  *
  * C++98, for g++ 4.x on Solaris/XGL and clang to WebAssembly. No standard

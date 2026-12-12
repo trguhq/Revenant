@@ -1,4 +1,4 @@
-# Revenant Arisen: design notes
+# Revenant Risen: design notes
 
 ## Targets
 
@@ -179,11 +179,48 @@ the wrong island.
   player. The cat talks only when fed, and then only at night, on an island
   with a witch, or once it likes the player well.
 
-## Dialogue
+## Ghosts
 
-The speaker's portrait stands above the dialogue: their 3D model framed from
-the shoulders up, lit warm (or cold, for a ghost), gesturing as they talk,
-with a mouth that opens and shuts for as long as the line takes to say.
+Each ghost shows itself in one of six ways, picked by the seed from those its
+archetype allows (`ghost:` in `archetypes.txt`), in its own colour (`glow:`):
+
+- **glow:** a translucent body, lit from within, with a halo, that lights the
+  ground and walls about it (it takes one of the four point lights, before a
+  lamp as far off). It can be seen, and lights the way, in the dark below.
+- **faint:** a body so faint it is barely there, coming and going.
+- **light:** no body, only a drifting light at the height of a face, which
+  lights what is near.
+- **unseen:** no body, only a faint light, much dimmer than a ghost of light,
+  that wavers at the height of a face and is lost from about 45 m off. Close
+  by there is now and then a whisper or a breath. It is hovered and clicked
+  like a ghost of light ("a faint light"). One with a part in the story
+  speaks first, the first time the player comes by, and the dialogue opens
+  by itself.
+- **seeming:** solid as the living, with nothing to tell them apart but a
+  flicker every minute or two, when for a moment you can see through them.
+  Prayer is not offered for them until then.
+- **fitful:** a faint light like the unseen, but every few minutes there, as
+  plain as anyone, for half a minute or more (longer at night), and always
+  while being spoken with.
+
+The portrait shows the ghost as it shows itself: tinted, faint, a light that
+brightens as it speaks, bright or faint.
+
+## Dialogue and speech
+
+There are two ways people speak. Remarks, greetings, challenges and asides
+are comic-book speech bubbles over their heads, with a tail to the speaker,
+and do not stop the player: plain speech has an ink edge, a shout or
+challenge bristles, a whisper or confidence has a broken edge, and a ghost's
+wavers. Bubbles stand aside from one another, the nearest speaker's lowest.
+
+The dialogue window is for conversation: numbered choices, and the speaker's
+portrait above it, their 3D model framed from the shoulders up, lit warm (or
+cold, for a ghost), gesturing as they talk, with a mouth that opens and
+shuts for as long as the line takes to say. Most dialogue is begun by the
+player. Someone may begin it when they demand an answer: a suspicious
+stranger, or someone hostile, who comes over after their challenge (at most
+once in ten minutes each), and an unseen ghost speaking first.
 
 ## Reputation
 

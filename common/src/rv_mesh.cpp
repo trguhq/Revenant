@@ -1,4 +1,4 @@
-/* Revenant Arisen: mesh building from basic shapes.
+/* Revenant Risen: mesh building from basic shapes.
  * Every model in the game -- terrain, buildings, trees, people, the items in
  * the inventory -- is made of these shapes with a color at each corner.
  * GPL-3.0-or-later; see LICENSE.

@@ -1,4 +1,4 @@
-/* Revenant Arisen: making the story. A theme and region are drawn from the
+/* Revenant Risen: making the story. A theme and region are drawn from the
  * seed; a cast is chosen to fit them; the world is generated with the
  * places the story needs; then each goal (always the escape, and others as
  * the theme allows) is worked backward into a web of puzzles bound to the

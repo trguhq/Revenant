@@ -1,4 +1,4 @@
-# Revenant Arisen
+# Revenant Risen
 
 A procedurally generated, open-world island escape in the Victorian gothic
 manner. Every island is made from a seed. The same seed always makes the same
@@ -52,7 +52,13 @@ workflow in `.github/workflows/pages.yml`).
 - **Island life:** people go about their day (and night) between their
   haunts, greet, confront or watch you, grow annoyed, and remark on things.
   Those who like you nudge you on; those who don't lie to you, more as time
-  runs out. What you are seen doing, good or bad, gets talked about.
+  runs out. What you are seen doing, good or bad, gets talked about. Their
+  remarks are comic-book speech bubbles that don't stop you; a suspicious
+  stranger may come over and demand an answer.
+- **Ghosts:** each shows itself in its own way: a body shining with its own
+  light, a body barely there, a drifting light with no body, a faint light
+  you might walk past, one that passes for the living but for a flicker now
+  and then, or one that is only a faint light most of the time.
 - **Animals:** crows, a black cat, bats, rats, owls, gulls, sheep, dogs,
   hares, toads, swans and worse, each with its own habits. The messenger crow
   and the black cat may bring you things, lead you to hidden ones, and, in

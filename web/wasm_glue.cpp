@@ -1,4 +1,4 @@
-/* Revenant Arisen: the WebAssembly side of the browser platform.
+/* Revenant Risen: the WebAssembly side of the browser platform.
  * Memory comes from growing the WebAssembly memory; everything else in
  * rv_plat.h is imported from web/revenant.js.
  * GPL-3.0-or-later; see LICENSE.

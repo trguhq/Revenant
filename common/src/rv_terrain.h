@@ -1,4 +1,4 @@
-/* Revenant Arisen: the island's terrain.
+/* Revenant Risen: the island's terrain.
  * GPL-3.0-or-later; see LICENSE.
  */
 #ifndef RV_TERRAIN_H

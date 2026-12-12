@@ -1,4 +1,4 @@
-/* Revenant Arisen: the library of stock models drawn from basic shapes:
+/* Revenant Risen: the library of stock models drawn from basic shapes:
  * trees, bushes, rocks, grave markers, ritual stones, outdoor furniture and
  * the furniture of rooms. Each is built at the builder's current transform,
  * standing on y = 0 and facing +z, in metres.

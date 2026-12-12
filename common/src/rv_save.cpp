@@ -1,4 +1,4 @@
-/* Revenant Arisen: what is kept: the settings, the player's own character,
+/* Revenant Risen: what is kept: the settings, the player's own character,
  * and saved games; and the quest tracker with its hints.
  *
  * A saved game is the seed and what has changed since: the world itself is

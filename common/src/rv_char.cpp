@@ -1,4 +1,4 @@
-/* Revenant Arisen: people. A Look becomes a jointed figure: body, head,
+/* Revenant Risen: people. A Look becomes a jointed figure: body, head,
  * two arms bending at the elbow (upper arm and forearm), two legs, and up
  * to three parts for the clothes that must move on their own (a long
  * skirt, and the two skirts of a coat or the two panels of a tabard), each

@@ -1,4 +1,4 @@
-/* Revenant Arisen: the story. From the seed: a theme, a cast, the items,
+/* Revenant Risen: the story. From the seed: a theme, a cast, the items,
  * and a web of puzzles bound to the places of the generated world, whose
  * solving leads to one of several endings. Also the template text that
  * names and describes it all.
@@ -56,7 +56,8 @@ enum NpcState { NS_LIVING, NS_GHOST, NS_WITCH, NS_UNDEAD };
 enum {
     NF_MET = 1, NF_DEAD = 2, NF_FOLLOW = 4, NF_HIDDEN = 8,      /* hidden: not yet summoned or found */
     NF_GAVE = 16, NF_ANGRY = 32, NF_RIDDLE_OK = 64, NF_INTRO = 128, NF_FREED = 256, NF_STRUCK = 512,
-    NF_WANT_KNOWN = 1024, NF_WAIT = 2048      /* wait: kept on the shore by the opening */
+    NF_WANT_KNOWN = 1024, NF_WAIT = 2048,     /* wait: kept on the shore by the opening */
+    NF_SPOKE = 4096                           /* an unseen ghost has spoken to the player first */
 };
 
 struct Npc {

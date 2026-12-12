@@ -1,4 +1,4 @@
-/* Revenant Arisen: putting the island together, and the world's queries:
+/* Revenant Risen: putting the island together, and the world's queries:
  * where the ground is, what blocks the way, the way from here to there,
  * what the pointer is over, and drawing it all.
  * GPL-3.0-or-later; see LICENSE.

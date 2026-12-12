@@ -1,4 +1,4 @@
-/* Revenant Arisen: the item database, and template text: {role.field},
+/* Revenant Risen: the item database, and template text: {role.field},
  * {list:id}, {a|b|c} and the story's names, filled in as text is shown.
  * GPL-3.0-or-later; see LICENSE.
  */

@@ -1,4 +1,4 @@
-/* Revenant Arisen: a headless test of the generators. It loads the data,
+/* Revenant Risen: a headless test of the generators. It loads the data,
  * makes worlds and stories for many seeds, checks that each is the same
  * when made twice, and plays each story through with a simple solver to
  * show that every goal can be reached.
@@ -562,6 +562,7 @@ static bool persuade_check(char *why, int cap)
 /* ---- walking through doors ---- */
 
 static int door_tries, door_fails, click_tries, click_fails, stair_tries, stair_fails, spawn_fails;
+static int door_talk;    /* dialogues that opened on the player mid-walk */
 
 static void tick(int frames)
 {
@@ -587,7 +588,12 @@ static bool key_walk(V3 from, V3 to, int area, float *got)
     g_in.down['W'] = true;
     float L = dist2d(from, to);
     int frames = (int)(L / 1.4f * 30.0f * 1.6f) + 30;
-    for (int i = 0; i < frames && dist2d(G.pos, to) > 0.4f && G.area == area; ++i) tick(1);
+    for (int i = 0; i < frames && dist2d(G.pos, to) > 0.4f && G.area == area; ++i) {
+        tick(1);
+        /* someone came over to demand an answer, or a ghost spoke: the
+         * player waves them off and walks on (this is a test of doors) */
+        if (G.dlg.open) { G.dlg.open = false; ++door_talk; }
+    }
     g_in.down['W'] = false;
     *got = dot(flat(G.pos - from), d);
     return dist2d(G.pos, to) <= 0.5f;
@@ -761,6 +767,7 @@ static int life_far, life_fails, life_people_bad, life_animals_bad, life_samples
 static int life_animals[AN_COUNT], life_messengers, life_familiars, life_islands;
 static int life_spread, life_nudged, life_lied, life_said, life_brought, life_led, life_gossip, life_tries_nudge, life_tries_lie;
 static int life_tries_lead, life_lead_began, life_lead_arrived;
+static int life_gforms[GF_COUNT], life_ghost_tries, life_ghost_spoke, life_ghost_pointed, life_ghost_screened, life_ghost_missed;
 
 static void life_ticks(float seconds)
 {
@@ -826,6 +833,66 @@ static void life_check(u32 seed)
         printf("  animals:");
         for (int k = 0; k < AN_COUNT; ++k) if (st.animals[k]) printf(" %s %d", animal_name(k), st.animals[k]);
         printf("\n");
+    }
+    /* the ghosts: the form each takes; and one that cannot be seen, with a
+     * part in the story, speaks to the player first when they come by */
+    for (int n = 0; n < S.nnpc; ++n) {
+        int f = ghost_form(n);
+        if (f >= 0) ++life_gforms[f];
+    }
+    {
+        int g = -1;
+        for (int n = 0; n < S.nnpc && g < 0; ++n)
+            if (ghost_form(n) >= 0 && (S.npc[n].step >= 0 || S.npc[n].role >= 0) && G.npc[n].area == AREA_ISLAND &&
+                !(G.npc[n].flags & (NF_SPOKE | NF_INTRO | NF_HIDDEN | NF_DEAD | NF_WAIT | NF_FOLLOW)) && npc_attitude(n) != ATT_HOSTILE)
+                g = n;
+        if (g >= 0) {
+            ++life_ghost_tries;
+            g_dev_ghost_form = GF_UNSEEN;
+            G.dlg.open = false;
+            G.popup = POP_NONE;
+            G.pos = S.spawn_pos;
+            G.area = AREA_ISLAND;
+            life_ticks(60.0f);      /* long enough away to be met afresh */
+            bool spoke = false;
+            for (int k = 0; k < 20 && !spoke && !G.over && !G.pending_ending; ++k) {
+                if (!G.dlg.open && !beside(g, 4.0f)) break;
+                life_ticks(0.5f);
+                spoke = G.dlg.open && G.dlg.npc == g;
+                if (G.dlg.open && G.dlg.npc != g) G.dlg.open = false;
+            }
+            if (spoke) ++life_ghost_spoke;
+            else if (verbose) printf("  ghost: %d, unseen, did not speak first\n", g);
+            G.dlg.open = false;
+            /* its faint light is there to point at: from the camera, the
+             * pointer on the light finds the ghost */
+            {
+                life_ticks(0.1f);
+                const int W = 1280, H = 720;
+                M4 view, proj;
+                game_camera(&view, &proj, W, H);
+                M4 vp = proj * view;
+                V3 lp = G.npc[g].pos + v3(0, S.npc[g].look.height * 0.8f, 0);
+                V3 c = vp.point(lp);
+                const float *m = vp.m;
+                float cw = m[3] * lp.x + m[7] * lp.y + m[11] * lp.z + m[15];
+                bool ok = false;
+                if (cw > 0.01f) {
+                    float sx = (c.x / cw * 0.5f + 0.5f) * W, sy = (0.5f - c.y / cw * 0.5f) * H;
+                    if (sx >= 0 && sx < W && sy >= 0 && sy < H) {
+                        Pick p = game_pick(sx, sy, W, H);
+                        ok = p.npc == g;
+                        if (!ok && p.npc >= 0 && p.t < len(lp - G.cam_eye)) ++life_ghost_screened;   /* someone in front */
+                        else if (!ok) {
+                            printf("  ghost: %d, the pointer on its faint light found npc %d hs %d\n", g, p.npc, p.hs);
+                            ++life_ghost_missed;
+                        }
+                    } else if (verbose) printf("  ghost: %d, light off screen\n", g);
+                }
+                if (ok) ++life_ghost_pointed;
+            }
+            g_dev_ghost_form = -1;
+        }
     }
     /* an hour of the island's life, the player calling on each in turn */
     int bad_p = 0, bad_a = 0;
@@ -1228,10 +1295,18 @@ int main(int argc, char **argv)
         printf("      said aloud %d, gossip %d, brought %d, led %d\n", life_said, life_gossip, life_brought, life_led);
         printf("      the black cat set off to lead on %d of %d island(s), and got the player there on %d\n",
                life_lead_began, life_tries_lead, life_lead_arrived);
+        printf("      ghosts: glow %d, faint %d, light %d, unseen %d, seeming %d, fitful %d; an unseen one spoke first on %d of %d island(s)\n",
+               life_gforms[GF_GLOW], life_gforms[GF_FAINT], life_gforms[GF_LIGHT], life_gforms[GF_UNSEEN], life_gforms[GF_SEEMING],
+               life_gforms[GF_FITFUL], life_ghost_spoke, life_ghost_tries);
+        printf("      the pointer on an unseen ghost's faint light found it on %d of %d (someone stood in front on %d)\n",
+               life_ghost_pointed, life_ghost_tries, life_ghost_screened);
+        failures += life_ghost_missed;
+        if (life_ghost_spoke < life_ghost_tries) { printf("  ghosts: an unseen ghost kept silent\n"); ++failures; }
         failures += life_fails;
     }
     if (doors) printf("doors: %d of %d walks through a door stopped; %d of %d clicks inside did not arrive; %d of %d stairs failed; %d bad wakings\n",
                       door_fails, door_tries, click_fails, click_tries, stair_fails, stair_tries, spawn_fails);
+    if (doors && door_talk) printf("       (%d dialogue(s) opened on the player mid-walk, and were waved off)\n", door_talk);
     if (play) printf("talk: repeat questions checked on %d island(s), refused help on %d\n", topic_checked, persuade_checked);
     failures += persuade_failed;
     printf("%d failure(s); world arena peak %u KB, perm %u KB\n", failures, g_world.peak / 1024, g_perm.used / 1024);

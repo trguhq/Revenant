@@ -1,4 +1,4 @@
-/* Revenant Arisen: the text database parser.
+/* Revenant Risen: the text database parser.
  * GPL-3.0-or-later; see LICENSE.
  */
 #include "rv_data.h"

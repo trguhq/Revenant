@@ -1,4 +1,4 @@
-/* Revenant Arisen: the application: what the platform calls, the title, the
+/* Revenant Risen: the application: what the platform calls, the title, the
  * menus (New, Load, Save, Character, Settings, Help, About) and the
  * character designer.
  * GPL-3.0-or-later; see LICENSE.
@@ -138,7 +138,7 @@ void main_page()
     ui_panel(x, y, pw, ph);
     if (!title) {
         ui_heading(x + pw * 0.5f, y + 26 * s, 34 * s, "Revenant", ALIGN_CENTER);
-        g_draw.text(FONT_ITALIC, x + pw * 0.5f, y + 70 * s, 17 * s, UI_DIM, "Arisen", ALIGN_CENTER);
+        g_draw.text(FONT_ITALIC, x + pw * 0.5f, y + 70 * s, 17 * s, UI_DIM, "Risen", ALIGN_CENTER);
         ui_rule(x + 30 * s, y + 104 * s, pw - 60 * s);
     }
     float by = y + (title ? 14 * s : 120 * s);
@@ -582,7 +582,7 @@ void about_page()
     float s = g_ui.s;
     float pw = PW(), ph = 340 * s, x, y;
     page_frame(pw, ph, &x, &y);
-    ui_heading(x + pw * 0.5f, y + 24 * s, 34 * s, "Revenant Arisen", ALIGN_CENTER);
+    ui_heading(x + pw * 0.5f, y + 24 * s, 34 * s, "Revenant Risen", ALIGN_CENTER);
     g_draw.text(FONT_ROMAN, x + pw * 0.5f, y + 96 * s, 17 * s, UI_INK, "by trguhq, https://github.com/trguhq/Revenant", ALIGN_CENTER);
     if (ui_button(UI_ID(1), x + pw * 0.5f - 110 * s, y + 130 * s, 220 * s, 28 * s, "Open the project page"))
         plat_open_url("https://github.com/trguhq/Revenant");
@@ -742,8 +742,8 @@ extern "C" void rv_frame(float dt, int w, int h)
         if (g_app.page == MP_NONE) g_app.page = MP_MAIN;
         float s = g_ui.s;
         float tx = g_app.w * 0.66f, ty = g_app.h * 0.10f;
-        if (g_app.page == MP_MAIN) g_draw.text(FONT_GOTHIC, tx + 2, ty + 3, 60 * s, col(0, 0, 0, 0.6f), "Revenant Arisen", ALIGN_CENTER);
-        if (g_app.page == MP_MAIN) g_draw.text(FONT_GOTHIC, tx, ty, 60 * s, col(0.88f, 0.80f, 0.62f, 0.95f), "Revenant Arisen", ALIGN_CENTER);
+        if (g_app.page == MP_MAIN) g_draw.text(FONT_GOTHIC, tx + 2, ty + 3, 60 * s, col(0, 0, 0, 0.6f), "Revenant Risen", ALIGN_CENTER);
+        if (g_app.page == MP_MAIN) g_draw.text(FONT_GOTHIC, tx, ty, 60 * s, col(0.88f, 0.80f, 0.62f, 0.95f), "Revenant Risen", ALIGN_CENTER);
         if (g_app.page == MP_MAIN) g_draw.text(FONT_ITALIC, tx, ty + 84 * s, 15 * s, col(0.75f, 0.70f, 0.60f, 0.8f), "an island, a story, and a way off it", ALIGN_CENTER);
         if (g_app.status[0]) g_draw.text(FONT_ITALIC, tx, ty + 112 * s, 14 * s, UI_RED, g_app.status, ALIGN_CENTER);
     }
@@ -791,6 +791,8 @@ extern "C" void rv_wheel(float d) { g_in.wheel += d; }
 extern "C" int rv_dev_visit(int n) { return game_dev_visit(n); }
 extern "C" int rv_dev_give(int n) { return game_dev_give(n); }
 extern "C" int rv_dev_near(int kind, int i) { return life_dev_near(kind, i) ? 1 : 0; }
+/* testing: every ghost in one form (a GhostForm), or -1 for each its own */
+extern "C" int rv_dev_ghost(int f) { g_dev_ghost_form = f; return 1; }
 
 extern "C" void rv_focus(int has)
 {

@@ -1,4 +1,4 @@
-/* Revenant Arisen: a headless mesh viewer for the host. It builds models,
+/* Revenant Risen: a headless mesh viewer for the host. It builds models,
  * props or characters with the game's own code, rasterizes them in software
  * (flat shaded, z-buffered) and writes a PNG contact sheet, so shapes can be
  * checked without a browser.

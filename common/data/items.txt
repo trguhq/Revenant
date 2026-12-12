@@ -1,4 +1,4 @@
-# Revenant Arisen: the stock items.
+# Revenant Risen: the stock items.
 #
 # @item <id>: name (lower case, with its article), kind (quest tool trinket
 # treasure gift weapon food note), model (an @model in models.txt), desc (one

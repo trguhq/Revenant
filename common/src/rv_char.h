@@ -66,7 +66,15 @@ void char_set_detail(int d);
 
 enum Act {
     ACT_IDLE, ACT_WALK, ACT_RUN, ACT_TALK, ACT_PUNCH, ACT_REACH, ACT_KNEEL, ACT_PRAY,
-    ACT_DEAD, ACT_FLOAT, ACT_SIT, ACT_SNEAK, ACT_SWING, ACT_COUNT
+    ACT_DEAD, ACT_FLOAT, ACT_SIT, ACT_SNEAK, ACT_SWING,
+    ACT_LOOK,     /* standing, looking about: the head turns slowly well to each side */
+    ACT_WAVE,     /* a greeting: the right arm raised high and waving from the elbow */
+    ACT_POINT,    /* the right arm held straight out ahead at shoulder height, pointing */
+    ACT_FOLD,     /* arms folded across the chest, weight on one leg, waiting */
+    ACT_SCOLD,    /* confronting: leaning in, the right forearm raised and shaking a finger */
+    ACT_WORK,     /* bent a little at a task in front at waist height, both hands busy */
+    ACT_MOURN,    /* standing, head bowed, hands clasped low in front */
+    ACT_COUNT
 };
 
 struct Pose {

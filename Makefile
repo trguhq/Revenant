@@ -22,6 +22,7 @@ CORE = \
 	common/src/rv_world.cpp \
 	common/src/rv_audio.cpp \
 	common/src/rv_char.cpp \
+	common/src/rv_animal.cpp \
 	common/src/rv_text.cpp \
 	common/src/rv_story.cpp \
 	common/src/rv_game.cpp \
@@ -56,8 +57,8 @@ tools/rvtest: $(TEST_SRC) $(HEADERS) tools/rvtest.cpp Makefile
 
 # the mesh viewer takes the props and people when their sources exist
 MV_SRC = common/src/rv_base.cpp common/src/rv_data.cpp common/src/rv_mesh.cpp common/src/rv_model.cpp \
-	$(wildcard common/src/rv_props.cpp common/src/rv_char.cpp)
-MV_DEFS = $(if $(wildcard common/src/rv_props.cpp),-DWITH_PROPS) $(if $(wildcard common/src/rv_char.cpp),-DWITH_CHAR)
+	$(wildcard common/src/rv_props.cpp common/src/rv_char.cpp common/src/rv_animal.cpp)
+MV_DEFS = $(if $(wildcard common/src/rv_props.cpp),-DWITH_PROPS) $(if $(wildcard common/src/rv_char.cpp),-DWITH_CHAR) $(if $(wildcard common/src/rv_animal.cpp),-DWITH_ANIMAL)
 
 tools/meshview: $(MV_SRC) $(HEADERS) tools/meshview.cpp Makefile
 	$(HOST_CXX) $(HOST_FLAGS) $(MV_DEFS) $(MV_SRC) tools/meshview.cpp -o $@

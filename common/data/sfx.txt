@@ -330,19 +330,26 @@ layer: noise=1 ncolor=0.97 a=50 d=1000 s=0.4 len=1500 r=1500 vol=0.8 delay=150
 # The wind over the island: dark noise in slow gusts, and a thin whistle
 # that wanders with them.
 @sfx wind
-layer: noise=1 ncolor=0.93 a=2000 d=100 s=1 len=4000 r=2000 vol=0.6 trem=0.6 tremhz=0.13
-layer: freq=520 ratio=1 index=0 noise=0.7 ncolor=0.5 a=3000 d=100 s=1 len=4000 r=2000 vol=0.18 vib=300 vibhz=0.11 trem=0.7 tremhz=0.21
+layer: noise=1 ncolor=0.93 a=2000 d=100 s=1 len=4000 r=2000 vol=0.6 trem=0.15 tremhz=0.13
+layer: freq=520 ratio=1 index=0 noise=0.7 ncolor=0.5 a=3000 d=100 s=1 len=4000 r=2000 vol=0.18 vib=300 vibhz=0.11 trem=0.3 tremhz=0.21
 loop: 1
 
 @sfx wind_howl
-layer: freq=380 ratio=1 index=0.2 noise=0.5 ncolor=0.4 a=1500 d=200 s=1 len=4000 r=2000 vol=0.25 vib=500 vibhz=0.17 trem=0.8 tremhz=0.23
-layer: noise=1 ncolor=0.9 a=1500 d=100 s=1 len=4000 r=2000 vol=0.5 trem=0.5 tremhz=0.31
+layer: freq=380 ratio=1 index=0.2 noise=0.5 ncolor=0.4 a=1500 d=200 s=1 len=4000 r=2000 vol=0.25 vib=500 vibhz=0.17 trem=0.25 tremhz=0.23
+layer: noise=1 ncolor=0.9 a=1500 d=100 s=1 len=4000 r=2000 vol=0.5 trem=0.15 tremhz=0.31
 loop: 1
 
-# Surf: the crash and the wash, offset by the second layer's delay.
+# Surf: the break of a wave, and the wash up the beach and back over the
+# stones. The game brings each up and down as the waves come in (and holds
+# them up in a storm), so they are steady here.
 @sfx surf
-layer: noise=1 ncolor=0.8 a=1500 d=100 s=1 len=4000 r=2000 vol=0.6 trem=0.85 tremhz=0.09
-layer: noise=1 ncolor=0.25 a=1500 d=100 s=1 len=4000 r=2000 vol=0.3 trem=1 tremhz=0.09 delay=1200
+layer: noise=1 ncolor=0.8 a=1500 d=100 s=1 len=4000 r=2000 vol=0.6
+layer: noise=1 ncolor=0.55 a=1500 d=100 s=1 len=4000 r=2000 vol=0.25
+loop: 1
+
+@sfx surf_wash
+layer: noise=1 ncolor=0.3 a=1500 d=100 s=1 len=4000 r=2000 vol=0.4
+layer: noise=1 ncolor=0.1 nhz=2600 a=1500 d=100 s=1 len=4000 r=2000 vol=0.12 trem=0.6 tremhz=9
 loop: 1
 
 @sfx rain

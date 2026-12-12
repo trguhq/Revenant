@@ -73,7 +73,9 @@ workflow in `.github/workflows/pages.yml`).
 - **Sound:** software FM synthesis, as in xglbench's cgsixdemo. There are 145
   sound effects, 37 instruments, 28 songs (public-domain hymns, ballads and
   airs, as well as ambient pieces) and 20 ambient beds, with separate volumes
-  for music and effects.
+  for music and effects. The sea comes in in waves, now and then a set of
+  bigger ones, and the wind in gusts; in a storm both are at full, all the
+  time.
 
 ## Controls
 

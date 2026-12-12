@@ -3,7 +3,7 @@
  * when made twice, and plays each story through with a simple solver to
  * show that every goal can be reached.
  *
- *   tools/rvtest [-v] [-n count] [-s first_seed] [-w] [-p]
+ *   tools/rvtest [-v] [-n count] [-s first_seed] [-w] [-p] [-d] [-l] [-a file.wav]
  *
  *   -w  a summary of the first world only
  *   -d  walk through every door with the game's own movement, by the keys
@@ -11,6 +11,10 @@
  *   -p  also start each story as a game and play the way off the island
  *       through the game's own actions, as a player would (but without
  *       walking), checking that each step is done when it should be
+ *   -l  an hour of island life on each: people's days, nudges and lies,
+ *       gossip, the animals, and the ghosts
+ *   -a file.wav  a minute of the first island's sound on the strand in
+ *       fair weather and a minute in a storm, with its level printed
  *
  * Run from the repository root (it reads common/data/manifest.txt).
  * GPL-3.0-or-later; see LICENSE.
@@ -18,6 +22,7 @@
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
+#include <math.h>
 #include "../common/src/rv_base.h"
 #include "../common/src/rv_data.h"
 #include "../common/src/rv_world.h"
@@ -25,6 +30,8 @@
 #include "../common/src/rv_game.h"
 #include "../common/src/rv_input.h"
 #include "../common/src/rv_life.h"
+#include "../common/src/rv_audio.h"
+#include "../common/src/rv_sky.h"
 
 extern "C" {
 void *plat_pages(u32 bytes) { return calloc(1, bytes); }
@@ -1129,11 +1136,63 @@ static int hoard_peak()
     return peak;
 }
 
+/* A minute of the island's sound on the strand in fair weather, then a
+ * minute in a storm, written to a WAV file (16-bit stereo at 22050 Hz), with
+ * the level every quarter second printed, to hear and see the sea and the
+ * wind rise and fall. */
+static void put32(FILE *f, u32 v) { fputc(v & 255, f); fputc((v >> 8) & 255, f); fputc((v >> 16) & 255, f); fputc(v >> 24, f); }
+static void put16(FILE *f, u32 v) { fputc(v & 255, f); fputc((v >> 8) & 255, f); }
+
+static void ambience_take(const char *path)
+{
+    Story &S = g_story;
+    Game &G = g_game;
+    const int RATE = 22050, FPS = 30, PER = RATE / FPS, SECS = 60;
+    static short buf[2 * RATE * SECS * 2];
+    audio_init(16);
+    audio_levels(1.0f, 1.0f, 0.0f, false);
+    G.pos = S.spawn_pos;
+    G.area = AREA_ISLAND;
+    long n = 0;
+    for (int part = 0; part < 2; ++part) {
+        g_sky.weather = part ? WX_STORM : WX_CLEAR;
+        for (int f = 0; f < SECS * FPS; ++f) {
+            G.dlg.open = false;
+            G.popup = POP_NONE;
+            G.pos = S.spawn_pos;
+            g_sky.weather = part ? WX_STORM : WX_CLEAR;
+            rv_memset(&g_in, 0, sizeof g_in);
+            game_update(1.0f / FPS);
+            audio_mix(buf + n * 2, PER, RATE);
+            n += PER;
+        }
+    }
+    FILE *fp = fopen(path, "wb");
+    if (!fp) { printf("  ambience: cannot write %s\n", path); return; }
+    u32 bytes = (u32)n * 4u;
+    fwrite("RIFF", 1, 4, fp); put32(fp, 36 + bytes); fwrite("WAVE", 1, 4, fp);
+    fwrite("fmt ", 1, 4, fp); put32(fp, 16); put16(fp, 1); put16(fp, 2); put32(fp, (u32)RATE);
+    put32(fp, (u32)RATE * 4u); put16(fp, 4); put16(fp, 16);
+    fwrite("data", 1, 4, fp); put32(fp, bytes);
+    for (long i = 0; i < n * 2; ++i) put16(fp, (u16)buf[i]);
+    fclose(fp);
+    printf("  ambience: %s, %.0f s; level (dB) every quarter second:\n", path, (double)n / RATE);
+    const long W = RATE / 4;
+    for (long i = 0; i + W <= n; i += W) {
+        double acc = 0;
+        for (long j = i; j < i + W; ++j) { double l = buf[j * 2], r = buf[j * 2 + 1]; acc += (l * l + r * r) * 0.5; }
+        double db = 10.0 * log10(acc / W / (32767.0 * 32767.0) + 1e-12);
+        printf("%s%.0f", (i / W) % 20 ? " " : (i ? "\n    " : "    "), db);
+    }
+    printf("\n");
+}
+
 int main(int argc, char **argv)
 {
     int count = 20;
     u32 first = 1;
     bool world_only = false, play = false, doors = false, life = false;
+    const char *amb_out = 0;
     int worst_hoard = 0, worst_carry = 0, hoarders = 0;
     for (int i = 1; i < argc; ++i) {
         if (!strcmp(argv[i], "-n") && i + 1 < argc) count = atoi(argv[++i]);
@@ -1143,6 +1202,7 @@ int main(int argc, char **argv)
         else if (!strcmp(argv[i], "-p")) play = true;
         else if (!strcmp(argv[i], "-d")) doors = true;
         else if (!strcmp(argv[i], "-l")) life = true;
+        else if (!strcmp(argv[i], "-a") && i + 1 < argc) amb_out = argv[++i];
         else if (!strcmp(argv[i], "-D") && i + 1 < argc) force_diff = atoi(argv[++i]);
     }
     g_perm.init(48u << 20, "perm");
@@ -1239,6 +1299,13 @@ int main(int argc, char **argv)
             if (!do_opening(ow, sizeof ow) && verbose) printf("  life: opening: %s\n", ow);
             life_check(seed);
             game_free();
+        }
+        if (amb_out && solved && k == 0) {
+            if (game_new(ng)) {
+                g_game.popup = POP_NONE;
+                ambience_take(amb_out);
+                game_free();
+            }
         }
         if (doors && solved) {
             if (!game_new(ng)) { printf("  doors: game_new failed\n"); ++failures; continue; }

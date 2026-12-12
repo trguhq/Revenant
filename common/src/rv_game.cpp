@@ -83,10 +83,19 @@ u32 chance_seed;
 
 /* the ambient sounds playing */
 struct Amb {
-    int surf, wind, rain, fire, crickets, stream;
+    int surf, wind, rain, fire, crickets, stream, wash;
     float tick, oneshot;
     const char *tag;
-} amb = {-1, -1, -1, -1, -1, -1, 0, 4, 0};
+    /* the sea and the wind rise and fall: their levels before that, and
+     * how far through a wave or a gust they are */
+    float surf_base, wind_base;
+    bool storm;
+    u32 rs;
+    float wave_t, wave_len, wave_size;
+    int set_left, to_set;
+    float gust_t, gust_len, gust_peak, gust_wait, lull, lull_to, lull_wait;
+    float surf_k, wash_k, wind_k;
+} amb = {-1, -1, -1, -1, -1, -1, -1, 0, 4, 0, 0, 0, false, 0x5eaf00du, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0.7f, 0.7f, 0, 0, 0, 0};
 const char *list_line(const char *id)
 {
     const List *l = db_list(id);
@@ -854,7 +863,7 @@ void game_free()
 {
     life_free();
     snd_stop_all();
-    amb.surf = amb.wind = amb.rain = amb.fire = amb.crickets = amb.stream = -1;
+    amb.surf = amb.wind = amb.rain = amb.fire = amb.crickets = amb.stream = amb.wash = -1;
     amb.tag = 0;
     if (G.model_ok) char_free(&G.model);
     G.model_ok = false;
@@ -2682,29 +2691,124 @@ const char *place_tag(int pl)
     return 0;
 }
 
+/* a loop that runs while base is above nothing, at vol */
+void amb_keep(int *h, const char *id, float base, float vol)
+{
+    if (base <= 0.01f) {
+        if (*h >= 0) { snd_stop(*h); *h = -1; }
+        return;
+    }
+    if (*h < 0 || !snd_playing(*h)) *h = snd_loop(id, vol, 0);
+    else snd_set(*h, vol, 0);
+}
+
+float amb_rand()
+{
+    amb.rs = rv_hash32(amb.rs + 0x9e3779b9u);
+    return rv_hashf(amb.rs);
+}
+
+/* How the sea and the wind rise and fall, each frame. Waves come in one
+ * after another at no fixed beat, a set of bigger ones now and then: each
+ * breaks (a quick rise and a fall) and then washes up and drags back over
+ * the stones. The wind lulls and wanders, and gusts come at no fixed beat.
+ * In a storm there is no rise and fall: all of it, all the time. */
+void amb_shape(float dt)
+{
+    if (amb.storm) {
+        amb.surf_k = 1.0f;
+        amb.wash_k = 0.8f;
+        amb.wind_k = 1.0f;
+    } else {
+        /* the sea */
+        amb.wave_t += dt;
+        if (amb.wave_t >= amb.wave_len) {
+            amb.wave_t = 0;
+            if (amb.set_left > 0) {
+                --amb.set_left;
+                amb.wave_size = 0.95f + 0.25f * amb_rand();
+            } else {
+                amb.wave_size = 0.5f + 0.3f * amb_rand();
+                if (--amb.to_set <= 0) {
+                    amb.set_left = 2 + (amb_rand() < 0.5f ? 1 : 0);
+                    amb.to_set = 5 + (int)(amb_rand() * 5.0f);
+                }
+            }
+            amb.wave_len = 6.0f + 4.5f * amb_rand() + 1.5f * amb.wave_size;
+        }
+        float t = amb.wave_t;
+        float brk = t < 0.5f ? rv_pow(t / 0.5f, 1.5f) : rv_exp(-(t - 0.5f) / 1.1f);
+        float u = t - 0.8f, wash = 0;
+        if (u > 0) wash = u < 1.0f ? u : clampf(1.0f - (u - 1.0f) / rv_max(amb.wave_len - 1.8f, 0.5f), 0, 1);
+        amb.surf_k = 0.22f + 0.78f * amb.wave_size * brk;
+        amb.wash_k = 0.75f * amb.wave_size * wash * wash;
+        /* the wind */
+        amb.lull_wait -= dt;
+        if (amb.lull_wait <= 0) { amb.lull_to = 0.45f + 0.35f * amb_rand(); amb.lull_wait = 6.0f + 6.0f * amb_rand(); }
+        amb.lull += (amb.lull_to - amb.lull) * clampf(dt * 0.25f, 0, 1);
+        float g = 0;
+        if (amb.gust_len > 0) {
+            amb.gust_t += dt;
+            float rise = amb.gust_len * 0.35f, fall = amb.gust_len * 0.45f, gt = amb.gust_t;
+            if (gt < rise) g = gt / rise;
+            else if (gt < amb.gust_len - fall) g = 1;
+            else g = clampf((amb.gust_len - gt) / fall, 0, 1);
+            g = g * g * (3 - 2 * g);
+            if (gt >= amb.gust_len) { amb.gust_len = 0; amb.gust_wait = 4.0f + 12.0f * amb_rand(); }
+        } else {
+            amb.gust_wait -= dt;
+            if (amb.gust_wait <= 0) {
+                amb.gust_t = 0;
+                amb.gust_len = 3.5f + 5.0f * amb_rand();
+                amb.gust_peak = 1.15f + 0.75f * amb_rand() * amb_rand();
+            }
+        }
+        amb.wind_k = amb.lull + (amb.gust_peak - amb.lull) * g;
+    }
+    if (amb.surf >= 0) snd_set(amb.surf, amb.surf_base * amb.surf_k, 0);
+    if (amb.wash >= 0) snd_set(amb.wash, amb.surf_base * amb.wash_k, 0);
+    if (amb.wind >= 0) snd_set(amb.wind, amb.wind_base * amb.wind_k, 0);
+}
+
 void update_sound(float dt, int pl)
 {
+    amb_shape(dt);
     amb.tick -= dt;
     amb.oneshot -= dt;
     if (amb.tick > 0) return;
     amb.tick = 0.5f;
     bool out = G.area == AREA_ISLAND && W.inside(G.pos + v3(0, 0.5f, 0), G.area) < 0;
     bool night = g_sky.darkness > 0.5f;
-    /* the sea: loud on the strand */
-    float h = W.T.height(G.pos.x, G.pos.z);
-    float surf = G.area == AREA_ISLAND ? clampf(1.0f - h / 14.0f, 0, 1) * 0.55f : 0;
-    if (!out) surf *= 0.35f;
-    amb_set(&amb.surf, "surf", surf);
     bool storm = g_sky.weather == WX_STORM;
-    amb_set(&amb.wind, storm ? "wind_howl" : "wind", G.area == AREA_ISLAND ? (out ? 0.12f + clampf(h / 50.0f, 0, 0.25f) + (storm ? 0.3f : 0) : 0.05f) : 0);
+    if (storm != amb.storm) {
+        /* the wind changes its voice: start it afresh */
+        if (amb.wind >= 0) { snd_stop(amb.wind); amb.wind = -1; }
+        amb.storm = storm;
+        amb_shape(0);
+    }
+    /* the sea: plain on the strand, a murmur inland */
+    float h = W.T.height(G.pos.x, G.pos.z);
+    float surf = G.area == AREA_ISLAND ? clampf(1.0f - h / 14.0f, 0, 1) * (storm ? 0.5f : 0.38f) : 0;
+    if (!out) surf *= 0.35f;
+    amb.surf_base = surf;
+    amb_keep(&amb.surf, "surf", surf, surf * amb.surf_k);
+    amb_keep(&amb.wash, "surf_wash", surf, surf * amb.wash_k);
+    /* the wind: more on the heights */
+    float wind = 0;
+    if (G.area == AREA_ISLAND) {
+        if (storm) wind = out ? 0.5f : 0.16f;
+        else wind = out ? 0.07f + clampf(h / 50.0f, 0, 0.18f) : 0.035f;
+    }
+    amb.wind_base = wind;
+    amb_keep(&amb.wind, storm ? "wind_howl" : "wind", wind, wind * amb.wind_k);
     bool wet = g_sky.weather == WX_RAIN || storm;
-    amb_set(&amb.rain, storm ? "rain_heavy" : "rain", wet && G.area == AREA_ISLAND ? (out ? 0.45f : 0.2f) : 0);
-    amb_set(&amb.crickets, "crickets", night && out && !wet && S.season[0] != 'w' ? 0.12f : 0);
+    amb_set(&amb.rain, storm ? "rain_heavy" : "rain", wet && G.area == AREA_ISLAND ? (out ? (storm ? 0.45f : 0.34f) : 0.15f) : 0);
+    amb_set(&amb.crickets, "crickets", night && out && !wet && S.season[0] != 'w' ? 0.08f : 0);
     /* a fire near */
     float fd = 99;
     for (int i = 0; i < W.nlight; ++i)
         if (W.light[i].on && W.light[i].flicker && W.light[i].area == G.area) fd = rv_min(fd, dist(W.light[i].pos, G.pos));
-    amb_set(&amb.fire, "fire", fd < 8 ? (1.0f - fd / 8) * 0.35f : 0);
+    amb_set(&amb.fire, "fire", fd < 8 ? (1.0f - fd / 8) * 0.3f : 0);
     /* now and then, something */
     if (amb.oneshot <= 0) {
         chance_seed = rv_hash32(chance_seed + 17u);

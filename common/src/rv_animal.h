@@ -40,7 +40,8 @@ enum AnimalAct {
     AA_WASH,      /* a cat licking a forepaw and passing it over its ear */
     AA_HISS,      /* a cat's arched back and raised tail; a swan's raised wings; a dog's growl, head low */
     AA_CALL,      /* caw, mew, bark, bleat, hoot: the head up, the beak or mouth open */
-    AA_SWIM,      /* afloat: only the swan, but a dog can paddle */
+    AA_SWIM,      /* afloat: only the swan, but a dog can paddle (any beast
+                   * paddles, a bird floats); the origin is at the water's surface */
     AA_HANG,      /* a bat hanging head down by its feet */
     AA_COUNT
 };
@@ -49,7 +50,8 @@ struct AnimalPose {
     int act;
     float t;          /* seconds since the act began */
     float phase;      /* stride or wingbeat, 0..1, advanced by the caller */
-    float look;       /* the head turned to the side, radians (an owl can manage 2.5) */
+    float look;       /* the head turned to the side, radians (an owl can manage 2.5);
+                       * positive turns it to the animal's own left (+x) */
     float look_up;    /* the head raised (positive) or lowered, radians */
 };
 
@@ -69,7 +71,10 @@ void animals_free();
 
 /* Draw with its feet (or, flying, its middle) at the origin of world, facing
  * +z. flags and tint as for plat_draw: the grim is drawn RV_BLEND with a
- * dark translucent tint. */
+ * dark translucent tint. A swan's hiss is drawn afloat, as its swim is; a
+ * bat's hang has the hanging feet at the origin. The grim's eyes are drawn
+ * after the rest, unlit (and additive when it is translucent), untinted,
+ * so they glow through the tint. */
 void animal_draw(int kind, int variant, const M4 &world, const AnimalPose &p, int flags, const float *tint);
 
 /* Where something carried in the beak or mouth goes, as a transform in the

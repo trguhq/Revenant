@@ -69,18 +69,18 @@ struct KindInfo {
 /* the length is beak or nose to tail tip or rump, and the height the top of
  * the head (or a hare's ears) as it stands */
 const KindInfo KINDS[AN_COUNT] = {
-    { "crow", 0.45f, 0.22f, 1 },
-    { "cat", 0.50f, 0.36f, 1 },
+    { "crow", 0.40f, 0.22f, 1 },
+    { "cat", 0.50f, 0.40f, 1 },       /* the body; the tail is as long again */
     { "bat", 0.07f, 0.03f, 1 },
-    { "rat", 0.25f, 0.09f, 1 },
-    { "owl", 0.30f, 0.34f, 2 },
-    { "gull", 0.52f, 0.30f, 1 },
-    { "sheep", 1.10f, 0.80f, 2 },
-    { "dog", 0.90f, 0.75f, 3 },
-    { "hare", 0.55f, 0.42f, 2 },
-    { "toad", 0.12f, 0.06f, 1 },
-    { "swan", 1.05f, 0.90f, 1 },
-    { "grim", 1.25f, 1.05f, 1 },
+    { "rat", 0.25f, 0.08f, 1 },       /* the body; the tail is as long again */
+    { "owl", 0.22f, 0.29f, 2 },
+    { "gull", 0.50f, 0.26f, 1 },
+    { "sheep", 0.92f, 0.73f, 2 },
+    { "dog", 1.02f, 0.64f, 3 },       /* the lurcher is a little longer and taller */
+    { "hare", 0.45f, 0.43f, 2 },
+    { "toad", 0.11f, 0.05f, 1 },
+    { "swan", 0.90f, 0.85f, 1 },
+    { "grim", 1.42f, 0.88f, 1 },
 };
 
 Model g_mod[AN_COUNT][MAXVAR];
@@ -509,7 +509,7 @@ void build_cat(Model &M, int var)
     contact(PT_HIPS, v3(0, 0.162f, -0.15f));      /* the rump, sitting */
     contact(PT_HIPS, v3(0, 0.16f, -0.1f));
     contact(PT_BODY, v3(0, 0.143f, 0.11f));       /* the chest, lying */
-    M.swim_y = 0.03f;
+    M.swim_y = 0.0f;
     (void)var;
 }
 
@@ -666,7 +666,7 @@ void build_dog(Model &M, const DogSpec &D)
     contact(PT_BODY, v3(0, by - 0.125f, 0.15f) * s);        /* the chest, lying */
     contact(PT_BODY, v3(0, by - 0.075f, -0.2f) * s);         /* the belly */
     contact(PT_BODY, v3(0, by - 0.05f, -0.29f) * s);        /* the rump, sitting */
-    M.swim_y = (0.055f) * s;
+    M.swim_y = -0.035f * s;     /* the back awash, the head up */
     b.jitter = 0;
 }
 
@@ -786,7 +786,7 @@ void build_sheep(Model &M, int var)
     }
     contact(PT_BODY, v3(0, 0.27f, 0.12f));
     contact(PT_BODY, v3(0, 0.27f, -0.12f));
-    M.swim_y = 0.25f;
+    M.swim_y = 0.06f;
 }
 
 /* A hare: long ears, a short neck in one with the head, thin forelegs and
@@ -875,7 +875,7 @@ void build_hare(Model &M, int var)
     }
     contact(PT_BODY, v3(0, 0.12f, -0.1f));      /* the rump */
     contact(PT_BODY, v3(0, 0.13f, 0.08f));      /* the chest, lying */
-    M.swim_y = 0.1f;
+    M.swim_y = 0.03f;
 }
 
 /* A rat: a low body, a pointed head, round ears, little legs, and a long
@@ -904,8 +904,8 @@ void build_rat(Model &M, int var)
     begin(PT_HEAD);
     {
         Sec q[3] = { S(0, 0.052f, 0.04f, 0.023f, 0.024f, 0.02f), S(0, 0.052f, 0.08f, 0.018f, 0.018f, 0.016f), ST(0, 0.04f, 0.125f) };
-        if (g_detail >= 3) sweep(b, q, 3, 4, 0, RV_PI * 0.25f);
-        else { Sec r2[2] = { q[0], q[2] }; sweep(b, r2, 2, 4, 0, RV_PI * 0.25f); }
+        Sec r2[2] = { q[0], q[2] };
+        sweep(b, r2, 2, 4, 0, RV_PI * 0.25f);
         if (g_detail >= 3) {
             b.hex(0x080606);
             for (int sd = -1; sd <= 1; sd += 2)
@@ -948,7 +948,7 @@ void build_rat(Model &M, int var)
     }
     contact(PT_BODY, v3(0, 0.017f, -0.02f));
     contact(PT_BODY, v3(0, 0.02f, -0.07f));
-    M.swim_y = 0.02f;
+    M.swim_y = 0.005f;
     (void)var;
 }
 

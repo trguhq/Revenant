@@ -24,7 +24,9 @@
  *   options before the mode: -dN  build people and animals at detail N (0..3);
  *       -cN  cells of N pixels; -zY,R  frame posed people about height Y with radius
  *       R (a close look); -yA  turn the view by A radians (default -0.6);
- *       -pA  look down at A radians (0.35); -bRRGGBB  the background colour
+ *       -pA  look down at A radians (0.35); -bRRGGBB  the background colour;
+ *       animals only: -g  the grim drawn as the game draws it (dark, translucent);
+ *       -m  a yellow marker where animal_mouth puts a carried thing
  *
  * Run from the repository root (it reads common/data/manifest.txt).
  * GPL-3.0-or-later; see LICENSE.
@@ -509,7 +511,8 @@ int main(int argc, char **argv)
                 inst_plain(inst[0], flat_mesh(frame_c, 0.0f, frame_rad * 1.6f, 92, 96, 88, 255), M4::identity());
                 inst[0].flags = 0x10000; ++ni;
             }
-            fprintf(stderr, "%-22s %d draws, %d triangles, mouth at %.3f %.3f %.3f\n", ids[k], ncap, tris,
+            fprintf(stderr, "%-22s %.2f long, %.2f high, %.2f wide; ", ids[k], hi.z - lo.z, hi.y, hi.x - lo.x);
+            fprintf(stderr, "%d draws, %d triangles, mouth at %.3f %.3f %.3f\n", ncap, tris,
                     animal_mouth(c.kind, M4::identity(), po).m[12], animal_mouth(c.kind, M4::identity(), po).m[13],
                     animal_mouth(c.kind, M4::identity(), po).m[14]);
         }

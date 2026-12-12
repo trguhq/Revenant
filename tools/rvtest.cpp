@@ -1383,6 +1383,23 @@ int main(int argc, char **argv)
             int by_landing = 0;
             for (int k = 0; k < W.nplace; ++k)
                 if (W.place[k].placed && W.place[k].area <= 0 && k != g_story.spawn_place && dist2d(W.place[k].pos, g_story.spawn_pos) < 70.0f) ++by_landing;
+            {
+                int trees = 0, close = 0;
+                for (int k = 0; k < W.props.n; ++k) {
+                    const PropInst &pi = W.props[k];
+                    if (pi.area != AREA_ISLAND || !(prop_info(pi.kind).flags & PF_TREE)) continue;
+                    ++trees;
+                    if (W.near_building(pi.pos.x, pi.pos.z, 1.5f)) {
+                        ++close;
+                        if (verbose) {
+                            int nb = -1; float bd = 1e9f;
+                            for (int b = 0; b < W.nbld; ++b) if (dist2d(W.bld[b].pos, pi.pos) < bd) { bd = dist2d(W.bld[b].pos, pi.pos); nb = b; }
+                            printf("    tree %s by building %d (kind %d) %.1f m from its middle\n", prop_info(pi.kind).name, nb, nb >= 0 ? W.bld[nb].kind : -1, bd);
+                        }
+                    }
+                }
+                printf("  trees: %d, %d with a trunk within 1.5 m of a wall\n", trees, close);
+            }
             printf("  island: %s, %s, radius %.0f, height %.0f, land %.0f ha, %d of %d places, %d within 70 m of the landing, %d hotspots (%d things in the open), %d colliders, %d buildings, wet %.2f\n",
                    FORMS[T.form], RELIEFS[T.relief], T.radius, T.hmax, land * T.cell * T.cell / 10000.0f, placed, W.nplace, by_landing, W.nhs, things_out, W.ncol, W.nbld, T.wet);
         }

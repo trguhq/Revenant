@@ -1923,7 +1923,14 @@ void build_cemetery(V3 pos, float yaw)
                 spot(x, 0.2f, z - 0.5f, 0.35f, "grave_vase", "a grave vase of dead flowers");
             }
         }
-    outdoor(P_YEW, -w * 0.5f + 2.5f, -d * 0.5f + 2.5f, R->f(0, 6), 1.1f);
+    /* the yew in a corner whose crown hangs over no other building */
+    for (int c = 0; c < 4; ++c) {
+        float yx = (c & 1 ? 1.0f : -1.0f) * (w * 0.5f - 2.5f), yz = (c & 2 ? 1.0f : -1.0f) * (d * 0.5f - 2.5f);
+        V3 yp = wpt(yx, 0, yz);
+        if (W->near_building(yp.x, yp.z, 4.0f)) continue;
+        outdoor(P_YEW, yx, yz, R->f(0, 6), 1.1f);
+        break;
+    }
     outdoor(P_BENCH, w * 0.5f - 2.0f, d * 0.5f - 1.4f, RV_PI, 1.0f);
     if (R->chance(0.5f)) outdoor(P_LAMP_POST, 2.0f, d * 0.5f + 0.8f, 0, 1.0f);
     end_building(rv_max(w, d) * 0.6f + 2);

@@ -250,6 +250,7 @@ struct World {
 
     /* used while generating (rv_build.cpp) */
     int add_hotspot(int kind, V3 pos, float r, float h, const char *name, int place, int ar);
+    bool near_building(float x, float z, float r) const;
     int add_box(V3 c, float hx, float hz, float yaw, float y0, float y1, int ar);
     int add_circle(V3 c, float r, float y0, float y1, int ar);
     int add_floor(V3 c, float hx, float hz, float yaw, int ar, int bld, int sec);

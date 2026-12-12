@@ -268,6 +268,30 @@ float nav_cost(const void *ctx, int i, int j)
 
 }  // namespace
 
+/* within r of any building's solid parts on the island */
+bool World::near_building(float x, float z, float r) const
+{
+    for (int b = 0; b < nbld; ++b) {
+        const Building &B = bld[b];
+        if (B.area != AREA_ISLAND) continue;
+        if (dist2d(v3(x, 0, z), B.pos) > B.radius + r + 4.0f) continue;
+        for (int k = B.col0; k < B.col1 && k < ncol; ++k) {
+            const Collider &c = col[k];
+            if (c.area != AREA_ISLAND) continue;
+            float dx = x - c.x, dz = z - c.z;
+            float d;
+            if (c.kind == COL_CIRCLE) d = rv_sqrt(dx * dx + dz * dz) - c.hx;
+            else {
+                float lx = dx * c.c - dz * c.s, lz = dx * c.s + dz * c.c;
+                float ex = rv_max(rv_fabs(lx) - c.hx, 0.0f), ez = rv_max(rv_fabs(lz) - c.hz, 0.0f);
+                d = rv_sqrt(ex * ex + ez * ez);
+            }
+            if (d < r) return true;
+        }
+    }
+    return false;
+}
+
 void World::generate(u32 sd, float radius, float hmax, const char *const *types, int ntypes,
                      const char *flora_list, const Quality &qq, Rng &names)
 {
@@ -672,6 +696,8 @@ void World::generate(u32 sd, float radius, float hmax, const char *const *types,
                 }
                 if (k < 0) continue;
                 const PropInfo &pi = prop_info(k);
+                /* a tree's crown clear of every wall, a bush clear of the door */
+                if (near_building(px, pz, (pi.flags & PF_TREE) ? 2.6f * sc : 0.9f * sc)) continue;
                 add_prop(k, v3(px, h - 0.05f, pz), yaw, sc, AREA_ISLAND, ps);
                 if (pi.flags & PF_BLOCK) add_circle(v3(px, h, pz), pi.radius * sc, h - 1, h + pi.height * sc, AREA_ISLAND);
             }

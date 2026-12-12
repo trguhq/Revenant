@@ -19,7 +19,7 @@ namespace {
 const u32 SET_MAGIC = 0x52565331u;   /* RVS1 */
 const u32 CHAR_MAGIC = 0x52564331u;  /* RVC1 */
 const u32 SAVE_MAGIC = 0x52564731u;  /* RVG1 */
-const u32 SAVE_VERSION = 3;
+const u32 SAVE_VERSION = 4;   /* 4: islands of new shapes and sizes */
 
 struct Out {
     u8 *p;

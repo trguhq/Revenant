@@ -86,7 +86,9 @@ make audiotest  # renders every sound and song to WAV files in build/audio
 island and story and confirms the story can be solved. It plays the escape
 through, using the game's own actions. It saves and loads in the middle of the
 game and compares the state. It also checks that the mouse can pick what is on
-screen.
+screen. `tools/rvtest -n 20 -d` walks through every door of every building,
+clicks to walk to every spot inside, climbs every stair, and checks that the
+player wakes somewhere clear. `make test` runs both.
 
 ## Layout
 

@@ -25,6 +25,7 @@ struct Hud {
     float idle;            /* since the mouse moved */
     bool map;
     int inv_first;
+    float inv_wheel;       /* wheel travel not yet turned into a step */
     float hold_t, repath_t;
     bool hold_walk;
     Pick hover;
@@ -191,14 +192,15 @@ void draw_inventory(float *top)
 {
     float s = SC();
     float sl = SLOT * s, gap = 6 * s;
-    int fit = (int)((g_app.w - 360 * s) / (sl + gap));
+    int fit = (int)((g_app.w - 300 * s - gap) / (sl + gap));
     if (fit < 4) fit = 4;
     if (fit > 14) fit = 14;
     int shown = rv_min(fit, G.ninv - H.inv_first);
     if (H.inv_first > 0 && H.inv_first >= G.ninv) H.inv_first = rv_max(0, G.ninv - fit);
     int cells = rv_max(shown, 8 < fit ? 8 : fit);
     float bw = cells * (sl + gap) + gap + 40 * s, bh = sl + 2 * gap;
-    float bx = (g_app.w - bw) * 0.5f, by = g_app.h - bh - 8 * s;
+    /* centred, unless that would run under the Menu / Map / Tasks buttons */
+    float bx = rv_max(8 * s, rv_min((g_app.w - bw) * 0.5f, g_app.w - 232 * s - bw)), by = g_app.h - bh - 8 * s;
     *top = by;
     ui_panel(bx, by, bw, bh);
     float x0 = bx + 20 * s + gap;
@@ -214,7 +216,19 @@ void draw_inventory(float *top)
         g_draw.rect(x, y, sl, sl, bg);
         g_draw.frame(x, y, sl, sl, 1, over && has ? UI_GOLD : UI_EDGE);
     }
-    /* scroll */
+    /* scroll: the buttons, or the wheel over the bar (a notch a step) */
+    if (G.ninv > fit && ui_hover(bx, by, bw, bh) && g_in.wheel != 0) {
+        H.inv_wheel += g_in.wheel;
+        while (H.inv_wheel >= 60) { H.inv_wheel -= 60; if (H.inv_first + fit < G.ninv) ++H.inv_first; }
+        while (H.inv_wheel <= -60) { H.inv_wheel += 60; if (H.inv_first > 0) --H.inv_first; }
+    } else if (g_in.wheel == 0) {
+        H.inv_wheel *= 0.8f;
+    }
+    if (G.ninv > fit) {
+        char cnt[32];
+        rv_fmt(cnt, sizeof cnt, "%d-%d of %d", H.inv_first + 1, H.inv_first + shown, G.ninv);
+        shadow_text(FONT_ROMAN, bx + bw * 0.5f, by - 12 * s, 7.5f * s, UI_DIM, cnt, ALIGN_CENTER);
+    }
     if (H.inv_first > 0 && ui_button(UI_ID(0) + (1 << 24), bx + 4 * s, by + bh * 0.5f - 10 * s, 14 * s, 20 * s, "<", BTN_SMALL)) --H.inv_first;
     if (H.inv_first + fit < G.ninv && ui_button(UI_ID(1) + (1 << 24), bx + bw - 18 * s, by + bh * 0.5f - 10 * s, 14 * s, 20 * s, ">", BTN_SMALL)) ++H.inv_first;
     /* the things */

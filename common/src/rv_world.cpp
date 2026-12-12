@@ -387,7 +387,7 @@ void World::generate(u32 sd, float radius, float hmax, const char *const *types,
         V3 bp = v3(0, 0, 0);
         float byaw = 0;
         for (int c = 0; c < 700; ++c) {
-            float a = r.f(0, RV_TAU), rr = rv_sqrt(r.f()) * T.radius * 1.15f;
+            float a = r.f(0, RV_TAU), rr = rv_sqrt(r.f()) * T.radius * (T.form == TERRAIN_LONG ? 1.5f : 1.2f);
             float x = rv_cos(a) * rr, z = rv_sin(a) * rr;
             float h = T.height(x, z);
             if (h < 0.15f) continue;

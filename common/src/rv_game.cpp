@@ -2067,6 +2067,16 @@ int game_dev_visit(int n)
     return -1;
 }
 
+/* testing: put the first n things not yet held into the bag */
+int game_dev_give(int n)
+{
+    if (!G.active) return 0;
+    int got = 0;
+    for (int t = 0; t < S.nthing && got < n; ++t)
+        if (S.thing[t].where != IN_INV && !has_thing(t)) { inv_add(t); ++got; }
+    return got;
+}
+
 void game_walk_to(V3 p)
 {
     G.go_hs = G.go_npc = G.go_thing = -1;
@@ -2513,6 +2523,71 @@ namespace {
 MB fx;
 bool fx_ok;
 
+/* A glint over each thing lying in the open: now and then a small star
+ * winks beside it, now here, now there, so it catches the eye from a
+ * distance without shouting. Hidden things do not glint. */
+void star(V3 c, V3 right, V3 up, float sz, Col k)
+{
+    /* four long tapering rays, four short ones between, a bright heart */
+    fx.color(k);
+    float w = sz * 0.13f;
+    V3 dirs[4] = {right, up, right * -1.0f, up * -1.0f};
+    for (int i = 0; i < 4; ++i) {
+        V3 d = dirs[i], pp = dirs[(i + 1) & 3];
+        fx.ftri(c - pp * w, c + pp * w, c + d * sz);
+    }
+    Col dim = k;
+    dim.a *= 0.6f;
+    fx.color(dim);
+    float s2 = sz * 0.42f, w2 = sz * 0.08f;
+    for (int i = 0; i < 4; ++i) {
+        V3 d = norm(dirs[i] + dirs[(i + 1) & 3]), pp = norm(dirs[(i + 1) & 3] - dirs[i]);
+        fx.ftri(c - pp * w2, c + pp * w2, c + d * s2);
+    }
+    Col core = k;
+    core.r = core.g = core.b = 1.0f;
+    fx.color(core);
+    float q = sz * 0.2f;
+    fx.fquad(c - up * q, c + right * q, c + up * q, c - right * q);
+}
+
+void draw_glints()
+{
+    if (game_dark_here() && G.area != AREA_ISLAND) return;
+    V3 look = norm(G.cam_at - G.cam_eye);
+    V3 right = norm(cross(look, v3(0, 1, 0)));
+    V3 up = cross(right, look);
+    bool any = false;
+    for (int i = 0; i < W.nhs; ++i) {
+        const Hotspot &e = W.hs[i];
+        if (e.kind != HS_ITEM || e.area != G.area || (e.flags & HF_TAKEN)) continue;
+        float d = dist(e.pos, G.cam_eye);
+        if (d > 48.0f) continue;
+        bool has = false;
+        for (int k = 0; k < 4; ++k) if (e.contents[k] >= 0) has = true;
+        if (!has) continue;
+        float fade = d < 32.0f ? 1.0f : 1.0f - (d - 32.0f) / 16.0f;
+        u32 h = rv_hash32((u32)i * 2654435761u + 17u);
+        for (int k = 0; k < 3; ++k) {
+            float rate = 0.42f + 0.11f * k + (float)((h >> (k * 5)) & 15) * 0.01f;
+            float ph = G.played * rate + (float)((h >> (k * 8)) & 255) * (RV_TAU / 256.0f);
+            float sn = rv_sin(ph);
+            if (sn <= 0.35f) continue;
+            float p = (sn - 0.35f) / 0.65f;
+            p = p * p * p;
+            /* each wink somewhere new about the thing */
+            int cyc = (int)(ph / RV_TAU + 1000.0f);
+            u32 hh = rv_hash32(h + (u32)k * 977u + (u32)cyc * 7919u);
+            V3 off = v3(((hh & 255) / 255.0f - 0.5f) * 0.55f, 0.05f + ((hh >> 8) & 255) / 255.0f * 0.45f,
+                        (((hh >> 16) & 255) / 255.0f - 0.5f) * 0.55f);
+            float sz = (0.05f + 0.11f * p) * (1.0f + d * 0.035f);
+            if (!any) { fx.dyn_begin(RV_UNLIT | RV_BLEND | RV_TWOSIDED); any = true; }
+            star(e.pos + off, right, up, sz, col(1.0f, 0.92f, 0.66f, rv_min(1.0f, p * 1.1f) * fade * 0.9f));
+        }
+    }
+    if (any) fx.dyn_end();
+}
+
 void draw_person(const CharModel *cm, V3 pos, float yaw, const Pose &p, float alpha, bool ghost)
 {
     M4 m = M4::translate(pos.x, pos.y, pos.z) * M4::rot_y(yaw);
@@ -2627,4 +2702,5 @@ void game_draw(int w, int h)
         draw_person(&r.model, r.pos, r.yaw, r.pose, r.alpha, is_ghost(n));
     }
     if (G.model_ok) draw_person(&G.model, G.pos, G.yaw, G.pose, 1, false);
+    draw_glints();
 }

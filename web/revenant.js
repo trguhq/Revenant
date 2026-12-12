@@ -423,7 +423,10 @@ void main() { gl_FragColor = vCol; }`;
     exports = wasm.exports;
     memory = exports.memory;
     /* for testing from the console: revenant.visit(n) puts the player in a building */
-    window.revenant = { visit: (n) => exports.rv_dev_visit ? exports.rv_dev_visit(n | 0) : -1 };
+    window.revenant = {
+      visit: (n) => exports.rv_dev_visit ? exports.rv_dev_visit(n | 0) : -1,
+      give: (n) => exports.rv_dev_give ? exports.rv_dev_give(n | 0) : 0,
+    };
     if (exports.__wasm_call_ctors) exports.__wasm_call_ctors();
     exports.rv_boot();
     const man = await fetch(DATA + 'manifest.txt' + VER);

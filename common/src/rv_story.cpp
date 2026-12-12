@@ -374,7 +374,7 @@ void plan_places()
                                        "wayside_cross", "standing_stone", "holy_well", "boathouse", "shipwreck",
                                        "ruined_church", "cave", "gibbet", "folly", "hermitage", "lighthouse", "castle",
                                        "chapel", "mausoleum", "crypt", "garden", "mansion", "cottage", "bridge"};
-    int target = 14 + S.ng.size * 5 + R.below(3);
+    int target = 16 + S.ng.size * 6 + R.below(4);
     int order[RV_COUNT(POOL)];
     for (int i = 0; i < RV_COUNT(POOL); ++i) order[i] = i;
     R.shuffle(order, RV_COUNT(POOL));
@@ -464,7 +464,8 @@ struct Ctx {
     short parent;
 };
 
-u8 *used;              /* hotspots taken by a step */
+u8 *used;              /* hotspots taken by a step: 1 taken, 2 a shared spring */
+bool share_ok;         /* the pick may return a shared spring */
 short *bld_gate;       /* the door step locking each building, or -1 */
 short light_step;      /* the step giving the light for dark places */
 short light_thing;
@@ -587,7 +588,8 @@ int pick_hs(const Ctx &c, int kind, const char *const *subs, int nsubs, bool unl
     int cand[256], n = 0;
     for (int i = 0; i < W.nhs && n < 256; ++i) {
         const Hotspot &e = W.hs[i];
-        if (e.kind != kind || used[i] || (e.flags & HF_STORY)) continue;
+        if (e.kind != kind || (e.flags & HF_STORY)) continue;
+        if (used[i] && !(used[i] == 2 && share_ok)) continue;
         if (unlocked && e.lock != LK_NONE) continue;
         if (island_only && e.area != AREA_ISLAND) continue;
         if (forbidden(c, i)) continue;
@@ -1142,10 +1144,12 @@ int t_fill(int thing, Ctx c)
     if (!item_tag(S.thing[thing].def, "liquid")) return -1;
     bool holy = item_tag(S.thing[thing].def, "holy");
     static const char *const HOLY[] = {"holy", "font"};
-    int h = pick_hs(c, HS_WATER, holy ? HOLY : 0, holy ? 2 : 0, false, false);
+    share_ok = true;    /* a spring serves many fillings, but nothing else */
+    int h = pick_hs(c, HS_WATER, holy ? HOLY : 0, holy ? 2 : 0, true, false);
+    share_ok = false;
     if (h < 0) return -1;
     int s = new_step(T_FILL, c, thing, h);
-    used[h] = 0;    /* a spring serves many */
+    used[h] = 2;
     gate(s, h, c);
     Ctx tc = c;
     tc.depth++;
@@ -1497,7 +1501,7 @@ void scatter_finds()
     Ctx c = root_ctx(0);
     c.depth = 99;
     c.goal = 0xff;
-    int n = 8 + S.ng.size * 4 + R.below(4);
+    int n = 10 + S.ng.size * 5 + R.below(4);
     for (int i = 0; i < n; ++i) {
         int d = def_with(0, 0, R.chance(0.3f) ? IK_TREASURE : IK_TRINKET);
         if (d < 0) break;
@@ -1516,7 +1520,7 @@ void scatter_finds()
     }
     /* notes about the island's past, and its secret */
     static const char *const USES[] = {"lore", "lore", "lore", "warning", "clue_witch", "clue_lover", "lore", "warning"};
-    int nn = 5 + S.ng.size * 2;
+    int nn = 6 + S.ng.size * 2 + R.below(2);
     for (int i = 0; i < nn; ++i) {
         const char *use = USES[R.below(RV_COUNT(USES))];
         if (rv_streq(use, "clue_witch") && S.role[R_WITCH] < 0) use = "lore";
@@ -1812,6 +1816,7 @@ bool make_puzzles(int attempt)
     }
     R.seed(rv_hash2(S.ng.seed, (u32)attempt * 7919u), "puzzles");
     rv_memset(used, 0, MAX_HOTSPOTS);
+    share_ok = false;
     for (int b = 0; b < MAX_BUILDINGS; ++b) bld_gate[b] = -1;
     for (int i = 0; i < 16; ++i) tool_thing[i] = -1;
     light_step = -1;
@@ -2007,8 +2012,11 @@ bool story_make(const NewGame &ng, const Person &player, const Look &look, int c
     plan_cast();
     plan_places();
     W.escape = S.escape->id;
-    float radius = (ng.size == 0 ? 210.0f : ng.size == 1 ? 265.0f : 330.0f) + R.f(-12.0f, 12.0f);
-    float hmax = R.f(40.0f, 66.0f);
+    /* a little smaller than they were, and more varied: each size spans a
+     * range, and the land is low and marshy, rolling, or high and steep */
+    float radius = (ng.size == 0 ? 190.0f : ng.size == 1 ? 240.0f : 300.0f) * R.f(0.9f, 1.1f);
+    int relief = R.below(10);
+    float hmax = relief < 2 ? R.f(22.0f, 32.0f) : relief < 7 ? R.f(36.0f, 54.0f) : R.f(58.0f, 78.0f);
     Rng names;
     names.seed(ng.seed, "names");
     W.generate(ng.seed, radius, hmax, P.types, P.ntypes, S.region ? S.region->get_def("flora", 0) : 0, q, names);

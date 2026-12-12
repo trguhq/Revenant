@@ -86,6 +86,26 @@ void Terrain::generate(u32 sd, float rad, float hm)
     cliff_w = r.f(0.5f, 1.1f);
     u32 s1 = r.next(), s2 = r.next(), s3 = r.next(), s4 = r.next();
     float peak_x = r.f(-0.3f, 0.3f) * rad, peak_z = r.f(-0.3f, 0.3f) * rad;
+    /* the island's shape, and how wet it is */
+    {
+        int k = r.below(9);
+        form = k < 3 ? TERRAIN_ROUND : k < 5 ? TERRAIN_LONG : k < 7 ? TERRAIN_TWIN : TERRAIN_BAY;
+    }
+    form_ang = r.f(-RV_PI, RV_PI);
+    wet = r.f(-1.0f, 1.0f);
+    float fc = rv_cos(form_ang), fs = rv_sin(form_ang);
+    /* each shape's radius scaled to keep about a round island's land */
+    float frad = form == TERRAIN_LONG ? rad * 0.98f : form == TERRAIN_TWIN ? rad * 1.07f : form == TERRAIN_BAY ? rad * 1.07f : rad;
+    /* a twin's second hill, and the bay's mouth turned from the cliffs */
+    float peak2_x = 0, peak2_z = 0;
+    if (form == TERRAIN_TWIN) {
+        peak_x = fc * 0.52f * frad; peak_z = fs * 0.52f * frad;
+        peak2_x = -fc * 0.66f * frad - fs * 0.08f * frad; peak2_z = -fs * 0.66f * frad + fc * 0.08f * frad;
+    }
+    if (form == TERRAIN_BAY && rv_fabs(rv_wrap_angle(form_ang - cliff_ang)) < 1.2f) {
+        form_ang = rv_wrap_angle(cliff_ang + RV_PI);
+        fc = rv_cos(form_ang); fs = rv_sin(form_ang);
+    }
 
     for (int j = 0; j < n; ++j)
         for (int i = 0; i < n; ++i) {
@@ -93,7 +113,34 @@ void Terrain::generate(u32 sd, float rad, float hm)
             float d = rv_sqrt(x * x + z * z) / rad;
             float ang = rv_atan2(z, x);
             float warp = rv_fbm2(x * 0.0055f, z * 0.0055f, s1, 4);
-            float coast = 1.0f - d + 0.30f * warp + 0.06f * rv_fbm2(x * 0.03f, z * 0.03f, s2, 2);
+            float u = x * fc + z * fs, v = -x * fs + z * fc;   /* along and across the shape */
+            float shape;
+            float wk = 0.30f;
+            if (form == TERRAIN_LONG) {
+                shape = 1.0f - rv_sqrt((u / 1.42f) * (u / 1.42f) + (v / 0.72f) * (v / 0.72f)) / frad;
+            } else if (form == TERRAIN_TWIN) {
+                /* two round hills joined by a neck of land */
+                float d1 = rv_sqrt((u - 0.52f * frad) * (u - 0.52f * frad) + v * v) / (0.76f * frad);
+                float d2 = rv_sqrt((u + 0.66f * frad) * (u + 0.66f * frad) + (v - 0.08f * frad) * (v - 0.08f * frad)) / (0.58f * frad);
+                shape = 1.0f - rv_min(d1, d2);
+                if (u > -0.66f * frad && u < 0.52f * frad) {
+                    float neck = 0.30f - rv_fabs(v - 0.04f * frad) / frad * 1.05f;
+                    if (neck > shape) shape = neck;
+                    float m = u < 0 ? -u / (0.66f * frad) : u / (0.52f * frad);
+                    wk = 0.34f * (0.4f + 0.6f * m);
+                } else {
+                    wk = 0.34f;
+                }
+            } else if (form == TERRAIN_BAY) {
+                /* a round island with a deep bay bitten from one side */
+                float dd = rv_sqrt(x * x + z * z) / frad;
+                float bx = x - fc * 0.98f * frad, bz = z - fs * 0.98f * frad;
+                float bay = (rv_sqrt(bx * bx + bz * bz) / frad - 0.48f) * 1.4f;
+                shape = rv_min(1.0f - dd, bay);
+            } else {
+                shape = 1.0f - d;
+            }
+            float coast = shape + wk * warp + 0.06f * rv_fbm2(x * 0.03f, z * 0.03f, s2, 2);
             float da = rv_fabs(rv_wrap_angle(ang - cliff_ang)) / cliff_w;
             float cliffy = da < 1.0f ? rv_smooth(1.0f - da) : 0.0f;
             float y;
@@ -102,6 +149,10 @@ void Terrain::generate(u32 sd, float rad, float hm)
                 float ridge = 1.0f - rv_fabs(rv_fbm2(x * 0.007f, z * 0.007f, s3, 3));
                 float pd = rv_sqrt((x - peak_x) * (x - peak_x) + (z - peak_z) * (z - peak_z)) / rad;
                 float peak = rv_smooth(1.0f - pd * 1.3f);
+                if (form == TERRAIN_TWIN) {
+                    float pd2 = rv_sqrt((x - peak2_x) * (x - peak2_x) + (z - peak2_z) * (z - peak2_z)) / rad;
+                    peak = rv_max(peak * 1.1f, rv_smooth(1.0f - pd2 * 1.6f) * 0.8f);
+                }
                 float g = rv_min(coast, 1.0f);
                 float base = rv_pow(g, 1.25f) * hm * (0.35f + 0.45f * hills + 0.25f * ridge * ridge) + peak * hm * 0.35f;
                 float cl = cliffy * hm * 0.32f * rv_smooth(g / 0.03f);
@@ -120,7 +171,7 @@ void Terrain::generate(u32 sd, float rad, float hm)
             int k = j * n + i;
             float x = gx(i), z = gx(j), y = h[k];
             float sl = slope(x, z);
-            float moist = rv_fbm2(x * 0.012f + 40.0f, z * 0.012f, s3 + 7u, 3);
+            float moist = rv_fbm2(x * 0.012f + 40.0f, z * 0.012f, s3 + 7u, 3) + wet * 0.22f;
             float sh = rv_fbm2(x * 0.05f, z * 0.05f, s4 + 3u, 2);
             int b;
             if (y < -0.2f) b = BIO_SEA;

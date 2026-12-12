@@ -63,6 +63,12 @@ WebAssembly build needs.
 
 1. **Terrain** (`rv_terrain`): an island mask from layered noise and a
    coastline shape, then hills, marsh, woods, streams, ponds and beaches.
+   Islands come in three sizes (about 190, 240 and 300 m across the radius,
+   give or take a tenth), three reliefs (low, rolling, high) and four forms:
+   round, long and narrow, twin (two unequal lobes joined by a neck, each with
+   its own hill) and bay (a round island bitten by a sheltered bay, turned
+   away from the cliffs). A wetness setting tips the land toward marsh or
+   dry heath. Larger islands carry more places and more things to find.
 2. **Places** (`rv_world`, `rv_build`): the theme and region choose which
    places the island needs and which it may have. Each place is set where the
    land suits it (a lighthouse on a headland, a fisher's hut by a pond), then
@@ -70,6 +76,11 @@ WebAssembly build needs.
    cylinders and arches, at a detail set by the settings. Each place carries
    hotspots, the things you can act on: doors, graves, altars, mechanisms,
    containers, spots to search or dig, water and fires.
+   Every opening in a wall at floor level is a doorway. Furniture and outdoor
+   props are moved out of the space in front of and behind each doorway, and
+   every prop that should stop the player has a collider. The path finder
+   walks the 1 m grid outdoors and within a building, and goes in and out of
+   buildings through their doorways, square through the middle.
 3. **Story** (`rv_story`): the theme supplies a premise, the goals (escape,
    a lover among the dead, laying a ghost to rest, a bargain, resurrection,
    staying as keeper) and roles. The character generator casts people in
@@ -81,9 +92,13 @@ WebAssembly build needs.
    The generator plays each layout through, taking everything free before
    using anything, and rejects layouts that need more than 8 quest items
    carried at once. So there is always an order of play that never holds
-   more than 8. A player who gathers for every storyline at once can end up
-   holding more (the test reports the worst case, 11 in 150 islands). Once
-   the story is done with a key or tool, it is left behind.
+   more than 8. The bag itself holds up to 64 things, quest items, trinkets
+   and notes alike, and scrolls with the wheel or its arrows. A player who
+   gathers for every storyline at once can end up holding more than 8 quest
+   items (the test reports the worst case, 9 in 80 islands). Once the story
+   is done with a key or tool, it is left behind.
+   A spring or font used to fill a vessel can serve several fillings, but is
+   never given a lock or used for anything else.
    Only one goal is known at the start. An opening (`openings.txt`) gives it:
    a person waiting where the player comes ashore, a paper, or an object
    lying at their feet. The tracker reads "Investigate the ..." until the
@@ -105,6 +120,14 @@ WebAssembly build needs.
   try again, or a refusal they might now take back. A threat comes back
   when it would now work.
 
+Walking to something stops once it is in reach from the side it is on; a
+thing set into a wall belongs to the room it faces, and nothing is reached
+through a wall. Indoors the camera comes closer and looks down more steeply.
+Walls between the camera and the player, and the roofs of buildings the
+player is in or behind, fade to a faint outline so the player stays in view.
+Things lying in the open glint with a few small winking stars, seen from up
+to 48 m away and fading in from 32 m.
+
 `rv_hud` draws the clock, tracker, inventory, dialogue and pop-ups, and turns
 the mouse into actions. `rv_app` holds the menus, the character designer and
 settings. `rv_save` holds the save files.
@@ -112,7 +135,10 @@ settings. `rv_save` holds the save files.
 A save records the seed and settings that made the island, along with what
 has changed since: where things are, what is open, solved or taken, people's
 states and regard, and the clock. Loading builds the island again from the
-seed and then applies those changes.
+seed and then applies those changes. Each save carries a version number;
+when a change to the generator would build a different island from the same
+seed, the version goes up and older saves are refused rather than loaded onto
+the wrong island.
 
 ## Reputation
 

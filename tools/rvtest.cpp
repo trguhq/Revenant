@@ -486,6 +486,7 @@ static bool play_escape(char *why, int cap, int *nsteps)
 /* The opening, as a player meets it: whoever waits on the shore is spoken to,
  * or the paper at the player's feet is picked up. It must be near where the
  * player wakes, and must make its quest known. */
+static int force_diff = -1;
 static bool verbose;
 static int persuade_checked, persuade_failed, topic_checked;
 
@@ -870,6 +871,7 @@ int main(int argc, char **argv)
         else if (!strcmp(argv[i], "-w")) world_only = true;
         else if (!strcmp(argv[i], "-p")) play = true;
         else if (!strcmp(argv[i], "-d")) doors = true;
+        else if (!strcmp(argv[i], "-D") && i + 1 < argc) force_diff = atoi(argv[++i]);
     }
     g_perm.init(48u << 20, "perm");
     g_world.init(160u << 20, "world");
@@ -887,7 +889,7 @@ int main(int argc, char **argv)
         NewGame ng;
         newgame_defaults(&ng);
         ng.seed = seed;
-        ng.difficulty = k % 3;
+        ng.difficulty = force_diff >= 0 ? force_diff : k % 3;
         u32 hashes[2];
         char summary[2][256];
         for (int pass = 0; pass < 2; ++pass) {
@@ -913,6 +915,47 @@ int main(int argc, char **argv)
         char why[512];
         int solved = story_solve_check(why, sizeof why, verbose);
         printf("seed %-6u %s  %s%s%s\n", seed, summary[0], solved ? "ok" : "UNSOLVABLE", solved ? "" : ": ", solved ? "" : why);
+        if (verbose) printf("  opens with %s at %02d:%02d\n", g_story.opening ? g_story.opening->id : "-", (int)g_story.start_hour, (int)(g_story.start_hour * 60) % 60);
+        if (verbose || getenv("RV_ISLAND")) {
+            World &W = g_world_data;
+            const Terrain &T = W.T;
+            int land = 0;
+            for (int k = 0; k < T.n * T.n; ++k) if (T.h[k] > 0.15f) ++land;
+            int placed = 0;
+            for (int k = 0; k < W.nplace; ++k) if (W.place[k].placed) ++placed;
+            static const char *const FORMS[] = {"round", "long", "twin", "bay"};
+            int things_out = 0;
+            for (int k = 0; k < W.nhs; ++k) if (W.hs[k].kind == HS_ITEM) ++things_out;
+            if (getenv("RV_MAP")) {
+                /* a map: sea, beach, grass, forest, heath, rock, marsh; places as white dots */
+                char path[256];
+                snprintf(path, sizeof path, "%s/map_%u.ppm", getenv("RV_MAP"), seed);
+                FILE *fp = fopen(path, "wb");
+                if (fp) {
+                    int N = 256;
+                    fprintf(fp, "P6\n%d %d\n255\n", N, N);
+                    for (int j = 0; j < N; ++j)
+                        for (int i = 0; i < N; ++i) {
+                            float x = -T.half + (i + 0.5f) * 2 * T.half / N, z = -T.half + (j + 0.5f) * 2 * T.half / N;
+                            float hh = T.height(x, z);
+                            int b = T.biome(x, z);
+                            unsigned char c[3];
+                            static const unsigned char BC[][3] = {{40, 60, 90}, {200, 190, 150}, {150, 145, 135}, {95, 140, 70}, {120, 160, 80},
+                                                                  {50, 90, 50}, {130, 110, 90}, {110, 105, 100}, {90, 85, 80}, {80, 110, 90}, {160, 140, 100}};
+                            int bi = b < 11 ? b : 0;
+                            float sh = hh > 0 ? 0.75f + 0.25f * hh / T.hmax : 1.0f;
+                            for (int q = 0; q < 3; ++q) c[q] = (unsigned char)rv_clamp((int)(BC[bi][q] * sh), 0, 255);
+                            if (hh <= -0.2f) { c[0] = 40; c[1] = 60; c[2] = (unsigned char)rv_clamp(90 + (int)hh * 2, 40, 90); }
+                            for (int k = 0; k < W.nplace; ++k)
+                                if (W.place[k].placed && dist2d(W.place[k].pos, v3(x, 0, z)) < 2.5f * T.half / N) c[0] = c[1] = c[2] = 255;
+                            fwrite(c, 1, 3, fp);
+                        }
+                    fclose(fp);
+                }
+            }
+            printf("  island: %s, radius %.0f, height %.0f, land %.0f ha, %d of %d places, %d hotspots (%d things in the open), %d colliders, %d buildings, wet %.2f\n",
+                   FORMS[T.form], T.radius, T.hmax, land * T.cell * T.cell / 10000.0f, placed, W.nplace, W.nhs, things_out, W.ncol, W.nbld, T.wet);
+        }
         if (!solved) ++failures;
         if (g_story.carry > worst_carry) worst_carry = g_story.carry;
         if (g_story.carry > 8) printf("  carry: the story asks %d things carried at once\n", g_story.carry);

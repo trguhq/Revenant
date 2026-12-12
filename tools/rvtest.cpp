@@ -1200,7 +1200,7 @@ static void ambience_take(const char *path)
     Story &S = g_story;
     Game &G = g_game;
     const int RATE = 22050, FPS = 30, PER = RATE / FPS, SECS = 60;
-    static short buf[2 * RATE * SECS * 2];
+    static short buf[2 * RATE * (SECS * 2 + 12)];
     audio_init(16);
     audio_levels(1.0f, 1.0f, 0.0f, false);
     G.pos = S.spawn_pos;
@@ -1219,6 +1219,20 @@ static void ambience_take(const char *path)
             n += PER;
         }
     }
+    /* then 4 s of fair weather, 3 s with the menu up, and 5 s back */
+    long menu_at = 0;
+    for (int f = 0; f < 12 * FPS; ++f) {
+        G.dlg.open = false;
+        G.popup = POP_NONE;
+        G.pos = S.spawn_pos;
+        g_sky.weather = WX_CLEAR;
+        rv_memset(&g_in, 0, sizeof g_in);
+        if (f == 4 * FPS) menu_at = n;
+        if (f >= 4 * FPS && f < 7 * FPS) game_hush(1.0f / FPS);
+        else game_update(1.0f / FPS);
+        audio_mix(buf + n * 2, PER, RATE);
+        n += PER;
+    }
     FILE *fp = fopen(path, "wb");
     if (!fp) { printf("  ambience: cannot write %s\n", path); return; }
     u32 bytes = (u32)n * 4u;
@@ -1236,7 +1250,7 @@ static void ambience_take(const char *path)
         double db = 10.0 * log10(acc / W / (32767.0 * 32767.0) + 1e-12);
         printf("%s%.0f", (i / W) % 20 ? " " : (i ? "\n    " : "    "), db);
     }
-    printf("\n");
+    printf("\n  the last 12 s: the menu goes up at %.0f s and down 3 s later\n", (double)menu_at / RATE);
 }
 
 int main(int argc, char **argv)
@@ -1299,7 +1313,16 @@ int main(int argc, char **argv)
         char why[512];
         int solved = story_solve_check(why, sizeof why, verbose);
         printf("seed %-6u %s  %s%s%s\n", seed, summary[0], solved ? "ok" : "UNSOLVABLE", solved ? "" : ": ", solved ? "" : why);
-        if (verbose) printf("  opens with %s at %02d:%02d\n", g_story.opening ? g_story.opening->id : "-", (int)g_story.start_hour, (int)(g_story.start_hour * 60) % 60);
+        if (verbose) {
+            printf("  opens with %s at %02d:%02d\n", g_story.opening ? g_story.opening->id : "-", (int)g_story.start_hour, (int)(g_story.start_hour * 60) % 60);
+            /* where the player comes ashore: the nearest place */
+            const World &W = g_world_data;
+            int bp = -1;
+            float bd = 1e9f;
+            for (int p = 0; p < W.nplace; ++p)
+                if (W.place[p].placed && dist2d(W.place[p].pos, g_story.spawn_pos) < bd) { bd = dist2d(W.place[p].pos, g_story.spawn_pos); bp = p; }
+            if (bp >= 0) printf("  comes ashore %.0f m from the %s\n", bd, W.place[bp].type);
+        }
         if (verbose || getenv("RV_ISLAND")) {
             World &W = g_world_data;
             const Terrain &T = W.T;

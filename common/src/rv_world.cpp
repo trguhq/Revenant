@@ -1254,12 +1254,20 @@ void World::draw(V3 eye, V3 look, int ar, const Sky &sky, float time, int player
         }
         bool outer_fade = false;
         if (near_line && !in) {
-            /* the outer parts (towers, porches) as a rough cylinder */
-            V3 lb = flat(B.pos);
-            V3 ab = flat(focus - eye);
-            float t = seg_len > 0.01f ? rv_clampf(dot(flat(B.pos - eye), ab) / (seg_len * seg_len), 0.0f, 0.92f) : 0;
-            V3 cpt = eye + (focus - eye) * t;
-            outer_fade = dist2d(cpt, lb) < B.radius * 0.6f && cpt.y < B.pos.y + 18.0f;
+            /* the outer parts (a wreck, a pier, towers, porches, the things
+             * built about the walls) only when something solid of the
+             * building truly stands between the camera and the player, and
+             * not at the player's own end of the line, where they stand
+             * beside it */
+            V3 a = eye, e = eye + (focus - eye) * 0.85f;
+            for (int k = B.col0; k < B.col1 && k < ncol && !outer_fade; ++k) {
+                const Collider &c = col[k];
+                if (c.off || c.area != ar) continue;
+                float ax = a.x - c.x, az = a.z - c.z, ex = e.x - c.x, ez = e.z - c.z;
+                V3 la = v3(ax * c.c - az * c.s, a.y, ax * c.s + az * c.c);
+                V3 le = v3(ex * c.c - ez * c.s, e.y, ex * c.s + ez * c.c);
+                outer_fade = seg_box(la, le, c.hx + 0.2f, c.y0, c.y1 + 0.5f, c.hz + 0.2f);
+            }
         }
         if (in && player_bld >= 0 && inside(eye, ar, 0) != b) outer_fade = B.nsec > 0 && near_line;
         if (outer_fade) {

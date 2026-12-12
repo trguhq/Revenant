@@ -125,6 +125,9 @@ thing set into a wall belongs to the room it faces, and nothing is reached
 through a wall. Indoors the camera comes closer and looks down more steeply.
 Walls between the camera and the player, and the roofs of buildings the
 player is in or behind, fade to a faint outline so the player stays in view.
+A building's outer parts (a wreck's hull, a pier, a tower, a porch) fade only
+when one of its solid parts truly stands between the camera and the player,
+never just because the player stands beside it.
 Things lying in the open glint with a few small winking stars, seen from up
 to 48 m away and fading in from 32 m.
 

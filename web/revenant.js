@@ -428,6 +428,8 @@ void main() { gl_FragColor = vCol; }`;
       give: (n) => exports.rv_dev_give ? exports.rv_dev_give(n | 0) : 0,
       near: (k, i) => exports.rv_dev_near ? exports.rv_dev_near(k | 0, (i || 0) | 0) : 0,
       ghost: (f) => exports.rv_dev_ghost ? exports.rv_dev_ghost(f | 0) : 0,
+      seed: (n) => exports.rv_dev_seed ? exports.rv_dev_seed(n | 0) : 0,
+      die: () => exports.rv_dev_die ? exports.rv_dev_die() : 0,
     };
     if (exports.__wasm_call_ctors) exports.__wasm_call_ctors();
     exports.rv_boot();

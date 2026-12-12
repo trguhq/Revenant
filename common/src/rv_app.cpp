@@ -731,6 +731,7 @@ extern "C" void rv_frame(float dt, int w, int h)
     bool menu = g_app.page != MP_NONE;
     if (g_app.state == AS_PLAY && g_game.active) {
         if (!menu) game_update(dt);
+        else game_hush(dt);
         game_draw(w, h);
         g_draw.begin(w, h);
         g_ui.begin(dt);
@@ -791,9 +792,16 @@ extern "C" void rv_wheel(float d) { g_in.wheel += d; }
 /* testing from the browser's console: into the n-th building */
 extern "C" int rv_dev_visit(int n) { return game_dev_visit(n); }
 extern "C" int rv_dev_give(int n) { return game_dev_give(n); }
+extern "C" int rv_dev_die(void) { return game_dev_die(); }
 extern "C" int rv_dev_near(int kind, int i) { return life_dev_near(kind, i) ? 1 : 0; }
 /* testing: every ghost in one form (a GhostForm), or -1 for each its own */
 extern "C" int rv_dev_ghost(int f) { g_dev_ghost_form = f; return 1; }
+/* testing: the seed the New Island page will use */
+extern "C" int rv_dev_seed(int seed)
+{
+    rv_fmt(g_app.seed_txt, sizeof g_app.seed_txt, "%u", (u32)seed);
+    return 1;
+}
 
 extern "C" void rv_focus(int has)
 {

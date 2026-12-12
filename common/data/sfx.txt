@@ -348,8 +348,8 @@ layer: noise=1 ncolor=0.55 a=1500 d=100 s=1 len=4000 r=2000 vol=0.25
 loop: 1
 
 @sfx surf_wash
-layer: noise=1 ncolor=0.3 a=1500 d=100 s=1 len=4000 r=2000 vol=0.4
-layer: noise=1 ncolor=0.1 nhz=2600 a=1500 d=100 s=1 len=4000 r=2000 vol=0.12 trem=0.6 tremhz=9
+layer: noise=1 ncolor=0.45 a=1500 d=100 s=1 len=4000 r=2000 vol=0.4
+layer: noise=1 ncolor=0.1 nhz=2600 a=1500 d=100 s=1 len=4000 r=2000 vol=0.07 trem=0.6 tremhz=9
 loop: 1
 
 @sfx rain

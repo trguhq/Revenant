@@ -95,7 +95,8 @@ struct Amb {
     int set_left, to_set;
     float gust_t, gust_len, gust_peak, gust_wait, lull, lull_to, lull_wait;
     float surf_k, wash_k, wind_k;
-} amb = {-1, -1, -1, -1, -1, -1, -1, 0, 4, 0, 0, 0, false, 0x5eaf00du, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0.7f, 0.7f, 0, 0, 0, 0};
+    float hush;            /* 1 playing, down to 0 while the menu is up */
+} amb = {-1, -1, -1, -1, -1, -1, -1, 0, 4, 0, 0, 0, false, 0x5eaf00du, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0.7f, 0.7f, 0, 0, 0, 0, 1.0f};
 const char *list_line(const char *id)
 {
     const List *l = db_list(id);
@@ -2427,6 +2428,41 @@ int game_dev_visit(int n)
 {
     if (!G.active) return -1;
     int seen = 0;
+    if (n < 0) {
+        /* -k-1: stand 5 m inland of the k-th building without rooms
+         * (a wreck, a stone circle), looking at it */
+        for (int b = 0; b < W.nbld; ++b) {
+            const Building &B = W.bld[b];
+            if (B.area != AREA_ISLAND || B.nsec != 0) continue;
+            if (seen++ != -n - 1) continue;
+            V3 in = flat(v3(0, 0, 0) - B.pos);
+            in = len(in) > 0.1f ? norm(in) : v3(1, 0, 0);
+            G.area = AREA_ISLAND;
+            /* out past its solid parts, then 2.5 m more */
+            float r = 3.0f;
+            for (; r < 40.0f; r += 0.5f) {
+                V3 p = B.pos + in * r;
+                bool hit = false;
+                for (int k = B.col0; k < B.col1 && !hit; ++k) {
+                    const Collider &c = W.col[k];
+                    if (c.off || c.area != AREA_ISLAND) continue;
+                    float dx = p.x - c.x, dz = p.z - c.z;
+                    float lx = dx * c.c - dz * c.s, lz = dx * c.s + dz * c.c;
+                    hit = rv_fabs(lx) < c.hx + 0.3f && rv_fabs(lz) < c.hz + 0.3f;
+                }
+                if (!hit) break;
+            }
+            G.pos = B.pos + in * (r + 2.5f);
+            G.pos.y = W.ground(G.pos + v3(0, 1.0f, 0), G.area);
+            V3 dirn = in * -1.0f;
+            G.yaw = rv_atan2(dirn.x, dirn.z);
+            G.cam_yaw = G.yaw + RV_PI;
+            G.npath = 0;
+            G.popup = POP_NONE;
+            return B.kind == BK_SHIPWRECK ? 1000 + b : B.kind == BK_DOCK ? 2000 + b : b;
+        }
+        return -1;
+    }
     for (int b = 0; b < W.nbld; ++b) {
         const Building &B = W.bld[b];
         if (B.area != AREA_ISLAND || B.nsec == 0) continue;
@@ -2446,6 +2482,14 @@ int game_dev_visit(int n)
         return b;
     }
     return -1;
+}
+
+/* testing: end the game now, as if dead */
+int game_dev_die()
+{
+    if (!G.active || G.over) return 0;
+    end_game("death");
+    return 1;
 }
 
 /* testing: put the first n things not yet held into the bag */
@@ -2811,6 +2855,7 @@ void amb_set(int *h, const char *id, float vol)
         if (*h >= 0) { snd_stop(*h); *h = -1; }
         return;
     }
+    vol *= amb.hush;
     if (*h < 0 || !snd_playing(*h)) *h = snd_loop(id, vol, 0);
     else snd_set(*h, vol, 0);
 }
@@ -2839,6 +2884,7 @@ void amb_keep(int *h, const char *id, float base, float vol)
         if (*h >= 0) { snd_stop(*h); *h = -1; }
         return;
     }
+    vol *= amb.hush;
     if (*h < 0 || !snd_playing(*h)) *h = snd_loop(id, vol, 0);
     else snd_set(*h, vol, 0);
 }
@@ -2882,7 +2928,7 @@ void amb_shape(float dt)
         float u = t - 0.8f, wash = 0;
         if (u > 0) wash = u < 1.0f ? u : clampf(1.0f - (u - 1.0f) / rv_max(amb.wave_len - 1.8f, 0.5f), 0, 1);
         amb.surf_k = 0.22f + 0.78f * amb.wave_size * brk;
-        amb.wash_k = 0.75f * amb.wave_size * wash * wash;
+        amb.wash_k = 0.65f * amb.wave_size * wash * wash;
         /* the wind */
         amb.lull_wait -= dt;
         if (amb.lull_wait <= 0) { amb.lull_to = 0.45f + 0.35f * amb_rand(); amb.lull_wait = 6.0f + 6.0f * amb_rand(); }
@@ -2906,13 +2952,49 @@ void amb_shape(float dt)
         }
         amb.wind_k = amb.lull + (amb.gust_peak - amb.lull) * g;
     }
-    if (amb.surf >= 0) snd_set(amb.surf, amb.surf_base * amb.surf_k, 0);
-    if (amb.wash >= 0) snd_set(amb.wash, amb.surf_base * amb.wash_k, 0);
-    if (amb.wind >= 0) snd_set(amb.wind, amb.wind_base * amb.wind_k, 0);
+    if (amb.surf >= 0) snd_set(amb.surf, amb.surf_base * amb.surf_k * amb.hush, 0);
+    if (amb.wash >= 0) snd_set(amb.wash, amb.surf_base * amb.wash_k * amb.hush, 0);
+    if (amb.wind >= 0) snd_set(amb.wind, amb.wind_base * amb.wind_k * amb.hush, 0);
 }
+
+/* every ambient loop, stopped */
+void amb_stop_all()
+{
+    int *hs[7] = {&amb.surf, &amb.wind, &amb.rain, &amb.fire, &amb.crickets, &amb.stream, &amb.wash};
+    for (int i = 0; i < 7; ++i)
+        if (*hs[i] >= 0) { snd_stop(*hs[i]); *hs[i] = -1; }
+}
+
+}  // namespace
+
+/* While the menu or the last page is up the island's sounds fade out, rather
+ * than hold whatever the sea and the wind were doing at that moment. */
+void game_hush(float dt)
+{
+    if (amb.hush <= 0) return;
+    amb.hush = rv_max(0.0f, amb.hush - dt / 0.35f);
+    if (amb.hush <= 0) { amb_stop_all(); amb.tick = 0; return; }
+    float k = amb.hush;
+    if (amb.surf >= 0) snd_set(amb.surf, amb.surf_base * amb.surf_k * k, 0);
+    if (amb.wash >= 0) snd_set(amb.wash, amb.surf_base * amb.wash_k * k, 0);
+    if (amb.wind >= 0) snd_set(amb.wind, amb.wind_base * amb.wind_k * k, 0);
+    /* the rest are steady: a quick drop is no hardship */
+    if (k < 0.5f) {
+        int *hs[4] = {&amb.rain, &amb.fire, &amb.crickets, &amb.stream};
+        for (int i = 0; i < 4; ++i)
+            if (*hs[i] >= 0) { snd_stop(*hs[i]); *hs[i] = -1; }
+    }
+}
+
+namespace {
 
 void update_sound(float dt, int pl)
 {
+    /* back from the menu: the sounds come in again, smoothly */
+    if (amb.hush < 1.0f) {
+        amb.hush = rv_min(1.0f, amb.hush + dt / 0.8f);
+        amb.tick = 0;
+    }
     amb_shape(dt);
     amb.tick -= dt;
     amb.oneshot -= dt;
@@ -3005,7 +3087,7 @@ void game_update(float dt)
             --G.nmsg;
         } else ++i;
     }
-    if (G.over) return;
+    if (G.over) { game_hush(dt); return; }
     bool paused = G.popup == POP_INTRO;
     if (!paused) G.played += dt;
     G.clock = S.start_hour + G.played / 3600.0f;
@@ -3014,10 +3096,11 @@ void game_update(float dt)
     if (G.shake > 0) G.shake = rv_max(0.0f, G.shake - dt * 1.5f);
     if (G.pending_ending) {
         G.death_t -= dt;
+        amb_shape(dt);
         if (G.death_t <= 0) end_game(G.pending_ending);
         return;
     }
-    if (paused) return;
+    if (paused) { amb_shape(dt); return; }
     move_player(dt);
     life_update(dt);
     for (int n = 0; n < S.nnpc; ++n) update_npc(n, dt);

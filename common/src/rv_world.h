@@ -116,6 +116,7 @@ struct Building {
     int nsec;
     bool inside;           /* the player is in it (worked out each frame) */
     float fade;            /* how far its near walls are faded */
+    int col0, col1;        /* its colliders: col[col0] up to col[col1] */
 };
 
 enum AreaKind { AK_ISLAND, AK_CRYPT, AK_CAVE, AK_CELLAR, AK_VAULT };

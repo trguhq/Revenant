@@ -190,6 +190,8 @@ bool game_new(const NewGame &ng);
 bool game_new_q(const NewGame &ng, const Quality &q);
 void game_free();
 void game_update(float dt);
+/* the island's sounds fade out while the game does not run (the menu) */
+void game_hush(float dt);
 void game_draw(int w, int h);
 void game_camera(M4 *view, M4 *proj, int w, int h);
 
@@ -227,7 +229,8 @@ const char *game_npc_label(int npc, char *buf, int cap);
 /* doing things */
 void game_walk_to(V3 p);
 int game_dev_visit(int n);    /* testing: into the n-th building */
-int game_dev_give(int n);     /* testing: n things into the bag */
+int game_dev_give(int n);
+int game_dev_die();     /* testing: n things into the bag */
 void game_act(int verb, int hs, int npc, int thing);     /* walk there first if far */
 void game_use_thing(int thing, int hs, int npc);         /* the held thing on something */
 void game_combine(int a, int b);

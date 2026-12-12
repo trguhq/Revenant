@@ -1241,13 +1241,26 @@ void popup_ending()
     rv_fmt(pt, sizeof pt, "%d:%02d upon the island", m / 60, m % 60);
     g_draw.text(FONT_ITALIC, x + w * 0.5f, sy + 42 * s, 12 * s, colscale(UI_PAPER_INK, 1.4f), pt, ALIGN_CENTER);
     float by = y + ph - 46 * s;
-    if (ui_button(UI_ID(0) + (6 << 24), x + w * 0.5f - 230 * s, by, 220 * s, 30 * s, "Another Island")) {
+    float bw = rv_min(200 * s, (w - 60 * s) / 3.0f), gap = 10 * s;
+    float bx = x + w * 0.5f - (bw * 3 + gap * 2) * 0.5f;
+    /* the same island from the start: the same seed, size, difficulty and
+     * time, and the same player */
+    if (ui_button(UI_ID(2) + (6 << 24), bx, by, bw, 30 * s, "Try Again")) {
+        NewGame ng = S.ng;
+        game_free();
+        g_app.ng = ng;
+        rv_fmt(g_app.seed_txt, sizeof g_app.seed_txt, "%u", ng.seed);
+        app_begin_new_game();
+        return;
+    }
+    if (ui_button(UI_ID(0) + (6 << 24), bx + bw + gap, by, bw, 30 * s, "Another Island")) {
         game_free();
         g_app.state = AS_TITLE;
         g_app.seed_txt[0] = 0;
         app_open_menu(MP_NEW);
+        return;
     }
-    if (ui_button(UI_ID(1) + (6 << 24), x + w * 0.5f + 10 * s, by, 220 * s, 30 * s, "The Menu")) {
+    if (ui_button(UI_ID(1) + (6 << 24), bx + (bw + gap) * 2, by, bw, 30 * s, "The Menu")) {
         game_free();
         g_app.state = AS_TITLE;
         app_open_menu(MP_MAIN);

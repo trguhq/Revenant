@@ -84,6 +84,7 @@ int begin_building(int kind, V3 pos, float yaw)
     B->pos = pos;
     B->yaw = yaw;
     B->floor_y = pos.y;
+    B->col0 = B->col1 = W->ncol;
     BM = M4::translate(pos.x, pos.y, pos.z) * M4::rot_y(yaw);
     BYAW = yaw;
     BPOS = pos;
@@ -101,6 +102,7 @@ void end_building(float radius)
     mg.finish(&B->glass);
     mi.finish(&B->inner);
     B->radius = radius;
+    B->col1 = W->ncol;
 }
 
 /* ---- walls ---- */

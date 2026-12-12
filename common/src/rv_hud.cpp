@@ -424,6 +424,41 @@ struct Portrait {
     float speak, last_t, turn;
 } PT;
 
+/* The mouth, on the portrait only: a dark opening at the lips that opens
+ * and shuts in syllables, with a pause now and then between words, while
+ * the line is being said; a closed line of the lips otherwise. It lies
+ * just proud of the face, so a helm or a veil drawn over it hides it. */
+MB pmb;
+bool pmb_ok;
+
+void draw_mouth(const CharModel &cm, const M4 &world, const Pose &p, bool talking, bool ghost)
+{
+    if (!pmb_ok) { pmb.init(&g_perm, 64, 192); pmb_ok = true; }
+    float k = rv_clampf(cm.height / 1.75f, 0.6f, 1.15f);      /* a child's mouth is smaller */
+    float t = p.t, open = 0;
+    if (talking) {
+        float syl = 0.55f + 0.45f * rv_sin(t * 13.0f) * rv_sin(t * 5.3f + 0.7f);
+        float word = rv_sin(t * 2.1f) + 0.6f * rv_sin(t * 3.7f + 1.3f);
+        open = word > -0.9f ? rv_clampf(syl, 0, 1) : 0;
+    }
+    float wd = 0.021f * k * (1.0f - 0.18f * open);             /* half the width: rounder when open */
+    float ht = (0.0016f + 0.0125f * open) * k;                 /* half the height */
+    pmb.dyn_begin(RV_UNLIT | RV_TWOSIDED | (ghost ? RV_BLEND : 0));
+    pmb.mul(char_mouth(&cm, world, p));
+    Col in = ghost ? col(0.08f, 0.10f, 0.16f, 0.75f) : col(0.16f, 0.05f, 0.05f, 1);
+    V3 n = v3(0, 0, 1);
+    int c = pmb.vert(v3(0, -ht * 0.15f, 0), n, in);
+    const int SEG = 10;
+    for (int i = 0; i < SEG; ++i) {
+        float a = i * (RV_TAU / SEG);
+        /* the upper lip flatter than the lower */
+        float yy = rv_sin(a) * ht * (rv_sin(a) > 0 ? 0.7f : 1.0f);
+        pmb.vert(v3(rv_cos(a) * wd, yy, 0), n, in);
+    }
+    for (int i = 0; i < SEG; ++i) pmb.tri(c, c + 1 + i, c + 1 + (i + 1) % SEG);
+    pmb.dyn_end();
+}
+
 void draw_portrait(int n, float x, float y, float w, float h)
 {
     NpcRt &r = G.npc[n];
@@ -458,9 +493,9 @@ void draw_portrait(int n, float x, float y, float w, float h)
     int sw = g_app.w, sh = g_app.h;
     plat_clear(0, 0, 0, 0, 1);
     plat_viewport((int)ix, sh - (int)(iy + ih), (int)iw, (int)ih);
-    /* frame from the chest to the top of the head or hat */
+    /* frame from the shoulders to the top of the head or hat */
     float neck = cm.pivot[PART_HEAD].y;
-    float top = rv_max(neck + 0.27f, cm.height + 0.02f), bottom = neck - 0.21f;
+    float top = rv_max(neck + 0.26f, cm.height + 0.02f), bottom = neck - 0.15f;
     float cy = (top + bottom) * 0.5f, half = (top - bottom) * 0.5f;
     float fov = 26.0f * RV_DEG;
     float aspect = iw / ih;
@@ -493,7 +528,9 @@ void draw_portrait(int n, float x, float y, float w, float h)
     p.t = now;
     p.phase = 0;
     float tint[4] = {0.85f, 0.95f, 1.15f, 0.85f};
-    char_draw(&cm, M4::rot_y(0.32f + PT.turn), p, ghost ? RV_BLEND : 0, ghost ? tint : 0);
+    M4 world = M4::rot_y(0.32f + PT.turn);
+    char_draw(&cm, world, p, ghost ? RV_BLEND : 0, ghost ? tint : 0);
+    draw_mouth(cm, world, p, talking, ghost);
     plat_viewport(0, 0, sw, sh);
     plat_camera(M4::identity().m, g_draw.proj.m);
 }

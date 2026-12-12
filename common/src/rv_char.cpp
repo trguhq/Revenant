@@ -1653,7 +1653,9 @@ void build_hat(MB &b, Fig &f)
         b.translate(0, y0, -0.004f * s);
         blob(b, rx * 1.16f, 0.1f * s, rz * 1.13f, hs, 2, RV_PI * 0.5f);
         b.pop();
-        Ring r[2] = { rg(y0 - 0.06f * s, rx * 1.9f, rz * 1.6f, rz * 2.2f, 0, -0.01f * s),
+        /* the brim short and turned up in front, clear of the eyes, and
+         * long behind, down over the neck */
+        Ring r[2] = { rg(y0 - 0.055f * s, rx * 1.9f, rz * 1.5f, rz * 2.2f, 0, -0.01f * s, 0.04f * s),
                       rg(y0 + 0.004f * s, rx * 1.14f, rz * 1.11f, rz * 1.11f, 0, -0.004f * s) };
         loft(b, r, 2, hs, L_FLAT, 0, RV_TAU, 0, &f.hat2_c);
         f.top = y0 + 0.1f * s;

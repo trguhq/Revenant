@@ -243,7 +243,8 @@ void char_set_detail(int d);   /* in rv_char.cpp */
 static int act_by_name(const char *s)
 {
     static const char *const acts[ACT_COUNT] = { "idle", "walk", "run", "talk", "punch", "reach", "kneel", "pray",
-                                                 "dead", "float", "sit", "sneak", "swing" };
+                                                 "dead", "float", "sit", "sneak", "swing", "look", "wave", "point",
+                                                 "fold", "scold", "work", "mourn" };
     for (int i = 0; i < ACT_COUNT; ++i) if (strcmp(s, acts[i]) == 0) return i;
     return ACT_IDLE;
 }

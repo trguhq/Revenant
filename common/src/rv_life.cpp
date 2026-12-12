@@ -140,7 +140,7 @@ Lie lies[MAX_LIES];
 int nlies;
 
 float progress_t;       /* seconds since a step was last done */
-int n_barks, n_nudges, n_lies, n_brought, n_led, n_gossip;   /* counted for the tests */
+int n_barks, n_nudges, n_lies, n_brought, n_led, n_leads, n_gossip;   /* counted for the tests */
 float path_budget;      /* paths found this frame */
 float gossip_clock;
 
@@ -1833,7 +1833,9 @@ void update_job(int a, float dt)
             /* wait for them, looking back */
             an.wait_t += dt;
             look_at_player(an, dt);
-            bool at_goal = dist2d(an.pos, goal) < 1.5f;
+            /* there, or as near as it can get: the spot itself may stand
+             * in the way (a grave, a heap of stones) */
+            bool at_goal = dg < 3.0f || dist2d(an.pos, e.pos) < e.r + 2.5f;
             set_act(an, at_goal ? (crow ? AA_PECK : AA_SIT) : (crow ? AA_STAND : AA_SIT));
             if (at_goal) {
                 if (dp < 3.0f || an.wait_t > 90.0f) { an.state = AS_IDLE; an.job_t = 300.0f; an.flags |= AF_LED; if (dp < 3.0f) ++n_led; }
@@ -1854,6 +1856,7 @@ void update_job(int a, float dt)
             an.state = AS_LEAD;
             an.lead_hs = (short)h;
             an.phase = 0;
+            ++n_leads;
             TextCtx c;
             ctx_clear(&c, 0);
             if (!(an.flags & AF_LED)) animal_tell(a, "lead", &c, UI_INK);
@@ -2308,7 +2311,7 @@ void life_new()
     progress_t = 0;
     gossip_clock = 0;
     path_budget = 2;
-    n_barks = n_nudges = n_lies = n_brought = n_led = n_gossip = 0;
+    n_barks = n_nudges = n_lies = n_brought = n_led = n_leads = n_gossip = 0;
     trespass_t = 3.0f;
     rats_gone = false;
     noise_t = 0;
@@ -2736,9 +2739,11 @@ bool life_load(const u8 *in, int len)
 void life_stats(LifeStats *st)
 {
     rv_memset(st, 0, sizeof *st);
+    st->familiar_id = -1;
     for (int a = 0; a < nan; ++a) {
         const Animal &an = A[a];
         ++st->animals[an.kind];
+        if (an.role == AR_FAMILIAR && st->familiar_id < 0) st->familiar_id = ANIMAL_BASE + a;
         if (an.role == AR_MESSENGER) ++st->messenger;
         if (an.role == AR_FAMILIAR) ++st->familiar;
         if (an.state == AS_AWAY || an.state == AS_DEAD) continue;
@@ -2772,7 +2777,25 @@ void life_stats(LifeStats *st)
     st->lies_told = n_lies;
     st->brought = n_brought;
     st->led = n_led;
+    st->leads = n_leads;
     st->gossip = n_gossip;
+}
+
+void life_dev_animal(int id, int *state, int *phase, float *to_dist, float *goal_dist, float *wait)
+{
+    int a = id - ANIMAL_BASE;
+    *state = *phase = -1;
+    *to_dist = *goal_dist = *wait = 0;
+    if (a < 0 || a >= nan) return;
+    const Animal &an = A[a];
+    *state = an.state;
+    *phase = an.phase;
+    *to_dist = dist2d(an.pos, an.to);
+    *wait = an.wait_t;
+    if (an.lead_hs >= 0 && an.lead_hs < W.nhs) {
+        const Hotspot &e = W.hs[an.lead_hs];
+        *goal_dist = dist2d(an.pos, e.pos + fwd_of(e.yaw) * (e.r + 0.6f));
+    }
 }
 
 bool life_dev_near(int kind, int i)

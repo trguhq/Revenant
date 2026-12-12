@@ -75,10 +75,15 @@ struct LifeStats {
     int deeds, known;         /* deeds, and how many know of them in all */
     int lies, lies_caught;
     int barks, nudges, lies_told, brought, led, gossip;   /* since the game began */
+    int leads;                /* times an animal set off to lead the player */
+    int familiar_id;          /* the black cat, as an id for the game, or -1 */
 };
 void life_stats(LifeStats *s);
 /* testing: the player a few steps from the i-th animal of a kind (or, for
  * kind -1, the i-th person), looking at it; false if there is none */
 bool life_dev_near(int kind, int i);
+/* testing: an animal's state, job phase, how far it is from where it is
+ * going and from the end of its job, and how long it has waited */
+void life_dev_animal(int id, int *state, int *phase, float *to_dist, float *goal_dist, float *wait);
 
 #endif

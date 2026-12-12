@@ -760,6 +760,7 @@ static void door_walk(u32 seed)
 static int life_far, life_fails, life_people_bad, life_animals_bad, life_samples, life_at, life_ppl;
 static int life_animals[AN_COUNT], life_messengers, life_familiars, life_islands;
 static int life_spread, life_nudged, life_lied, life_said, life_brought, life_led, life_gossip, life_tries_nudge, life_tries_lie;
+static int life_tries_lead, life_lead_began, life_lead_arrived;
 
 static void life_ticks(float seconds)
 {
@@ -899,6 +900,45 @@ static void life_check(u32 seed)
         if (st.lies_told > l0) ++life_lied;
         else if (verbose) printf("  lie: none from %d\n", c);
         G.played = keep;
+    }
+    /* the black cat, liking the player, leads them somewhere worth a look;
+     * the player follows wherever it goes */
+    if (!G.over && !G.pending_ending && life_dev_near(AN_CAT, 0)) {
+        World &W = g_world_data;
+        G.dlg.open = false;
+        float keep[M_COUNT];
+        for (int m = 0; m < M_COUNT; ++m) keep[m] = G.metric[m];
+        G.metric[M_STEALTH] = rv_max(G.metric[M_STEALTH], 6.0f);
+        G.metric[M_CURIOSITY] = rv_max(G.metric[M_CURIOSITY], 4.0f);
+        life_stats(&st);
+        int l0 = st.leads, d0 = st.led, cat = st.familiar_id;
+        bool began = false, arrived = false;
+        for (int k = 0; k < 900 && !G.over && !G.pending_ending; ++k) {
+            V3 cp = life_animal_pos(cat);
+            float d = dist2d(cp, G.pos);
+            if (began && d > 2.5f) {
+                /* walk after it, at a walking pace */
+                V3 step = flat(cp - G.pos) * (rv_min(0.7f, d - 2.0f) / d);
+                V3 p = G.pos + step;
+                p.y = W.ground(p + v3(0, 1.5f, 0), G.area);
+                G.pos = p;
+                G.yaw = rv_atan2(step.x, step.z);
+            }
+            life_ticks(0.5f);
+            life_stats(&st);
+            if (st.leads > l0) began = true;
+            if (verbose && began && k % 20 == 0) {
+                int sta, ph; float td, gd, wt;
+                life_dev_animal(cat, &sta, &ph, &td, &gd, &wt);
+                printf("    t %3d state %d phase %d to %.1f goal %.1f wait %.0f player %.1f\n", k / 2, sta, ph, td, gd, wt, d);
+            }
+            if (st.led > d0) { arrived = true; break; }
+        }
+        ++life_tries_lead;
+        if (began) ++life_lead_began;
+        if (arrived) ++life_lead_arrived;
+        if (verbose) printf("  cat: %s\n", arrived ? "led the player there" : began ? "set off but did not get there" : "never set off");
+        for (int m = 0; m < M_COUNT; ++m) G.metric[m] = keep[m];
     }
     /* the island's life saves and comes back the same */
     {
@@ -1186,6 +1226,8 @@ int main(int argc, char **argv)
         printf("      word spread on %d island(s); friends nudged on %d of %d; enemies lied on %d of %d\n", life_spread, life_nudged,
                life_tries_nudge, life_lied, life_tries_lie);
         printf("      said aloud %d, gossip %d, brought %d, led %d\n", life_said, life_gossip, life_brought, life_led);
+        printf("      the black cat set off to lead on %d of %d island(s), and got the player there on %d\n",
+               life_lead_began, life_tries_lead, life_lead_arrived);
         failures += life_fails;
     }
     if (doors) printf("doors: %d of %d walks through a door stopped; %d of %d clicks inside did not arrive; %d of %d stairs failed; %d bad wakings\n",

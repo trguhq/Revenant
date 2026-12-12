@@ -436,13 +436,13 @@ void build_cat(Model &M, int var)
     begin(PT_BODY);
     {
         Sec s[3] = { ST(0, 0.22f, 0.2f), S(0, 0.2f, 0.11f, 0.056f, 0.056f, 0.074f),
-                     S(0, 0.206f, -0.075f, 0.045f, 0.046f, 0.05f) };
+                     S(0, 0.206f, -0.075f, 0.04f, 0.04f, 0.044f) };
         sweep(b, s, 3, sg, 0, RV_PI * 0.5f);
     }
     end(PT_BODY);
     begin(PT_HIPS);
     {
-        Sec s[3] = { ST(0, 0.206f, 0.12f), S(0, 0.21f, -0.125f, 0.057f, 0.056f, 0.06f), ST(0, 0.202f, -0.208f) };
+        Sec s[3] = { ST(0, 0.207f, 0.055f), S(0, 0.21f, -0.125f, 0.06f, 0.058f, 0.063f), ST(0, 0.202f, -0.208f) };
         sweep(b, s, 3, sg, 0, RV_PI * 0.5f);
     }
     end(PT_HIPS);
@@ -1098,7 +1098,7 @@ void build_crow(Model &M)
     Wing W = { v3(0.026f, 0.15f, 0.05f), 0.025f, -0.09f, 0.2f, 0.015f, -0.075f, 3,
                { 0.36f, 0.43f, 0.39f, 0 }, { -0.01f, -0.055f, -0.095f, 0 }, false, blk, blk, blk };
     wings(M, W);
-    bird_legs(M, v3(0.016f, 0.1f, 0.005f), 0.0f, 0.006f, 0.004f, 0.032f, 0x202024, 0x202024);
+    bird_legs(M, v3(0.016f, 0.1f, 0.0f), -0.014f, 0.0065f, 0.0045f, 0.034f, 0x202024, 0x202024);
     contact(PT_BODY, v3(0, 0.072f, 0.0f));
     M.swim_y = 0.03f;
 }
@@ -1310,7 +1310,7 @@ void build_toad(Model &M)
     M.piv[PT_HEAD] = M.piv[PT_EARS] = M.piv[PT_EYES] = M.piv[PT_JAW] = v3(0, 0.029f, 0.012f);
     piv2(M, PT_LEG_FL, v3(0.02f, 0.024f, 0.026f));
     piv2(M, PT_LEG_BL, v3(0.022f, 0.024f, -0.026f));
-    piv2(M, PT_LOW_BL, v3(0.042f, 0.012f, -0.004f));
+    piv2(M, PT_LOW_BL, v3(0.04f, 0.01f, -0.012f));
     float u0 = -RV_PI * 0.5f;
     b.color(skin);
     begin(PT_BODY);
@@ -1321,34 +1321,40 @@ void build_toad(Model &M)
     end(PT_BODY);
     begin(PT_HEAD);
     {
-        Sec q[2] = { S(0, 0.029f, 0.009f, 0.032f, 0.021f, 0.015f), ST(0, 0.021f, 0.057f) };
+        Sec q[2] = { S(0, 0.029f, 0.009f, 0.032f, 0.021f, 0.015f), ST(0, 0.02f, 0.05f) };
         sweep(b, q, 2, sgk(5), 0, u0, &bel);
         b.jitter = 0;
         b.hex(0xd8a830);
         for (int sd = -1; sd <= 1; sd += 2)
-            eye3(b, v3(0.016f * (float)sd, 0.046f, 0.022f), v3(0.55f * (float)sd, 0.75f, 0.35f), 0.0075f, 0.0065f);
+            eye3(b, v3(0.0155f * (float)sd, 0.0455f, 0.02f), v3(0.55f * (float)sd, 0.75f, 0.35f), 0.008f, 0.007f);
         b.jitter = 0.14f;
     }
     end(PT_HEAD);
-    M.mouth = v3(0, 0.019f, 0.052f) - M.piv[PT_HEAD];
+    M.mouth = v3(0, 0.018f, 0.047f) - M.piv[PT_HEAD];
     b.color(leg);
     for (int sd = 0; sd < 2; ++sd) {
         float x = sd ? -1.0f : 1.0f;
         begin(PT_LEG_FL + sd);
         {
-            V3 t[3] = { v3(0.018f * x, 0.026f, 0.02f), v3(0.018f * x, 0.026f, 0.034f), v3(0.034f * x, 0.0f, 0.04f) };
+            V3 t[3] = { v3(0.018f * x, 0.024f, 0.02f), v3(0.018f * x, 0.024f, 0.034f), v3(0.032f * x, 0.0f, 0.038f) };
             poly(b, t, 3, v3(x, 0.3f, 0));
         }
         end(PT_LEG_FL + sd);
         M.pf[PT_LEG_FL + sd] = RV_TWOSIDED;
         begin(PT_LEG_BL + sd);
-        { Sec q[2] = { S(0.022f * x, 0.024f, -0.026f, 0.012f, 0.012f, 0.009f), ST(0.046f * x, 0.01f, 0.004f) }; limb(b, q, 2, 3); }
+        { Sec q[2] = { S(0.02f * x, 0.022f, -0.028f, 0.014f, 0.013f, 0.01f), ST(0.042f * x, 0.009f, -0.01f) }; limb(b, q, 2, 3); }
         end(PT_LEG_BL + sd);
         begin(PT_LOW_BL + sd);
-        { Sec q[2] = { S(0.042f * x, 0.012f, -0.002f, 0.008f, 0.008f, 0.006f), ST(0.044f * x, 0.0f, -0.045f) }; limb(b, q, 2, 3); }
+        {
+            /* the foot, flat beside the body, toes forward */
+            V3 t[3] = { v3(0.034f * x, 0.009f, -0.016f), v3(0.05f * x, 0.001f, -0.018f), v3(0.05f * x, 0.0f, 0.014f) };
+            poly(b, t, 3, v3(0, 1, 0));
+        }
         end(PT_LOW_BL + sd);
-        contact(PT_LEG_FL + sd, v3(0.034f * x, 0.0f, 0.04f));
-        contact(PT_LOW_BL + sd, v3(0.044f * x, 0.0f, -0.045f));
+        M.pf[PT_LOW_BL + sd] = RV_TWOSIDED;
+        contact(PT_LEG_FL + sd, v3(0.032f * x, 0.0f, 0.038f));
+        contact(PT_LOW_BL + sd, v3(0.05f * x, 0.0f, 0.014f));
+        contact(PT_LOW_BL + sd, v3(0.05f * x, 0.001f, -0.018f));
     }
     contact(PT_BODY, v3(0, 0.008f, -0.01f));
     M.swim_y = 0.01f;
@@ -1524,12 +1530,13 @@ void pose_quad(int kind, const Model &M, int act, float t, float ph, Rig &r)
         if (cat) {
             /* curled asleep: forequarters and hindquarters bent round, the head
              * laid back along the flank and the tail round the front */
-            r.a[PT_BODY].y = 0.5f;
-            r.a[PT_HIPS].y = -1.0f;
-            r.a[PT_NECK].y = 1.0f;
-            for (int i = 0; i < 4; ++i) fold_leg(r, i, i < 2 ? 1.3f : 1.45f, 0.4f, 0);
-            nw = -0.35f; hw = -0.45f; hy = 0.9f; hr = 0.35f;
-            td = 0.25f; tw = -1.1f; tw2 = -1.3f;
+            r.a[PT_BODY].y = 0.25f;
+            r.a[PT_HIPS].y = -0.45f;
+            r.a[PT_NECK].y = 0.8f;
+            for (int i = 0; i < 4; ++i) fold_leg(r, i, i < 2 ? -1.45f : 1.45f, 0.28f, 0);
+            nw = -0.55f; hw = -0.8f; hy = 0.55f; hr = 0.35f;
+            td = 0.4f; td2 = -0.35f; tw = -1.0f; tw2 = -1.7f;
+            ears = 0.0f;
         } else if (dog) {
             for (int i = 0; i < 4; ++i) fold_leg(r, i, i < 2 ? 1.45f : 1.4f, i < 2 ? 0.95f : 0.4f, 0);
             nw = 0.1f;
@@ -1665,12 +1672,13 @@ void pose_quad(int kind, const Model &M, int act, float t, float ph, Rig &r)
     if (act == AA_WASH && cat) {
         /* licking a raised forepaw, and now and then passing it over an ear */
         float wipe = pulse(t, 3.2f, 0.35f, 0.5f, 0.35f);
-        float lick = 0.08f * rv_sin(t * 9.0f) * (1.0f - wipe);
-        r.a[PT_LEG_FL].x = 2.05f + 0.45f * wipe - bp;
-        r.s[PT_LEG_FL].y = 0.62f - 0.05f * wipe;
-        head_to(r, M, bp, 0.05f - 0.2f * wipe, -0.6f + lick - 0.25f * wipe);
-        r.a[PT_HEAD].y = 0.3f + 0.1f * wipe;
-        r.a[PT_HEAD].z = -0.5f * wipe;
+        float lick = 0.1f * rv_sin(t * 9.0f) * (1.0f - wipe);
+        r.a[PT_LEG_FL].x = 1.3f + 0.75f * wipe - bp;
+        r.a[PT_LEG_FL].y = -0.3f;
+        r.s[PT_LEG_FL].y = 0.62f;
+        head_to(r, M, bp, -0.1f + 0.15f * wipe, -0.85f + lick + 0.35f * wipe);
+        r.a[PT_HEAD].y = 0.2f + 0.25f * wipe;
+        r.a[PT_HEAD].z = 0.55f * wipe;
     }
     if (act == AA_WASH && dog) {
         /* scratching behind an ear with a hind foot */
@@ -1711,7 +1719,7 @@ BirdFold bird_fold(int kind)
     case AN_SWAN: f.in = v3(-0.3f, RV_PI * 0.5f, -0.1f); f.hand = v3(0, 0.12f, 0.15f); f.sin_ = 0.55f; f.shand = 0.6f; f.chord = 0.8f; break;
     case AN_OWL: f.in = v3(1.95f, RV_PI * 0.5f, 0); f.hand = v3(0, 0, 0.1f); f.sin_ = 0.45f; f.shand = 0.55f; f.chord = 0.7f; break;
     case AN_BAT: f.in = v3(1.75f, RV_PI * 0.5f, 0); f.hand = v3(0, 0, 0.2f); f.sin_ = 0.45f; f.shand = 0.4f; f.chord = 0.7f; break;
-    default: f.in = v3(1.92f, RV_PI * 0.5f, 0); f.hand = v3(0, 0, 0.12f); f.sin_ = 0.5f; f.shand = 0.72f; f.chord = 0.6f; break;
+    default: f.in = v3(1.92f, RV_PI * 0.5f, 0); f.hand = v3(0, -0.22f, 0.1f); f.sin_ = 0.5f; f.shand = 0.72f; f.chord = 0.6f; break;
     }
     return f;
 }
@@ -1751,7 +1759,7 @@ void pose_bird(int kind, const Model &M, int act, float t, float ph, Rig &r)
     bool crow = kind == AN_CROW, gull = kind == AN_GULL, owl = kind == AN_OWL, swan = kind == AN_SWAN;
     float H = animal_height(kind);
     float cyc = RV_TAU * ph, e = ease(t / 0.3f);
-    float sp = crow ? 0.5f : gull ? 0.32f : owl ? 1.0f : 0.06f;   /* the body's pitch, standing */
+    float sp = crow ? 0.36f : gull ? 0.3f : owl ? 1.0f : 0.06f;   /* the body's pitch, standing */
     float bp = sp, broll = 0;
     float wk = 0, flap = 0, sweep = 0, hflap = 0, hsweep = 0;     /* wings: 0 folded .. 1 spread */
     float lp[2] = { 0, 0 }, ls[2] = { 1, 1 };                     /* legs: pitch in the world, length */
@@ -1842,6 +1850,7 @@ void pose_bird(int kind, const Model &M, int act, float t, float ph, Rig &r)
         reach = true;
         float k = pulse(t, crow ? 0.75f : 0.9f, 0.09f, 0.06f, 0.2f);
         reach_y = rv_lerp(0.35f * H, 0.004f, k);
+        ls[0] = ls[1] = 1.0f - (swan ? 0.1f : 0.28f) * k;     /* a crouch into each peck */
         tp -= 0.15f;
         break;
     }
@@ -1965,7 +1974,7 @@ void pose_bird(int kind, const Model &M, int act, float t, float ph, Rig &r)
     r.a[PT_HEAD].z += hr;
     if (reach) {
         if (swan) bird_reach(M, r, reach_y, 0.15f, 0.55f, 0.3f);
-        else bird_reach(M, r, reach_y, owl ? 0.5f : 0.6f, 0.0f, owl ? 0.5f : 0.4f);
+        else bird_reach(M, r, reach_y, owl ? 0.5f : 0.42f, 0.0f, owl ? 0.5f : 0.58f);
     }
 }
 
@@ -2046,6 +2055,7 @@ void pose_toad(const Model &M, int act, float t, float ph, Rig &r)
         /* puffed up, raised on its legs, tipped toward the threat */
         float k = ease(rv_min(1.0f, t / 0.6f));
         r.s[PT_BODY] = v3(1.0f + 0.3f * k, 1.0f + 0.4f * k, 1.0f + 0.15f * k);
+        r.s[PT_HEAD] = v3(1.0f + 0.2f * k, 1.0f + 0.3f * k, 1.0f + 0.1f * k);
         r.a[PT_BODY].x = -0.15f * k;
         for (int sd = 0; sd < 2; ++sd) {
             r.s[PT_LEG_FL + sd] = v3(1, 1.0f + 0.35f * k, 1);
@@ -2056,6 +2066,7 @@ void pose_toad(const Model &M, int act, float t, float ph, Rig &r)
     case AA_CALL: {
         float k = pulse(t, 1.2f, 0.25f, 0.3f, 0.25f);
         r.s[PT_BODY] = v3(1.0f + 0.12f * k, 1.0f + 0.15f * k, 1.0f);
+        r.s[PT_HEAD] = v3(1.0f + 0.1f * k, 1.0f + 0.12f * k, 1.0f);
         r.a[PT_HEAD].x = 0.2f * k;
         break;
     }

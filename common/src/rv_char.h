@@ -49,13 +49,33 @@ u32 skin_tone(int i);
  * dress and hat (-1 to choose): hair greys with age, colours fit the dress. */
 void look_random(Look *lk, Rng &r, int sex, int age, int dress, int hat);
 
-enum { PART_BODY, PART_HEAD, PART_ARM_L, PART_ARM_R, PART_LEG_L, PART_LEG_R, PART_COUNT };
+/* The arms bend at the elbow: PART_ARM_* are the upper arms, turning at the
+ * shoulders, and PART_FOREARM_* the forearms and hands. The skirt hangs from
+ * the waist and gives way when its wearer sits or kneels; the flaps are the
+ * skirts of a coat (left and right) or a tabard (front and back), and swing
+ * with the legs. Parts a look lacks are empty. */
+enum {
+    PART_BODY, PART_HEAD, PART_ARM_L, PART_ARM_R, PART_LEG_L, PART_LEG_R,
+    PART_SKIRT, PART_FLAP_L, PART_FLAP_R, PART_FOREARM_L, PART_FOREARM_R, PART_COUNT
+};
 
 struct CharModel {
     Group part[PART_COUNT];
     V3 pivot[PART_COUNT];   /* the joint each part turns about, in the model's space */
     float height;           /* to the top of the head or hat */
     bool skirt;             /* long skirt or robe: the legs barely show */
+    bool flaps_fb;          /* the flaps hang front and back, not left and right */
+    float stride;           /* the widest swing of the legs the clothes allow (radians) */
+    float flap_k;           /* how much of a leg's swing its flap follows */
+    bool tails;             /* the flaps are a tailcoat's, behind the legs */
+    float arm_back;         /* how far back the arms may swing (a cloak behind them) */
+    float arm_out_max;      /* how far out a hanging arm may swing */
+    float arm_rest;         /* how far out the arms hang, clear of the clothes */
+    float skirt_len;        /* from the skirt's pivot down to its hem */
+    float sit_leg;          /* how far forward the legs reach when sitting */
+    float sit_k;            /* how far a skirt or a coat's skirts are drawn forward over them */
+    float turn_max;         /* how far the head may turn on the body (long hair or a hood behind) */
+    V3 mouth;               /* the middle of the lips, a little out from the face, about the head's pivot */
 };
 
 /* Build the parts from a look (each part around its own pivot). */
@@ -86,5 +106,12 @@ struct Pose {
 /* Draw at world (feet at the origin, facing +z). flags and tint as for
  * plat_draw: a ghost is drawn RV_BLEND with a pale, translucent tint. */
 void char_draw(const CharModel *cm, const M4 &world, const Pose &p, int flags, const float *tint);
+
+/* where the mouth is, posed: origin at the middle of the lips, 2.5 mm out
+ * from the face's surface (or the beard's), x to the person's left (the
+ * right of one facing them, so that the frame is not mirrored), y up, z out
+ * of the face; in world space. It turns with the head exactly as char_draw
+ * draws it in that pose. */
+M4 char_mouth(const CharModel *cm, const M4 &world, const Pose &p);
 
 #endif

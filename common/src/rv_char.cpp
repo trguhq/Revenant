@@ -1,11 +1,24 @@
-/* Revenant Arisen: people. A Look becomes a jointed figure of six parts
- * (body, head, two arms, two legs), each built around its own joint, and
- * char_draw poses them with a little procedural animation.
+/* Revenant Arisen: people. A Look becomes a jointed figure: body, head,
+ * two arms bending at the elbow (upper arm and forearm), two legs, and up
+ * to three parts for the clothes that must move on their own (a long
+ * skirt, and the two skirts of a coat or the two panels of a tabard), each
+ * built around its own joint; char_draw poses them with a little
+ * procedural animation.
  *
  * The model stands with its feet at the origin, facing +z, its left hand
  * at +x. The body turns about the middle of the hips, the head about the
- * base of the neck, the arms about the shoulder joints (hanging down -y)
- * and the legs about the hip joints (reaching down to the ground).
+ * base of the neck, the arms about the middles of the shoulders (hanging
+ * down -y), the forearms about the elbows and the legs about the hip
+ * joints (reaching down to the ground).
+ *
+ * Where two parts meet, one runs on inside the other far enough that no
+ * swing of the joint opens a gap: the arms end in round caps that turn in
+ * place at the shoulders, the tops of the legs stay inside the seat of the
+ * trousers, the neck inside the head and the collar, the skirt and the
+ * bodice under a waistband or a cord. Garments are lofted with an even
+ * number of faces, so the left and right sides match, and whatever is laid
+ * on them (lapels, waistcoats, aprons, buttons) is cut to lie flat on their
+ * faces.
  * GPL-3.0-or-later; see LICENSE.
  */
 #include "rv_char.h"
@@ -60,6 +73,9 @@ Ring rg(float y, float rx, float zf, float zb, float cx = 0, float cz = 0, float
 }
 Ring rgr(float y, float r, float cx = 0, float cz = 0) { return rg(y, r, r, r, cx, cz); }
 Ring grow(Ring r, float d) { r.rx += d; r.zf += d; r.zb += d; return r; }
+Ring rscale(Ring r, float k) { r.rx *= k; r.zf *= k; r.zb *= k; return r; }
+/* the larger of two rings at the height of the first */
+Ring rmax(Ring a, const Ring &b) { a.rx = rv_max(a.rx, b.rx); a.zf = rv_max(a.zf, b.zf); a.zb = rv_max(a.zb, b.zb); return a; }
 Ring rlerp(const Ring &a, const Ring &b, float t)
 {
     return rg(rv_lerp(a.y, b.y, t), rv_lerp(a.rx, b.rx, t), rv_lerp(a.zf, b.zf, t), rv_lerp(a.zb, b.zb, t),
@@ -72,13 +88,25 @@ V3 ring_pt(const Ring &r, float u)
     return v3(r.cx + r.rx * c, r.y + r.ty * s, r.cz + (s >= 0 ? r.zf : r.zb) * s);
 }
 
+/* an even number of faces keeps the left and right sides alike */
+int esegs(const MB &b, int base)
+{
+    int k = b.segs(base);
+    return k + (k & 1);
+}
+/* the angle of the first corner that puts a face, not a corner, at the front */
+float face_ph(int sg) { return RV_PI * 0.5f - RV_PI / (float)sg; }
+/* how far the corners of sg faces stand out from the middles of the faces */
+float corner_k(int sg) { return 1.0f / rv_cos(RV_PI / (float)sg); }
+
 enum { L_CAPBOT = 1, L_CAPTOP = 2, L_FLAT = 4 };
 
 /* A surface through rings, bottom to top, over angles u0..u1 (a whole turn
  * unless given). rag tears the lowest edge; inner adds the inside in that
- * colour (for open coats, hoods, brims); rc colours each ring. */
+ * colour (for open coats, hoods, brims); rc colours each ring; dome lifts
+ * the middles of the caps into a point. */
 void loft(MB &b, const Ring *r, int n, int sg, int flags, float u0 = 0, float u1 = RV_TAU,
-          float rag = 0, const Col *inner = 0, const Col *rc = 0)
+          float rag = 0, const Col *inner = 0, const Col *rc = 0, float dome = 0)
 {
     enum { MR = 8, MS = 33 };
     if (n < 2) return;
@@ -141,12 +169,31 @@ void loft(MB &b, const Ring *r, int n, int sg, int flags, float u0 = 0, float u1
         V3 up = v3(0, e ? 1.0f : -1.0f, 0);
         Col k = rc ? rc[j] : c0;
         b.reserve(sg + 1, sg * 3);
-        int cn = b.vert(v3(r[j].cx, r[j].y, r[j].cz), up, k);
-        for (int i = 0; i < sg; ++i) b.vert(P[j][i], up, k);
+        int cn = b.vert(v3(r[j].cx, r[j].y + up.y * dome, r[j].cz), up, k);
+        for (int i = 0; i < sg; ++i) b.vert(P[j][i], dome > 0 ? norm(N[j][i] + up) : up, k);
         for (int i = 0; i < sg; ++i) {
             if (e) b.tri(cn, cn + 1 + (i + 1) % sg, cn + 1 + i);
             else b.tri(cn, cn + 1 + i, cn + 1 + (i + 1) % sg);
         }
+    }
+}
+
+/* a whole ring of sg faces from its first corner at ph */
+void lofts(MB &b, const Ring *r, int n, int sg, float ph, int flags = 0, float rag = 0, float dome = 0)
+{
+    loft(b, r, n, sg, flags, ph, ph + RV_TAU, rag, 0, 0, dome);
+}
+
+/* a flat lid on a ring, facing up or down, in its own colour */
+void ring_cap(MB &b, const Ring &r, int sg, float ph, bool up, Col k)
+{
+    V3 n = v3(0, up ? 1.0f : -1.0f, 0);
+    b.reserve(sg + 1, sg * 3);
+    int cn = b.vert(v3(r.cx, r.y, r.cz), n, k);
+    for (int i = 0; i < sg; ++i) b.vert(ring_pt(r, ph + RV_TAU * (float)i / (float)sg), n, k);
+    for (int i = 0; i < sg; ++i) {
+        if (up) b.tri(cn, cn + 1 + (i + 1) % sg, cn + 1 + i);
+        else b.tri(cn, cn + 1 + i, cn + 1 + (i + 1) % sg);
     }
 }
 
@@ -188,45 +235,60 @@ void blob(MB &b, float rx, float ry, float rz, int sg, int rings, float vmax = R
     }
 }
 
+bool same(const V3 &a, const V3 &b) { return a.x == b.x && a.y == b.y && a.z == b.z; }
+
 /* Hair: the head's shape a little larger, on the head's own meridians (the
- * first at the front), its edge at latitude front over the brow, side over
- * the ears and back at the nape (radians down from the crown). */
-void hair_cap(MB &b, float rx, float ry, float rz, int sg, int nr, float front, float side, float back, float rough)
+ * first at the front) and its own latitudes (hr rings from crown to chin),
+ * so that no corner of the head pokes through it; its edge is at latitude
+ * front over the brow, side over the ears and back at the nape (radians
+ * down from the crown). */
+void hair_cap(MB &b, float rx, float ry, float rz, int sg, int hr, float front, float side, float back, float rough)
 {
+    enum { MS = 24, MR = 6 };
     if (sg < 3) sg = 3;
-    if (nr < 1) nr = 1;
-    if (sg > 24) sg = 24;
-    if (nr > 4) nr = 4;
-    V3 P[24 * 4];
+    if (sg > MS) sg = MS;
+    float top = rv_max(front, rv_max(side, back)), lat[MR];
+    int nr = 0;
+    for (int j = 1; j < hr && nr < MR - 1; ++j) {
+        float v = RV_PI * (float)j / (float)hr;
+        if (v < top - 0.02f) lat[nr++] = v;
+    }
+    lat[nr++] = RV_PI;   /* the edge */
+    V3 P[MS * MR];
     b.reserve(1 + nr * sg, (sg + 2 * sg * (nr - 1)) * 3);
-    int top = b.vert(v3(0, ry, 0), v3(0, 1, 0));
-    for (int j = 1; j <= nr; ++j)
+    int t0 = b.vert(v3(0, ry, 0), v3(0, 1, 0));
+    for (int j = 0; j < nr; ++j)
         for (int i = 0; i < sg; ++i) {
             float u = RV_PI * 0.5f + RV_TAU * (float)i / (float)sg, fz = rv_sin(u);
             float rim = fz >= 0 ? rv_lerp(side, front, fz) : rv_lerp(side, back, -fz);
-            float v = rim * (float)j / (float)nr, sv = rv_sin(v), cv = rv_cos(v);
+            float v = rv_min(lat[j], rim), sv = rv_sin(v), cv = rv_cos(v);
+            V3 &p = P[j * sg + i];
+            if (j > 0 && v <= rv_min(lat[j - 1], rim)) p = P[(j - 1) * sg + i];   /* the edge, again */
+            else {
+                float k = 1.0f;
+                if (rough > 0) k += rough * (rv_hashf(rv_hash3((u32)i, (u32)j, rag_seed)) * 2.0f - 1.0f);
+                p = v3(rv_cos(u) * sv * rx * k, cv * ry * k, fz * sv * rz * k);
+            }
             V3 d = v3(rv_cos(u) * sv, cv, fz * sv);
-            float k = 1.0f;
-            if (rough > 0) k += rough * (rv_hashf(rv_hash3((u32)i, (u32)j, rag_seed)) * 2.0f - 1.0f);
-            P[(j - 1) * sg + i] = v3(d.x * rx * k, d.y * ry * k, d.z * rz * k);
-            b.vert(P[(j - 1) * sg + i], norm(v3(d.x / rx, d.y / ry, d.z / rz)));
+            b.vert(p, norm(v3(d.x / rx, d.y / ry, d.z / rz)));
         }
-    for (int i = 0; i < sg; ++i) b.tri(top, top + 1 + (i + 1) % sg, top + 1 + i);
-    /* the rim slants, so the quads are skewed: split each along its shorter
-     * diagonal, which keeps the shell convex enough not to let the scalp
-     * show through */
+    for (int i = 0; i < sg; ++i) b.tri(t0, t0 + 1 + (i + 1) % sg, t0 + 1 + i);
+    /* the edge slants, so the quads are skewed: split each along its
+     * shorter diagonal, and leave out what has closed up at the edge */
     for (int j = 0; j < nr - 1; ++j) {
-        int A = top + 1 + j * sg, B = A + sg;
+        int A = t0 + 1 + j * sg, B = A + sg;
         const V3 *pa = P + j * sg, *pb = pa + sg;
         for (int i = 0; i < sg; ++i) {
             int i1 = (i + 1) % sg;
+            bool s0 = same(pa[i], pb[i]), s1 = same(pa[i1], pb[i1]);
+            if (s0 && s1) continue;
             V3 d0 = pb[i] - pa[i1], d1 = pa[i] - pb[i1];
             if (dot(d0, d0) <= dot(d1, d1)) {
-                b.tri(B + i, A + i, A + i1);
-                b.tri(B + i, A + i1, B + i1);
+                if (!s0) b.tri(B + i, A + i, A + i1);
+                if (!s1) b.tri(B + i, A + i1, B + i1);
             } else {
-                b.tri(A + i, A + i1, B + i1);
-                b.tri(A + i, B + i1, B + i);
+                if (!s1) b.tri(A + i, A + i1, B + i1);
+                if (!s0) b.tri(A + i, B + i1, B + i);
             }
         }
     }
@@ -260,75 +322,149 @@ Ring ring_at(const Ring *r, int n, float y)
     return q;
 }
 
-/* the point of the front (or back) of a ring stack at (x, y), lifted off it */
-V3 on_surf(const Ring *r, int n, float x, float y, bool back, float off, V3 *nrm)
+/* A lofted surface as it was built (all the way round, sg faces, its first
+ * corner at ph), so that what is laid on it can follow its faces. */
+struct Surf { const Ring *r; int n, sg; float ph; };
+
+Surf surf(const Ring *r, int n, int sg, float ph)
 {
-    Ring q = ring_at(r, n, y);
-    float d = back ? q.zb : q.zf, rx = q.rx > 1e-4f ? q.rx : 1e-4f;
-    float a = rv_clampf((x - q.cx) / rx, -0.97f, 0.97f), c = rv_sqrt(1.0f - a * a);
-    float sg = back ? -1.0f : 1.0f;
-    V3 nn = norm(v3(a / rx, 0, sg * c / (d > 1e-4f ? d : 1e-4f)));
-    *nrm = nn;
-    return v3(x, y, q.cz + sg * d * c) + nn * off;
+    Surf s;
+    s.r = r; s.n = n; s.sg = sg; s.ph = ph;
+    return s;
 }
 
-/* a polygon (x, y pairs, counter-clockwise seen from outside) laid on the surface */
-void decal(MB &b, const Ring *r, int n, const float *xy, int np, bool back, float off)
+/* corner k of the surface's ring at height y */
+V3 surf_corner(const Surf &s, int k, float y)
 {
-    b.reserve(np, (np - 2) * 3);
-    int base = b.nv;
-    for (int i = 0; i < np; ++i) {
-        V3 nn;
-        V3 p = on_surf(r, n, back ? -xy[i * 2] : xy[i * 2], xy[i * 2 + 1], back, off, &nn);
-        b.vert(p, nn);
+    V3 p = ring_pt(ring_at(s.r, s.n, y), s.ph + RV_TAU * (float)k / (float)s.sg);
+    p.y = y;
+    return p;
+}
+
+/* keep the part of a polygon (x, y pairs) where a x + b y + c >= 0 */
+int clip_half(float *p, int n, float a, float b, float c)
+{
+    enum { MP = 24 };
+    float o[MP * 2];
+    int m = 0;
+    for (int i = 0; i < n && m < MP - 1; ++i) {
+        int j = (i + 1) % n;
+        float xi = p[i * 2], yi = p[i * 2 + 1], xj = p[j * 2], yj = p[j * 2 + 1];
+        float di = a * xi + b * yi + c, dj = a * xj + b * yj + c;
+        if (di >= 0) { o[m * 2] = xi; o[m * 2 + 1] = yi; ++m; }
+        if ((di >= 0) != (dj >= 0) && m < MP) {
+            float t = di / (di - dj);
+            o[m * 2] = xi + (xj - xi) * t;
+            o[m * 2 + 1] = yi + (yj - yi) * t;
+            ++m;
+        }
     }
-    for (int i = 1; i < np - 1; ++i) b.tri(base, base + i, base + i + 1);
+    for (int i = 0; i < m * 2; ++i) p[i] = o[i];
+    return m;
+}
+
+/* A convex polygon (x, y pairs, counter-clockwise as the viewer sees it,
+ * x to the viewer's right, so mirrored on the back) laid on a surface off
+ * above it, cut where the surface bends so that it lies flat on every face
+ * and neither floats nor sinks. */
+void decal(MB &b, const Surf &s, const float *xy, int np, bool back, float off)
+{
+    enum { MP = 24 };
+    if (np < 3 || np > 8) return;
+    float y0 = xy[1], y1 = xy[1];
+    for (int i = 1; i < np; ++i) { y0 = rv_min(y0, xy[i * 2 + 1]); y1 = rv_max(y1, xy[i * 2 + 1]); }
+    float ys[12];
+    int ny = 0;
+    ys[ny++] = y0;
+    for (int j = 0; j < s.n && ny < 10; ++j)
+        if (s.r[j].y > y0 + 1e-4f && s.r[j].y < y1 - 1e-4f) ys[ny++] = s.r[j].y;
+    ys[ny++] = y1;
+    float sd = back ? -1.0f : 1.0f;
+    for (int bd = 0; bd + 1 < ny; ++bd) {
+        float ya = ys[bd], yb = ys[bd + 1];
+        if (yb - ya < 1e-5f) continue;
+        float cz = ring_at(s.r, s.n, (ya + yb) * 0.5f).cz;
+        for (int k = 0; k < s.sg; ++k) {
+            V3 a0 = surf_corner(s, k, ya), a1 = surf_corner(s, k + 1, ya);
+            V3 b0 = surf_corner(s, k, yb), b1 = surf_corner(s, k + 1, yb);
+            if (((a0.z + a1.z + b0.z + b1.z) * 0.25f - cz) * sd <= 0) continue;
+            /* the face's edges in the viewer's x, left and right */
+            float la = sd * a0.x, lb = sd * b0.x, ra = sd * a1.x, rb = sd * b1.x;
+            if (la + lb > ra + rb) { float t = la; la = ra; ra = t; t = lb; lb = rb; rb = t; }
+            float p[MP * 2];
+            for (int i = 0; i < np * 2; ++i) p[i] = xy[i];
+            int m = np;
+            m = clip_half(p, m, 0, 1, -ya);
+            m = clip_half(p, m, 0, -1, yb);
+            float kl = (lb - la) / (yb - ya), kr = (rb - ra) / (yb - ya);
+            m = clip_half(p, m, 1, -kl, kl * ya - la);
+            m = clip_half(p, m, -1, kr, ra - kr * ya);
+            if (m < 3) continue;
+            b.reserve(m, (m - 2) * 3);
+            int base = b.nv;
+            for (int i = 0; i < m; ++i) {
+                float x = sd * p[i * 2], y = p[i * 2 + 1];
+                V3 c0 = surf_corner(s, k, y), c1 = surf_corner(s, k + 1, y);
+                float dx = c1.x - c0.x;
+                float t = rv_fabs(dx) > 1e-6f ? rv_clampf((x - c0.x) / dx, 0, 1) : 0.5f;
+                V3 up = (b0 + (b1 - b0) * t) - (a0 + (a1 - a0) * t);
+                V3 nn = norm(cross(up, c1 - c0));
+                b.vert(c0 + (c1 - c0) * t + nn * off, nn);
+            }
+            for (int i = 1; i + 1 < m; ++i) b.tri(base, base + i, base + i + 1);
+        }
+    }
 }
 
 /* a V from the top edge (half width hw at ytop) down to a point at ybot */
-void vee(MB &b, const Ring *r, int n, float hw, float ytop, float ybot, bool back, float off)
+void vee(MB &b, const Surf &s, float hw, float ytop, float ybot, bool back, float off, float cx = 0)
 {
-    float p[8] = { 0, ytop, -hw, ytop, 0, ybot, hw, ytop };
-    decal(b, r, n, p, 4, back, off);
+    float p[6] = { cx - hw, ytop, cx, ybot, cx + hw, ytop };
+    decal(b, s, p, 3, back, off);
 }
 
 /* a trapezoid from the bottom edge (xb0..xb1 at y0) to the top (xt0..xt1 at y1) */
-void panel(MB &b, const Ring *r, int n, float xb0, float xb1, float y0, float xt0, float xt1, float y1,
-           int nx, int ny, bool back, float off)
+void panel(MB &b, const Surf &s, float xb0, float xb1, float y0, float xt0, float xt1, float y1, bool back, float off)
 {
-    nx = rv_clamp(nx, 1, 6);
-    ny = rv_clamp(ny, 1, 6);
-    b.reserve((nx + 1) * (ny + 1), nx * ny * 6);
-    int base = b.nv;
-    for (int j = 0; j <= ny; ++j) {
-        float t = (float)j / (float)ny, y = rv_lerp(y0, y1, t);
-        float xa = rv_lerp(xb0, xt0, t), xc = rv_lerp(xb1, xt1, t);
-        for (int i = 0; i <= nx; ++i) {
-            float x = rv_lerp(xa, xc, (float)i / (float)nx);
-            V3 nn;
-            V3 p = on_surf(r, n, back ? -x : x, y, back, off, &nn);
-            b.vert(p, nn);
-        }
-    }
-    for (int j = 0; j < ny; ++j)
-        for (int i = 0; i < nx; ++i) {
-            int k = base + j * (nx + 1) + i;
-            b.tri(k, k + 1, k + nx + 2);
-            b.tri(k, k + nx + 2, k + nx + 1);
-        }
+    float p[8] = { xb0, y0, xb1, y0, xt1, y1, xt0, y1 };
+    decal(b, s, p, 4, back, off);
 }
 
-/* a band around a ring stack (a belt, a collar) */
-void band(MB &b, const Ring *r, int n, float y0, float y1, float out, int sg)
+/* a small square button or stud at (x, y) */
+void stud(MB &b, const Surf &s, float x, float y, float r, bool back, float off)
 {
-    Ring q[2] = { grow(ring_at(r, n, y0), out), grow(ring_at(r, n, y1), out) };
-    loft(b, q, 2, sg, 0);
+    float p[8] = { x, y - r, x + r, y, x, y + r, x - r, y };
+    decal(b, s, p, 4, back, off);
+}
+
+/* a band round a surface (a belt, a waistband), out from it at the bottom
+ * and at the top */
+void band(MB &b, const Surf &s, float y0, float y1, float out0, float out1)
+{
+    Ring q[2] = { grow(ring_at(s.r, s.n, y0), out0), grow(ring_at(s.r, s.n, y1), out1) };
+    q[0].y = y0;
+    q[1].y = y1;
+    lofts(b, q, 2, s.sg, s.ph);
+}
+
+/* the depth of a surface's front (or back) at x, height y */
+float surf_z(const Surf &s, float x, float y, bool back)
+{
+    float best = back ? 1e9f : -1e9f;
+    for (int k = 0; k < s.sg; ++k) {
+        V3 c0 = surf_corner(s, k, y), c1 = surf_corner(s, k + 1, y);
+        float lo = rv_min(c0.x, c1.x), hi = rv_max(c0.x, c1.x);
+        if (x < lo || x > hi || hi - lo < 1e-6f) continue;
+        float z = rv_lerp(c0.z, c1.z, (x - c0.x) / (c1.x - c0.x));
+        best = back ? rv_min(best, z) : rv_max(best, z);
+    }
+    return best;
 }
 
 /* ------------------------------------------------------------- figures */
 
 enum { SK_NONE, SK_BELL, SK_ROBE, SK_GOWN, SK_SHORT };
-enum { CT_NONE, CT_FROCK, CT_TAILS, CT_CLOAK, CT_TABARD };
+enum { CT_NONE, CT_FROCK, CT_TAILS, CT_CLOAK, CT_TABARD, CT_JACKET, CT_APRON };
 enum { SL_PLAIN, SL_PUFF, SL_WIDE, SL_RAGGED };
 enum { FT_BOOT, FT_TALL, FT_SHOE, FT_BARE, FT_METAL, FT_GAITER };
 enum { LW_TROUSERS, LW_BREECHES, LW_SHORTS, LW_FLARED, LW_SKIRTED };
@@ -342,23 +478,31 @@ struct Fig {
     float hip_y, neck_y, sh_y, hip_x, sh_x, knee_l, waist_l, chest_l, sh_l, neck_l, neck_len, neck_r;
     float head_rx, head_ry, head_rz, head_cy;   /* head_cy: its centre above the neck's base */
     float w_rx, w_zf, w_zb, c_rx, c_zf, c_zb, s_rx, s_zf, s_zb, h_rx, h_zf, h_zb, n_rx;
-    float arm_r, ua, fa, bend;
+    float arm_r, rc, ua, fa, bend;              /* rc: the round cap of the sleeve at the shoulder */
     float thigh_r, knee_r, ankle_r, foot_l, foot_w, foot_h;
     int sk, ct, sl, ft, lw;
     float hem, rag, coat_hem;
     bool vest, shirtv, cravat, bow, collar, wcollar, shawl, apron, belt, rope, cross, bib, sailor, kerchief,
-         front, pauldron, tab, brooch;
+         front, pauldron, tab, brooch, lapels, sash, buttons, mantle;
     Col skin, hair_c, eye, torso, pelvis, skirt, coat, lining, vest_c, shirt, tie, sleeve, hand, leg, stock,
-        boot, shaft, neck, shawl_c, apron_c, belt_c, hat_c, hat2_c, kerchief_c, metal;
-    Ring tr[8];      /* the torso, for things laid on it */
+        boot, shaft, neck, shawl_c, apron_c, belt_c, hat_c, hat2_c, kerchief_c, metal, cuff, lapel_c;
+    int tsg;          /* the faces of the torso and the seat, and the angle of their first corner */
+    float tph;
+    Ring tr[8];       /* the torso */
     int ntr;
-    Ring skr[8];     /* the skirt */
-    int nskr;
-    Ring pr[4];      /* the seat of the trousers */
+    Ring pr[4];       /* the seat of the trousers */
     int npr;
-    Ring tb[2];      /* a tabard's skirt */
-    Ring nk[2];      /* the neck */
-    float top;       /* the highest point, in the head's space */
+    Ring skr[8];      /* the skirt, in the body's space */
+    int nskr, ssg;
+    float sph, sk_y;  /* sk_y: the skirt's pivot, at its top */
+    Ring fr[4];       /* the skirts of a coat, or a tabard's panels */
+    int nfr, fsg;
+    float fl_y, fu0, fu1, fgap;   /* fl_y: their pivot; fu0..fu1 the angles of the left (or front) one */
+    Ring nk[2];       /* the neck */
+    Ring cr[5];       /* a cloak */
+    float band0, band1;           /* the waistband, if any */
+    float top;        /* the highest point, in the head's space */
+    V3 mouth;         /* the middle of the lips, out from the face or the beard, in the head's space */
 };
 
 bool is_light(u32 c) { return ((c >> 16) & 255) + ((c >> 8) & 255) + (c & 255) > 330; }
@@ -403,12 +547,10 @@ void fig_setup(Fig &f, const Look &lk)
     f.head_cy = f.neck_len + f.head_ry * 0.92f;
     f.neck_y = f.H - f.neck_len - f.head_ry * 1.92f;
     f.hip_y = f.H * (f.child ? 0.47f : 0.5f);
-    f.sh_y = f.neck_y - 0.035f * s;
     f.knee_l = -0.44f * f.hip_y;
     f.waist_l = (f.woman && !f.child ? 0.2f : 0.16f) * s;
-    f.sh_l = f.sh_y - f.hip_y;
     f.neck_l = f.neck_y - f.hip_y;
-    f.chest_l = f.sh_l - 0.14f * s;
+    f.chest_l = f.neck_l - 0.175f * s;
 
     if (f.woman && !f.child) {
         f.w_rx = 0.112f * w; f.w_zf = 0.082f * w; f.w_zb = 0.08f * w;
@@ -428,10 +570,6 @@ void fig_setup(Fig &f, const Look &lk)
     if (f.child) { f.w_rx = f.c_rx * 0.94f; f.w_zf = f.c_zf * 0.96f; }
     f.sh_x = f.s_rx * 0.93f;
     f.hip_x = (f.woman ? 0.08f : 0.086f) * w;
-    float al = f.sh_y - (f.child ? 0.5f : 0.485f) * f.H;
-    f.bend = 0.24f;
-    f.ua = al * 0.54f;
-    f.fa = al * 0.46f / rv_cos(f.bend);
     f.arm_r = (f.woman ? 0.039f : 0.046f) * w;
     f.thigh_r = (f.woman ? 0.07f : 0.074f) * w;
     f.knee_r = (f.woman ? 0.05f : 0.056f) * w;
@@ -444,6 +582,15 @@ void fig_setup(Fig &f, const Look &lk)
         f.arm_r *= 1.25f; f.thigh_r *= 1.15f; f.knee_r *= 1.2f; f.ankle_r *= 1.2f;
         f.c_rx *= 1.06f; f.c_zf *= 1.1f; f.w_rx *= 1.06f; f.w_zf *= 1.08f;
     }
+    /* the arm hangs from the middle of the round cap of its sleeve, which
+     * stands a little proud of the line of the shoulder */
+    f.rc = f.arm_r * 1.13f;
+    f.sh_y = f.neck_y - 0.03f * s - 0.72f * f.rc;
+    f.sh_l = f.sh_y - f.hip_y;
+    float al = f.sh_y - (f.child ? 0.5f : 0.485f) * f.H;
+    f.bend = 0.24f;
+    f.ua = al * 0.54f;
+    f.fa = al * 0.46f / rv_cos(f.bend);
 
     /* colours */
     f.skin = hc(lk.skin);
@@ -452,6 +599,7 @@ void fig_setup(Fig &f, const Look &lk)
     Col mc = hc(lk.main_col), tc = hc(lk.trim_col), lc = hc(lk.lower_col);
     f.torso = mc; f.coat = mc; f.skirt = mc; f.sleeve = mc;
     f.lining = colscale(mc, 0.45f);
+    f.lapel_c = colmix(colscale(mc, 1.3f), hc(0x60605c), 0.12f);
     f.vest_c = tc;
     f.pelvis = lc; f.leg = lc;
     f.shirt = hc(0xe6e1d4);
@@ -472,41 +620,49 @@ void fig_setup(Fig &f, const Look &lk)
     default:
     case DR_FROCK_COAT:
     case DR_DOCTOR:
-        f.ct = CT_FROCK; f.vest = true; f.shirtv = true; f.cravat = true; f.collar = true;
+        f.ct = CT_FROCK; f.vest = true; f.shirtv = true; f.cravat = true; f.collar = true; f.lapels = true;
+        f.buttons = true;
         if (f.dress == DR_FROCK_COAT && (h & 8)) f.tie = colscale(tc, 0.6f);
         break;
     case DR_GENTLEMAN:
-        f.ct = CT_TAILS; f.vest = true; f.shirtv = true; f.collar = true; f.bow = true;
+        f.ct = CT_TAILS; f.vest = true; f.shirtv = true; f.collar = true; f.bow = true; f.lapels = true;
         f.tie = (h & 2) ? hc(0xe8e4da) : hc(0x141416);
+        f.lapel_c = colmix(mc, hc(0x8a8a90), 0.16f);
         f.coat_hem = -0.46f * s;
         break;
     case DR_SERVANT:
         if (f.woman) {
             f.sk = SK_BELL; f.apron = true; f.wcollar = true; f.neck = mc; f.ft = FT_SHOE; f.lw = LW_SKIRTED;
+            f.cuff = f.shirt;
         } else {
-            f.ct = CT_TAILS; f.vest = true; f.shirtv = true; f.collar = true; f.bow = true;
+            f.ct = CT_TAILS; f.vest = true; f.shirtv = true; f.collar = true; f.bow = true; f.lapels = true;
             f.coat_hem = -0.4f * s;
         }
         break;
     case DR_FISHER:
-        f.hem = -0.13f * s; f.neck = mc; f.ft = FT_TALL;
+        /* a jersey to the hips, its neck rolled */
+        f.hem = -0.07f * s; f.neck = mc; f.ft = FT_TALL;
         f.shaft = (h & 1) ? hc(0x1c1a18) : hc(0x3a2c20);
         break;
     case DR_SAILOR:
-        f.hem = -0.09f * s; f.sailor = true; f.shirtv = true; f.kerchief = true; f.kerchief_c = hc(0x141416);
+        f.hem = -0.06f * s; f.sailor = true; f.shirtv = true; f.kerchief = true; f.kerchief_c = hc(0x141416);
         f.lw = LW_FLARED; f.ft = FT_SHOE;
         break;
     case DR_WORKMAN:
-        f.sleeve = tc; f.shirtv = true; f.kerchief = (h & 3) != 0;
+        /* his shirt sleeves and a waistcoat */
+        f.sleeve = tc; f.shirt = tc; f.shirtv = true; f.kerchief = (h & 3) != 0; f.buttons = true;
         f.kerchief_c = (h & 4) ? hc(0x7a2420) : hc(0x2a3a6a);
         f.boot = hc(0x3a2a1c); f.belt = (h & 16) != 0;
         break;
     case DR_KEEPER:
-        f.hem = -0.2f * s; f.belt = true; f.belt_c = colscale(mc, 0.7f); f.shirtv = true; f.cravat = true;
+        /* a belted tweed jacket over breeches and gaiters */
+        f.ct = CT_JACKET; f.belt = true; f.belt_c = colscale(mc, 0.7f); f.shirtv = true; f.cravat = true;
+        f.collar = true; f.lapels = true; f.lapel_c = colscale(mc, 0.85f); f.coat_hem = -0.2f * s;
         f.tie = hc(0x3a2a20); f.lw = LW_BREECHES; f.ft = FT_GAITER; f.shaft = tc; f.boot = hc(0x2e2218);
         break;
     case DR_CASSOCK:
-        f.sk = SK_ROBE; f.neck = mc; f.tab = true; f.lw = LW_SKIRTED; f.ft = FT_SHOE;
+        f.sk = SK_ROBE; f.neck = mc; f.tab = true; f.lw = LW_SKIRTED; f.ft = FT_SHOE; f.buttons = true;
+        f.sash = true; f.belt_c = colscale(mc, 1.6f);
         break;
     case DR_MONK_ROBE:
         f.sk = SK_ROBE; f.rope = true; f.belt_c = tc; f.sl = SL_WIDE; f.ft = FT_BARE; f.lw = LW_SKIRTED;
@@ -517,52 +673,55 @@ void fig_setup(Fig &f, const Look &lk)
         break;
     case DR_WITCH_ROBE:
         f.sk = SK_ROBE; f.rag = 0.1f * s; f.shawl = true; f.sl = SL_RAGGED; f.lw = LW_SKIRTED;
+        f.rope = true; f.belt_c = colscale(tc, 0.7f);
         f.ft = (h & 1) ? FT_BARE : FT_SHOE;
         break;
     case DR_KNIGHT:
-        f.ct = CT_TABARD; f.cross = true; f.belt = true; f.belt_c = hc(0x3a2818);
-        f.sleeve = lc; f.pauldron = true; f.hand = f.metal; f.ft = FT_METAL;
+        /* a surcoat over mail */
+        f.ct = CT_TABARD; f.cross = true; f.belt = true; f.belt_c = hc(0x3a2818); f.torso = lc;
+        f.sleeve = lc; f.pelvis = lc; f.pauldron = true; f.hand = f.metal; f.ft = FT_METAL; f.coat_hem = -0.3f * s;
         break;
     case DR_CHILD:
         if (f.woman) {
-            f.sk = SK_SHORT; f.apron = true; f.wcollar = true; f.ft = FT_SHOE;
+            f.sk = SK_SHORT; f.apron = true; f.wcollar = true; f.ft = FT_SHOE; f.sash = true;
             f.lw = LW_SHORTS; f.stock = lc; f.leg = lc;
         } else {
-            f.hem = -0.04f * s; f.lw = LW_SHORTS; f.ft = FT_SHOE; f.wcollar = true;
+            f.hem = -0.04f * s; f.lw = LW_SHORTS; f.ft = FT_SHOE; f.wcollar = true; f.buttons = true;
             f.stock = (h & 2) ? hc(0x2a2a2e) : hc(0x5a5650);
         }
         break;
     case DR_RAGS:
         f.rag = 0.09f * s; f.sl = SL_RAGGED; f.ft = (h & 1) ? FT_BARE : FT_BOOT; f.boot = hc(0x3a2c20);
-        if (f.woman) { f.sk = SK_BELL; f.shawl = true; f.lw = LW_SKIRTED; }
-        else f.hem = -0.12f * s;
+        if (f.woman) { f.sk = SK_BELL; f.shawl = true; f.lw = LW_SKIRTED; f.rope = true; f.belt_c = colscale(tc, 0.6f); }
+        else f.hem = -0.08f * s;
         break;
     case DR_CLOAK:
         f.ct = CT_CLOAK; f.lining = tc; f.torso = colscale(tc, 0.8f); f.shirtv = true; f.cravat = true;
-        f.tie = hc(0xe6e1d4); f.collar = true; f.lw = LW_BREECHES; f.ft = FT_TALL;
+        f.tie = hc(0xe6e1d4); f.collar = true; f.lw = LW_BREECHES; f.ft = FT_TALL; f.lapels = true;
+        f.lapel_c = colscale(tc, 0.62f); f.vest = true; f.vest_c = colscale(tc, 0.55f);
         f.shaft = (h & 1) ? hc(0x1c1814) : hc(0x3e2a1a); f.coat_hem = -0.5f * s;
         break;
     case DR_DRESS:
         f.sk = SK_BELL; f.ft = FT_SHOE; f.lw = LW_SKIRTED; f.shawl = (h & 1) != 0; f.wcollar = !f.shawl && (h & 4);
-        f.brooch = !f.wcollar && !f.shawl;
+        f.brooch = !f.wcollar && !f.shawl; f.buttons = !f.shawl;
         if (!f.shawl && (h & 2)) f.neck = mc;
         break;
     case DR_LADY:
         f.sk = SK_BELL; f.ft = FT_SHOE; f.lw = LW_SKIRTED; f.sl = SL_PUFF; f.front = true; f.neck = mc;
-        f.hand = (h & 2) ? hc(0xddd5c4) : colscale(tc, 0.9f); f.brooch = true;
+        f.hand = (h & 2) ? hc(0xddd5c4) : colscale(tc, 0.9f); f.brooch = true; f.sash = true; f.belt_c = tc;
         break;
     case DR_MOURNING:
         f.sk = SK_BELL; f.ft = FT_SHOE; f.lw = LW_SKIRTED; f.neck = mc; f.shawl = (h & 1) != 0;
-        f.shawl_c = colscale(mc, 1.3f); f.hand = hc(0x141416);
+        f.shawl_c = colscale(mc, 1.3f); f.hand = hc(0x141416); f.buttons = !f.shawl;
         break;
     case DR_NIGHTGOWN:
-        f.sk = SK_GOWN; f.ft = FT_BARE; f.lw = LW_SKIRTED;
+        f.sk = SK_GOWN; f.ft = FT_BARE; f.lw = LW_SKIRTED; f.sash = true; f.belt_c = colscale(mc, 0.92f);
         break;
     case DR_APRON:
         if (!f.woman) {
             /* shirt sleeves, a waistcoat, a long apron over his trousers */
-            f.apron = true; f.sleeve = f.shirt; f.shirtv = true; f.kerchief = (h & 1) != 0;
-            f.boot = hc(0x3a2a1c);
+            f.ct = CT_APRON; f.apron = true; f.sleeve = f.shirt; f.shirtv = true; f.kerchief = (h & 1) != 0;
+            f.boot = hc(0x3a2a1c); f.coat_hem = -0.36f * s;
             break;
         }
         f.sk = SK_BELL; f.apron = true; f.shawl = (h & 2) != 0; f.shawl_c = lc;
@@ -574,13 +733,18 @@ void fig_setup(Fig &f, const Look &lk)
         f.narrow = true;
         if (f.ct == CT_CLOAK) { f.sk = SK_ROBE; f.skirt = f.torso; f.brooch = true; }
         else { f.sk = SK_BELL; f.skirt = (f.ct == CT_FROCK || f.ct == CT_TAILS) ? mc : lc; }
-        if (f.ct == CT_FROCK || f.ct == CT_TAILS) f.ct = CT_NONE;
+        if (f.ct == CT_FROCK || f.ct == CT_TAILS || f.ct == CT_JACKET || f.ct == CT_APRON) f.ct = CT_NONE;
         f.hem = f.waist_l; f.lw = LW_SKIRTED; f.cravat = false; f.bow = false;
         if (f.ft == FT_TALL || f.ft == FT_GAITER) f.ft = FT_BOOT;
     }
     if (f.lw == LW_SKIRTED) f.leg = f.skirt;
+    if (f.sk != SK_NONE && !f.belt && !f.rope) f.sash = true;
+    if (f.sash && !f.belt && !f.rope && f.dress != DR_LADY && f.dress != DR_NIGHTGOWN && f.dress != DR_CASSOCK)
+        f.belt_c = colscale(f.skirt, 0.72f);
     if (f.ft == FT_BARE) f.boot = f.skin;
     if (f.ft == FT_METAL) f.boot = f.metal;
+    if (!f.cuff.a) f.cuff = (f.ct == CT_FROCK || f.ct == CT_TAILS || f.ct == CT_CLOAK || f.ct == CT_JACKET) ? f.shirt
+                            : colscale(f.sleeve, 0.55f);
 
     /* hats */
     f.hat_c = hc(0x161618);
@@ -617,242 +781,522 @@ void fig_setup(Fig &f, const Look &lk)
     case HAT_WIMPLE: f.hat_c = f.dress == DR_NUN_HABIT ? mc : hc(0x141416); f.hat2_c = hc(0xebe8e2); break;
     default: break;
     }
+    /* what falls from a hood, a veil or a wimple onto the shoulders is
+     * part of the body, so that it stays put when the head turns */
+    f.mantle = f.hat == HAT_HOOD || f.hat == HAT_VEIL || f.hat == HAT_WIMPLE;
 }
+
 
 /* ------------------------------------------------------------- the body */
 
+/* the seat of the trousers, wide and deep enough to hold the tops of the
+ * legs however they swing */
+void seat_rings(Fig &f)
+{
+    float s = f.s, w = f.ws, ck = corner_k(f.tsg), t = f.thigh_r;
+    f.pr[0] = rg(-0.085f * s, (f.hip_x + t * 0.86f) * ck, t * 1.1f * ck, t * 1.25f * ck);
+    f.pr[1] = rg(0, (f.hip_x + t + 0.008f * w) * ck, rv_max(f.h_zf, (t + 0.012f * w) * ck),
+                 rv_max(f.h_zb, (t + 0.02f * w) * ck));
+    f.pr[2] = rg(f.waist_l + 0.03f * s, f.w_rx * 0.94f, f.w_zf * 0.94f, f.w_zb * 0.94f);
+    f.npr = 3;
+}
+
+/* the torso, from its hem to the neck; the shoulders end inside the caps
+ * of the sleeves */
+void torso_rings(Fig &f, int detail)
+{
+    float s = f.s, w = f.ws, rc = f.rc;
+    Ring *r = f.tr;
+    int n = 0;
+    if (f.sk == SK_GOWN) {
+        /* a nightgown's bodice ends under the bust */
+        r[n++] = rg(f.chest_l - 0.06f * s, f.c_rx * 0.95f, f.c_zf * 0.84f, f.c_zb * 0.95f);
+    } else if (f.hem < f.waist_l - 0.03f * s) {
+        /* a jacket or a jersey, down over the seat */
+        Ring hp = f.npr ? grow(f.pr[1], 0.014f * w) : rg(0, f.h_rx, f.h_zf, f.h_zb);
+        if (f.hem < -0.02f * s) {
+            Ring hm = hp;
+            hm.y = f.hem; hm.rx += 0.016f * w; hm.zf += 0.035f * w; hm.zb += 0.03f * w;
+            r[n++] = hm;
+        } else hp.y = f.hem;
+        r[n++] = hp;
+        if (f.dress != DR_FISHER && f.dress != DR_SAILOR && f.dress != DR_RAGS)
+            r[n++] = rmax(rg(f.waist_l, f.w_rx, f.w_zf, f.w_zb), grow(ring_at(f.pr, f.npr, f.waist_l), 0.01f * w));
+    } else {
+        /* a bodice, a waistcoat or a coat: a little past the waist, over
+         * the top of the skirt or the trousers */
+        Ring bt = rg(f.waist_l - 0.03f * s, f.w_rx, f.w_zf, f.w_zb);
+        if (f.npr) bt = rmax(bt, grow(ring_at(f.pr, f.npr, bt.y), 0.006f * w));
+        r[n++] = bt;
+    }
+    /* the chest (a woman's bust, at any but the coarsest detail) */
+    if (detail > 1 || (detail > 0 && f.woman && !f.child)) r[n++] = rg(f.chest_l, f.c_rx, f.c_zf, f.c_zb);
+    r[n++] = rg(f.sh_l, f.sh_x + 0.3f * rc, f.s_zf, f.s_zb);
+    r[n++] = rg(f.sh_l + 0.7f * rc, f.sh_x - 0.28f * rc, f.s_zf * 0.8f, f.s_zb * 0.86f);
+    r[n++] = rg(f.neck_l + 0.012f * s, f.n_rx * 1.12f, f.n_rx * 1.05f, f.n_rx * 1.12f);
+    f.ntr = n;
+}
+
+/* The skirt hangs from inside the bodice; a waistband hides where they
+ * meet. Its rings are in the body's space; it turns about its top. */
+void skirt_rings(Fig &f, int detail)
+{
+    f.nskr = 0;
+    if (f.sk == SK_NONE) return;
+    float s = f.s, w = f.ws;
+    Ring bt = f.tr[0];
+    Ring *r = f.skr;
+    int m = 0;
+    float hem = -f.hip_y + 0.025f * s;
+    Ring top = rscale(bt, 0.86f);
+    top.y = bt.y + 0.01f * s;
+    f.band0 = bt.y - 0.012f * s;
+    f.band1 = bt.y + 0.022f * s;
+    switch (f.sk) {
+    case SK_BELL: {
+        float k = f.dress == DR_LADY ? 1.08f : (f.narrow || f.dress == DR_SERVANT || f.dress == DR_APRON || f.dress == DR_RAGS) ? 0.92f : 1.0f;
+        float bu = f.dress == DR_LADY ? 1.0f : 0.0f;
+        r[m++] = rg(hem, 0.33f * w * k, 0.31f * w * k, (0.33f + 0.05f * bu) * w * k);
+        if (detail > 0) r[m++] = rg(hem * 0.5f, 0.255f * w * k, 0.235f * w * k, (0.255f + 0.075f * bu) * w * k);
+        r[m++] = rg(-0.03f * s, 0.19f * w, 0.165f * w, (0.18f + 0.085f * bu) * w);
+        break;
+    }
+    case SK_ROBE: {
+        float k = f.dress == DR_MONK_ROBE ? 1.12f : f.dress == DR_CASSOCK ? 0.95f : 1.0f;
+        r[m++] = rg(hem, 0.25f * w * k, 0.245f * w * k, 0.25f * w * k);
+        if (detail > 0) r[m++] = rg(hem * 0.5f, 0.215f * w * k, 0.2f * w * k, 0.205f * w * k);
+        r[m++] = rg(-0.03f * s, f.h_rx + 0.035f * w, f.h_zf + 0.04f * w, f.h_zb + 0.035f * w);
+        break;
+    }
+    case SK_GOWN:
+        r[m++] = rg(hem, 0.25f * w, 0.24f * w, 0.25f * w);
+        r[m++] = rg(-0.03f * s, 0.19f * w, 0.165f * w, 0.175f * w);
+        if (detail > 0) r[m++] = rg(f.waist_l, 0.155f * w, 0.15f * w, 0.135f * w);
+        break;
+    default:   /* a girl's frock, to the knee */
+        hem = -f.hip_y * 0.5f;
+        r[m++] = rg(hem, 0.235f * w, 0.215f * w, 0.225f * w);
+        r[m++] = rg(-0.03f * s, 0.18f * w, 0.15f * w, 0.16f * w);
+        break;
+    }
+    r[m++] = top;
+    f.nskr = m;
+    f.sk_y = top.y;
+}
+
+/* The skirts of a coat, or a tabard's panels: they hang from under the
+ * waistband, which also hides where they meet the coat, and turn about
+ * its lower edge, where they move least. */
+void flap_rings(Fig &f)
+{
+    f.nfr = 0;
+    if (f.ct != CT_FROCK && f.ct != CT_TAILS && f.ct != CT_JACKET && f.ct != CT_TABARD && f.ct != CT_APRON) return;
+    float s = f.s, w = f.ws;
+    Ring bt = f.tr[0];
+    f.band0 = bt.y - 0.012f * s;
+    f.band1 = bt.y + 0.025f * s;
+    f.fl_y = f.band0;
+    Ring top = rscale(bt, 0.86f);
+    top.y = bt.y + 0.006f * s;
+    Ring hip = grow(f.pr[1], 0.03f * w), hem = hip;
+    hip.zb += 0.025f * w;
+    hem.y = f.coat_hem;
+    float pi2 = RV_PI * 0.5f;
+    switch (f.ct) {
+    case CT_FROCK:
+        hip.zf += 0.02f * w;
+        hem = grow(hip, 0.03f * w); hem.y = f.coat_hem; hem.zb += 0.035f * w; hem.zf += 0.015f * w;
+        f.fu0 = -pi2 - 0.12f; f.fu1 = pi2 - 0.3f;
+        break;
+    case CT_TAILS:
+        hip = grow(f.pr[1], 0.022f * w); hip.zb += 0.03f * w;
+        hem = hip; hem.y = f.coat_hem; hem.rx *= 0.62f; hem.zb += 0.03f * w;
+        f.fu0 = -pi2 - 0.1f; f.fu1 = -0.32f;
+        break;
+    case CT_JACKET:
+        hip = grow(f.pr[1], 0.024f * w); hip.zb += 0.01f * w;
+        hem = grow(hip, 0.018f * w); hem.y = f.coat_hem; hem.zf += 0.03f * w; hem.zb += 0.02f * w;
+        f.fu0 = -pi2 - 0.1f; f.fu1 = pi2 - 0.1f;
+        break;
+    case CT_TABARD:
+        hip = grow(f.pr[1], 0.02f * w);
+        hem = grow(hip, 0.012f * w); hem.y = f.coat_hem; hem.zf += 0.035f * w; hem.zb += 0.035f * w;
+        f.fu0 = pi2 - RV_PI / 3.0f; f.fu1 = pi2 + RV_PI / 3.0f;
+        break;
+    default:   /* his apron, from the waist to the knee */
+        hip = grow(f.pr[1], 0.014f * w); hip.zf += 0.02f * w;
+        hem = hip; hem.y = f.coat_hem; hem.zf += 0.045f * w; hem.rx += 0.01f * w;
+        f.fu0 = pi2 - 0.78f; f.fu1 = pi2 + 0.78f;
+        break;
+    }
+    f.fr[0] = hem;
+    f.fr[1] = hip;
+    f.fr[2] = top;
+    f.nfr = 3;
+}
+
+/* the cloak hangs from the shoulders behind the arms, over the caps of the
+ * sleeves, open wide at the front so that the arms swing free of it */
+void cloak_rings(Fig &f)
+{
+    float s = f.s, w = f.ws, rc = f.rc;
+    f.cr[0] = rg(f.coat_hem, f.sh_x + rc + 0.1f * w, f.c_zf + 0.08f * w, 0.3f * w);
+    f.cr[1] = rg(f.sh_l, f.sh_x + rc + 0.018f * w, f.s_zf + 0.045f * w, f.s_zb + 0.045f * w);
+    f.cr[2] = rg(f.sh_l + 0.82f * rc, f.sh_x + 0.62f * rc + 0.012f * w, f.s_zf * 0.8f + 0.03f * w, f.s_zb * 0.86f + 0.03f * w);
+    f.cr[3] = rg(f.neck_l + 0.05f * s, f.n_rx + 0.03f * w, f.n_rx + 0.022f * w, f.n_rx + 0.035f * w);
+}
+
+void build_cloak(MB &b, Fig &f)
+{
+    /* lined, for its inside shows at the open front, and under the cape
+     * over the shoulders, which stands clear of the arms' turning caps */
+    int sg = b.segs(7);
+    b.color(f.coat);
+    loft(b, f.cr, 4, sg, 0, RV_PI - 0.3f, RV_TAU + 0.3f, 0, &f.lining);
+}
+
+/* a hood, a veil or a wimple falls onto the shoulders as a cowl round a
+ * high collar, inside which the part on the head turns */
+void build_mantle(MB &b, Fig &f, const Surf &ts)
+{
+    float s = f.s, w = f.ws, rc = f.rc;
+    float hx = f.head_rx * 1.2f, hzf = f.head_rz * 0.85f, hzb = f.head_rz * 1.08f;
+    float ck = corner_k(f.tsg);
+    Ring r[3];
+    r[0] = grow(ring_at(ts.r, ts.n, f.chest_l + 0.02f * s), 0.016f * w);
+    r[0].y = f.chest_l + 0.02f * s;
+    r[0].rx = rv_min(r[0].rx, f.sh_x - 0.2f * rc);
+    r[1] = grow(ring_at(ts.r, ts.n, f.sh_l + 0.7f * rc), 0.02f * w);
+    r[2] = rg(f.neck_l + 0.06f * s, hx * ck + 0.012f * w, hzf * ck + 0.014f * w, (hzb + 0.012f * s) * ck + 0.012f * w,
+              0, -0.012f * s, -0.035f * s);
+    b.color(f.hat_c);
+    float rag = f.dress == DR_WITCH_ROBE || f.dress == DR_RAGS ? 0.05f * s : 0;
+    loft(b, r, 3, f.tsg, rag > 0 ? L_FLAT : 0, f.tph, f.tph + RV_TAU, rag);
+    /* its dark inside, round the neck */
+    ring_cap(b, r[2], f.tsg, f.tph, true, colscale(f.hat_c, 0.35f));
+    if (f.bib) {
+        /* a nun's white bib, over the cowl in front, up to the wimple */
+        Surf ms = surf(r, 3, f.tsg, f.tph);
+        b.color(f.hat == HAT_WIMPLE ? f.hat2_c : f.apron_c);
+        panel(b, ms, -0.11f * w, 0.11f * w, r[0].y + 0.012f * s, -0.07f * w, 0.07f * w, r[2].y - 0.04f * s, false,
+              0.003f * s);
+    }
+    if (f.hat == HAT_VEIL || f.hat == HAT_WIMPLE) {
+        /* the veil hangs on down the back */
+        float yb = f.chest_l - 0.1f * s, yt = r[0].y + 0.01f * s;
+        b.color(f.hat_c);
+        panel(b, ts, -0.12f * w, 0.12f * w, yb, -0.15f * w, 0.15f * w, yt, true, 0.02f * w);
+    }
+}
+
+/* a polygon on the left of the front (x > 0) and its mirror on the right */
+void decal2(MB &b, const Surf &s, const float *xy, int np, bool back, float off)
+{
+    float q[16];
+    decal(b, s, xy, np, back, off);
+    for (int i = 0; i < np && i < 8; ++i) {
+        q[i * 2] = -xy[(np - 1 - i) * 2];
+        q[i * 2 + 1] = xy[(np - 1 - i) * 2 + 1];
+    }
+    decal(b, s, q, np, back, off);
+}
+
 void build_body(MB &b, Fig &f)
 {
-    float s = f.s, w = f.ws, off = 0.008f * s;
-    int tsg = b.segs(7);
+    float s = f.s, w = f.ws, off = 0.0025f * s;
+    int tsg = f.tsg;
+    float tph = f.tph;
 
     /* the neck */
-    f.nk[0] = rgr(f.neck_l - 0.03f * s, f.neck_r * 1.08f);
+    int nsg = esegs(b, 4);
+    float nph = face_ph(nsg);
+    f.nk[0] = rgr(f.neck_l - 0.02f * s, f.neck_r * 1.06f);
     f.nk[1] = rgr(f.neck_l + f.neck_len + 0.025f * s, f.neck_r);
+    Surf ns = surf(f.nk, 2, nsg, nph);
     b.color(f.neck);
-    loft(b, f.nk, 2, b.segs(5), 0);
-    if (f.collar) {
+    lofts(b, f.nk, 2, nsg, nph);
+    if (f.collar || (f.neck.r == f.torso.r && f.neck.g == f.torso.g && f.neck.b == f.torso.b && f.dress == DR_FISHER)) {
+        /* a stiff white collar; a jersey's rolled neck */
+        b.color(f.dress == DR_FISHER ? colscale(f.torso, 0.88f) : f.shirt);
+        band(b, ns, f.neck_l - 0.004f * s, f.neck_l + (f.dress == DR_FISHER ? 0.04f : 0.034f) * s,
+             (f.dress == DR_FISHER ? 0.012f : 0.006f) * w, (f.dress == DR_FISHER ? 0.009f : 0.005f) * w);
+    }
+    if (f.tab) {
         b.color(f.shirt);
-        band(b, f.nk, 2, f.neck_l - 0.005f * s, f.neck_l + 0.03f * s, 0.006f * s, b.segs(5));
+        panel(b, ns, -0.011f * s, 0.011f * s, f.neck_l + 0.012f * s, -0.011f * s, 0.011f * s, f.neck_l + 0.036f * s,
+              false, 0.002f * s);
     }
 
-    /* the torso, from its hem (the waist, or lower for a jacket) to the neck */
-    int n = 0;
-    bool jacket = f.hem < f.waist_l - 0.03f * s;
-    if (jacket) {
-        f.tr[n++] = rg(f.hem, f.h_rx + 0.018f * w, f.h_zf + 0.016f * w, f.h_zb + 0.018f * w);
-        if (f.hem < -0.06f * s) f.tr[n++] = rg(0.0f, f.h_rx + 0.008f * w, f.h_zf + 0.006f * w, f.h_zb + 0.008f * w);
-    }
-    f.tr[n++] = rg(f.waist_l, f.w_rx, f.w_zf, f.w_zb);
-    if (b.detail > 0) f.tr[n++] = rg(f.chest_l, f.c_rx, f.c_zf, f.c_zb);
-    f.tr[n++] = rg(f.sh_l, f.s_rx, f.s_zf, f.s_zb);
-    f.tr[n++] = rg(f.neck_l + 0.008f * s, f.n_rx, f.n_rx * 0.95f, f.n_rx);
-    f.ntr = n;
+    /* the torso */
+    Surf ts = surf(f.tr, f.ntr, tsg, tph);
     b.color(f.torso);
-    float trag = jacket ? f.rag : 0;
-    loft(b, f.tr, n, tsg, L_CAPTOP | (trag > 0 ? L_FLAT : 0), 0, RV_TAU, trag);
+    float trag = f.hem < f.waist_l - 0.03f * s ? f.rag : 0;
+    int tfl = L_CAPTOP | (trag > 0 ? L_FLAT : 0) | ((f.nskr || f.nfr) && !f.npr ? L_CAPBOT : 0);
+    lofts(b, f.tr, f.ntr, tsg, tph, tfl, trag);
+    if (f.dress == DR_FISHER) {
+        /* the ribbing at the jersey's hem */
+        b.color(colscale(f.torso, 0.86f));
+        band(b, ts, f.hem, f.hem + 0.035f * s, 0.004f * w, 0.003f * w);
+    }
 
     /* the seat of the trousers */
-    if (f.sk == SK_NONE && !(jacket && f.hem < -0.06f * s)) {
-        f.pr[0] = rg(-0.1f * s, f.h_rx * 0.9f, f.h_zf * 0.88f, f.h_zb * 0.95f);
-        f.pr[1] = rg(f.waist_l + 0.01f * s, f.w_rx * 0.98f, f.w_zf * 0.98f, f.w_zb * 0.98f);
-        f.npr = 2;
+    if (f.npr) {
         b.color(f.pelvis);
-        loft(b, f.pr, 2, tsg, L_CAPBOT);
+        lofts(b, f.pr, f.npr, tsg, tph, L_CAPBOT);
     }
 
-    /* skirts and robes */
-    if (f.sk != SK_NONE) {
-        Ring *r = f.skr;
-        int m = 0;
-        float hem = -f.hip_y + 0.03f * s;
-        Ring wst = rg(f.waist_l - 0.004f * s, f.w_rx + 0.014f * w, f.w_zf + 0.014f * w, f.w_zb + 0.014f * w);
-        switch (f.sk) {
-        case SK_BELL: {
-            float k = f.dress == DR_LADY ? 1.1f : (f.narrow || f.dress == DR_SERVANT || f.dress == DR_APRON || f.dress == DR_RAGS) ? 0.88f : 1.0f;
-            float bu = f.dress == DR_LADY ? 1.0f : 0.0f;
-            r[m++] = rg(hem, 0.3f * w * k, 0.27f * w * k, (0.29f + 0.07f * bu) * w * k);
-            if (b.detail > 0) r[m++] = rg(hem * 0.5f, 0.24f * w * k, 0.215f * w * k, (0.235f + 0.08f * bu) * w * k);
-            r[m++] = rg(-0.02f * s, 0.185f * w, 0.16f * w, (0.175f + 0.09f * bu) * w);
-            r[m++] = wst;
-            break;
-        }
-        case SK_ROBE: {
-            float k = f.dress == DR_MONK_ROBE ? 1.15f : f.dress == DR_CASSOCK ? 0.86f : 1.0f;
-            r[m++] = rg(hem, 0.235f * w * k, 0.2f * w * k, 0.22f * w * k);
-            if (b.detail > 0) r[m++] = rg(hem * 0.5f, 0.205f * w * k, 0.165f * w * k, 0.18f * w * k);
-            r[m++] = rg(-0.02f * s, f.h_rx + 0.03f * w, f.h_zf + 0.03f * w, f.h_zb + 0.03f * w);
-            r[m++] = wst;
-            break;
-        }
-        case SK_GOWN:
-            r[m++] = rg(hem, 0.235f * w, 0.21f * w, 0.23f * w);
-            r[m++] = rg(-0.02f * s, 0.185f * w, 0.15f * w, 0.165f * w);
-            r[m++] = rg(f.chest_l - 0.05f * s, f.c_rx + 0.005f * w, f.c_zf + 0.004f * w, f.c_zb + 0.008f * w);
-            break;
-        default:   /* a girl's frock, to the knee */
-            hem = -f.hip_y * 0.5f;
-            r[m++] = rg(hem, 0.22f * w, 0.195f * w, 0.205f * w);
-            r[m++] = rg(-0.02f * s, 0.17f * w, 0.14f * w, 0.15f * w);
-            r[m++] = wst;
-            break;
-        }
-        f.nskr = m;
-        b.color(f.skirt);
-        loft(b, r, m, b.segs(10), f.rag > 0 ? L_FLAT : 0, 0, RV_TAU, f.rag);
-    }
-
-    /* coats over it all */
-    if (f.ct == CT_FROCK || f.ct == CT_TAILS) {
-        Ring r[2] = { rg(f.coat_hem, f.h_rx + 0.07f * w, f.h_zf + 0.07f * w, f.h_zb + 0.085f * w),
-                      rg(f.waist_l + 0.004f * s, f.w_rx + 0.012f * w, f.w_zf + 0.012f * w, f.w_zb + 0.012f * w) };
-        b.color(f.coat);
-        if (f.ct == CT_FROCK) loft(b, r, 2, b.segs(8), 0, RV_PI * 0.5f + 0.34f, RV_PI * 2.5f - 0.34f, 0, &f.lining);
-        else loft(b, r, 2, b.segs(4), 0, RV_PI + 0.3f, RV_TAU - 0.3f, 0, &f.lining);
-    } else if (f.ct == CT_CLOAK) {
-        Ring r[3] = { rg(f.coat_hem, 0.29f * w, 0.2f * w, 0.27f * w),
-                      rg(f.chest_l, f.sh_x + f.arm_r * 1.45f, f.c_zf + 0.045f * w, f.c_zb + 0.06f * w),
-                      rg(f.neck_l + 0.012f * s, f.n_rx + 0.03f * w, f.n_rx + 0.025f * w, f.n_rx + 0.03f * w) };
-        b.color(f.coat);
-        loft(b, r, 3, b.segs(8), 0, RV_PI * 0.5f + 0.3f, RV_PI * 2.5f - 0.3f, 0, &f.lining);
-    } else if (f.ct == CT_TABARD) {
-        f.tb[0] = rg(-0.3f * s, f.h_rx + 0.03f * w, f.h_zf + 0.03f * w, f.h_zb + 0.03f * w);
-        f.tb[1] = rg(f.waist_l + 0.004f * s, f.w_rx + 0.012f * w, f.w_zf + 0.012f * w, f.w_zb + 0.012f * w);
-        b.color(f.coat);
-        loft(b, f.tb, 2, tsg, 0);
-    }
-
-    /* belts */
-    if (f.belt || f.rope) {
+    /* the waistband over the join of bodice and skirt, or coat and skirts */
+    bool open_front = f.ct == CT_TAILS;
+    if ((f.nskr || f.nfr) && !f.rope) {
+        Col bc = f.belt || f.rope || f.sash ? f.belt_c : f.ct == CT_APRON ? f.apron_c
+                 : f.ct == CT_TABARD ? f.belt_c : colscale(f.coat, 0.82f);
+        b.color(bc);
+        if (open_front) {
+            Ring q[2] = { grow(ring_at(f.tr, f.ntr, f.band0), 0.009f * w), grow(ring_at(f.tr, f.ntr, f.band1), 0.004f * w) };
+            q[0].y = f.band0; q[1].y = f.band1;
+            Col in = colscale(f.coat, 0.4f);
+            loft(b, q, 2, tsg, 0, RV_PI * 0.5f + 0.55f, RV_PI * 2.5f - 0.55f, 0, &in);
+        } else band(b, ts, f.band0, f.band1, 0.009f * w, 0.003f * w);
+    } else if (f.belt) {
         b.color(f.belt_c);
-        if (f.ct == CT_TABARD) band(b, f.tb, 2, -0.04f * s, 0.01f * s, 0.008f * s, tsg);
-        else {
-            float out = (f.sk != SK_NONE ? 0.02f * w : 0.008f * s);
-            float hw = f.rope ? 0.012f * s : 0.025f * s;
-            band(b, f.tr, f.ntr, f.waist_l - hw, f.waist_l + hw, out, tsg);
-            if (f.rope) {
-                V3 nn;
-                V3 a = on_surf(f.tr, f.ntr, 0.05f * w, f.waist_l, false, out + 0.004f * s, &nn);
-                V3 e = f.nskr ? on_surf(f.skr, f.nskr, 0.07f * w, f.waist_l - 0.42f * s, false, 0.012f * s, &nn)
-                              : a + v3(0.02f * s, -0.42f * s, 0.03f * s);
-                b.tube(a, e, 0.01f * s, 0.008f * s, 3);
-            }
-        }
+        band(b, ts, f.waist_l - 0.028f * s, f.waist_l + 0.004f * s, 0.008f * w, 0.006f * w);
+    }
+    if (f.rope) {
+        /* a cord round the waist over the join of bodice and skirt, its
+         * ends hanging (on the skirt) */
+        b.color(f.belt_c);
+        float y = f.nskr ? (f.band0 + f.band1) * 0.5f : f.waist_l;
+        band(b, ts, y - 0.011f * s, y + 0.01f * s, 0.016f * w, 0.014f * w);
     }
 
     /* things laid on the front */
+    float yn = f.neck_l + 0.004f * s;
+    float yv = f.chest_l - 0.05f * s;           /* where a coat's lapels close */
+    if (f.ct == CT_TAILS) yv = f.tr[0].y + 0.004f * s;
+    if (f.ct == CT_CLOAK) yv = f.chest_l - 0.09f * s;
+    if (f.ct == CT_JACKET) yv = f.chest_l - 0.02f * s;
     if (f.sailor) {
+        /* the square collar behind, its V in front, the undershirt in it */
         b.color(f.vest_c);
-        panel(b, f.tr, f.ntr, -0.13f * w, 0.13f * w, f.chest_l, -0.14f * w, 0.14f * w, f.sh_l, 2, 1, true, off);
-        vee(b, f.tr, f.ntr, 0.1f * w, f.sh_l - 0.004f * s, f.chest_l - 0.03f * s, false, off);
+        panel(b, ts, -0.13f * w, 0.13f * w, f.chest_l - 0.01f * s, -0.15f * w, 0.15f * w, f.sh_l + 0.7f * f.rc, true, off);
+        vee(b, ts, 0.11f * w, f.sh_l + 0.7f * f.rc, f.chest_l - 0.04f * s, false, off);
+    }
+    if (f.ct == CT_TABARD) {
+        b.color(f.coat);
+        for (int k = 0; k < 2; ++k)
+            panel(b, ts, -0.14f * w, 0.14f * w, f.band0, -0.115f * w, 0.115f * w, f.sh_l + 0.66f * f.rc, k == 1, off);
     }
     if (f.vest) {
         b.color(f.vest_c);
-        if (f.ct == CT_TAILS) {
-            vee(b, f.tr, f.ntr, 0.085f * w, f.sh_l - 0.005f * s, f.waist_l - 0.01f * s, false, off);
-            if (f.npr) panel(b, f.pr, f.npr, -0.11f * w, 0.11f * w, f.waist_l - 0.075f * s, -0.12f * w, 0.12f * w,
-                             f.waist_l + 0.03f * s, 2, 1, false, off);
-        } else vee(b, f.tr, f.ntr, 0.075f * w, f.sh_l - 0.005f * s, f.chest_l - 0.07f * s, false, off);
+        vee(b, ts, (f.ct == CT_TAILS ? 0.075f : 0.07f) * w, yn, yv, false, off);
+        if (f.ct == CT_TAILS && f.npr) {
+            /* the points of his waistcoat below the cut-away front of the coat */
+            float p[10] = { -0.1f * w, f.band0 + 0.01f * s, -0.05f * w, f.band0 - 0.045f * s, 0, f.band0 - 0.03f * s,
+                            0.05f * w, f.band0 - 0.045f * s, 0.1f * w, f.band0 + 0.01f * s };
+            Surf ps = surf(f.pr, f.npr, tsg, tph);
+            float q[8] = { p[0], p[1], p[2], p[3], p[4], p[5], p[8], p[9] };
+            float q2[8] = { p[4], p[5], p[6], p[7], p[8], p[9], p[0], p[1] };
+            decal(b, ps, q, 4, false, off);
+            decal(b, ps, q2, 4, false, off);
+        }
     }
     if (f.front) {
         b.color(f.vest_c);
-        vee(b, f.tr, f.ntr, 0.07f * w, f.sh_l - 0.01f * s, f.waist_l - 0.025f * s, false, off);
+        vee(b, ts, 0.075f * w, yn, f.band1 + 0.004f * s, false, off);
+    }
+    if (f.lapels) {
+        /* lapels either side of the opening, broadest at the top */
+        b.color(f.lapel_c);
+        float hw = (f.ct == CT_TAILS ? 0.075f : 0.07f) * w, lw = (f.ct == CT_JACKET ? 0.03f : 0.038f) * w;
+        float x0 = 0.004f * w, x1 = hw + 0.004f * w;
+        float p[6] = { x0, yv, x1 + lw, yn - 0.03f * s, x1, yn };
+        decal2(b, ts, p, 3, false, off * 1.6f);
     }
     if (f.shirtv) {
         b.color(f.shirt);
-        vee(b, f.tr, f.ntr, 0.045f * w, f.neck_l, f.chest_l + 0.04f * s, false, off * 1.6f);
+        float ybot = f.ct == CT_TAILS ? f.chest_l - 0.03f * s : f.dress == DR_WORKMAN || f.dress == DR_APRON ? f.chest_l - 0.01f * s
+                     : f.chest_l + 0.025f * s;
+        vee(b, ts, (f.ct == CT_TAILS ? 0.05f : 0.04f) * w, yn + 0.003f * s, ybot, false, off * 2.2f);
     }
     if (f.cravat || f.bow || f.kerchief) {
-        float y = f.neck_l - 0.03f * s, hw = 0.022f * w, hh = 0.034f * s;
+        float y = f.neck_l - 0.02f * s, hw = 0.021f * w, hh = 0.017f * s, o = off * 3.2f;
         if (f.bow) {
             b.color(f.tie);
-            y = f.neck_l - 0.012f * s;
-            float l[6] = { 0, y, -hw * 1.4f, y + hh * 0.5f, -hw * 1.4f, y - hh * 0.5f };
-            float r[6] = { 0, y, hw * 1.4f, y - hh * 0.5f, hw * 1.4f, y + hh * 0.5f };
-            decal(b, f.tr, f.ntr, l, 3, false, off * 2.2f);
-            decal(b, f.tr, f.ntr, r, 3, false, off * 2.2f);
+            y = f.neck_l - 0.008f * s;
+            float l[6] = { 0, y, -hw * 1.4f, y + hh * 0.7f, -hw * 1.4f, y - hh * 0.7f };
+            float r[6] = { 0, y, hw * 1.4f, y - hh * 0.7f, hw * 1.4f, y + hh * 0.7f };
+            decal(b, ts, l, 3, false, o);
+            decal(b, ts, r, 3, false, o);
         } else if (f.kerchief) {
             b.color(f.kerchief_c);
-            vee(b, f.tr, f.ntr, 0.05f * w, f.neck_l + 0.004f * s, f.neck_l - 0.08f * s, false, off * 2.2f);
+            if (f.sailor) {
+                float yk = f.chest_l - 0.03f * s;
+                float p[8] = { 0, yk + 0.03f * s, -0.03f * w, yk, 0, yk - 0.07f * s, 0.03f * w, yk };
+                decal(b, ts, p, 4, false, off * 2.6f);
+            } else vee(b, ts, 0.048f * w, yn + 0.004f * s, f.neck_l - 0.075f * s, false, o);
         } else {
+            /* the knot, and its ends falling into the waistcoat */
             b.color(f.tie);
-            float p[8] = { 0, y + hh, -hw, y, 0, y - hh * 1.4f, hw, y };
-            decal(b, f.tr, f.ntr, p, 4, false, off * 2.2f);
+            float p[8] = { 0, y + hh, -hw, y, 0, y - hh, hw, y };
+            decal(b, ts, p, 4, false, o);
+            if (b.detail > 0) {
+                float e[8] = { 0, y - hh * 0.6f, -hw * 0.75f, y - hh * 2.4f, 0, y - hh * 3.6f, hw * 0.75f, y - hh * 2.4f };
+                decal(b, ts, e, 4, false, o * 0.9f);
+            }
         }
     }
     if (f.wcollar) {
+        /* a round white collar, its wings parted at the throat */
         b.color(f.shirt);
         float k = f.child ? 1.25f : 1.0f;
-        panel(b, f.tr, f.ntr, -0.075f * w * k, 0.075f * w * k, f.neck_l - 0.035f * s * k, -0.05f * w, 0.05f * w,
-              f.neck_l + 0.002f * s, 2, 1, false, off);
+        float p[8] = { 0.004f * w, f.neck_l - 0.002f * s, 0.004f * w, f.neck_l - 0.03f * s * k,
+                       0.07f * w * k, f.neck_l - 0.032f * s * k, 0.06f * w, f.neck_l + 0.006f * s };
+        decal2(b, ts, p, 4, false, off * 2.0f);
+    }
+    if (f.bib && !f.mantle) {
+        b.color(f.apron_c);
+        panel(b, ts, -0.12f * w, 0.12f * w, f.chest_l - 0.05f * s, -0.07f * w, 0.07f * w, yn, false, off);
+    }
+    if (f.cross) {
+        b.color(f.vest_c);
+        panel(b, ts, -0.022f * w, 0.022f * w, f.band1, -0.022f * w, 0.022f * w, f.sh_l + 0.3f * f.rc, false, off * 2.0f);
+        panel(b, ts, -0.1f * w, 0.1f * w, f.chest_l - 0.022f * s, -0.1f * w, 0.1f * w, f.chest_l + 0.022f * s, false, off * 2.6f);
+    }
+    if (f.apron) {
+        /* the bib of an apron; the rest hangs from the waist */
+        b.color(f.apron_c);
+        float y0 = f.nskr || f.nfr ? f.band1 - 0.004f * s : f.waist_l - 0.004f * s;
+        panel(b, ts, -0.075f * w, 0.075f * w, y0, -0.065f * w, 0.065f * w, f.chest_l + 0.03f * s, false, off);
+        if (f.child) {
+            /* a pinafore's straps */
+            for (int k = 0; k < 2; ++k)
+                for (int i = -1; i <= 1; i += 2) {
+                    float x = (float)i * 0.055f * w, yb = k ? f.band1 : f.chest_l + 0.03f * s;
+                    panel(b, ts, x - 0.012f * w, x + 0.012f * w, yb - 0.002f * s, x - 0.012f * w, x + 0.012f * w,
+                          f.sh_l + 0.68f * f.rc, k == 1, off);
+                }
+        }
+    }
+    if (f.buttons && b.detail >= 2) {
+        float r = 0.006f * s;
+        if (f.ct == CT_FROCK) {
+            /* double-breasted, two pairs below the lapels */
+            b.color(colmix(f.coat, hc(0x9a9080), 0.3f));
+            for (int i = -1; i <= 1; i += 2)
+                for (int j = 0; j < 2; ++j)
+                    stud(b, ts, (float)i * 0.045f * w, rv_lerp(yv - 0.02f * s, f.band1 + 0.02f * s, (float)j), r, false, off * 2.0f);
+        } else if (f.vest || f.dress == DR_WORKMAN || f.dress == DR_APRON) {
+            b.color(colscale(f.torso, 0.55f));
+            float y0 = f.chest_l - 0.02f * s, y1 = (f.nfr || f.nskr ? f.band1 : f.waist_l) + 0.02f * s;
+            for (int j = 0; j < 3; ++j) stud(b, ts, 0, rv_lerp(y0, y1, (float)j * 0.5f), r * 0.8f, false, off * 2.0f);
+        } else {
+            b.color(f.child ? colmix(f.torso, hc(0xc8c0a8), 0.4f) : colmix(f.torso, hc(0x8a8478), 0.35f));
+            float y0 = f.neck_l - 0.035f * s, y1 = (f.nskr ? f.band1 : f.waist_l) + 0.02f * s;
+            for (int j = 0; j < 4; ++j) stud(b, ts, 0, rv_lerp(y0, y1, (float)j / 3.0f), r * 0.75f, false, off * 2.0f);
+        }
     }
     if (f.brooch) {
         b.color(hc(0xc8b070));
         float y = f.neck_l - 0.03f * s, q = 0.012f * s;
-        float p[8] = { 0, y + q, -q, y, 0, y - q, q, y };
-        decal(b, f.tr, f.ntr, p, 4, false, off * 1.5f);
-    }
-    if (f.tab) {
-        b.color(f.shirt);
-        panel(b, f.nk, 2, -0.013f * s, 0.013f * s, f.neck_l + 0.005f * s, -0.013f * s, 0.013f * s,
-              f.neck_l + 0.032f * s, 1, 1, false, 0.004f * s);
-    }
-    if (f.bib) {
-        b.color(f.apron_c);
-        panel(b, f.tr, f.ntr, -0.12f * w, 0.12f * w, f.chest_l - 0.05f * s, -0.07f * w, 0.07f * w, f.neck_l,
-              2, 1, false, off);
-    }
-    if (f.cross) {
-        b.color(f.vest_c);
-        panel(b, f.tr, f.ntr, -0.022f * w, 0.022f * w, f.waist_l - 0.01f * s, -0.022f * w, 0.022f * w,
-              f.sh_l - 0.04f * s, 1, 2, false, off);
-        panel(b, f.tr, f.ntr, -0.12f * w, 0.12f * w, f.chest_l - 0.022f * s, -0.12f * w, 0.12f * w,
-              f.chest_l + 0.022f * s, 3, 1, false, off * 1.3f);
-        panel(b, f.tb, 2, -0.022f * w, 0.022f * w, -0.28f * s, -0.022f * w, 0.022f * w, f.waist_l, 1, 1, false, off);
-    }
-    if (f.apron) {
-        b.color(f.apron_c);
-        if (f.nskr) {
-            float y0 = f.skr[0].y + (f.child ? 0.05f : 0.12f) * s;
-            panel(b, f.skr, f.nskr, -0.2f * w, 0.2f * w, y0, -0.115f * w, 0.115f * w, f.waist_l - 0.012f * s,
-                  b.detail >= 2 ? 3 : 2, 2, false, off);
-        } else {
-            /* his hangs free from the waist to the knee, clear of his thighs */
-            float hw = 0.12f * w, yt = f.waist_l - 0.004f * s, yb = -0.36f * s;
-            V3 tp[3], tn[3];
-            for (int i = 0; i < 3; ++i) tp[i] = on_surf(f.tr, f.ntr, hw * (float)(i - 1), yt, false, off * 1.5f, &tn[i]);
-            b.reserve(12, 24);
-            int base = b.nv;
-            for (int side = 0; side < 2; ++side)
-                for (int i = 0; i < 3; ++i) {
-                    float dz = 0.05f * s + (tp[1].z - tp[i].z) * 0.6f;
-                    V3 bp = v3(tp[i].x * 1.12f, yb, tp[i].z + dz), nn = norm(tn[i] + v3(0, 0.15f, 0));
-                    if (side) nn = -nn;
-                    b.vert(tp[i], nn);
-                    b.vert(bp, nn);
-                }
-            for (int i = 0; i < 2; ++i) {
-                int k = base + i * 2;   /* top, bottom of column i; the next column at k + 2 */
-                b.tri(k, k + 1, k + 3); b.tri(k, k + 3, k + 2);
-                k += 6;
-                b.tri(k, k + 3, k + 1); b.tri(k, k + 2, k + 3);
-            }
-        }
-        panel(b, f.tr, f.ntr, -0.075f * w, 0.075f * w, f.waist_l + 0.004f * s, -0.065f * w, 0.065f * w,
-              f.chest_l + 0.03f * s, 2, 1, false, off);
+        float p[8] = { 0, y - q, q, y, 0, y + q, -q, y };
+        decal(b, ts, p, 4, false, off * 3.0f);
     }
 
-    /* a shawl about the shoulders, its point down the back */
+    /* a shawl about the shoulders, under the caps of the sleeves, its
+     * point down the back and its ends crossed in front */
     if (f.shawl) {
-        float yb = f.chest_l - 0.02f * s;
-        Ring r[3] = { rg(yb, f.sh_x + f.arm_r * 1.3f, f.c_zf + 0.03f * w, f.c_zb + 0.035f * w, 0, 0, 0.05f * s),
-                      rg(f.sh_l + 0.02f * s, f.sh_x + f.arm_r * 1.08f, f.s_zf + 0.03f * w, f.s_zb + 0.035f * w),
-                      rg(f.neck_l + 0.006f * s, f.n_rx + 0.03f * w, f.n_rx + 0.025f * w, f.n_rx + 0.03f * w) };
+        float yb = f.chest_l - 0.015f * s, rc = f.rc;
+        Ring r[4];
+        r[0] = grow(ring_at(f.tr, f.ntr, yb), 0.012f * w);
+        r[0].y = yb;
+        r[1] = grow(ring_at(f.tr, f.ntr, f.sh_l), 0.014f * w);
+        r[1].rx = rv_min(r[1].rx, f.sh_x + 0.12f * rc);
+        r[2] = grow(ring_at(f.tr, f.ntr, f.sh_l + 0.7f * rc), 0.014f * w);
+        r[3] = grow(ring_at(f.tr, f.ntr, f.neck_l + 0.012f * s), 0.012f * w);
+        r[3].y = f.neck_l + 0.02f * s;
         b.color(f.shawl_c);
-        loft(b, r, 3, tsg, f.rag > 0 ? L_FLAT : 0, 0, RV_TAU, f.rag * 0.6f);
-        vee(b, f.tr, f.ntr, 0.12f * w, yb - 0.04f * s, f.waist_l + 0.01f * s, true, off);
+        float rag = f.rag * 0.5f;
+        lofts(b, r, 4, tsg, tph, L_CAPTOP | (rag > 0 ? L_FLAT : 0), rag);
+        /* (over an apron's bib or straps) */
+        vee(b, ts, 0.13f * w, yb + 0.002f * s, f.waist_l + 0.02f * s, true, off * 2.0f);
+        vee(b, ts, 0.07f * w, yb + 0.002f * s, yb - 0.07f * s, false, off * 2.0f);
     }
+    if (f.ct == CT_CLOAK) build_cloak(b, f);
+    if (f.mantle) build_mantle(b, f, ts);
 }
+
+/* the long skirt, about its top */
+void build_skirt(MB &b, Fig &f)
+{
+    if (!f.nskr) return;
+    float s = f.s, w = f.ws, off = 0.003f * s;
+    b.push();
+    b.translate(0, -f.sk_y, 0);
+    Surf ss = surf(f.skr, f.nskr, f.ssg, f.sph);
+    b.color(f.skirt);
+    lofts(b, f.skr, f.nskr, f.ssg, f.sph, f.rag > 0 ? L_FLAT : 0, f.rag);
+    /* its dark inside, seen from low down or when its wearer lies dead */
+    Ring hem = f.skr[0];
+    hem.y += 0.004f * s;
+    ring_cap(b, hem, f.ssg, f.sph, false, colscale(f.skirt, 0.4f));
+    if (f.apron) {
+        b.color(f.apron_c);
+        float y0 = f.skr[0].y + (f.child ? 0.05f : 0.12f) * s;
+        panel(b, ss, -0.2f * w, 0.2f * w, y0, -0.115f * w, 0.115f * w, f.band0 + 0.004f * s, false, off);
+    }
+    if (f.buttons && b.detail >= 2 && f.dress == DR_CASSOCK) {
+        b.color(colscale(f.skirt, 1.9f));
+        for (int j = 0; j < 4; ++j)
+            stud(b, ss, 0, rv_lerp(f.band0 - 0.05f * s, f.skr[0].y + 0.25f * s, (float)j / 3.0f), 0.005f * s, false, off);
+    }
+    if (f.rope) {
+        /* the ends of the cord */
+        b.color(f.belt_c);
+        float y = (f.band0 + f.band1) * 0.5f, len = (f.dress == DR_MONK_ROBE ? 0.45f : 0.3f) * s;
+        for (int k = 0; k < 2; ++k) {
+            float x = (0.04f + 0.025f * (float)k) * w;
+            V3 a = v3(x, y, surf_z(ss, x, y, false) + 0.012f * w);
+            float yb = y - len * (1.0f - 0.25f * (float)k);
+            V3 e = v3(x * 1.3f, yb, surf_z(ss, x * 1.3f, yb, false) + 0.01f * w);
+            b.tube(a, e, 0.009f * s, 0.007f * s, 3);
+        }
+    }
+    b.pop();
+}
+
+/* one skirt of a coat (side 1 left, -1 right), or a tabard's front (1) or back (-1) panel */
+void build_flap(MB &b, Fig &f, int side)
+{
+    if (!f.nfr) return;
+    if (f.ct == CT_APRON && side < 0) return;
+    float s = f.s;
+    b.push();
+    b.translate(0, -f.fl_y, 0);
+    float u0 = f.fu0, u1 = f.fu1;
+    Ring r[3] = { f.fr[0], f.fr[1], f.fr[2] };
+    if (f.ct == CT_TABARD) {
+        if (side < 0) { u0 += RV_PI; u1 += RV_PI; }
+    } else if (side < 0) {
+        /* the right one mirrors the left, a little inside it where they overlap at the back */
+        float a = RV_PI - u1, c = RV_PI - u0;
+        u0 = a; u1 = c;
+        for (int i = 0; i < 3; ++i) r[i] = grow(r[i], -0.003f * s);
+    }
+    int sg = f.ct == CT_TAILS || f.ct == CT_TABARD || f.ct == CT_APRON ? b.segs(3) : b.segs(4);
+    b.color(f.ct == CT_APRON ? f.apron_c : f.coat);
+    Col in = f.ct == CT_APRON ? colscale(f.apron_c, 0.7f) : f.ct == CT_TABARD ? colscale(f.coat, 0.5f) : f.lining;
+    /* lined where the inside shows, below the hips */
+    loft(b, r, 2, sg, 0, u0, u1, f.ct == CT_TABARD ? 0 : f.rag, &in);
+    loft(b, r + 1, 2, sg, 0, u0, u1);
+    if (f.cross && side > 0) {
+        b.color(f.vest_c);
+        Surf fs = surf(r, 3, sg * 3, u0);
+        panel(b, fs, -0.022f * f.ws, 0.022f * f.ws, r[0].y + 0.03f * s, -0.022f * f.ws, 0.022f * f.ws, f.band0,
+              false, 0.003f * s);
+    }
+    b.pop();
+}
+
 
 /* ------------------------------------------------------------- the head */
 
@@ -901,17 +1345,25 @@ void build_face(MB &b, Fig &f, int sg, int rings)
         b.color(colscale(f.skin, 0.8f));
         b.box(-rx * 1.03f, cy + 0.2f * ry, rz * 0.8f, rx * 1.03f, cy + 0.38f * ry, rz * 1.1f);
         b.color(colscale(f.skin, 0.35f));
-        float mz = rz + 0.002f * s, my = cy - 0.55f * ry;
+        float mz = rz + 0.001f, my = cy - 0.55f * ry;
         b.fquad(v3(-0.035f * s, my, mz), v3(0.035f * s, my, mz), v3(0.035f * s, my + 0.008f * s, mz),
                 v3(-0.035f * s, my + 0.008f * s, mz));
     }
 }
 
+/* a hat with a crown the hair must stay inside */
+bool crowned(const Fig &f)
+{
+    return f.hat == HAT_TOP || f.hat == HAT_BOWLER || f.hat == HAT_TRICORN || f.hat == HAT_SOUWESTER ||
+           f.hat == HAT_WITCH || (f.hat == HAT_CAP && !f.woman);
+}
+
 void build_hair(MB &b, Fig &f)
 {
     float s = f.s, rx = f.head_rx, ry = f.head_ry, rz = f.head_rz, cy = f.head_cy;
-    int sg = b.segs(7), nr = b.detail >= 2 ? 3 : 2;
+    int sg = b.segs(7), hr = b.detail >= 2 ? 4 : 3;   /* the head's meridians and rings */
     int st = f.hair;
+    bool crown = crowned(f);
     b.color(f.hair_c);
     if (f.creature) {
         /* flat on top, cut straight across the brow */
@@ -921,8 +1373,11 @@ void build_hair(MB &b, Fig &f)
         return;
     }
     if (st == HAIR_BALD) {
-        Ring r[2] = { rg(cy - 0.3f * ry, rx * 1.03f, rz * 0.92f, rz * 1.02f), rg(cy + 0.15f * ry, rx * 1.02f, rz * 0.9f, rz * 1.0f) };
-        loft(b, r, 2, b.segs(6), 0, RV_PI - 0.6f, RV_TAU + 0.6f);
+        /* a fringe round the back, its corners on the head's meridians */
+        Ring r[2] = { rg(cy - 0.3f * ry, rx * 1.04f, rz * 1.03f, rz * 1.04f), rg(cy + 0.15f * ry, rx * 1.03f, rz * 1.02f, rz * 1.03f) };
+        float step = RV_TAU / (float)sg;
+        int i0 = (int)((RV_PI * 0.5f - 0.6f) / step + 0.5f);
+        loft(b, r, 2, sg - 2 * i0, 0, RV_PI * 0.5f + step * (float)i0, RV_PI * 0.5f + step * (float)(sg - i0));
         return;
     }
     bool longish = f.woman || st == HAIR_LONG || st == HAIR_BUN || st == HAIR_RINGLETS || st == HAIR_BRAID;
@@ -930,11 +1385,18 @@ void build_hair(MB &b, Fig &f)
     if (st == HAIR_PARTED) { sc = 1.085f; fr = 0.28f; }
     if (longish) { sc = 1.09f; fr = 0.28f; sd = 0.58f; bk = 0.74f; }
     if (st == HAIR_WILD) { sc = 1.16f; fr = 0.26f; sd = 0.62f; bk = 0.8f; rough = 0.1f; }
+    if (crown) {
+        /* pressed flat under the hat, showing below its brim */
+        sc = rv_min(sc, 1.07f);
+        rough = rv_min(rough, 0.025f);
+    }
+    /* under a hat, flat on the crown, where it would poke through */
+    float sy = crown ? 1.0f : sc;
     b.push();
     b.translate(0, cy, 0);
-    hair_cap(b, rx * sc, ry * sc, rz * sc, sg, nr, fr * RV_PI, sd * RV_PI, bk * RV_PI, rough);
+    hair_cap(b, rx * sc, ry * sy, rz * sc, sg, hr, fr * RV_PI, sd * RV_PI, bk * RV_PI, rough);
     b.pop();
-    f.top = cy + ry * sc;
+    f.top = cy + ry * sy;
     bool hidden_back = f.hat == HAT_BONNET || (f.hat == HAT_CAP && f.woman);
     Col in = colscale(f.hair_c, 0.6f);
     switch (st) {
@@ -942,12 +1404,13 @@ void build_hair(MB &b, Fig &f)
     case HAIR_WILD:
         if (st == HAIR_WILD && !f.woman) break;
         {
-            float yb = f.woman ? -0.13f * s : 0.0f;
-            if (f.child) yb = -0.05f * s;
-            Ring r[2] = { rg(yb, rx * 1.1f, rz * 0.5f, rz * 1.0f, 0, -0.03f * s),
-                          rg(cy + 0.05f * ry, rx * 1.1f, rz * 0.6f, rz * 1.12f) };
-            loft(b, r, 2, b.segs(6), st == HAIR_WILD ? L_FLAT : 0, RV_PI - 0.45f, RV_TAU + 0.45f,
-                 st == HAIR_WILD ? 0.06f * s : 0, &in);
+            /* falling down the back, clear of the shoulders */
+            float yb = f.woman ? -0.12f * s : -0.01f * s;
+            if (f.child) yb = -0.06f * s;
+            Ring r[2] = { rg(yb, rx * 0.98f, rz * 0.3f, rz * 0.95f, 0, -0.035f * s),
+                          rg(cy + 0.05f * ry, rx * sc * 1.0f, rz * 0.5f, rz * sc * 1.02f, 0, -0.01f * s) };
+            loft(b, r, 2, b.segs(6), st == HAIR_WILD ? L_FLAT : 0, RV_PI - 0.3f, RV_TAU + 0.3f,
+                 st == HAIR_WILD ? 0.05f * s : 0, &in);
         }
         break;
     case HAIR_BUN:
@@ -988,14 +1451,19 @@ void build_beard(MB &b, Fig &f)
     float s = f.s, rx = f.head_rx, ry = f.head_ry, rz = f.head_rz, cy = f.head_cy;
     b.color(colscale(f.hair_c, 1.05f));
     /* shells about the jaw: under the chin, along the jaw, up the cheeks
-     * (lower at the front, clear of the mouth) */
-    Ring r[3] = { rg(cy - 1.1f * ry, rx * 0.5f, rz * 0.66f, rz * 0.3f, 0, rz * 0.18f),
+     * (lower at the front, clear of the mouth); the chin is kept above the
+     * collar so the head can nod */
+    Ring r[3] = { rg(cy - 1.06f * ry, rx * 0.5f, rz * 0.62f, rz * 0.3f, 0, rz * 0.2f),
                   rg(cy - 0.62f * ry, rx * 0.86f, rz * 0.97f, rz * 0.8f),
                   rg(cy - 0.02f * ry, rx * 1.05f, rz * 1.0f, rz * 1.0f, 0, 0, -0.3f * ry) };
     switch (f.beard) {
-    case BEARD_FULL:
+    case BEARD_FULL: {
         loft(b, r, 3, b.segs(6), 0, -0.2f, RV_PI + 0.2f);
+        /* its front, where the mouth is */
+        float y1 = r[1].y, y2 = r[2].y + r[2].ty, t = rv_clampf((f.mouth.y - y1) / (y2 - y1), 0, 1);
+        f.mouth.z = rv_max(f.mouth.z, rv_lerp(r[1].zf, r[2].zf, t) + 0.0025f);
         break;
+    }
     case BEARD_MUTTONCHOPS:
         loft(b, r + 1, 2, b.segs(3), 0, -0.25f, 1.0f);
         loft(b, r + 1, 2, b.segs(3), 0, RV_PI - 1.0f, RV_PI + 0.25f);
@@ -1005,6 +1473,10 @@ void build_beard(MB &b, Fig &f)
         b.translate(0, cy - 0.86f * ry, rz * 0.68f);
         blob(b, 0.026f * s, 0.042f * s, 0.028f * s, b.segs(5), 3);
         b.pop();
+        {
+            float d = (f.mouth.y - (cy - 0.86f * ry)) / (0.042f * s);
+            if (d < 1.0f) f.mouth.z = rv_max(f.mouth.z, rz * 0.68f + 0.028f * s * rv_sqrt(1.0f - d * d) + 0.0025f);
+        }
         break;
     default:
         break;
@@ -1033,20 +1505,54 @@ void build_specs(MB &b, Fig &f)
             v3(-ex + lw, ey + 0.006f * s, z));
 }
 
+/* a brim: flat, its top in the hat's colour, its underside darker */
+void brim(MB &b, const Fig &f, float y, float rx, float rz, int sg)
+{
+    b.color(f.hat_c);
+    oval(b, y + 0.004f * f.s, rx, rz, sg, true);
+    b.color(colscale(f.hat_c, 0.7f));
+    oval(b, y, rx, rz, sg, false);
+    b.color(f.hat_c);
+}
+
+/* A hood, a veil or the veil over a wimple: it rises from inside the
+ * mantle on the shoulders, round the head, open for the face. Its lowest
+ * ring is round, so the head can turn inside the mantle. */
+void head_drape(MB &b, Fig &f, float wide, float peak, float open)
+{
+    float s = f.s, rx = f.head_rx, ry = f.head_ry, rz = f.head_rz, cy = f.head_cy;
+    float rm = f.head_rz * 1.2f - 0.012f * s;
+    Ring r[4] = { rgr(0.015f * s, rm),
+                  rg(cy - 0.1f * ry, rx * wide, rz * (wide - 0.12f), rz * (wide + 0.02f), 0, -0.006f * s),
+                  rg(cy + ry * 1.04f, rx * 0.74f * wide / 1.3f, rz * 0.6f, rz * 0.96f, 0, -0.02f * s),
+                  rg(cy + ry * peak, rx * 0.14f, rz * 0.1f, rz * 0.2f, 0, peak > 1.2f ? -rz * 0.7f : -rz * 0.1f) };
+    /* lined above the chin, where its inside shows about the face */
+    int sg = b.segs(7);
+    loft(b, r, 2, sg, 0, RV_PI * 0.5f + open, RV_PI * 2.5f - open);
+    loft(b, r + 1, 3, sg, 0, RV_PI * 0.5f + open, RV_PI * 2.5f - open, 0, &f.hat2_c);
+    f.top = cy + ry * peak;
+}
+
 void build_hat(MB &b, Fig &f)
 {
-    float s = f.s, w = f.ws, rx = f.head_rx, ry = f.head_ry, rz = f.head_rz, cy = f.head_cy;
-    int hs = b.segs(8);
+    float s = f.s, rx = f.head_rx, ry = f.head_ry, rz = f.head_rz, cy = f.head_cy;
+    int hs = esegs(b, 8);
+    float hph = face_ph(hs);
     if (f.creature) { rx *= 1.3f; rz *= 1.28f; ry *= 1.05f; }   /* its head is square */
     b.color(f.hat_c);
     switch (f.hat) {
     case HAT_TOP: {
         float y0 = cy + ry * 0.42f, h = 0.17f * s;
-        Ring r[2] = { rg(y0, rx * 1.1f, rz * 1.06f, rz * 1.06f), rg(y0 + h, rx * 1.17f, rz * 1.12f, rz * 1.12f) };
-        loft(b, r, 2, hs, L_FLAT | L_CAPTOP);
-        oval(b, y0 + 0.004f * s, rx * 1.65f, rz * 1.5f, hs, true);
-        b.color(colscale(f.hat_c, 0.7f));
-        oval(b, y0, rx * 1.65f, rz * 1.5f, hs, false);
+        Ring r[2] = { rg(y0, rx * 1.12f, rz * 1.08f, rz * 1.08f), rg(y0 + h, rx * 1.19f, rz * 1.14f, rz * 1.14f) };
+        loft(b, r, 2, hs, L_FLAT | L_CAPTOP, hph, hph + RV_TAU);
+        /* its band */
+        if (b.detail >= 3) {
+            Ring q[2] = { grow(r[0], 0.002f * s), grow(rlerp(r[0], r[1], 0.22f), 0.002f * s) };
+            q[0].y += 0.004f * s;
+            b.color(colscale(f.hat_c, 0.55f));
+            lofts(b, q, 2, hs, hph, L_FLAT);
+        }
+        brim(b, f, y0, rx * 1.65f, rz * 1.5f, hs);
         f.top = y0 + h;
         break;
     }
@@ -1054,11 +1560,9 @@ void build_hat(MB &b, Fig &f)
         float y0 = cy + ry * 0.45f;
         b.push();
         b.translate(0, y0, 0);
-        blob(b, rx * 1.13f, 0.12f * s, rz * 1.1f, hs, b.detail >= 2 ? 3 : 2, RV_PI * 0.5f);
+        blob(b, rx * 1.15f, 0.12f * s, rz * 1.12f, hs, b.detail >= 2 ? 3 : 2, RV_PI * 0.5f);
         b.pop();
-        oval(b, y0 + 0.004f * s, rx * 1.48f, rz * 1.38f, hs, true);
-        b.color(colscale(f.hat_c, 0.7f));
-        oval(b, y0, rx * 1.48f, rz * 1.38f, hs, false);
+        brim(b, f, y0, rx * 1.48f, rz * 1.38f, hs);
         f.top = y0 + 0.12f * s;
         break;
     }
@@ -1074,9 +1578,9 @@ void build_hat(MB &b, Fig &f)
             float y0 = cy + ry * 0.5f;
             b.push();
             b.translate(0, y0, 0);
-            b.cyl(rx * 1.14f, rx * 1.32f, 0.055f * s, hs, 2);
+            b.cyl(rx * 1.14f, rx * 1.32f, 0.066f * s, hs, 2);
             b.pop();
-            f.top = y0 + 0.055f * s;
+            f.top = y0 + 0.066f * s;
         } else {
             float y0 = cy + ry * 0.48f;
             b.push();
@@ -1116,39 +1620,31 @@ void build_hat(MB &b, Fig &f)
         f.top = cy + ry * 1.3f;
         break;
     }
-    case HAT_VEIL: {
-        Ring r[4] = { rg(-0.1f * s, 0.155f * w, 0.08f * w, 0.15f * w, 0, -0.02f * s, 0.1f * s),
-                      rg(cy - 0.1f * ry, rx * 1.2f, rz * 1.12f, rz * 1.22f),
-                      rg(cy + ry * 0.95f, rx * 0.8f, rz * 0.75f, rz * 0.9f),
-                      rg(cy + ry * 1.12f, rx * 0.2f, rz * 0.2f, rz * 0.25f) };
-        loft(b, r, 4, hs, 0, RV_PI * 0.5f + 0.62f, RV_PI * 2.5f - 0.62f, 0, &f.hat2_c);
-        f.top = cy + ry * 1.12f;
+    case HAT_VEIL:
+        head_drape(b, f, 1.2f, 1.12f, 0.62f);
+        break;
+    case HAT_HOOD:
+        head_drape(b, f, 1.36f, 1.3f, 0.58f);
+        break;
+    case HAT_WIMPLE: {
+        /* the white wimple close about the throat and under the chin, the veil over it */
+        b.color(f.hat2_c);
+        Ring g[2] = { rgr(0.0f, f.head_rz * 1.2f - 0.018f * s),
+                      rg(cy - ry * 0.62f, rx * 1.0f, rz * 1.0f, rz * 0.9f) };
+        lofts(b, g, 2, b.segs(8), 0);
+        b.color(f.hat_c);
+        head_drape(b, f, 1.28f, 1.22f, 0.5f);
         break;
     }
     case HAT_WITCH: {
         float y0 = cy + ry * 0.48f;
-        oval(b, y0 + 0.004f * s, 0.21f * s, 0.21f * s, hs, true);
-        b.color(colscale(f.hat_c, 0.6f));
-        oval(b, y0, 0.21f * s, 0.21f * s, hs, false);
-        b.color(f.hat_c);
-        b.push();
-        b.translate(0, y0, 0);
-        b.cyl(rx * 1.12f, 0.05f * s, 0.2f * s, hs, 0);
-        b.translate(0, 0.2f * s, 0);
-        b.rotate_x(-0.5f);
-        b.rotate_z(0.2f);
-        b.cyl(0.05f * s, 0, 0.17f * s, hs, 0);
-        b.pop();
-        f.top = y0 + 0.35f * s;
-        break;
-    }
-    case HAT_HOOD: {
-        Ring r[4] = { rg(-0.03f * s, 0.17f * w, 0.12f * w, 0.155f * w, 0, -0.012f * s, 0.04f * s),
-                      rg(cy - 0.1f * ry, rx * 1.42f, rz * 1.3f, rz * 1.42f),
-                      rg(cy + ry * 1.12f, rx * 0.72f, rz * 0.6f, rz * 1.0f, 0, -0.02f * s),
-                      rg(cy + ry * 1.3f, rx * 0.12f, rz * 0.1f, rz * 0.2f, 0, -rz * 0.75f) };
-        loft(b, r, 4, b.segs(8), 0, RV_PI * 0.5f + 0.58f, RV_PI * 2.5f - 0.58f, 0, &f.hat2_c);
-        f.top = cy + ry * 1.3f;
+        brim(b, f, y0, 0.21f * s, 0.21f * s, hs);
+        /* the cone bends back towards its tip, all one surface */
+        Ring r[3] = { rg(y0, rx * 1.14f, rz * 1.12f, rz * 1.12f),
+                      rg(y0 + 0.2f * s, 0.05f * s, 0.05f * s, 0.05f * s, 0.006f * s, -0.02f * s),
+                      rg(y0 + 0.31f * s, 0.006f * s, 0.006f * s, 0.006f * s, 0.03f * s, -0.1f * s) };
+        lofts(b, r, 3, hs, hph, L_CAPTOP);
+        f.top = y0 + 0.31f * s;
         break;
     }
     case HAT_SOUWESTER: {
@@ -1165,11 +1661,13 @@ void build_hat(MB &b, Fig &f)
     }
     case HAT_HELM: {
         Ring r[2] = { rg(-0.015f * s, rx * 1.42f, rz * 1.3f, rz * 1.22f), rg(cy + ry * 1.04f, rx * 1.36f, rz * 1.24f, rz * 1.18f) };
-        loft(b, r, 2, b.segs(8), L_FLAT | L_CAPTOP);
+        lofts(b, r, 2, hs, hph, L_FLAT | L_CAPTOP);
+        Surf hsf = surf(r, 2, hs, hph);
         b.color(hc(0x101012));
         float ey = cy + 0.12f * ry;
-        panel(b, r, 2, -rx * 0.95f, rx * 0.95f, ey - 0.009f * s, -rx * 0.95f, rx * 0.95f, ey + 0.009f * s, 2, 1, false, 0.004f * s);
-        panel(b, r, 2, -0.006f * s, 0.006f * s, cy - 0.7f * ry, -0.006f * s, 0.006f * s, ey - 0.04f * s, 1, 1, false, 0.004f * s);
+        panel(b, hsf, -rx * 0.95f, rx * 0.95f, ey - 0.009f * s, -rx * 0.95f, rx * 0.95f, ey + 0.009f * s, false, 0.003f * s);
+        b.color(colscale(f.hat_c, 0.8f));
+        panel(b, hsf, -0.007f * s, 0.007f * s, cy - 0.7f * ry, -0.007f * s, 0.007f * s, ey - 0.012f * s, false, 0.003f * s);
         f.top = cy + ry * 1.04f;
         break;
     }
@@ -1177,7 +1675,7 @@ void build_hat(MB &b, Fig &f)
         float y0 = cy + ry * 0.48f, yh = y0 + 0.075f * s, ri = rx * 1.05f, ro = 0.2f * s;
         b.push();
         b.translate(0, y0, 0);
-        blob(b, rx * 1.1f, 0.075f * s, rz * 1.08f, hs, 2, RV_PI * 0.5f);
+        blob(b, rx * 1.12f, 0.075f * s, rz * 1.1f, hs, 2, RV_PI * 0.5f);
         b.pop();
         for (int k = 0; k < 3; ++k) {
             float a0 = RV_PI * 0.5f + RV_TAU * (float)k / 3.0f, a1 = a0 + RV_TAU / 3.0f;
@@ -1191,19 +1689,6 @@ void build_hat(MB &b, Fig &f)
             }
         }
         f.top = yh + 0.008f * s;
-        break;
-    }
-    case HAT_WIMPLE: {
-        b.color(f.hat2_c);
-        Ring g[2] = { rgr(-0.02f * s, f.neck_r * 1.7f), rg(cy - ry * 0.62f, rx * 0.9f, rz * 0.88f, rz * 0.8f) };
-        loft(b, g, 2, hs, 0);
-        b.color(f.hat_c);
-        Ring r[4] = { rg(-0.06f * s, 0.16f * w, 0.09f * w, 0.15f * w, 0, -0.02f * s, 0.06f * s),
-                      rg(cy - 0.05f * ry, rx * 1.26f, rz * 1.12f, rz * 1.3f),
-                      rg(cy + ry * 1.1f, rx * 0.78f, rz * 0.72f, rz * 0.95f),
-                      rg(cy + ry * 1.24f, rx * 0.2f, rz * 0.2f, rz * 0.3f) };
-        loft(b, r, 4, hs, 0, RV_PI * 0.5f + 0.5f, RV_PI * 2.5f - 0.5f, 0, &f.hat2_c);
-        f.top = cy + ry * 1.24f;
         break;
     }
     default:
@@ -1232,69 +1717,115 @@ void build_head(MB &b, Fig &f)
         b.pop();
         build_face(b, f, sg, rings);
     }
+    /* where a mouth would be drawn on the face, clear of what is painted
+     * there; a beard brings it out to its own surface */
+    float my = f.creature ? cy - 0.55f * ry + 0.004f * s : cy - 0.5f * ry;
+    f.mouth = v3(0, my, (f.creature ? rz * 1.0f : rz * face_depth(f, sg, rings, 0, -0.5f)) + 0.0025f);
     if (!covered) build_hair(b, f);
     if (!helm) {
         build_beard(b, f);
         if (f.specs) build_specs(b, f);
     }
     build_hat(b, f);
-    (void)s;
 }
+
 
 /* ------------------------------------------------------- arms and legs */
 
+/* The arm is two parts. The sleeve hangs from a round cap about the
+ * shoulder joint, which turns in place inside the torso's shoulder however
+ * the arm swings; the upper arm and the forearm end in caps about the
+ * elbow, so that it closes whichever way it bends. The forearm's end is
+ * closed by the cuff, out of which comes the hand. */
+struct ArmDims { float ox, ey, wx, wy, wz; };
+
+ArmDims arm_dims(const Fig &f, int side)
+{
+    ArmDims d;
+    d.ox = (float)side * 0.009f * f.s;              /* the elbow, from the shoulder */
+    d.ey = -f.ua;
+    d.wx = (float)side * 0.011f * f.s;              /* the wrist, from the elbow */
+    d.wy = -f.fa * rv_cos(f.bend);
+    d.wz = f.fa * rv_sin(f.bend);
+    return d;
+}
+
+/* the faces of a sleeve: odd, so the right arm's start half a turn round */
+int arm_segs(const MB &b) { return b.segs(5); }
+float arm_ph(int sg, int side) { return side > 0 ? 0.0f : ((sg & 1) ? RV_PI : 0.0f); }
+
+/* the radius of the sleeve at the elbow */
+float elbow_r(const Fig &f)
+{
+    return f.arm_r * (f.sl == SL_WIDE ? 1.18f : f.sl == SL_PUFF ? 0.8f : f.sl == SL_RAGGED ? 0.95f : 0.9f);
+}
+
 void build_arm(MB &b, const Fig &f, int side)
 {
-    float s = f.s, ar = f.arm_r;
-    int sg = b.segs(6);
-    float ox = (float)side * 0.02f * s;
-    float ey = -f.ua, wy = -f.ua - f.fa * rv_cos(f.bend), wz = f.fa * rv_sin(f.bend);
-    float top = 0.008f * s;
-    Ring r[5];
+    float s = f.s, ar = f.arm_r, rc = f.rc;
+    int sg = arm_segs(b);
+    float ph = arm_ph(sg, side);
+    ArmDims d = arm_dims(f, side);
+    float re = elbow_r(f);
+    Ring r[4];
     int n = 0;
-    float rag = 0;
-    switch (f.sl) {
-    case SL_PUFF:
-        r[n++] = rgr(wy, ar * 0.7f, ox, wz);
-        if (b.detail > 0) r[n++] = rgr(ey, ar * 0.82f, ox * 0.45f, 0);
-        r[n++] = rgr(-f.ua * 0.42f, ar * 1.55f, ox * 0.2f, 0);
-        r[n++] = rgr(top, ar * 1.15f);
-        break;
-    case SL_WIDE:
-        r[n++] = rgr(wy + 0.02f * s, ar * 1.85f, ox, wz);
-        if (b.detail > 0) r[n++] = rgr(ey, ar * 1.3f, ox * 0.45f, 0);
-        r[n++] = rgr(top, ar * 1.02f);
-        break;
-    case SL_RAGGED: {
-        float t = 0.55f;
-        r[n++] = rgr(rv_lerp(ey, wy, t), ar * 1.05f, ox * rv_lerp(0.45f, 1.0f, t), wz * t);
-        if (b.detail > 0) r[n++] = rgr(ey, ar * 0.95f, ox * 0.45f, 0);
-        r[n++] = rgr(top, ar);
-        rag = 0.05f * s;
-        Ring fa[2] = { rgr(wy, ar * 0.62f, ox, wz), rgr(rv_lerp(ey, wy, t - 0.15f), ar * 0.72f, ox * rv_lerp(0.45f, 1.0f, t - 0.15f), wz * (t - 0.15f)) };
-        b.color(f.skin);
-        loft(b, fa, 2, sg, 0);
-        break;
-    }
-    default:
-        r[n++] = rgr(wy, ar * 0.78f, ox, wz);
-        if (b.detail > 0) r[n++] = rgr(ey, ar * 0.9f, ox * 0.45f, 0);
-        r[n++] = rgr(top, ar * 0.95f);
-        break;
-    }
+    r[n++] = rgr(d.ey, re, d.ox, 0);
+    if (f.sl == SL_PUFF) {
+        r[n++] = rgr(-f.ua * 0.5f, ar * 1.42f, d.ox * 0.5f, 0);
+        r[n++] = rgr(-0.15f * rc, rc * 1.18f);
+    } else r[n++] = rgr(-0.1f * rc, rc);
     b.color(f.sleeve);
-    loft(b, r, n, sg, L_CAPTOP | (rag > 0 ? L_FLAT : 0), 0, RV_TAU, rag);
+    lofts(b, r, n, sg, ph, L_CAPTOP | L_CAPBOT, 0, rc * 0.78f);
     if (f.pauldron) {
         b.color(f.metal);
         b.push();
         b.translate(0, 0.005f * s, 0);
-        blob(b, ar * 1.55f, ar * 1.25f, ar * 1.45f, b.segs(6), 2, RV_PI * 0.6f);
+        blob(b, rc * 1.42f, rc * 1.12f, rc * 1.32f, b.segs(6), 2, RV_PI * 0.6f);
         b.pop();
+    }
+}
+
+void build_forearm(MB &b, const Fig &f, int side)
+{
+    float s = f.s, ar = f.arm_r;
+    int sg = arm_segs(b);
+    float ph = arm_ph(sg, side);
+    ArmDims d = arm_dims(f, side);
+    float re = elbow_r(f), dome = re * 0.8f;
+    Ring top = rgr(0, re);
+    Ring wrist = rgr(d.wy, ar * (f.sl == SL_PUFF ? 0.7f : 0.78f), d.wx, d.wz);
+    b.color(f.sleeve);
+    if (f.sl == SL_WIDE) {
+        /* a wide sleeve, dark inside */
+        wrist = rgr(d.wy + 0.02f * s, ar * 1.8f, d.wx, d.wz);
+        Ring q[2] = { wrist, top };
+        lofts(b, q, 2, sg, ph, L_CAPTOP, 0, dome);
+        ring_cap(b, wrist, sg, ph, false, colscale(f.sleeve, 0.35f));
+    } else if (f.sl == SL_RAGGED) {
+        /* torn off half way down the forearm, the arm bare below */
+        float t = 0.55f;
+        Ring q[2] = { rgr(d.wy * t, ar * 1.0f, d.wx * t, d.wz * t), top };
+        Col in = colscale(f.sleeve, 0.4f);
+        loft(b, q, 2, sg, L_CAPTOP | L_FLAT, ph, ph + RV_TAU, 0.045f * s, &in, 0, dome);
+        Ring fa[2] = { rgr(d.wy, ar * 0.62f, d.wx, d.wz), rgr(d.wy * (t - 0.2f), ar * 0.74f, d.wx * (t - 0.2f), d.wz * (t - 0.2f)) };
+        b.color(f.skin);
+        lofts(b, fa, 2, sg, ph);
+    } else {
+        Ring q[2] = { wrist, top };
+        lofts(b, q, 2, sg, ph, L_CAPTOP, 0, dome);
+        if (b.detail >= 3) {
+            /* a cuff, the shirt's under a coat's sleeve */
+            V3 u = norm(v3(d.wx, d.wy, d.wz));
+            float cl = 0.016f * s;
+            Ring c[2] = { rgr(d.wy + u.y * cl, wrist.rx * 0.93f, d.wx + u.x * cl, d.wz + u.z * cl), wrist };
+            b.color(f.cuff);
+            lofts(b, c, 2, sg, ph, L_CAPBOT);
+        } else ring_cap(b, wrist, sg, ph, false, f.cuff);
     }
     /* the hand: flat, its palm to the thigh */
     b.color(f.hand);
     b.push();
-    b.translate(ox, wy, wz);
+    b.translate(d.wx, d.wy, d.wz);
     b.rotate_x(-f.bend);
     float k = f.huge ? 1.3f : 1.0f;
     float hw = 0.03f * s * k, ht = 0.015f * s * k, hl = 0.085f * s * k;
@@ -1302,11 +1833,13 @@ void build_arm(MB &b, const Fig &f, int side)
     b.pop();
 }
 
-/* a boot or a foot: heel at z0, toe at z1, lower at the toe */
+/* A shoe or a foot: heel at z0, toe at z1, its heel rising to yh (up into
+ * the trouser or the stocking, which is closed at the bottom) and sloping
+ * down to the toe. */
 void foot(MB &b, float fw, float y0, float yh, float yt, float z0, float z1, bool sole)
 {
-    V3 b0 = v3(-fw, y0, z0), b1 = v3(fw, y0, z0), b2 = v3(fw, y0, z1), b3 = v3(-fw, y0, z1);
-    V3 t0 = v3(-fw, yh, z0), t1 = v3(fw, yh, z0), t2 = v3(fw * 0.85f, yt, z1), t3 = v3(-fw * 0.85f, yt, z1);
+    V3 b0 = v3(-fw, y0, z0), b1 = v3(fw, y0, z0), b2 = v3(fw * 0.9f, y0, z1), b3 = v3(-fw * 0.9f, y0, z1);
+    V3 t0 = v3(-fw * 0.92f, yh, z0 * 0.8f), t1 = v3(fw * 0.92f, yh, z0 * 0.8f), t2 = v3(fw * 0.8f, yt, z1), t3 = v3(-fw * 0.8f, yt, z1);
     if (sole) b.fquad(b0, b1, b2, b3);
     b.fquad(t0, t3, t2, t1);
     b.fquad(b3, b2, t2, t3);
@@ -1318,61 +1851,192 @@ void foot(MB &b, float fw, float y0, float yh, float yt, float z0, float z1, boo
 void build_leg(MB &b, const Fig &f, int side)
 {
     float s = f.s, hy = f.hip_y;
-    int sg = b.segs(6);
-    float top = 0.06f * s, ky = f.knee_l, ay = -hy + f.foot_h * 1.05f;
+    /* a face at the front of each leg, so that the two mirror each other */
+    int sg = b.detail >= 1 ? 5 : 3;
+    float ph = face_ph(sg);
+    float top = 0.02f * s, ky = f.knee_l, ay = -hy + f.foot_h * 1.05f;
+    float hem = ay - 0.012f * s;
     Ring r[3];
+    bool boots = f.ft == FT_TALL || f.ft == FT_GAITER;
     switch (f.lw) {
     case LW_SKIRTED:
-        r[0] = rgr(ay, f.ankle_r * 0.95f);
+        /* stockings, under the skirt */
+        r[0] = rgr(hem, f.ankle_r * 0.95f);
         r[1] = rgr(top, f.thigh_r * 0.9f);
         b.color(f.leg);
-        loft(b, r, 2, sg, 0);
+        lofts(b, r, 2, 4, face_ph(4), L_CAPBOT);
         break;
     case LW_BREECHES:
     case LW_SHORTS: {
         float kb = ky + (f.lw == LW_SHORTS ? 0.05f : -0.03f) * s;
-        r[0] = rgr(kb, f.knee_r * 1.12f);
+        r[0] = rgr(kb, f.knee_r * (f.lw == LW_SHORTS ? 1.12f : 1.04f));
         r[1] = rgr(top, f.thigh_r);
         b.color(f.leg);
-        loft(b, r, 2, sg, 0);
-        if (f.ft != FT_TALL && f.ft != FT_GAITER) {
-            r[0] = rgr(ay, f.ankle_r * 0.8f);
+        lofts(b, r, 2, sg, ph, boots ? 0 : L_CAPBOT);
+        if (!boots) {
+            r[0] = rgr(hem, f.ankle_r * 0.8f);
             r[1] = rgr(kb + 0.02f * s, f.knee_r * 0.92f);
             b.color(f.stock);
-            loft(b, r, 2, sg, 0);
+            lofts(b, r, 2, sg, ph, L_CAPBOT);
         }
         break;
     }
     default: {
-        float fl = f.lw == LW_FLARED ? 1.4f : 1.0f, y0 = ay - 0.01f * s;
+        float fl = f.lw == LW_FLARED ? 1.4f : 1.12f, y0 = hem;
         if (f.rag > 0) {
+            /* torn off above the ankle, the shin bare below */
             y0 = ay + 0.09f * s;
-            Ring sh[2] = { rgr(ay - 0.01f * s, f.ankle_r * 0.72f), rgr(y0 + 0.04f * s, f.ankle_r * 0.85f) };
+            Ring sh[2] = { rgr(hem, f.ankle_r * 0.72f), rgr(y0 + 0.05f * s, f.ankle_r * 0.86f) };
             b.color(f.skin);
-            loft(b, sh, 2, sg, 0);
+            lofts(b, sh, 2, sg, ph, L_CAPBOT);
         }
         int nr = 0;
         r[nr++] = rgr(y0, f.ankle_r * fl);
-        if (fl > 1.0f) r[nr++] = rgr(ky, f.knee_r);
+        if (f.lw == LW_FLARED) r[nr++] = rgr(ky, f.knee_r);
         r[nr++] = rgr(top, f.thigh_r);
         b.color(f.leg);
-        loft(b, r, nr, sg, f.rag > 0 ? L_FLAT : 0, 0, RV_TAU, f.rag * 0.6f);
+        if (f.rag > 0) {
+            Col in = colscale(f.leg, 0.4f);
+            loft(b, r, nr, sg, L_FLAT, ph, ph + RV_TAU, f.rag * 0.6f, &in);
+        } else lofts(b, r, nr, sg, ph, boots ? 0 : L_CAPBOT);
         break;
     }
     }
-    if (f.ft == FT_TALL || f.ft == FT_GAITER) {
+    if (boots) {
+        /* the shaft of a riding boot or a gaiter, closed at its top about the leg */
         float tb = ky + (f.ft == FT_TALL ? 0.03f : -0.02f) * s;
-        r[0] = rgr(ay - 0.01f * s, f.ankle_r * 1.12f);
-        r[1] = rgr(tb, f.knee_r * 1.12f);
+        r[0] = rgr(hem, f.ankle_r * 1.2f);
+        r[1] = rgr(tb, f.knee_r * 1.2f);
         b.color(f.shaft);
-        loft(b, r, 2, sg, 0);
+        lofts(b, r, 2, sg, ph, L_CAPBOT);
+        ring_cap(b, r[1], sg, ph, true, colscale(f.shaft, 0.6f));
     }
     b.color(f.boot);
     float fw = f.foot_w * 0.5f, fh = f.foot_h, fl = f.foot_l;
     if (f.ft == FT_BARE) { fw *= 0.85f; fh *= 0.6f; fl *= 0.92f; }
     if (f.ft == FT_SHOE) fh *= 0.8f;
-    foot(b, fw, -hy, -hy + fh, -hy + fh * 0.55f, -0.055f * s, fl - 0.055f * s, b.detail >= 1);
+    foot(b, fw, -hy, hem + 0.025f * s, -hy + fh * 0.55f, -0.055f * s, fl - 0.055f * s, b.detail >= 3);
     (void)side;
+}
+
+
+/* --------------------------------------- how far the clothes let it move */
+
+/* the depth of a ring in front of (or behind) its centre at x; the middles
+ * of its faces when sg is given, else its corners */
+float ring_depth(const Ring &r, float x, int sg, bool back)
+{
+    float t = x / rv_max(r.rx, 1e-4f);
+    float d = (back ? r.zb : r.zf) * rv_sqrt(rv_max(0.0f, 1.0f - t * t));
+    return sg > 0 ? d * rv_cos(RV_PI / (float)sg) : d;
+}
+
+/* the radius of a leg at height y below the hip */
+float leg_r(const Fig &f, float y)
+{
+    return rv_lerp(f.thigh_r, f.ankle_r * 1.12f, rv_clampf(-y / f.hip_y, 0, 1));
+}
+
+enum { F_FRONT = 1, F_BACK = 2, F_LEGBACK = 4, F_SEAT = 8 };
+
+/* The shears lo..hi (z moved forward by c for each unit below the pivot
+ * at py) under which a garment's rings, squashed by sy about the pivot,
+ * hold a leg swung forward by th: F_FRONT covers the leg's front, F_BACK
+ * covers its back when it and the garment swing back as far, F_LEGBACK
+ * keeps the garment behind the leg's back near the hip (when sitting) and
+ * F_SEAT keeps it outside the seat of the trousers. */
+void shear_range(const Fig &f, const Ring *r, int n, int sg, float py, float sy, float th, int what,
+                 float &lo, float &hi)
+{
+    float m = 0.01f * f.s, t = rv_tan(th), ct = rv_cos(th);
+    lo = 0;
+    hi = 1e6f;
+    float ylo = py + sy * (r[0].y - py), yhi = rv_min(0.0f, py + sy * (r[n - 1].y - py));
+    for (int i = 0; i <= 10; ++i) {
+        float y = rv_lerp(ylo, yhi, (float)i / 10.0f);
+        float d = py - y;
+        if (d < 0.02f * f.s) continue;
+        Ring q = ring_at(r, n, py + (y - py) / sy);
+        float zf = q.cz + ring_depth(q, f.hip_x, sg, false), zb = q.cz - ring_depth(q, f.hip_x, sg, true);
+        float lc = -y * t, rl = leg_r(f, y) / ct;
+        if (what & F_FRONT) lo = rv_max(lo, (lc + rl + m - zf) / d);
+        if (what & F_BACK) lo = rv_max(lo, (zb + lc + rl + m) / d);
+        if (what & F_LEGBACK) hi = rv_min(hi, (lc - rl - m - zb) / d);
+        if ((what & F_SEAT) && f.npr && y >= f.pr[0].y) {
+            Ring p = ring_at(f.pr, f.npr, y);
+            hi = rv_min(hi, (-ring_depth(p, f.hip_x, 0, true) - m - zb) / d);
+            if (what & F_BACK) hi = rv_min(hi, (zf - ring_depth(p, f.hip_x, 0, false) - m) / d);
+        }
+    }
+}
+
+/* how the legs, the arms and the clothes may move, worked out once */
+void motion_limits(CharModel *cm, const Fig &f)
+{
+    float L = f.hip_y;
+    cm->stride = 0.62f;
+    cm->flap_k = 0;
+    cm->arm_back = 3.2f;
+    cm->arm_out_max = 2.0f;
+    cm->sit_leg = rv_acos(0.55f);
+    cm->sit_k = 0;
+    cm->arm_rest = f.nskr ? 0.13f : f.nfr ? 0.1f : 0.06f;
+    if (f.nskr) {
+        float py = f.sk_y;
+        cm->skirt_len = py - f.skr[0].y;
+        float lo, hi, th = 0.62f;
+        for (; th > 0.1f; th -= 0.02f) {
+            shear_range(f, f.skr, f.nskr, f.ssg, py, 1.0f, th, F_FRONT | F_BACK, lo, hi);
+            if (lo <= 0.001f) break;
+        }
+        cm->stride = th;
+        /* sitting: the legs as far forward as the skirt, drawn forward over
+         * them, can hold, the hem resting on the ground */
+        for (th = 0.99f; th > 0.4f; th -= 0.03f) {
+            float sy = (cm->skirt_len - L * (1.0f - rv_cos(th))) / cm->skirt_len;
+            shear_range(f, f.skr, f.nskr, f.ssg, py, sy, th, F_FRONT | F_LEGBACK, lo, hi);
+            if (lo <= hi) break;
+        }
+        cm->sit_leg = th;
+        cm->sit_k = lo + rv_min(0.08f, (hi - lo) * 0.3f);
+    }
+    if (f.ct == CT_CLOAK) {
+        /* the legs stride out of its open front but must not push out its back */
+        float lo, hi, th = cm->stride;
+        for (; th > 0.1f; th -= 0.02f) {
+            shear_range(f, f.cr, 2, 12, 0, 1.0f, th, F_BACK, lo, hi);
+            if (lo <= 0.001f) break;
+        }
+        cm->stride = th;
+        cm->arm_back = 0.2f;
+        cm->arm_out_max = 0.14f;
+        cm->arm_rest = 0.08f;
+    }
+    if (f.nfr) {
+        int what = 0, sit = 0;
+        switch (f.ct) {
+        case CT_FROCK:
+        case CT_JACKET: what = F_FRONT | F_BACK | F_SEAT; sit = F_FRONT | F_SEAT; break;
+        case CT_TAILS: what = F_BACK; break;
+        case CT_TABARD: what = F_FRONT; sit = F_FRONT; break;
+        default: what = F_FRONT; sit = F_FRONT; break;
+        }
+        float lo = 0, hi = 0, th = cm->stride;
+        for (; th > 0.12f; th -= 0.02f) {
+            shear_range(f, f.fr, f.nfr, 0, f.fl_y, 1.0f, th, what, lo, hi);
+            if (lo <= hi) break;
+        }
+        cm->stride = th;
+        cm->flap_k = lo / rv_tan(th);
+        if (sit) {
+            for (th = 0.99f; th > 0.4f; th -= 0.03f) {
+                shear_range(f, f.fr, f.nfr, 0, f.fl_y, 1.0f, th, sit, lo, hi);
+                if (lo <= hi) break;
+            }
+            cm->sit_leg = th;
+            cm->sit_k = lo + rv_min(0.05f, (hi - lo) * 0.3f);
+        }
+    }
 }
 
 /* -------------------------------------------------------- random looks */
@@ -1701,6 +2365,15 @@ void char_build(CharModel *cm, const Look &lk)
     b.color(col(1, 1, 1, 1));
     Fig f;
     fig_setup(f, lk);
+    f.tsg = esegs(b, 8);
+    f.tph = face_ph(f.tsg);
+    f.ssg = esegs(b, 10);
+    f.sph = face_ph(f.ssg);
+    if (f.sk == SK_NONE) seat_rings(f);
+    torso_rings(f, b.detail);
+    skirt_rings(f, b.detail);
+    flap_rings(f);
+    if (f.ct == CT_CLOAK) cloak_rings(f);
     rv_memset(cm, 0, sizeof *cm);
     cm->pivot[PART_BODY] = v3(0, f.hip_y, 0);
     cm->pivot[PART_HEAD] = v3(0, f.neck_y, 0);
@@ -1708,13 +2381,34 @@ void char_build(CharModel *cm, const Look &lk)
     cm->pivot[PART_ARM_R] = v3(-f.sh_x, f.sh_y, 0);
     cm->pivot[PART_LEG_L] = v3(f.hip_x, f.hip_y, 0);
     cm->pivot[PART_LEG_R] = v3(-f.hip_x, f.hip_y, 0);
-    cm->skirt = f.sk == SK_BELL || f.sk == SK_ROBE || f.sk == SK_GOWN;
+    cm->pivot[PART_SKIRT] = v3(0, f.hip_y + f.sk_y, 0);
+    cm->pivot[PART_FLAP_L] = v3(0, f.hip_y + f.fl_y, 0);
+    cm->pivot[PART_FLAP_R] = cm->pivot[PART_FLAP_L];
+    for (int i = 0; i < 2; ++i) {
+        ArmDims d = arm_dims(f, i ? -1 : 1);
+        cm->pivot[PART_FOREARM_L + i] = cm->pivot[PART_ARM_L + i] + v3(d.ox, d.ey, 0);
+    }
+    cm->skirt = f.nskr > 0 && f.sk != SK_SHORT;
+    cm->flaps_fb = f.ct == CT_TABARD || f.ct == CT_APRON;
+    cm->tails = f.ct == CT_TAILS;
+    motion_limits(cm, f);
+    /* hair down the back, or a hood or a veil, would swing into the
+     * shoulders: the head turns less and the shoulders turn with it */
+    bool drape = f.hat == HAT_HOOD || f.hat == HAT_VEIL || f.hat == HAT_WIMPLE;
+    bool curtain = !drape && !f.creature && (f.hair == HAIR_LONG || (f.hair == HAIR_WILD && f.woman));
+    cm->turn_max = curtain ? 0.55f : drape ? 0.65f : 1.2f;
     b.reset(); build_body(b, f); b.finish(&cm->part[PART_BODY]);
     b.reset(); build_head(b, f); b.finish(&cm->part[PART_HEAD]);
+    cm->mouth = f.mouth;
     b.reset(); build_arm(b, f, 1); b.finish(&cm->part[PART_ARM_L]);
     b.reset(); build_arm(b, f, -1); b.finish(&cm->part[PART_ARM_R]);
+    b.reset(); build_forearm(b, f, 1); b.finish(&cm->part[PART_FOREARM_L]);
+    b.reset(); build_forearm(b, f, -1); b.finish(&cm->part[PART_FOREARM_R]);
     b.reset(); build_leg(b, f, 1); b.finish(&cm->part[PART_LEG_L]);
     b.reset(); build_leg(b, f, -1); b.finish(&cm->part[PART_LEG_R]);
+    b.reset(); build_skirt(b, f); b.finish(&cm->part[PART_SKIRT]);
+    b.reset(); build_flap(b, f, 1); b.finish(&cm->part[PART_FLAP_L]);
+    b.reset(); build_flap(b, f, -1); b.finish(&cm->part[PART_FLAP_R]);
     b.reset();
     cm->height = f.neck_y + f.top;
 }
@@ -1730,14 +2424,18 @@ void char_free(CharModel *cm)
 namespace {
 
 /* Angles for each joint. Swings are forward-positive; out turns a limb
- * away from the body, in turns a raised arm toward the middle. */
+ * away from the body, in turns a raised arm toward the middle, and the
+ * elbow bends the forearm forward from where it hangs. */
 struct Joints {
     float root_y, root_pitch;
     float lean, twist, roll;          /* the body about the hips */
     float nod, turn, tilt;            /* the head */
-    float arm_swing[2], arm_out[2], arm_in[2];
+    float arm_swing[2], arm_out[2], arm_in[2], elbow[2];
     float leg_swing[2], leg_out[2];
+    float skirt_k, skirt_sy;          /* the skirt drawn forward and squashed (sitting, kneeling) */
+    float flap_k;                     /* the coat's skirts drawn forward over the thighs (sitting) */
     bool plant;                       /* lower the body until a foot is on the ground */
+    bool free_legs;                   /* the legs are not walking (kneeling, sitting, lying) */
 };
 
 float ease(float t) { return rv_smooth(t); }
@@ -1748,20 +2446,55 @@ M4 limb(float swing, float out, float in, int side)
     return M4::rot_y(-sd * in) * M4::rot_z(sd * out) * M4::rot_x(-swing);
 }
 
-} /* namespace */
-
-void char_draw(const CharModel *cm, const M4 &world, const Pose &p, int flags, const float *tint)
+/* Below its pivot, a garment hung from the body: it hangs straight down
+ * whichever way the body leans (lean), then is drawn forward by c for each
+ * unit down and squashed by sy. */
+M4 hang(float lean, float c, float sy)
 {
-    if (!cm) return;
+    M4 a = M4::identity();
+    a.m[5] = rv_cos(lean);
+    a.m[6] = -rv_sin(lean);
+    M4 e = M4::identity();
+    e.m[5] = sy;
+    e.m[6] = -c;
+    return a * e;
+}
+
+/* an arm held in a pose: swing, out, in, elbow, eased in from hanging */
+void hold_arm(Joints &j, int i, float e, float rest, float swing, float out, float in, float elbow)
+{
+    j.arm_swing[i] = swing * e;
+    j.arm_out[i] = rv_lerp(rest, out, e);
+    j.arm_in[i] = in * e;
+    j.elbow[i] = rv_lerp(0.04f, elbow, e);
+}
+
+/* -1 .. 1 and back over a period, resting at each end: a slow look about */
+float sweep(float u)
+{
+    u -= rv_floor(u);
+    if (u < 0.2f) return -1.0f;
+    if (u < 0.45f) return -1.0f + 2.0f * ease((u - 0.2f) / 0.25f);
+    if (u < 0.7f) return 1.0f;
+    if (u < 0.95f) return 1.0f - 2.0f * ease((u - 0.7f) / 0.25f);
+    return -1.0f;
+}
+
+/* the joints of a pose, as char_draw and char_mouth both see them */
+void pose_joints(const CharModel *cm, const Pose &p, Joints &j)
+{
     float t = p.t > 0 ? p.t : 0.0f, ph = p.phase - rv_floor(p.phase);
     float L = cm->pivot[PART_LEG_L].y;
     if (L < 0.2f) L = 0.2f;
     float k = L / 0.875f;          /* size against a man of average height */
     float cyc = RV_TAU * ph, sw = rv_sin(cyc);
-    Joints j;
+    float st = cm->stride > 0.05f ? cm->stride : 0.62f;
+    float ein = ease(rv_min(t / 0.4f, 1.0f));   /* easing in from standing */
     rv_memset(&j, 0, sizeof j);
-    float rest = cm->skirt ? 0.13f : 0.06f;
+    float rest = cm->arm_rest > 0 ? cm->arm_rest : 0.06f;
     j.arm_out[0] = j.arm_out[1] = rest;
+    j.elbow[0] = j.elbow[1] = 0.04f;
+    j.skirt_sy = 1.0f;
     j.plant = true;
 
     switch (p.act) {
@@ -1776,11 +2509,13 @@ void char_draw(const CharModel *cm, const M4 &world, const Pose &p, int flags, c
         break;
     }
     case ACT_WALK: {
-        float a = cm->skirt ? 0.2f : 0.38f, b = cm->skirt ? 0.16f : 0.32f;
+        float a = rv_min(0.38f, st), b = cm->skirt ? 0.16f : 0.32f;
         j.leg_swing[0] = a * sw;
         j.leg_swing[1] = -a * sw;
         j.arm_swing[0] = -b * sw;
         j.arm_swing[1] = b * sw;
+        j.elbow[0] = 0.12f + 0.3f * rv_max(j.arm_swing[0], 0.0f);
+        j.elbow[1] = 0.12f + 0.3f * rv_max(j.arm_swing[1], 0.0f);
         j.lean = 0.04f;
         j.twist = 0.07f * sw;
         j.turn = -0.07f * sw;
@@ -1788,11 +2523,12 @@ void char_draw(const CharModel *cm, const M4 &world, const Pose &p, int flags, c
         break;
     }
     case ACT_RUN: {
-        float a = cm->skirt ? 0.32f : 0.6f, b = cm->skirt ? 0.5f : 0.75f;
+        float a = rv_min(0.6f, st), b = cm->skirt ? 0.5f : 0.75f;
         j.leg_swing[0] = a * sw;
         j.leg_swing[1] = -a * sw;
-        j.arm_swing[0] = 0.3f - b * sw;
-        j.arm_swing[1] = 0.3f + b * sw;
+        j.arm_swing[0] = 0.15f - b * sw;
+        j.arm_swing[1] = 0.15f + b * sw;
+        j.elbow[0] = j.elbow[1] = 1.15f;
         j.arm_out[0] = j.arm_out[1] = rest + 0.08f;
         j.lean = cm->skirt ? 0.12f : 0.22f;
         j.nod = -0.12f;
@@ -1801,12 +2537,13 @@ void char_draw(const CharModel *cm, const M4 &world, const Pose &p, int flags, c
         break;
     }
     case ACT_SNEAK: {
-        float a = 0.24f;
+        float a = rv_min(0.24f, st);
         j.leg_swing[0] = 0.05f + a * sw;
         j.leg_swing[1] = 0.05f - a * sw;
         j.leg_out[0] = j.leg_out[1] = 0.1f;
-        j.arm_swing[0] = 0.45f - 0.1f * sw;
-        j.arm_swing[1] = 0.45f + 0.1f * sw;
+        j.arm_swing[0] = 0.4f - 0.1f * sw;
+        j.arm_swing[1] = 0.4f + 0.1f * sw;
+        j.elbow[0] = j.elbow[1] = 0.8f;
         j.arm_out[0] = j.arm_out[1] = rest + 0.12f;
         j.lean = 0.42f;
         j.nod = -0.34f;
@@ -1814,13 +2551,20 @@ void char_draw(const CharModel *cm, const M4 &world, const Pose &p, int flags, c
         break;
     }
     case ACT_TALK: {
-        int a = ((int)(t / 2.7f)) & 1;
-        j.arm_swing[a] = 0.55f + 0.22f * rv_sin(t * 2.9f) + 0.08f * rv_sin(t * 5.3f);
-        j.arm_out[a] = rest + 0.1f;
-        j.arm_in[a] = 0.15f;
-        j.nod = 0.05f * rv_sin(t * 3.7f);
-        j.turn = 0.12f * rv_sin(t * 0.8f);
-        j.lean = 0.02f;
+        /* talking with the hands, now one, now the other, handing over
+         * smoothly, the hands coming up before the chest; the head nods,
+         * turns and tilts a little, as to someone in front */
+        float h = rv_sin(RV_TAU * t / 6.4f);
+        for (int i = 0; i < 2; ++i) {
+            float g = ease(rv_clampf(0.5f + (i ? h : -h) * 1.6f, 0, 1)) * ein, q = i ? 1.7f : 0.0f;
+            hold_arm(j, i, g, rest, 0.5f + 0.1f * rv_sin(t * 2.9f + q) + 0.04f * rv_sin(t * 5.3f + q), rest + 0.1f,
+                     0.2f, 1.2f + 0.25f * rv_sin(t * 2.3f + 1.0f + q));
+        }
+        j.nod = (0.04f * rv_sin(t * 3.7f) + 0.02f * rv_sin(t * 1.3f)) * ein;
+        j.turn = 0.1f * rv_sin(t * 0.8f) * ein;
+        j.tilt = 0.035f * rv_sin(t * 0.6f + 0.5f) * ein;
+        j.twist = 0.03f * h * ein;
+        j.lean = 0.02f * ein;
         break;
     }
     case ACT_PUNCH: {
@@ -1829,9 +2573,11 @@ void char_draw(const CharModel *cm, const M4 &world, const Pose &p, int flags, c
         j.arm_swing[1] = 0.5f + 1.05f * e;
         j.arm_in[1] = 0.18f;
         j.arm_out[1] = 0.05f;
-        j.arm_swing[0] = 1.0f;
-        j.arm_in[0] = 0.35f;
+        j.elbow[1] = rv_lerp(1.3f, -0.2f, e);
+        j.arm_swing[0] = 0.7f;
+        j.arm_in[0] = 0.4f;
         j.arm_out[0] = 0.1f;
+        j.elbow[0] = 1.6f;
         j.twist = 0.3f * e;
         j.turn = -0.25f * e;
         j.lean = 0.1f + 0.08f * e;
@@ -1847,6 +2593,7 @@ void char_draw(const CharModel *cm, const M4 &world, const Pose &p, int flags, c
         j.arm_swing[0] = j.arm_swing[1] = a;
         j.arm_in[0] = j.arm_in[1] = 0.32f;
         j.arm_out[0] = j.arm_out[1] = 0;
+        j.elbow[0] = j.elbow[1] = 0.25f;
         j.lean = lean;
         j.nod = -0.3f * lean;
         j.leg_swing[0] = 0.2f;
@@ -1859,6 +2606,7 @@ void char_draw(const CharModel *cm, const M4 &world, const Pose &p, int flags, c
         j.arm_swing[1] = 2.0f * e;
         j.arm_in[1] = 0.1f * e;
         j.arm_out[1] = rest * (1.0f - e);
+        j.elbow[1] = rv_lerp(0.04f, -0.2f, e);
         j.lean = 0.06f * e;
         j.nod = -0.2f * e;
         break;
@@ -1866,37 +2614,49 @@ void char_draw(const CharModel *cm, const M4 &world, const Pose &p, int flags, c
     case ACT_KNEEL:
     case ACT_PRAY: {
         float e = ease(t / 0.6f);
+        float drop = (L * 0.5f - 0.06f * k) * e;
         j.plant = false;
-        j.root_y = -(L * 0.5f - 0.06f * k) * e;
+        j.free_legs = true;
+        j.root_y = -drop;
         j.leg_swing[0] = j.leg_swing[1] = -0.1f * e;
         j.lean = 0.05f * e;
         j.arm_swing[0] = j.arm_swing[1] = 0.15f * e;
+        j.elbow[0] = j.elbow[1] = 0.04f + 0.25f * e;
+        if (cm->skirt_len > 0) j.skirt_sy = rv_max(0.3f, (cm->skirt_len - drop) / cm->skirt_len);
         if (p.act == ACT_PRAY) {
-            j.arm_swing[0] = j.arm_swing[1] = 1.05f * e;
-            j.arm_in[0] = j.arm_in[1] = 0.42f * e;
-            j.arm_out[0] = j.arm_out[1] = rest * (1.0f - e);
+            /* hands together before the breast */
+            for (int i = 0; i < 2; ++i) hold_arm(j, i, e, rest, 0.4f, 0.25f, 0.8f, 1.85f);
             j.nod = 0.35f * e;
             j.lean = 0.08f * e;
         }
         break;
     }
     case ACT_SIT: {
-        float e = ease(t / 0.5f), hs = 0.55f;
+        float e = ease(t / 0.5f), th = cm->sit_leg > 0.1f ? cm->sit_leg : rv_acos(0.55f), hs = rv_cos(th);
+        float drop = L * (1.0f - hs) * e;
         j.plant = false;
-        j.root_y = -L * (1.0f - hs) * e;
-        j.leg_swing[0] = j.leg_swing[1] = rv_acos(hs) * e;
+        j.free_legs = true;
+        j.root_y = -drop;
+        j.leg_swing[0] = j.leg_swing[1] = th * e;
         j.leg_out[0] = j.leg_out[1] = 0.06f * e;
         j.lean = -0.05f * e;
-        j.arm_swing[0] = j.arm_swing[1] = 0.45f * e;
+        j.arm_swing[0] = j.arm_swing[1] = 0.4f * e;
+        j.elbow[0] = j.elbow[1] = 0.04f + 0.5f * e;
         j.arm_out[0] = j.arm_out[1] = rest * (1.0f - e) + 0.04f;
+        if (cm->skirt_len > 0) {
+            j.skirt_sy = (cm->skirt_len - drop) / cm->skirt_len;
+            j.skirt_k = cm->sit_k * e;
+        } else j.flap_k = cm->sit_k * e;
         break;
     }
     case ACT_DEAD: {
         float e = ease(t / 0.7f);
         j.plant = false;
+        j.free_legs = true;
         j.root_pitch = -RV_PI * 0.5f * e;
         j.root_y = 0.11f * k * e;
         j.arm_out[0] = j.arm_out[1] = rest + 0.45f * e;
+        j.elbow[0] = j.elbow[1] = 0.04f + 0.1f * e;
         j.leg_out[0] = j.leg_out[1] = 0.07f * e;
         j.turn = 0.5f * e;
         break;
@@ -1908,11 +2668,103 @@ void char_draw(const CharModel *cm, const M4 &world, const Pose &p, int flags, c
         j.leg_out[0] = j.leg_out[1] = 0.03f;
         j.arm_out[0] = j.arm_out[1] = 0.38f + 0.05f * rv_sin(t * 1.1f);
         j.arm_swing[0] = j.arm_swing[1] = 0.25f;
+        j.elbow[0] = j.elbow[1] = 0.3f;
         j.lean = 0.05f;
         j.roll = 0.04f * rv_sin(t * 0.9f);
         j.nod = 0.1f;
         break;
     }
+    case ACT_LOOK: {
+        /* the head goes slowly round to one side, rests, and round to the other */
+        float a = 0.9f * sweep(t / 9.0f + 0.325f) * ein;
+        j.turn = a;
+        j.twist = 0.18f * a;
+        j.nod = -0.04f * ein + 0.02f * rv_sin(t * 0.7f);
+        j.lean = 0.01f * rv_sin(t * 1.9f);
+        j.arm_swing[0] = j.arm_swing[1] = 0.03f * rv_sin(t * 1.9f + 0.6f);
+        break;
+    }
+    case ACT_WAVE: {
+        /* the right hand raised high, waving from the elbow */
+        hold_arm(j, 1, ein, rest, 1.5f, -0.1f, -1.0f, 1.55f + 0.32f * rv_sin(t * RV_TAU * 2.0f) * ein);
+        j.arm_swing[0] = 0.03f * rv_sin(t * 1.9f);
+        j.roll = 0.03f * ein;
+        j.lean = -0.02f * ein;
+        j.nod = -0.05f * ein;
+        j.turn = 0.08f * rv_sin(t * 0.6f);
+        break;
+    }
+    case ACT_POINT: {
+        /* the right arm straight out ahead, the right shoulder brought round */
+        float d = 0.02f * rv_sin(t * 0.9f);
+        hold_arm(j, 1, ein, rest, 1.5f + d, 0, 0.1f, -0.2f);
+        j.twist = 0.12f * ein;
+        j.turn = -0.12f * ein;
+        j.nod = -0.03f * ein;
+        j.lean = 0.03f * ein;
+        j.leg_swing[1] = 0.1f * ein;
+        j.leg_swing[0] = -0.05f * ein;
+        break;
+    }
+    case ACT_FOLD: {
+        /* arms folded, the right forearm over the left, weight on the left leg */
+        float br = rv_sin(t * 1.7f);
+        hold_arm(j, 0, ein, rest, 0.15f + 0.01f * br, 0.5f, 1.35f, 1.4f);
+        hold_arm(j, 1, ein, rest, 0.2f + 0.01f * br, 0.6f, 1.3f, 1.45f);
+        j.roll = (0.035f + 0.008f * rv_sin(t * 0.5f)) * ein;
+        j.leg_out[1] = 0.07f * ein;
+        j.leg_swing[1] = 0.06f * ein;
+        j.turn = 0.25f * rv_sin(t * 0.21f) * ein;
+        j.nod = 0.03f * ein;
+        j.lean = -0.015f * ein;
+        break;
+    }
+    case ACT_SCOLD: {
+        /* leaning in, the right forearm up, the finger shaking */
+        hold_arm(j, 1, ein, rest, 0.5f, 0.2f, 0.15f, 1.85f + 0.12f * rv_sin(t * RV_TAU * 3.0f) * ein);
+        hold_arm(j, 0, ein, rest, -0.12f, 0.3f, 0, 0.3f);
+        j.lean = 0.14f * ein;
+        j.nod = (0.08f + 0.04f * rv_sin(t * RV_TAU * 1.5f)) * ein;
+        j.twist = 0.1f * ein;
+        j.turn = -0.1f * ein;
+        j.leg_swing[1] = 0.12f * ein;
+        j.leg_swing[0] = -0.08f * ein;
+        break;
+    }
+    case ACT_WORK: {
+        /* bent over the work, the hands going in turn */
+        float c = rv_sin(t * RV_TAU * 0.6f) * ein;
+        hold_arm(j, 0, ein, rest, 0.25f + 0.08f * c, 0.2f, 0.6f, 0.85f + 0.15f * c);
+        hold_arm(j, 1, ein, rest, 0.25f - 0.08f * c, 0.2f, 0.6f, 0.85f - 0.15f * c);
+        j.lean = (0.26f + 0.02f * rv_sin(t * RV_TAU * 0.3f)) * ein;
+        j.nod = 0.3f * ein;
+        j.leg_out[0] = j.leg_out[1] = 0.04f * ein;
+        break;
+    }
+    case ACT_MOURN: {
+        /* head bowed, the hands clasped low before the body, swaying a little */
+        for (int i = 0; i < 2; ++i) hold_arm(j, i, ein, rest, 0.05f, 0.35f, 1.25f, 0.65f);
+        j.nod = 0.42f * ein;
+        j.lean = (0.06f + 0.01f * rv_sin(t * 0.3f)) * ein;
+        j.roll = 0.02f * rv_sin(t * 0.45f) * ein;
+        break;
+    }
+    }
+
+    /* what the clothes allow: a long skirt or a cloak shortens the stride,
+     * and a cloak keeps hanging arms from swinging back or out through it;
+     * a head that may not turn so far takes the shoulders round with it */
+    {
+        float tm = cm->turn_max, ex = j.turn - rv_clampf(j.turn, -tm, tm);
+        float cap = rv_max(rv_fabs(j.twist), 0.32f);
+        j.turn -= ex;
+        j.twist = rv_clampf(j.twist + ex, -cap, cap);
+    }
+    for (int i = 0; i < 2; ++i) {
+        if (!j.free_legs) j.leg_swing[i] = rv_clampf(j.leg_swing[i], -st, st);
+        if (j.arm_swing[i] < -cm->arm_back) j.arm_swing[i] = -cm->arm_back;
+        if (j.arm_swing[i] < 0.6f && j.elbow[i] < 0.6f && j.arm_out[i] > cm->arm_out_max) j.arm_out[i] = cm->arm_out_max;
+        j.elbow[i] = rv_clampf(j.elbow[i], -0.22f, 2.4f);
     }
 
     /* keep the lower foot (heel or toe) on the ground */
@@ -1925,18 +2777,75 @@ void char_draw(const CharModel *cm, const M4 &world, const Pose &p, int flags, c
         }
         j.root_y -= lo;
     }
+}
 
-    M4 root = world * M4::translate(0, j.root_y, 0) * M4::rot_x(j.root_pitch);
+M4 root_matrix(const M4 &world, const Joints &j)
+{
+    return world * M4::translate(0, j.root_y, 0) * M4::rot_x(j.root_pitch);
+}
+
+M4 body_matrix(const CharModel *cm, const M4 &root, const Joints &j)
+{
+    return root * M4::translate(cm->pivot[PART_BODY]) * M4::rot_y(j.twist) * M4::rot_x(j.lean) * M4::rot_z(j.roll);
+}
+
+M4 head_matrix(const CharModel *cm, const M4 &body, const Joints &j)
+{
+    return body * M4::translate(cm->pivot[PART_HEAD] - cm->pivot[PART_BODY]) * M4::rot_y(j.turn) * M4::rot_x(j.nod) *
+           M4::rot_z(j.tilt);
+}
+
+} /* namespace */
+
+void char_draw(const CharModel *cm, const M4 &world, const Pose &p, int flags, const float *tint)
+{
+    if (!cm) return;
+    Joints j;
+    pose_joints(cm, p, j);
+    M4 root = root_matrix(world, j);
     V3 bp = cm->pivot[PART_BODY];
-    M4 body = root * M4::translate(bp) * M4::rot_y(j.twist) * M4::rot_x(j.lean) * M4::rot_z(j.roll);
+    M4 body = body_matrix(cm, root, j);
     M4 m = body;
     cm->part[PART_BODY].draw(&m, flags, tint);
-    m = body * M4::translate(cm->pivot[PART_HEAD] - bp) * M4::rot_y(j.turn) * M4::rot_x(j.nod) * M4::rot_z(j.tilt);
+    m = head_matrix(cm, body, j);
     cm->part[PART_HEAD].draw(&m, flags, tint);
     for (int i = 0; i < 2; ++i) {
-        m = body * M4::translate(cm->pivot[PART_ARM_L + i] - bp) * limb(j.arm_swing[i], j.arm_out[i], j.arm_in[i], i);
-        cm->part[PART_ARM_L + i].draw(&m, flags, tint);
+        M4 ua = body * M4::translate(cm->pivot[PART_ARM_L + i] - bp) * limb(j.arm_swing[i], j.arm_out[i], j.arm_in[i], i);
+        cm->part[PART_ARM_L + i].draw(&ua, flags, tint);
+        m = ua * M4::translate(cm->pivot[PART_FOREARM_L + i] - cm->pivot[PART_ARM_L + i]) * M4::rot_x(-j.elbow[i]);
+        cm->part[PART_FOREARM_L + i].draw(&m, flags, tint);
         m = root * M4::translate(cm->pivot[PART_LEG_L + i]) * limb(j.leg_swing[i], j.leg_out[i], 0, i);
         cm->part[PART_LEG_L + i].draw(&m, flags, tint);
     }
+    if (cm->part[PART_SKIRT].n) {
+        m = body * M4::translate(cm->pivot[PART_SKIRT] - bp) * hang(j.lean, j.skirt_k, j.skirt_sy);
+        cm->part[PART_SKIRT].draw(&m, flags, tint);
+    }
+    if (cm->part[PART_FLAP_L].n || cm->part[PART_FLAP_R].n) {
+        /* a coat's skirts follow the legs, a tabard's front the leg that is
+         * ahead and its back the one behind, tails only the leg behind */
+        float s0 = j.leg_swing[0], s1 = j.leg_swing[1];
+        float c[2];
+        if (cm->flaps_fb) {
+            c[0] = rv_tan(rv_max(rv_max(s0, s1), 0.0f));
+            c[1] = rv_tan(rv_min(rv_min(s0, s1), 0.0f));
+        } else {
+            c[0] = rv_tan(cm->tails ? rv_min(s0, 0.0f) : s0);
+            c[1] = rv_tan(cm->tails ? rv_min(s1, 0.0f) : s1);
+        }
+        for (int i = 0; i < 2; ++i) {
+            float sk = cm->flap_k * c[i];
+            if (j.flap_k > 0 && !cm->tails && !(cm->flaps_fb && i == 1)) sk = j.flap_k;
+            m = body * M4::translate(cm->pivot[PART_FLAP_L + i] - bp) * hang(j.lean, sk, 1.0f);
+            cm->part[PART_FLAP_L + i].draw(&m, flags, tint);
+        }
+    }
+}
+
+M4 char_mouth(const CharModel *cm, const M4 &world, const Pose &p)
+{
+    if (!cm) return world;
+    Joints j;
+    pose_joints(cm, p, j);
+    return head_matrix(cm, body_matrix(cm, root_matrix(world, j), j), j) * M4::translate(cm->mouth);
 }

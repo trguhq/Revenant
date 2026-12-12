@@ -11,19 +11,1046 @@
 # {island}, {village}, {church}, {place} (a place's name), {spot} (a thing
 # there, "the sundial"), {item} (a thing, bare: "brass key"), {item.a}
 # ("a brass key"), {code}, {menace}, {vehicle}, {vehicle_place}.
+#
+# {menace} may be one thing or many ("the kelpie", "the sharks"): give it a
+# verb that agrees with both ("will", "can", "came").
+# "rest" is sitting up awake, by a fire or in a chair: nobody sleeps here.
 
 @life default
 
+# ---------------------------------------------------------- busy at
+doing.pray: Our Father, which art in heaven... and on {island}, I hope, as well.
+doing.pray: Lord, keep the boats. Lord, keep the dead where they are put.
+doing.pray: Forgive us our trespasses. Some of us have more than others.
+doing.pray: A moment, if you please. I am nearly at the amen.
+doing.pray: Lighten our darkness, we beseech thee. It is very dark here, Lord.
+doing.pray: I keep a vigil. Somebody must, on nights like these.
+doing.mourn: He used to stand just there. Just there.
+doing.mourn: They tell me it gets easier. They lie, kindly.
+doing.mourn: I bring flowers. The wind takes them. I bring more.
+doing.mourn: Gone a year, and I still set the table for two.
+doing.mourn: Forgive me. I was speaking to someone who isn't here.
+doing.tend: Weeds again. The dead have no gardeners but us.
+doing.tend: There. Neater. Not that anyone notices.
+doing.tend: Everything on this island wants tending, or it goes back to the sea.
+doing.tend: Mind where you tread; I've only just set that straight.
+doing.tend: A little water, a little patience. That's all most things need.
+doing.work: Can't stop. Work doesn't do itself, more's the pity.
+doing.work: Hands are busy; ears are free. Say what you've come to say.
+doing.work: Nearly done. I've been nearly done since morning.
+doing.work: If I stop now I'll not start again. Talk while I work, if you must.
+doing.work: There's always something wants mending on {island}.
+doing.work: Sun up, sun down, and the work in the middle.
+doing.fish: Hush. You'll put them off.
+doing.fish: Nothing yet. Nothing since Tuesday.
+doing.fish: Something's nibbling. Or something's laughing at me.
+doing.fish: The sea gives and the sea takes. Today it's only taking bait.
+doing.fish: Fish bite best in the dark. So do other things.
+doing.watch: See the colour of that water? Weather coming.
+doing.watch: I watch. It's a thing to do, out here, and cheaper than gin.
+doing.watch: A sail -- no. A gull. It's always a gull.
+doing.watch: Look long enough at the sea and it looks back.
+doing.watch: Something moved out there. There. Gone now.
+doing.watch: Lights on the water again tonight. No boat carries lights like those.
+doing.read: One moment -- let me finish the page.
+doing.read: Hm? I didn't hear you come. It's a good book, this.
+doing.read: The print's very small, and the candle's very poor.
+doing.read: I have read this one four times. There are only six books on {island}.
+doing.drink: One more. For the cold. And one for the dark.
+doing.drink: Your health. Somebody's got to have it.
+doing.drink: Pull up a stool, if you're stopping. Don't, if you're preaching.
+doing.drink: It warms the hands, and does something for the heart.
+doing.drink: I'm not drunk. I'm only remembering, louder.
+doing.drink: Late, is it? It's always late in here. That's the comfort of it.
+doing.rest: Let a body sit. My legs have done their day.
+doing.rest: I'm only resting my eyes. Nobody sleeps on {island}, not really.
+doing.rest: Sit, if you like. The fire's low, but it's company.
+doing.rest: Can't sleep. Nobody can, these nights. Too much moving about outside.
+doing.rest: I sit up. Somebody ought to, with the doors as they are.
+doing.rest: A pipe, a chair and the clock going. Leave me that much.
+doing.wander: Only stretching my legs. The island's small, but my legs are long.
+doing.wander: I walk. It stops me thinking, mostly.
+doing.wander: Fine evening for it. Or it was, before the wind.
+doing.wander: Round the island and back. It's always back, here.
+doing.wander: I like to see that everything's still where I left it.
+doing.wander: Walking by night? So are you. Let's neither of us ask why.
+doing.lamp: Trim the wick, wipe the glass, and pray the oil holds.
+doing.lamp: A light's a promise. Somebody has to keep it.
+doing.lamp: Stand back from the flame, if you please.
+doing.lamp: There. Burning. Let the dark make what it likes of that.
+doing.haunt: This was my place. It is my place still.
+doing.haunt: I walk here. I do not remember why I began.
+doing.haunt: Do not mind me. I am only lingering.
+doing.haunt: So cold. Was it always so cold here?
+doing.dig: Stand back. Earth flies.
+doing.dig: Deep enough? Never deep enough, on {island}.
+doing.dig: Thin soil and thick roots. And other things, now and then.
+doing.dig: If you've come to help, there's a spade. If not, there's the gate.
+doing.sweep: Mind the dust. Mind the pile, too; I've only just made it.
+doing.sweep: Sweep it out, it blows back in. That's {island} for you.
+doing.sweep: Sand in everything. Sand and salt.
+doing.sweep: Clean floor, clean conscience. So my mother said.
+doing.brood: They'll be sorry. One day they'll all be sorry.
+doing.brood: I know what I saw. I know what I saw.
+doing.brood: Leave me to my thoughts. They're poor company, but they're mine.
+doing.brood: It wasn't my fault. It wasn't. Mostly.
+doing.brood: Midnight, and still turning it over. It never comes out different.
+doing.study: Hush. I've nearly got it -- no. Gone.
+doing.study: Figures, figures. They never add up the same way twice.
+doing.study: Don't touch those papers. They are in an order, though it may not look it.
+doing.study: If this is right, then everything else is wrong. Interesting.
+
+# ---------------------------------------------------------- hails
+hail.warm: Hullo there! Come over, come over -- you look perished.
+hail.warm: There you are! I was only just wondering about you.
+hail.warm: Good day to you! Don't be a stranger -- well, you are one, but don't be.
+hail.warm: Ho there! Come and stand out of the wind a while.
+hail.warm: You're a welcome sight, and that's the truth. Come here.
+hail.warm: There's the castaway! Come and give us your news.
+hail.reserved: Day to you.
+hail.reserved: Mm. You again.
+hail.reserved: Well. Mind how you go.
+hail.reserved: A word, if you must. A short one.
+hail.reserved: Keeping well, I hope.
+hail.suspicious: You there. What's your business?
+hail.suspicious: Hold hard. Where are you going, and why?
+hail.suspicious: Stop where you are. I don't know your face.
+hail.suspicious: What d'you want? Nobody comes this way without wanting something.
+hail.suspicious: Who sent you? Don't say nobody.
+hail.suspicious: That's near enough. State your business.
+hail.shy: Oh! You startled me.
+hail.shy: I -- I didn't see you there.
+hail.shy: Oh. Oh dear. Good -- good day.
+hail.shy: Please, don't come so close all at once.
+hail.shy: Ah! Forgive me. I'm not used to faces.
+
+# ---------------------------------------------------------- watching
+observe: Now what's that one after, I wonder?
+observe: Poking about {place}, are we? Hm.
+observe: Always looking for something, that one. Never says what.
+observe: Up and down, up and down. Restless as the tide.
+observe: There's a face that's lost something.
+observe: Lifting stones and looking under. There's worse under stones than worms.
+observe: Asking questions, and listening to the answers. Mark that.
+observe: Off to {place} again, I shouldn't wonder.
+
+# ---------------------------------------------------------- remarks
+remark.night: Out at this hour? Only the dead and the desperate walk {island} at night.
+remark.night: You'll want a lantern. Or a prayer. Or both.
+remark.night: Late to be abroad. The dark here has eyes in it.
+remark.night: Nobody sleeps on a night like this. You've noticed, I expect.
+remark.night: Keep to the paths after dark. Not everything on them is going your way.
+remark.dawn: Up with the gulls, I see.
+remark.dawn: Morning. The dead go back to their beds about now.
+remark.dawn: Cold, the dawn. Cold and honest.
+remark.dawn: First light. Everything looks better, for an hour.
+remark.dawn: Early. Good. Things are easier found before the island's awake.
+remark.dusk: Getting dark. Best have a light about you by full night.
+remark.dusk: Lamp-lighting time. Mind the shadows; they lengthen faster here.
+remark.dusk: Sun's going down into the sea. One day it won't come up.
+remark.dusk: Dusk. The hour when you can't tell the living from the others.
+remark.dusk: There goes the light. Walk quick.
+remark.rain: Rain again. It rains sideways on {island}.
+remark.rain: Come in out of it, if you've any sense.
+remark.rain: Wet enough for you?
+remark.rain: The graves will be filling up.
+remark.rain: Rain on the sea. Sounds like whispering.
+remark.fog: Fog in. Keep to the path; there's cliff either side of most.
+remark.fog: You can't see your hand in this. Things can see you, though.
+remark.fog: Fog brings voices. Don't answer them.
+remark.fog: Thick as a shroud. Mind how you go.
+remark.fog: Ships are lost in this. So are people.
+remark.wet: You're soaked through. You'll catch your death, if it hasn't caught you.
+remark.wet: Dripping like a drowned thing. Go and stand by a fire.
+remark.wet: Been in the sea, have you? It likes to keep what it gets.
+remark.wet: Wring yourself out before you come near.
+remark.wet: Wet to the skin. There's a fire not far off; go and find it.
+remark.hurt: You're bleeding. Did you know you were bleeding?
+remark.hurt: That wants binding. Go and see someone about it.
+remark.hurt: Hurt, are you? The island's like that with strangers.
+remark.hurt: You look done in. Sit, before you fall.
+remark.hurt: Who did that to you? Or what?
+remark.carry: That's {item.a} you've got there. Where did you come by it?
+remark.carry: What do you want with {item.a}?
+remark.carry: Careful with that {item}. Things on {island} have owners, living or not.
+remark.carry: I've seen that {item} before. Can't think where.
+remark.carry: {Item.a}, is it? Hm. You'll have your reasons.
+remark.carry: Don't wave that {item} about. People will talk.
+remark.late: Not long now. The island's holding its breath.
+remark.late: You've seen the water? {Menace} came in close last night. Closer than ever.
+remark.late: Whatever you mean to do, do it soon. There's an ending coming, and it won't knock.
+remark.late: I heard {menace} again last night, out past the rocks. Nearer than before.
+remark.late: The birds have gone quiet. Even the dead are restless. It's near.
+remark.late: If you've a way off this island, take it, before {menace} can stop you.
+
+# ---------------------------------------------------------- patience
+annoyed: You again. I've said all I have to say.
+annoyed: Must you stand quite so close?
+annoyed: I've answered you twice. I'll not answer a third time.
+annoyed: Is there something else? Only you keep hovering.
+annoyed: You're like a gull at a fish-gutting. Shoo.
+annoyed: Give a body room to breathe, will you?
+annoyed.leave: Leave me be.
+annoyed.leave: That's enough. I'll talk to you another day, perhaps.
+annoyed.leave: No more. Go away.
+annoyed.leave: I've nothing more for you. Good day.
+annoyed.leave: Enough. Go and pester the gulls.
+
+# ---------------------------------------------------------- seen
+saw.theft: Thief! Put that back!
+saw.theft: I saw that! Don't think I didn't!
+saw.theft: That's not yours. I saw you take it.
+saw.theft: Stop, thief!
+saw.theft: Light fingers, eh? I'll remember your face.
+saw.grave: God forgive you -- that's a grave!
+saw.grave: Get away from there! Let them lie!
+saw.grave: Have you no decency? The dead are sleeping!
+saw.grave: Resurrection man! Grave robber!
+saw.grave: Leave the dead alone, or they'll not leave you.
+saw.break: Here! What are you doing to that lock?
+saw.break: That's breaking in, that is. I saw you.
+saw.break: Stop that! Doors are locked for a reason.
+saw.break: Forcing locks, now? What next?
+saw.break: I heard the lock go, and I saw who did it.
+saw.violence: Stop! Leave {subject.name} alone!
+saw.violence: You struck {subject.him}! I saw you do it!
+saw.violence: Help! Someone's set upon {subject.name}!
+saw.violence: What has {subject.name} ever done to you?
+saw.violence: Get away from {subject.him}! Get away, I say!
+saw.murder: Murder! Murder! {subject.name} is dead!
+saw.murder: You've killed {subject.him}. God in heaven, you've killed {subject.him}.
+saw.murder: {subject.name}! Oh, {subject.name}... Murderer!
+saw.murder: Stay back! Stay away from me! Murderer!
+saw.murder: You'll hang for this, if the island doesn't have you first.
+saw.cruelty: Leave the poor creature be!
+saw.cruelty: What did that beast ever do to you?
+saw.cruelty: Cruel! That's cruel, that is.
+saw.cruelty: Only a coward hurts a dumb animal.
+saw.cruelty: Stop that! Have you no pity at all?
+saw.witchcraft: God preserve us -- what are you calling up?
+saw.witchcraft: Stop that muttering! Some doors don't shut again.
+saw.witchcraft: Witchcraft! I saw you at it!
+saw.witchcraft: Those are no Christian words. Leave off!
+saw.witchcraft: The Lord rebuke thee! Get away from here!
+saw.trespass: Here! This is my home. Who let you in?
+saw.trespass: Get out of my house!
+saw.trespass: You've no business in here. Out!
+saw.trespass: Do you walk into every house you find open?
+saw.trespass: I'll thank you to knock, next time. Out, now.
+saw.desecrate: In the house of God! Have you no fear at all?
+saw.desecrate: Sacrilege! Put it back where it belongs!
+saw.desecrate: Not here. Not in here, of all places.
+saw.desecrate: God sees you. So did I.
+saw.desecrate: That's holy ground you're fouling.
+saw.piety: Good. It does no harm to pray, and it may do some good.
+saw.piety: There's few on {island} still bend the knee. I'm glad to see it.
+saw.piety: God hears you. I hope He's listening.
+saw.piety: Say one for me while you're at it.
+saw.piety: Amen. And one more for the rest of us.
+saw.kindness: That was kindly done.
+saw.kindness: Well. There's a heart in you yet.
+saw.kindness: Bless you for that. There's not much kindness left on this island.
+saw.kindness: I saw that. It does you credit.
+saw.kindness: Good. Kindness is rarer here than gold.
+
+# ---------------------------------------------------------- heard
+heard.theft: {subject.name} says you've been helping yourself to what isn't yours.
+heard.theft: I hear from {subject.name} you've light fingers. I'll keep an eye on my things.
+heard.theft: Word is you're a thief. {subject.name} saw it.
+heard.theft: {subject.name} tells me things have been going missing since you came.
+heard.theft: They're saying you steal. {subject.name} said it first. I'd like to think it wrong.
+heard.grave: {subject.name} saw you at the graves, digging. What were you after?
+heard.grave: They say you've been disturbing the dead. {subject.name} swears to it.
+heard.grave: I hear you opened a grave. {subject.name} could hardly speak of it.
+heard.grave: Grave-robbing, {subject.name} says. I said it couldn't be true. Tell me it isn't.
+heard.grave: If what {subject.name} says is true, you've been where the living oughtn't.
+heard.break: {subject.name} says you've been forcing locks. I've bolted mine.
+heard.break: I hear you broke in somewhere. {subject.name} saw the splinters.
+heard.break: Breaking doors, now? {subject.name} told me all about it.
+heard.break: Word from {subject.name} is that no lock is safe from you.
+heard.break: They're saying you went in where you'd no key. {subject.name} says so. Is it true?
+heard.violence: I heard you struck {subject.name}. What had {subject.he} done?
+heard.violence: You laid hands on {subject.name}, they say. I'll keep my distance.
+heard.violence: {subject.name} has a bruise and a story, and you're in the story.
+heard.violence: They say you set upon {subject.name}. I'd not have believed it.
+heard.violence: Is it true you hit {subject.name}? The whole island's saying so.
+heard.murder: They're saying {subject.name} is dead, and that you did it.
+heard.murder: {subject.name} is dead, and everyone says your name in the same breath.
+heard.murder: Murderer. Oh, yes. I heard what you did to {subject.name}.
+heard.murder: Keep away from me. I know about {subject.name}.
+heard.murder: God rest {subject.name}. And God help you, if what they say is true.
+heard.cruelty: {subject.name} says you were cruel to a poor beast. I can't abide that.
+heard.cruelty: I hear you hurt an animal. {subject.name} saw it.
+heard.cruelty: Word is you've a cruel streak. {subject.name} told me what you did.
+heard.cruelty: {subject.name} says you hurt a dumb creature. Shame on you.
+heard.cruelty: They say you're hard on animals. Animals remember, you know.
+heard.witchcraft: {subject.name} says you've been at the black arts. Is it so?
+heard.witchcraft: I hear you were muttering over a circle. {subject.name} saw the candles.
+heard.witchcraft: Witchcraft, {subject.name} says. I'll not have it near my door.
+heard.witchcraft: {subject.name} heard you calling on things that should stay uncalled.
+heard.witchcraft: {subject.name} swears you raised something. I hope to God it went back down.
+heard.trespass: {subject.name} says you've been walking into folk's houses uninvited.
+heard.trespass: I hear you go into homes as you please. {subject.name} saw you at it.
+heard.trespass: Word from {subject.name} is you were poking about somebody's rooms.
+heard.trespass: In without so much as a knock, {subject.name} says. Not in my house.
+heard.trespass: I'll keep my door barred. {subject.name} told me how you go calling.
+heard.desecrate: {subject.name} says you laid hands on holy things. God forgive you.
+heard.desecrate: I hear you did damage in the church. {subject.name} saw.
+heard.desecrate: Sacrilege, {subject.name} calls it. I call it worse.
+heard.desecrate: They say you took from a holy place. {subject.name} crossed {subject.himself} telling it.
+heard.desecrate: Even the godless leave the church alone. {subject.name} says you didn't.
+heard.piety: {subject.name} tells me you were at your prayers. That's good to hear.
+heard.piety: I hear you've been praying. {subject.name} saw you on your knees.
+heard.piety: They say you're a godly sort. {subject.name} said so, and doesn't say it lightly.
+heard.piety: {subject.name} says you prayed. Pray for us all, while you're at it.
+heard.piety: Word from {subject.name} is you keep the faith. It's rare enough here.
+heard.kindness: {subject.name} says you did a kindness. That's worth something.
+heard.kindness: I hear you've a soft heart. {subject.name} told me what you did.
+heard.kindness: They say you were good to a poor creature. {subject.name} saw it.
+heard.kindness: {subject.name} speaks well of you. Not many get that.
+heard.kindness: Kindness travels on {island}, slower than gossip. {subject.name} told me yours.
+
+# ---------------------------------------------------------- nudges
+nudge.1: If I were you, I'd have a look about {place}.
+nudge.1: There's something at {place} that wants your attention, I think.
+nudge.1: Have you been out to {place}? I'd go, in your shoes.
+nudge.1: I keep thinking of {place}. Don't know why. Perhaps you should.
+nudge.1: Folk forget {place}. I'd not, if I were looking for something.
+nudge.1: Things turn up at {place}. Things that are looked for.
+nudge.2: Try {place}. Look at {spot} -- look properly.
+nudge.2: At {place}, by {spot}. That's where I'd look.
+nudge.2: You'll want {spot}, out at {place}. Don't ask me how I know.
+nudge.2: {Place}. {Spot}. There, now I've said it plain.
+nudge.2: I saw someone fussing about {spot} at {place}. Go and see why.
+nudge.2: If it's anywhere, it's at {place}, about {spot}.
+nudge.idle: Still here? You'd do better at {place} than dawdling with me.
+nudge.idle: Time's not your friend on {island}. Get along.
+nudge.idle: You're wandering. I don't think you've the time to wander.
+nudge.idle: I'd not dally. Whatever it is, it won't find itself.
+nudge.idle: Go on, now. {Place} won't come to you.
+nudge.idle: You've the look of someone who's forgotten what they came for. Try {place}.
+nudge.late: Go to {place}. Now. There's no time left for asking.
+nudge.late: Run! {Place} -- before it's too late!
+nudge.late: Don't stand there! {Place}, and quickly, while there's still a while.
+nudge.late: It's coming. Whatever you need, it's at {place}. Go!
+nudge.late: No more talk. {Place}. Hurry, for pity's sake.
+nudge.late: If you mean to leave this island alive, get to {place} now.
+
+# ---------------------------------------------------------- lies
+lie.place: What you're after? That'll be at {place}. Everyone knows that.
+lie.place: Oh, {place}, surely. I saw it there myself, not two days since.
+lie.place: Try {place}. I'm quite certain. Quite certain.
+lie.place: You'll find it at {place}, I shouldn't wonder. Look about; it's there.
+lie.place: {Place}. Go on -- I'd not send you wrong.
+lie.place: It was taken out to {place} after the funeral. I watched them carry it.
+lie.warn: Keep away from {place}. There's nothing there but bad luck.
+lie.warn: Don't go near {place}. Folk who go there come back wrong, or not at all.
+lie.warn: {Place}? No. Nothing for you there. Waste of an afternoon.
+lie.warn: I'd stay clear of {place}, if I were you. The ground's rotten.
+lie.warn: Oh, not {place}. Somebody searched it already. Empty as a drum.
+lie.warn: {Place} is cursed. I'm not superstitious, but I'm not a fool either.
+lie.code: The number? {code}. I had it from the old man himself.
+lie.code: It's {code}. Write it down; you'll forget.
+lie.code: {code}, I believe. Yes. {code}.
+lie.code: I remember it as {code}. Remember it the same.
+lie.code: Everybody knows it's {code}. Didn't anyone tell you?
+lie.code: {code}. It was a birthday, see. His, or his wife's.
+lie.danger: Quickest way? Straight across {place}. Don't dawdle, mind.
+lie.danger: Go by {place}. It's shorter, and the view's worth it.
+lie.danger: You'll find what you want down at {place}. Go when the tide's out -- it's out now, I think.
+lie.danger: Cut through {place}. Everyone does. Well -- nearly everyone.
+lie.danger: {Place}, at dusk. That's when it shows itself.
+lie.danger: Down by {place} there's a path. Keep to it, if you can find it.
+lie.caught: Well, I might have been mistaken. Anyone can be mistaken.
+lie.caught: Did I say that? My memory's not what it was.
+lie.caught: So you went. More fool you for listening.
+lie.caught: Oh, don't look at me like that. I never promised.
+lie.caught: Lied? I told you what I'd heard. Take it up with whoever told me.
+lie.caught: Ha! You should see your face.
+lie.caught: Everyone on {island} lies. You'll learn. Or you won't.
+
+# ---------------------------------------------------------- passing it on
+gossip.tell: ...and in the churchyard, if you please, at that hour...
+gossip.tell: ...I'm only saying what I heard. Mind, I heard it twice...
+gossip.tell: ...the one off the wreck. Yes, that one. Wants watching...
+gossip.tell: ...never said a word, just stood there dripping, like...
+gossip.tell: ...well, I'd not have believed it, only I saw the mud on the boots...
+gossip.tell: ...don't say I told you. Don't say anyone told you...
+gossip.tell: ...white as a sheet, and the door stood wide open...
+gossip.tell: ...asked me straight out where the old graves were. Straight out...
+gossip.tell: ...kind, mind you. I'll say that. Kind, but strange...
+gossip.tell: ...three nights running, and always at the same hour...
+gossip.tell: ...and in broad daylight, bold as brass, and nobody said a word...
+
+# ================================================================ manners
+
 @life warm
+hail.warm: Hallo! Come here, come here, and let me look at you.
+hail.warm: There you are at last! Come and sit a minute.
+hail.warm: Well, if it isn't my castaway! Come along over.
+hail.reserved: Oh -- good day. I'd a mind to call out, but you looked busy.
+hail.reserved: Good day, my dear. Well enough, are you?
+hail.suspicious: Now then. I'd like to think well of you. What is it you're after?
+hail.suspicious: Good day -- I think. You'll tell me what you're about, I hope?
+hail.shy: Oh! Bless me, you made me jump.
+hail.shy: Goodness -- I didn't hear you on the path. Hullo.
+observe: Busy as a bee, that one. I hope it's honey and not trouble.
+observe: Poor soul, poking about {place}. I wish I knew what for.
+observe: Look at them go. Somebody ought to feed that one.
+annoyed: I like a chat as well as anyone, my dear, but I've things to do.
+annoyed: Now, now. Give me a little room, there's a love.
+annoyed: You're a dear, but you're a persistent dear.
+annoyed.leave: Off you go, now. Come back when I've had a moment's peace.
+annoyed.leave: That's enough for one day, love. Shoo.
+nudge.1: Have you thought of {place}? I would, if I were you.
+nudge.1: Something tells me {place}. Don't laugh at me; just go.
+nudge.2: Go to {place}, my dear, and look at {spot}. Trust me.
+nudge.2: It's {spot} at {place} you want. I'd stake my Sunday bonnet on it.
+nudge.idle: Bless you, you'll never get anywhere standing about. Try {place}.
+nudge.idle: Go on, love -- off you go. {Place}, I'd say.
+nudge.late: Oh, hurry, hurry! {Place}, before it's too late!
+nudge.late: Don't mind me -- run! {Place}! I'll pray for you as you go.
+lie.place: Oh, {place}, my dear. I'm sure of it. Run along.
+lie.place: I'd look at {place}. I saw it there with my own eyes, I promise you.
+lie.warn: Oh, don't go to {place}, love. I'd never forgive myself.
+lie.warn: Promise me you'll keep away from {place}. It's not safe, not for anyone.
+lie.code: The number's {code}, dear. I'm sure. Nearly sure.
+lie.code: {code}. I remember because it was the number of our old pew.
+lie.danger: There's a short way, along {place}. Lovely walk. You'll be there in no time.
+lie.danger: Go round by {place}, dear. Everyone does, at this hour.
+lie.caught: Oh! Did I say that? I'm all at sixes and sevens these days.
+lie.caught: Goodness. I must have muddled it. Never mind, eh?
+saw.theft: Oh, no. Oh, put that back, love. I'd thought better of you.
+saw.theft: That's not yours, dear. I saw. Put it back and we'll say no more.
+saw.grave: Oh, don't! Don't, the poor souls! Leave them be!
+saw.grave: What are you doing at that grave? Oh, my dear, come away.
+saw.break: Oh! That's somebody's door! What's got into you?
+saw.break: Breaking in? You? I'd never have thought it.
+saw.violence: Stop it! Stop! Oh, {subject.name}, are you hurt?
+saw.violence: How could you? Poor {subject.name}!
+saw.murder: No... no. {subject.name}. Oh, God, what have you done?
+saw.murder: Help! Somebody! {subject.name} is dead, and you -- you --
+saw.cruelty: Don't hurt it! Oh, the poor little thing!
+saw.cruelty: How could you? It never did you any harm.
+saw.witchcraft: Oh, stop that, please. Nothing good ever came of it.
+saw.witchcraft: Don't, my dear. Whatever you're calling, let it lie.
+saw.trespass: Oh! You gave me a fright. You might have knocked.
+saw.trespass: Well! Walk right in, why don't you. Next time, knock.
+saw.desecrate: Not in church! Oh, not in church!
+saw.desecrate: What would your mother say? In God's own house!
+saw.piety: That's right, love. Say one for me.
+saw.piety: Bless you. It does my heart good to see someone pray.
+saw.kindness: Oh, that was lovely of you. Lovely.
+saw.kindness: There. I knew you had a good heart.
+heard.theft: {subject.name} says you've been taking things. I said you'd never. You wouldn't, would you?
+heard.theft: Oh, dear. {subject.name} tells me you're light-fingered. Say it isn't so.
+heard.grave: {subject.name} says you were at the graves. It frightened me, hearing it.
+heard.grave: I won't believe it till I hear it from you. {subject.name} says you dug up a grave.
+heard.break: {subject.name} tells me you forced a door. Whatever for, love?
+heard.break: Breaking in, {subject.name} says. I said there must be a reason. Is there?
+heard.violence: Poor {subject.name}. They say it was you. Was it?
+heard.violence: I heard you hurt {subject.name}. I'm so disappointed I could cry.
+heard.murder: {subject.name}... dead. And they say it was you. I can't look at you.
+heard.murder: I'll pray for {subject.name}. I'll pray for you too, God help me.
+heard.cruelty: {subject.name} says you hurt a poor beast. Oh, how could you?
+heard.cruelty: I heard about the animal. {subject.name} told me. I'm ashamed for you.
+heard.witchcraft: {subject.name} says you've been at some wickedness with candles. Do be careful.
+heard.witchcraft: Witchcraft, {subject.name} says. Oh, my dear, it never ends well.
+heard.trespass: {subject.name} says you walked in without knocking. Manners, love!
+heard.trespass: I hear from {subject.name} you've been in folk's houses. Mine's open to you -- if you knock.
+heard.desecrate: {subject.name} says you did something dreadful in the church. Oh, I hope not.
+heard.desecrate: In the church, {subject.name} says. I hardly know what to say to you.
+heard.piety: {subject.name} says you were praying. Oh, I am glad.
+heard.piety: I hear from {subject.name} you've been at your prayers. That's my good soul.
+heard.kindness: {subject.name} told me how kind you were. I knew it!
+heard.kindness: I hear good things of you from {subject.name}. Keep on as you are.
 
 @life reserved
+hail.warm: Good day to you. Glad to see you about.
+hail.warm: Ah. You. Come over, if you like.
+hail.reserved: Good day, then.
+hail.reserved: Mm.
+hail.reserved: Keeping well?
+hail.suspicious: Something you want?
+hail.suspicious: What brings you this way?
+hail.shy: Oh. You.
+hail.shy: Didn't hear you come up.
+observe: Hm. Busy.
+observe: At {place} again. Wonder why.
+observe: Restless one, that.
+annoyed: I've said what I've to say.
+annoyed: You're in my light.
+annoyed: That'll do, now.
+annoyed.leave: Enough. Good day.
+annoyed.leave: I'll not talk any more today.
+nudge.1: {Place}. Might be worth a look.
+nudge.1: Tried {place}?
+nudge.2: {Place}. {Spot}. Look there.
+nudge.2: {Spot}, at {place}. I'll say no more.
+nudge.idle: You'll not find it standing here. {Place}.
+nudge.idle: Time's moving. You're not.
+nudge.late: {Place}. Now. Go.
+nudge.late: No time. {Place}. Quick.
+lie.place: {Place}. That's where it'll be.
+lie.place: Try {place}. It'll be there.
+lie.warn: I'd keep off {place}. Nothing there.
+lie.warn: Not {place}. Bad ground.
+lie.code: {code}. That's the number.
+lie.code: It's {code}. I'm sure of it.
+lie.danger: Go by {place}. Shorter.
+lie.danger: Across {place}. Quickest way.
+lie.caught: Mistaken, then. It happens.
+lie.caught: Hm. Must have misremembered.
+saw.theft: I saw that.
+saw.theft: Put it back.
+saw.grave: Leave that grave alone.
+saw.grave: That's a grave. Get away from it.
+saw.break: That lock wasn't yours to force.
+saw.break: I saw you break that.
+saw.violence: Leave {subject.name} be.
+saw.violence: That's enough. Let {subject.him} alone.
+saw.murder: You've killed {subject.name}. You've killed {subject.him}.
+saw.murder: Murder. I saw it.
+saw.cruelty: Leave the beast alone.
+saw.cruelty: No call for that.
+saw.witchcraft: Stop that. Whatever it is.
+saw.witchcraft: I'll not watch this.
+saw.trespass: You weren't asked in.
+saw.trespass: Out.
+saw.desecrate: Not in a church.
+saw.desecrate: That's holy. Put it back.
+saw.piety: Good.
+saw.piety: Amen.
+saw.kindness: That was decent of you.
+saw.kindness: Well done.
+heard.theft: {subject.name} says you steal.
+heard.theft: Heard from {subject.name} you've light fingers.
+heard.grave: {subject.name} says you've been at the graves.
+heard.grave: Heard about the churchyard. From {subject.name}.
+heard.break: {subject.name} says you force locks.
+heard.break: Heard you broke in. {subject.name} told me.
+heard.violence: Heard you struck {subject.name}.
+heard.violence: {subject.name}'s bruised. They say it was you.
+heard.murder: {subject.name}'s dead. They say you did it.
+heard.murder: I know about {subject.name}. Keep off.
+heard.cruelty: {subject.name} says you hurt a beast.
+heard.cruelty: Heard about the animal. {subject.name} told me.
+heard.witchcraft: {subject.name} says you've been at witchery.
+heard.witchcraft: Heard about the candles and the chanting. {subject.name} told me.
+heard.trespass: {subject.name} says you go where you're not asked.
+heard.trespass: Heard you walk into houses. {subject.name} said. Not mine.
+heard.desecrate: {subject.name} says you fouled the church.
+heard.desecrate: Heard what you did in the church. From {subject.name}.
+heard.piety: {subject.name} says you pray. Good.
+heard.piety: Heard you were at your prayers. {subject.name} said.
+heard.kindness: {subject.name} speaks well of you.
+heard.kindness: Heard you did a kindness. {subject.name} told me. Good.
 
 @life suspicious
+hail.warm: Oh, it's you. Well. Come on, then.
+hail.warm: You. I'll allow you're not the worst on {island}.
+hail.reserved: Hm. You.
+hail.reserved: I see you. I always see you.
+hail.suspicious: Stop there. Who are you, and what do you want here?
+hail.suspicious: Hold. I'll know your business before you take another step.
+hail.suspicious: What's that you've got? What are you after?
+hail.shy: Who's that? Show yourself!
+hail.shy: Don't creep up on me. I don't like it.
+observe: Up to something. They're always up to something.
+observe: Sniffing round {place}. I'll find out why.
+observe: I've my eye on you. Don't think I haven't.
+annoyed: What now? What is it now?
+annoyed: Back off. I don't like folk at my elbow.
+annoyed: You've asked enough questions for one day. More than enough.
+annoyed.leave: Get away from me. Go on.
+annoyed.leave: I'm done with you. Clear off.
+nudge.1: Don't tell anyone I said it. {Place}.
+nudge.1: If I were sneaking about, I'd sneak about {place}.
+nudge.2: {Spot}, at {place}. And you never heard it from me.
+nudge.2: Keep it under your hat: {place}, by {spot}.
+nudge.idle: Stop gawping and get on. {Place}, I'd say.
+nudge.idle: You're wasting time, and you've less of it than you think.
+nudge.late: {Place}! Go, before it's too late -- go!
+nudge.late: Don't trust anyone else. {Place}. Now.
+lie.place: {Place}. Now get away and stop pestering me.
+lie.place: You want it? It's at {place}. Don't say I never helped.
+lie.warn: Don't go near {place}. I mean it. I've seen what happens.
+lie.warn: Keep off {place}, or you'll answer to me.
+lie.code: It's {code}. Now clear off.
+lie.code: {code}. And you didn't hear it from me.
+lie.danger: Down {place} way. Go on. It's not far.
+lie.danger: Through {place}. If you're brave enough.
+lie.caught: Should have checked, shouldn't you?
+lie.caught: Don't trust strangers. Lesson learnt, I hope.
+saw.theft: I knew it! I knew you were a thief!
+saw.theft: Thief! I had you marked from the first!
+saw.grave: Grave robber! I knew there was something!
+saw.grave: I've caught you at it now. Digging up the dead!
+saw.break: There! Breaking in! I knew it!
+saw.break: Forcing locks! I'll have the whole island told by nightfall.
+saw.violence: Leave {subject.name}! I always said you were dangerous!
+saw.violence: There! I knew you'd turn on someone!
+saw.murder: Murderer! I knew it! {subject.name}! I knew it!
+saw.murder: Killed {subject.name}! Didn't I say so? Didn't I always say so?
+saw.cruelty: Cruel to beasts, cruel to people. I've seen your sort.
+saw.cruelty: Stop that, you brute!
+saw.witchcraft: Witch! I knew it the minute I saw you!
+saw.witchcraft: Black arts! The whole island will hear of this!
+saw.trespass: Thief in my house! Out! Out!
+saw.trespass: What are you doing in here? What have you touched?
+saw.desecrate: Sacrilege! I always knew you were godless!
+saw.desecrate: In the church! You'll burn for it!
+saw.piety: Praying, are you? We'll see if it takes.
+saw.piety: Hm. A prayer won't fool me. Might fool God.
+saw.kindness: Hm. Kind, are we? What are you after?
+saw.kindness: I saw that. Don't think it changes my mind. ...Not much.
+heard.theft: {subject.name} says you're a thief. Doesn't surprise me.
+heard.theft: I hear from {subject.name} you've been stealing. I've hidden my things.
+heard.grave: Grave-robbing, {subject.name} says. I said so all along.
+heard.grave: {subject.name} saw you at the graves. I knew you'd be at something like that.
+heard.break: {subject.name} says you force locks. I've a new bolt on my door.
+heard.break: Breaking in. {subject.name} told me. Not that I needed telling.
+heard.violence: You hit {subject.name}. I always said you were dangerous.
+heard.violence: Everyone knows what you did to {subject.name}. Keep your distance.
+heard.murder: {subject.name}'s dead and it was you. Don't come a step nearer.
+heard.murder: I said you'd kill someone. I said it. And now {subject.name}...
+heard.cruelty: {subject.name} says you hurt an animal. Figures.
+heard.cruelty: Cruel to a beast, {subject.name} says. I'm not surprised.
+heard.witchcraft: Witchcraft, {subject.name} says. I knew you had the look.
+heard.witchcraft: {subject.name} saw you at your black work. Keep it away from me.
+heard.trespass: {subject.name} says you walk into folk's houses. Try mine and see.
+heard.trespass: I hear from {subject.name} you go in where you're not asked. Not here, you don't.
+heard.desecrate: {subject.name} says you desecrated the church. Godless. I knew it.
+heard.desecrate: Sacrilege, {subject.name} says. Nothing you'd do would surprise me.
+heard.piety: {subject.name} says you pray. Praying's easy.
+heard.piety: I hear from {subject.name} you've been at prayers. Hm. We'll see.
+heard.kindness: {subject.name} says you did a kindness. Hm. Maybe.
+heard.kindness: {subject.name} speaks well of you. Maybe I misjudged you. A bit.
 
 @life shy
+hail.warm: Oh! It's you. I'm -- I'm glad.
+hail.warm: Hello. I hoped you'd come by. I mean -- hello.
+hail.reserved: Oh. Good -- good day.
+hail.reserved: Hello. Yes. Hello.
+hail.suspicious: Who -- who is it? What do you want?
+hail.suspicious: Please, what is it? Why have you come?
+hail.shy: Oh! Oh, I didn't --
+hail.shy: Ah! I'm sorry -- you startled me.
+hail.shy: Oh, goodness. I didn't hear you.
+observe: What are they looking for, I wonder? I daren't ask.
+observe: Going to {place}. I could tell them... no. No.
+observe: Oh dear. I hope they don't come this way.
+annoyed: Please -- you're rather close.
+annoyed: I -- I don't know anything more. Truly.
+annoyed: Could you -- would you mind -- just a little further off?
+annoyed.leave: Please. Please go away now.
+annoyed.leave: I can't -- I can't talk any more. I'm sorry.
+nudge.1: I -- I think {place} might... I don't know. Perhaps.
+nudge.1: Have you looked at {place}? Only -- I wondered.
+nudge.2: At {place}... by {spot}. I've seen things there. Please don't say it was me.
+nudge.2: {Spot}. At {place}. I think. I'm nearly sure.
+nudge.idle: Shouldn't you be -- I mean, {place}, perhaps? Sorry.
+nudge.idle: Forgive me, but I don't think there's very much time.
+nudge.late: Oh, please hurry! {Place}! Please!
+nudge.late: Go -- go to {place}, quickly! I'm frightened!
+lie.place: It's -- it's at {place}. Yes. I'm sure. Please go.
+lie.place: {Place}. I saw it there. I -- I did.
+lie.warn: Don't go to {place}! Please. Something's there.
+lie.warn: Oh, not {place}. I saw -- never mind what. Don't go.
+lie.code: I think it's {code}. I -- yes. {code}.
+lie.code: {code}. I heard them say it. Through the door.
+lie.danger: There's a way through {place}. It's -- it's quite safe.
+lie.danger: Down at {place}. You'll -- you'll see it. Mind your step.
+lie.caught: I'm sorry! I'm sorry, I didn't mean --
+lie.caught: I was frightened. I didn't know what to say.
+saw.theft: Oh! That's not -- you can't --
+saw.theft: I saw -- oh, I wish I hadn't seen.
+saw.grave: Oh, God -- oh, no, the grave --
+saw.grave: No! Please, stop -- leave them be!
+saw.break: Oh! The lock -- you broke it --
+saw.break: Oh, please don't. Someone will come.
+saw.violence: Stop! Oh, please stop! {subject.name}!
+saw.violence: Oh -- oh, {subject.name} -- someone help!
+saw.murder: No -- no -- {subject.name} -- oh, God --
+saw.murder: Don't hurt me! Please! I won't tell! I won't!
+saw.cruelty: Oh, don't! It's only small!
+saw.cruelty: Please -- it can't help itself. Don't.
+saw.witchcraft: What are you doing? Oh, what are you doing?
+saw.witchcraft: Please, stop. I'm frightened. Stop.
+saw.trespass: Oh! Who -- what are you doing here?
+saw.trespass: Please, this is -- this is my home.
+saw.desecrate: Oh, no. Not here. Not in God's house.
+saw.desecrate: Please, put it back. Please.
+saw.piety: Oh. That's -- that's nice to see.
+saw.piety: I'll pray too. Quietly.
+saw.kindness: Oh. That was kind.
+saw.kindness: You're -- you're good, aren't you?
+heard.theft: {subject.name} said you -- that you stole. I didn't want to believe it.
+heard.theft: I heard -- from {subject.name} -- oh, never mind what I heard.
+heard.grave: {subject.name} says you dug in the churchyard. I've been frightened ever since.
+heard.grave: Is it true? {subject.name} said a grave --
+heard.break: {subject.name} said you broke a lock. I've -- I've locked mine twice.
+heard.break: I heard you forced a door. {subject.name} said so.
+heard.violence: I heard you hurt {subject.name}. Please don't hurt me.
+heard.violence: They say you struck {subject.name}. Is that -- is that true?
+heard.murder: You -- {subject.name} -- oh, please keep away.
+heard.murder: I know about {subject.name}. I won't tell anyone. Please.
+heard.cruelty: {subject.name} said you hurt an animal. Why would you?
+heard.cruelty: I heard about -- about the poor creature. From {subject.name}.
+heard.witchcraft: {subject.name} says you -- you do magic. Dark magic.
+heard.witchcraft: I heard about the candles. {subject.name} told me. I couldn't sleep.
+heard.trespass: {subject.name} said you came into a house. Without asking.
+heard.trespass: Please don't come into mine. {subject.name} told me you do.
+heard.desecrate: {subject.name} says you -- in the church -- oh, I can't say it.
+heard.desecrate: I heard about the church. From {subject.name}. I've been praying for you.
+heard.piety: {subject.name} says you pray. I -- I'm glad.
+heard.piety: I heard you were praying. {subject.name} said. That's -- that's good.
+heard.kindness: {subject.name} said you were kind. I thought you might be.
+heard.kindness: I heard what you did. {subject.name} told me. It was lovely.
+
+# ================================================================ states
 
 @life ghost
+doing.haunt: Here. Always here. The stones remember me, if no one else does.
+doing.haunt: Is it still the same year? It feels the same year.
+doing.haunt: I was looking for something. I have been looking a long while.
+doing.haunt: The walls were whiter once. Or I was.
+doing.haunt: Do you hear the bell? No. No one hears it but me.
+doing.haunt: I go round, and round, and round, and I come back here.
+doing.mourn: I weep. It does not wet anything now.
+doing.mourn: Whom do I mourn? I have forgotten the name, but not the grief.
+doing.mourn: They put flowers here once. A hundred years of no flowers.
+doing.mourn: I mourn the living. They do not know yet what they will lose.
+doing.pray: I pray. I do not know who listens to the dead.
+doing.pray: Pater noster... the words go on without me now.
+doing.pray: Lord, let me go. Lord, let me stay. I cannot decide which to ask.
+doing.pray: Ten thousand times I have said this prayer. Perhaps tonight it will be heard.
+doing.wander: I walk the old path. It was a road once. Then a path. Now it is only me.
+doing.wander: Which way is the sea? It moves. Everything moves but me.
+doing.wander: I walked here every evening, when there were evenings.
+doing.wander: Follow me, if you like. I go nowhere, very slowly.
+doing.watch: I am watching for a sail. It has been some time.
+doing.watch: The sea is the same. Only everything else has changed.
+doing.watch: Someone is coming home tonight. Someone always is. Never mine.
+doing.watch: I watch the living. You are all so quick.
+doing.rest: Hush. I am gathering myself. There is so little to gather.
+doing.rest: I was nearly gone. You called me back.
+doing.rest: Let me sit a while. The day is so loud.
+doing.rest: I am thin today. Come back when the sun is down.
+doing.brood: They wronged me. I cannot remember how, but I remember the wrong.
+doing.brood: Wait. Wait. Someone will answer for it.
+doing.brood: I turn it over and over, like a stone in the tide.
+doing.sweep: The dust comes back. It always comes back. So do I.
+doing.sweep: Clean for the feast. Is there a feast? There was always a feast.
+doing.sweep: I sweep the floor that is not there. It is very clean.
+doing.study: The letters move when I look away.
+doing.study: I am reading the last page. I have been reading it for two hundred years.
+doing.study: I know this book. I wrote it. Or it wrote me.
+doing.read: I read the old letters. I know them by heart, and I have no heart.
+doing.read: The ink is faded. So is the hand that wrote it.
+doing.read: Turn the page for me? My fingers go through.
+hail.warm: You can see me. Oh -- you can see me. Come closer.
+hail.warm: Is it you? I thought -- no. But you are welcome. Sit.
+hail.warm: Come, come. I have waited such a long time for a voice.
+hail.reserved: Good evening. Is it evening? It is always evening.
+hail.reserved: You again. Or someone very like you.
+hail.suspicious: Who walks here? This is my place. It was always my place.
+hail.suspicious: Stop. You are warm. What do the warm want here?
+hail.shy: Oh! You see me? No one sees me.
+hail.shy: Ah -- do not look. I am not fit to be looked at.
+observe: The living are always in such a hurry. Where is there to go?
+observe: You walk where I walked. At {place}, too. How strange.
+observe: So warm. I can feel it from here, like a fire in another room.
+remark.night: The night is mine. You are only visiting.
+remark.night: Night. Now I am clearer. Can you see me better?
+remark.dawn: Dawn. I grow thin in it, like breath on glass.
+remark.dawn: The sun comes. I must go soon. I always go.
+remark.dusk: Dusk. The door between is open a little.
+remark.dusk: Now. Now is when we wake.
+remark.rain: Rain. I remember being wet.
+remark.rain: It rains through me. Like years.
+remark.fog: Fog. The living lose their way, and come to us.
+remark.fog: In the fog, you look like one of us.
+remark.wet: You are wet through. Like me. Like the drowned.
+remark.wet: Salt water on you. Careful. It wants you back.
+remark.hurt: You are bleeding. I remember blood. Mind it; it is all you have.
+remark.hurt: Hurt? Do not die. It is not what they say.
+remark.carry: {Item.a}. I had one like it, once. Or I was buried with it.
+remark.carry: You carry {item.a}. It remembers its owner, I think.
+remark.late: The end is close. We feel it, the dead. We grow restless.
+remark.late: Soon {menace} will rise, and then the dark. I have seen it before.
+remark.late: It is near. Even {menace} can feel it.
+annoyed: You stand too near. The cold will get into you.
+annoyed: Must you ask and ask? I have so little left to say.
+annoyed: I am tired. The dead are always tired.
+annoyed.leave: Go. I am fading.
+annoyed.leave: Leave me. Come back in a hundred years.
+nudge.1: I walked at {place} once. Something waits there still.
+nudge.1: Go to {place}. I cannot. You can.
+nudge.2: At {place}... by {spot}. I saw it put there. I saw everything, after.
+nudge.2: {Spot}. {Place}. I have been trying to tell someone for so long.
+nudge.idle: You are wasting your little time. Believe me, it is little. Try {place}.
+nudge.idle: Do not linger, as I did. Go to {place}.
+nudge.late: Quickly! {Place}! It is coming -- I feel it in the stones!
+nudge.late: Hurry to {place}. Do not end as I did. Please.
+lie.place: {Place}. I watched it buried there. I watched everything.
+lie.place: It lies at {place}. The dead know where things lie.
+lie.warn: Do not go to {place}. The others there are not like me.
+lie.warn: {Place} is where I died. It will take you too.
+lie.code: The number is {code}. I heard it whispered at my deathbed.
+lie.code: {code}. I have counted it on my fingers ten thousand nights.
+lie.danger: Come to {place}. Come at night. I will be waiting.
+lie.danger: The way lies through {place}. I walked it. I am still walking it.
+lie.caught: Did I lie? I forget what is true. It has been so long.
+lie.caught: You came back. They don't always.
+saw.theft: That is not yours. Nothing is anyone's, here. But still.
+saw.theft: Thief. I have seen a hundred thieves. All dead now.
+saw.grave: You open the earth? Then you will hear us.
+saw.grave: Leave them! They are sleeping, as I cannot.
+saw.break: A broken lock. I remember when that door was new.
+saw.break: Locks keep nothing. Not from us. Not from you, it seems.
+saw.violence: You struck {subject.name}. The living are so cruel to each other.
+saw.violence: Stop! You will make {subject.him} one of us.
+saw.murder: {subject.name} will walk with me now. You have made a ghost.
+saw.murder: Oh. Oh, {subject.name}. Welcome. I am sorry.
+saw.cruelty: The beasts see us. They feel. Do not hurt them.
+saw.cruelty: I had a dog once. I cannot remember its name. Stop that.
+saw.witchcraft: What are you calling? It may come. It may not go.
+saw.witchcraft: I hear you. Down here, we all hear you.
+saw.trespass: This is my house. It is still my house.
+saw.trespass: You walk through my rooms as I walk through walls.
+saw.desecrate: I prayed here. I was buried from here. How dare you.
+saw.desecrate: Holy, holy -- and you break it.
+saw.piety: Pray for me while you kneel. Please.
+saw.piety: I remember praying. It was warm, I think.
+saw.kindness: That was kind. I remember kindness, like a song.
+saw.kindness: There is still kindness. I had wondered.
+heard.theft: The others whisper that you steal. {subject.name} said so, I think.
+heard.theft: I hear things through the earth. {subject.name} spoke of a theft.
+heard.grave: {subject.name} told me you had been at the graves. The dead feel the spade.
+heard.grave: {subject.name} says you dug. I felt it. We all felt it.
+heard.break: {subject.name} says you break what is locked. Some things are locked for good reason.
+heard.break: A door forced, they say. {subject.name} said it.
+heard.violence: You hurt {subject.name}. I heard. The walls are thin to me.
+heard.violence: They say {subject.name} bled. Is that so?
+heard.murder: {subject.name} is among us now. {Subject.he} speaks of you.
+heard.murder: I have met {subject.name}, since. {Subject.he} is very cold and very angry.
+heard.cruelty: {subject.name} says you harmed a creature. Even the dead weep at that.
+heard.cruelty: A beast hurt. {subject.name} told me. I would not have thought it of you.
+heard.witchcraft: {subject.name} says you were calling to us. I heard. I almost came.
+heard.witchcraft: They say you work the old arts. {subject.name} said. Be careful what you wake.
+heard.trespass: {subject.name} says you go through houses. Like me.
+heard.trespass: You walk into rooms uninvited, {subject.name} said. You will make a fine ghost.
+heard.desecrate: {subject.name} says the church was harmed. I felt it like a wound.
+heard.desecrate: They tell me of the church. {subject.name} told me. It grieves me.
+heard.piety: {subject.name} says you pray. Pray for me. For me.
+heard.piety: I heard you were at prayer. {subject.name} said. Thank you, if any of it was for us.
+heard.kindness: {subject.name} says you are kind. I had hoped so.
+heard.kindness: They speak of your kindness, even down here. {subject.name} told me.
+gossip.tell: ...warm, so warm, and walking where we walked...
+gossip.tell: ...did you see? It carried a spade...
+gossip.tell: ...a hundred years, and never one like this...
 
 @life undead
+doing.rest: The earth was warmer than this. Let me sit.
+doing.rest: I do not sleep. I wait with my eyes shut.
+doing.rest: Go. I am gathering what strength I have.
+doing.wander: I walk. The dead should not walk. And yet.
+doing.wander: I am learning the island again. It has forgotten me.
+doing.wander: Every road leads back to the churchyard.
+doing.brood: Someone put me in the ground too soon. Someone will answer.
+doing.brood: Unfinished. Unfinished. It beats in me instead of a heart.
+doing.brood: I remember the lid closing. I remember everything after.
+doing.read: Words. The dead have time for words.
+doing.read: I read of men who made things. None of them made anything like me.
+doing.haunt: This was where I lay. It does not want me back.
+doing.haunt: I stand here. I do not know what else to do.
+hail.warm: You. You do not run. Come, then.
+hail.warm: You came back. Living people seldom come back.
+hail.reserved: You.
+hail.reserved: Living one.
+hail.suspicious: Stop. What do you want with the dead?
+hail.suspicious: Why do you come near me? Speak.
+hail.shy: Do not look at me. Please.
+hail.shy: Ah -- go back. I am not fit to be seen.
+observe: The living go about as if they had for ever.
+observe: At {place}. What is it the warm want there?
+observe: I smell the life on you from here.
+remark.night: Night. The only time I can bear myself.
+remark.night: The dark is kinder to my face.
+remark.dawn: Dawn. I must go under.
+remark.dusk: The sun goes. I come up.
+remark.rain: Rain. It washes the earth off me.
+remark.fog: Fog. Good. No one will see me.
+remark.wet: You are soaked. You will be cold. I am always cold.
+remark.hurt: You are hurt. Living blood. Bind it quickly; I can smell it.
+remark.carry: {Item.a}. They buried me with less.
+remark.late: It ends soon. I can feel the earth making ready.
+remark.late: {Menace} will be at the shore by dark. Go, while you can.
+annoyed: Too close. You do not know what I am.
+annoyed: I have answered. Do not make me answer again.
+annoyed: Step back. I am trying to remember how to be gentle.
+annoyed.leave: Go. Before I forget myself.
+annoyed.leave: Leave me. Now.
+nudge.1: {Place}. Something there is unfinished, like me.
+nudge.1: Go to {place}. The dead keep their secrets there.
+nudge.2: At {place}. {Spot}. I saw it put there, from beneath.
+nudge.2: {Spot}, at {place}. Dig, or look, or pray. One will serve.
+nudge.idle: You have so little time. I know what little time is. Go to {place}.
+nudge.idle: Do not stand with me. {Place}.
+nudge.late: {Place}! Go! I know what is coming; I have seen the other side of it.
+nudge.late: Hurry. {Place}. Do not join me.
+lie.place: {Place}. It lies there. The dead do not lie. Not often.
+lie.place: What you seek is at {place}. Go.
+lie.warn: Not {place}. What waits there is worse than me.
+lie.warn: Keep away from {place}. I came out of it. You would not.
+lie.code: {code}. It was cut into my coffin lid.
+lie.code: The number is {code}. I heard it said over me.
+lie.danger: Through {place}. I walked it. I walk it still.
+lie.danger: {Place}. Go there at dark.
+lie.caught: You trusted the dead. That was your mistake.
+lie.caught: I lied. The grave teaches many things.
+saw.theft: Thief. I know thieves. I was robbed of my life.
+saw.theft: Put that down.
+saw.grave: Leave the graves. I know what it is to be dug up.
+saw.grave: Do you want them to rise? Do you? Look at me.
+saw.break: Breaking. Always breaking.
+saw.break: That lock was put there for a reason.
+saw.violence: Leave {subject.name} be. I know where violence ends.
+saw.violence: Strike {subject.name} again and you strike me.
+saw.murder: {subject.name} is dead. Will {subject.he} rise, I wonder, as I did?
+saw.murder: Murder. I know the taste of it. You have it on you now.
+saw.cruelty: The beast did nothing. Let it be.
+saw.cruelty: I was treated so. Stop.
+saw.witchcraft: You call. I know what answers. Look at me.
+saw.witchcraft: Stop. You do not know what you are doing. I do.
+saw.trespass: My place. Mine. Out.
+saw.trespass: Even the dead have doors.
+saw.desecrate: They would not let me lie in holy ground. Now you spoil it.
+saw.desecrate: Ha. The church. Do as you like.
+saw.piety: Pray, then. It did not help me.
+saw.piety: I envy you your God.
+saw.kindness: Kind. I had forgotten the word.
+saw.kindness: That was gently done. Thank you, from the dark.
+heard.theft: {subject.name} says you steal. From the living or the dead?
+heard.theft: I heard you take what is not yours. {subject.name} said.
+heard.grave: {subject.name} says you have been digging. I felt it, through the earth.
+heard.grave: You were at the graves, {subject.name} says. Did you find what you were looking for?
+heard.break: {subject.name} says you break locks. I break nothing; I only come through.
+heard.break: A forced door, {subject.name} said.
+heard.violence: You struck {subject.name}. I heard {subject.him} cry.
+heard.violence: {subject.name} bleeds because of you. I can smell it.
+heard.murder: {subject.name} is dead. You made another of us.
+heard.murder: I know what you did to {subject.name}. The dead talk to the dead.
+heard.cruelty: {subject.name} says you hurt a beast. The beasts never hurt me.
+heard.cruelty: Cruel to animals, {subject.name} told me. Then you are cruel.
+heard.witchcraft: {subject.name} says you call to the dead. I am here. What do you want?
+heard.witchcraft: They say you work rites. {subject.name} said. I know where rites lead.
+heard.trespass: {subject.name} says you walk into other people's places. So do I.
+heard.trespass: Uninvited, {subject.name} says. As I am, everywhere.
+heard.desecrate: {subject.name} says you spoiled the church. It never wanted me either.
+heard.desecrate: The church, {subject.name} says. I care less than you would think.
+heard.piety: {subject.name} says you pray. Do it for me.
+heard.piety: They say you pray. {subject.name} said. Does it answer?
+heard.kindness: {subject.name} says you are kind. I am glad there is still kindness.
+heard.kindness: I heard of your kindness. From {subject.name}. It warmed me a little.
 
 @life witch
+doing.work: Stir widdershins, never sunwise. Never sunwise.
+doing.work: A pinch of this, a drop of that, and a word you'll not hear.
+doing.work: Hush. It's at the turning point. Stand still.
+doing.tend: Nightshade here, foxglove there. Every poison's a cure, in the right hand.
+doing.tend: Mind your feet. That's mandrake, and it screams.
+doing.tend: Herbs grow best where the dead lie. Ask any gardener; they'll lie to you.
+doing.pray: Old Ones, hear me. Or don't. You never did, much.
+doing.pray: I pray to older names than his. They answer more often.
+doing.study: The stars say... well. They say it in Greek, and badly.
+doing.study: An old book. Older than your Bible. Truer, in places.
+doing.brood: They'll come with torches again. They always do, in the end.
+doing.brood: I remember the last one they swam. I remember her face.
+doing.rest: I'm not resting. I'm somewhere else. Come back later.
+doing.rest: Shh. I'm listening to the fire. It talks, if you let it.
+hail.warm: Well, well. Come in. I've expected you since the kettle sang.
+hail.warm: There you are. The cards said today.
+hail.reserved: Mm. You.
+hail.reserved: Good day. If you're after something, say so.
+hail.suspicious: Who sent you? The parson? The squire? Speak up.
+hail.suspicious: Stop at the threshold. I'll know what you carry before you cross.
+hail.shy: Oh! Creeping up on a witch. That's bold, or stupid.
+hail.shy: Hah -- you made me jump, and I don't jump.
+observe: Looking for something. Everyone's looking for something.
+observe: Off to {place}. I could save them the walk. I won't.
+observe: I see what you're after. I see all of it.
+remark.night: A good night for it. For what? Ah.
+remark.night: The moon's watching you. So am I.
+remark.carry: {Item.a}. Useful. Or cursed. Often both.
+remark.carry: Let me see that {item}. ...No, keep it. It likes you.
+remark.late: The end's coming. I've seen it in the smoke three nights running.
+remark.late: {Menace} can smell it. So can I. Not long now.
+annoyed: Careful. I've turned people into worse for less.
+annoyed: You're standing on my patience. It has thorns.
+annoyed: Ask me again and I'll answer in a way you'll not like.
+annoyed.leave: Away with you, before I remember a useful curse.
+annoyed.leave: Out of my sight. Come back when the moon's changed.
+nudge.1: Go to {place}. The bones in my bag said so.
+nudge.1: {Place}. I dreamt it. My dreams are seldom wrong.
+nudge.2: At {place}, look by {spot}. Don't thank me. Thanks is a debt.
+nudge.2: {Spot}, at {place}. The cards turned it up three times.
+nudge.idle: Dawdle, then. The island won't. Off to {place}.
+nudge.idle: Time's a cat, dear. It plays with you, then it eats you. {Place}.
+nudge.late: {Place}! Now, fool, now! I can smell the end coming!
+nudge.late: The thread's nearly cut. {Place}. Run.
+lie.place: {Place}. Trust me. Everybody should trust a witch.
+lie.place: The bones say {place}. Bones don't lie, dear.
+lie.warn: Keep away from {place}. There's a curse on it. Mine.
+lie.warn: Not {place}. The fair folk have it this month.
+lie.code: {code}. I read it in the ashes.
+lie.code: The number's {code}. The cards gave it me, plain as day.
+lie.danger: Go to {place} by moonlight. You'll find your way. Or it'll find you.
+lie.danger: {Place}. The herb you want grows on the very edge.
+lie.caught: Did you believe me? A witch? Oh, my dear.
+lie.caught: Well. I never said I was a good witch.
+saw.theft: Thief, in a witch's sight. That's brave. And foolish.
+saw.theft: Put it back, or it'll follow you home, and it won't be friendly.
+saw.grave: Digging? You'll want the right words, or what you find will find you.
+saw.grave: Careless, careless. The dead don't like a clumsy spade.
+saw.break: Locks are only polite. You're not polite.
+saw.break: Forced it, did you? There's a cleverer way. Always is.
+saw.violence: Leave {subject.name} be, or I'll put a crick in your back that lasts a year.
+saw.violence: Striking {subject.name}? I'll remember that, and so will your bones.
+saw.murder: {subject.name}... dead. You've let something out of the world that won't come back.
+saw.murder: Blood on the island. It'll want more now. You've started it.
+saw.cruelty: Hurt a beast near me and you'll answer to every cat on the island.
+saw.cruelty: That creature has a mother somewhere. So did you. Stop.
+saw.witchcraft: Not like that. Never like that. You'll call something you can't send back.
+saw.witchcraft: Clumsy. But you've the gift. Pity.
+saw.trespass: In my house without asking? Mind the jars. Some of them are awake.
+saw.trespass: You crossed my threshold. That means something, here.
+saw.desecrate: Ha! Let the parson weep. But mind: what's under his church is older than he is.
+saw.desecrate: Not even I touch that. It's not his God I fear there.
+saw.piety: Praying? To whom, I wonder?
+saw.piety: Pray if it helps. It helped no one I knew.
+saw.kindness: Kind. The old ones notice kindness. So do I.
+saw.kindness: That'll be remembered. Kindness leaves a mark, same as a curse.
+heard.theft: {subject.name} says you steal. Mind; stolen things grow heavy, after.
+heard.theft: A thief, {subject.name} says. Everyone's something.
+heard.grave: {subject.name} says you were at the graves. Without me? Foolish.
+heard.grave: Grave-digging, they tell me. {subject.name} was quite white.
+heard.break: {subject.name} says you've been forcing doors. Doors remember.
+heard.break: I hear you break locks. {subject.name} said so. Hm.
+heard.violence: I hear you struck {subject.name}. Violence calls things. Did you know?
+heard.violence: {subject.name}, hurt. By you, they say. That's a debt.
+heard.murder: {subject.name} is dead by your hand, the island says. The island's seldom wrong.
+heard.murder: Blood. {subject.name}'s blood. It's in the soil now, and the soil remembers.
+heard.cruelty: {subject.name} says you hurt an animal. My cat says the same.
+heard.cruelty: Cruelty to a beast, {subject.name} says. The beasts will tell each other.
+heard.witchcraft: {subject.name} says you've been dabbling. Come to me before you hurt yourself.
+heard.witchcraft: So you're working rites now? {subject.name} told me, trembling.
+heard.trespass: {subject.name} says you walk into houses. Not mine, I trust.
+heard.trespass: I hear you've been where you weren't asked. {subject.name} was full of it.
+heard.desecrate: {subject.name} says you made a mess in the church. I almost like you.
+heard.desecrate: Sacrilege, {subject.name} calls it. I call it a Tuesday.
+heard.piety: {subject.name} says you pray. I'll not hold it against you.
+heard.piety: Praying, {subject.name} says. Well. Everyone needs a habit.
+heard.kindness: {subject.name} tells me you were kind. Kindness is a kind of magic.
+heard.kindness: I hear good of you. From {subject.name}, no less.

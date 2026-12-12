@@ -20,6 +20,39 @@ home: church
 like: piety 2 kindness 2 honesty 2 intellect 1 stealth -1 strength -1
 aggressive: 0
 hp: 3
+manner: warm
+patience: 4
+haunt: 6-12 study home
+haunt: 12-17 tend cemetery
+haunt: 17-22 rest home
+haunt: 22-2 pray altar
+haunt: 2-6 rest home
+dislike: desecrate 3 grave 3 murder 3 witchcraft 2 violence 2 theft 2 cruelty 2
+approve: piety 2 kindness 2
+doing.study: Ecclesiastes again. All is vanity, and the sermon is due on Sunday.
+doing.study: The registers say one thing and the gravestones another. I incline to the stones.
+doing.tend: There. A little straighter. The dead deserve a tidy bed.
+doing.tend: I can never read this stone. The lichen has had the name, and the Lord has the rest.
+doing.tend: The grass grows greenest over the newest. I try not to draw conclusions.
+doing.rest: Sit, sit. A parson's evening is a kettle, a fire and a guilty conscience about the sermon.
+doing.rest: I sit up late. Somebody always knocks before morning, and it is seldom good news.
+doing.pray: ...and for all who travel by sea, and for those who did not arrive. Amen.
+doing.pray: Lord, I believe; help Thou mine unbelief. Particularly after midnight.
+doing.pray: A moment. I am keeping vigil for the parish, and the parish needs a great deal of it.
+hail.warm: Hullo there! Come in out of the wind, come in.
+hail.warm: My castaway! Have you eaten? You have not. Come.
+observe: Searching, searching. I know that look; I see it on mourners.
+observe: Off to {place}, I see. I shall pray it is for a good reason.
+annoyed: My dear, even Job had a little time to himself.
+annoyed: Any question once is a pleasure. Twice is pastoral care. Three times is a cross.
+annoyed.leave: Go in peace -- and I do mean go. I must have an hour to myself.
+saw.desecrate: Not in this house! Put that down, in the name of God!
+saw.desecrate: You would rob the altar? The Lord has borne a good deal on this island, but not that.
+saw.grave: Stop! Those are my parishioners, whatever their present condition!
+saw.piety: There. You see? He has been waiting for you to ask.
+nudge.1: If I were looking for something lost, I would look at {place}. Things gather there, like regret.
+nudge.2: At {place}, by {spot}. I hesitate to say how I know. Let us call it providence.
+heard.witchcraft: {subject.name} says you have been seen at strange rites. Tell me it is idle talk.
 greet.hostile: I will pray for you, though I confess I would rather do it from a distance.
 greet.hostile: You are not welcome in this house of God while you carry yourself so.
 greet.hostile: Say what you must and go. Patience is a Christian virtue, not a bottomless one.
@@ -79,6 +112,34 @@ home: church chapel cottage
 like: piety 2 kindness 1 intellect 1 charm 1 honesty 1 strength -1
 aggressive: 0
 hp: 2
+manner: shy
+patience: 3
+haunt: 6-9 sweep church
+haunt: 9-17 study home
+haunt: 17-21 rest home
+haunt: 21-6 pray altar
+dislike: desecrate 3 grave 3 murder 3 witchcraft 2 violence 2 cruelty 1
+approve: piety 2 kindness 1
+doing.sweep: Dust thou art. Rather a lot of it, in the vestry.
+doing.sweep: Someone has walked the nave in wet boots again. Nobody owns to it. Nobody ever does.
+doing.study: Eleven pages cut, and the stubs all the same width. That is not damp. That is a razor.
+doing.study: Greek is a great comfort. Nobody on {island} reads it, so nobody can contradict me.
+doing.rest: I sit up with a candle. Not because I am afraid. Because it is... a long candle.
+doing.rest: I meant to read, but I keep listening to the stair instead.
+doing.pray: Lighten our darkness, we beseech thee, O Lord. Quite a lot, if possible.
+doing.pray: Kyrie eleison. And please, let there be no knocking from the crypt tonight.
+doing.pray: The vicar says a vigil steadies the nerves. The vicar is not here at three in the morning.
+hail.shy: Oh! Good gracious. I didn't hear the door.
+hail.shy: Ah -- hello. Forgive me; I start at everything since I came here.
+observe: They're looking for something. I do hope it isn't the missing pages.
+observe: Going to {place}? Alone? Rather them than me. Much rather.
+annoyed: I -- forgive me, I have a sermon, and it has no middle.
+annoyed: Please, I am a very small curate and you are asking very large questions.
+annoyed.leave: I'm sorry -- I really must -- the vicar -- goodbye!
+saw.grave: Oh, Lord. Oh, Lord, no. Put the earth back. Please put the earth back.
+saw.desecrate: That's -- that's the chalice! You can't! They'll blame me!
+nudge.1: I shouldn't say, but the old register mentions {place}. Twice. Underlined.
+nudge.2: {Place}. The register speaks of {spot}. I copied it out before the page went missing.
 greet.hostile: I -- I must ask you to leave. The vicar would say the same.
 greet.hostile: Do not come nearer. I am a man of peace, but I have a candlestick.
 greet.hostile: You have the look of someone the Lord is still deciding about.
@@ -137,6 +198,36 @@ home: church cemetery cottage
 like: piety 1 honesty 1 courage 1 stealth -2 curiosity -1
 aggressive: 0
 hp: 4
+manner: suspicious
+patience: 2
+haunt: 5-12 tend cemetery
+haunt: 12-18 sweep church
+haunt: 18-1 watch cemetery
+haunt: 1-5 rest home
+dislike: grave 3 desecrate 3 break 3 murder 3 theft 2 trespass 2
+approve: piety 1
+doing.tend: Straighten thee up, Martha. Tha's been leaning since Candlemas.
+doing.tend: Grass on the graves. Keep it short, so they can see out.
+doing.tend: Somebody's had this turf up. I know my own turf.
+doing.sweep: Sweep the nave, sweep the porch, sweep the dead flies off the sills.
+doing.sweep: Mud on the chancel step, and nobody came in by the door.
+doing.watch: Resurrection men were at it in my father's day. Not in mine. Not while I sit here.
+doing.watch: I've a lantern, a blunderbuss and a long memory. Watch thy step.
+doing.watch: Summat moving by the yew. Fox, likely. Likely.
+doing.rest: Sitting. Not sleeping. Keys are on my knee, and I can hear the gate from here.
+doing.rest: A sup o' tea and the fire. I'll be back out to the yard afore cock-crow.
+hail.suspicious: Hold up. What's tha want in God's acre at this hour?
+hail.suspicious: Stop there. Thy face is new and thy boots are muddy. Explain thysen.
+observe: Poking at the graves, is it? I'm counting 'em. I'll know if one's missing.
+observe: Off to {place}. I'll have a look round after, see what's been shifted.
+annoyed: Tha's been at me all day like a wasp at a jam-pot.
+annoyed: Stand off. I'm not a signpost, nor a sexton for thy convenience.
+annoyed.leave: That's all. Gate's that way. Use it.
+saw.grave: Get off that grave! I'll ring the bell on thee, I will!
+saw.grave: Spade in my yard? Resurrection man! I'll have the whole island out!
+saw.break: That's my lock tha's forcing! Forty year I've kept that lock!
+heard.grave: {subject.name} says tha's been digging where tha's no business. I've counted the graves twice since.
+lie.warn: Keep out o' {place}. Floor's rotten, and there's a drop under it nobody's found the bottom of.
 greet.hostile: Off wi' thee. Churchyard's no place for thy sort.
 greet.hostile: I've buried better than thee, and I'll bury thee an' all.
 greet.hostile: Keys stay wi' me. Thee stays out.
@@ -195,6 +286,36 @@ home: cemetery cottage
 like: wit 2 strength 1 courage 1 piety -1 charm -1
 aggressive: 1
 hp: 5
+manner: warm
+patience: 3
+haunt: 6-13 dig cemetery
+haunt: 13-15 rest cemetery
+haunt: 15-19 dig cemetery
+haunt: 19-2 drink inn
+haunt: 2-6 rest home
+dislike: grave 2 theft 2 murder 2 cruelty 1
+approve: kindness 1
+doing.dig: Six feet down and the rain's coming up to meet me.
+doing.dig: Another one for the long lease. Rent's free and the neighbours are quiet.
+doing.dig: Stand back -- that's not a root. Well. It was somebody's.
+doing.rest: Can't a man sit down? Everyone else round here gets to lie down.
+doing.rest: Bread, cheese and a headstone to lean on. This is the life. Or near it.
+doing.rest: Sit, sit. Old Josiah won't mind; he's had the plot to himself since 'thirty.
+doing.drink: Gin for the gravedigger. Keeps the damp out of the bones.
+doing.drink: To the dead! They never stand a round, but they never argue neither.
+doing.drink: Last orders? Not for me. I'm in no hurry to go out there in the dark. I know who's about.
+hail.warm: Hoy! Come over, come over, and mind the hole!
+hail.warm: There's my favourite living person! Come and lean on a spade.
+observe: There's one digging for something, and it's not worms. I know the look.
+observe: Off to {place}? Watch your footing. I'd hate to lose a friend and gain a job.
+annoyed: You're standing on my spoil heap. And on my nerves, a bit.
+annoyed: Every time I look up, there you are. Like a ghost, only chattier.
+annoyed.leave: Go on, hop it. I've a hole to finish and a mood to dig myself out of.
+saw.grave: Oi! That's my hole you're un-digging! Took me a whole morning, that did!
+saw.grave: Grave-robbing in my yard? Put it back, and fill it in proper, or I'll fill you in.
+saw.theft: Light fingers, eh? I've buried lighter. Put it back.
+nudge.1: If I were looking for something buried, I'd look round {place}. I know buried, me.
+nudge.2: Look by {spot}, out at {place}. Ground's been turned there, and not by me.
 greet.hostile: Come closer and I'll measure you for a box.
 greet.hostile: I've a spade, friend, and a hole that wants filling.
 greet.hostile: Get on, or get under. Your choice.
@@ -253,6 +374,33 @@ home: fisher_hut docks cottage
 like: strength 2 courage 2 honesty 1 intellect -1 charm -1
 aggressive: 1
 hp: 5
+manner: reserved
+patience: 3
+haunt: 3-11 fish shore
+haunt: 11-19 work home
+haunt: 19-23 drink inn
+haunt: 23-3 watch shore
+dislike: theft 2 violence 2 murder 3 witchcraft 2 cruelty 1
+approve: kindness 1
+doing.fish: Hush, now. Mackerel's shy this morning.
+doing.fish: Nothing but weed and a boot. Not my boot, neither.
+doing.fish: Don't whistle! You'll raise a wind and lose me the catch.
+doing.work: Mending nets. Sea tears 'em, I sew 'em, sea tears 'em again.
+doing.work: Pass us that twine, would 'ee? No, t'other.
+doing.drink: One for grandfer, and one for the bell under the reef.
+doing.drink: A pint of the landlord's best, which is to say his only.
+doing.watch: Listen. There. Grandfer's bell, under the reef. Hear un?
+doing.watch: Lights out past the point again. No boat of ours. No boat of anybody's.
+doing.watch: I sit out here of a night. Somebody's got to see what the sea brings in.
+hail.reserved: Alright.
+hail.reserved: Evening. Tide's on the turn.
+observe: Combing the strand. They'll not find much the gulls haven't.
+observe: Heading for {place}. Mind the tide, I would.
+annoyed: You'm stood in my light, and on my net.
+annoyed: I've a catch to land. Talk to the gulls.
+annoyed.leave: That's enough jaw. Dreckly, eh? Much dreckly.
+lie.danger: Short way round? Straight across {place} at low water. Safe as houses, if you'm quick.
+saw.cruelty: Leave that creature be. Bad luck follows them as harms a dumb beast.
 greet.hostile: Get 'long, or I'll gut 'ee like a pilchard.
 greet.hostile: You'm no friend of mine. Off my quay.
 greet.hostile: I've weathered worse than you, and I didn't care for that neither.
@@ -311,6 +459,35 @@ home: docks village fisher_hut
 like: wit 2 honesty 2 strength 1 charm -1 piety -1
 aggressive: 0
 hp: 4
+manner: warm
+patience: 3
+haunt: 5-12 work docks
+haunt: 12-17 work village
+haunt: 17-23 wander village
+haunt: 23-5 rest home
+dislike: theft 3 violence 2 murder 3 cruelty 1 trespass 1
+approve: kindness 1
+doing.work: Gut, slit, salt. Gut, slit, salt. Mind yer fingers.
+doing.work: Herrin'! Caller herrin'! Who'll buy? ...Nobody, then.
+doing.work: Ye want a fish or a natter? I can do both, but the fish costs.
+doing.wander: Just takin' the air, pet. And takin' a look at who's in whose doorway.
+doing.wander: Evenin'! Ye'll never guess what I heard. Well, ye might.
+doing.wander: Dark already. Ye see who's out after dark, and ye learn a deal by it.
+doing.rest: Sit down, pet, I'm only warmin' my feet. Can't sleep for the wind.
+doing.rest: Up late wi' the mendin' and a pot o' tea. Who's that at the window?
+hail.warm: Eeh, there ye are! Come here and give us yer news!
+hail.warm: Hinny! Over here! Mind the guts on the cobbles.
+observe: There's that one again, pokin' about {place}. I'll have the whole story by supper.
+observe: Lookin' for summat, that one. Everybody is, but that one's lookin' hard.
+annoyed: Pet, I love a blether, but I've a creel o' fish goin' off.
+annoyed: Ye're under my feet like a cat at a gutting.
+annoyed.leave: Away wi' ye now. I'm sick o' the sight o' ye, and I like most folk.
+heard.theft: {subject.name} says ye've been nickin' things. I said, not my castaway. Tell me I'm right.
+heard.grave: Ooh, {subject.name} tells me ye were in the boneyard wi' a spade! Is it true? Tell us everything.
+heard.murder: They say {subject.name}'s dead and it was you. I've nothin' to say to ye. Nothin'.
+gossip.tell: ...and I said to her, I said, it's not a fish if it walks...
+gossip.tell: ...soaked through, pet, and white as a fillet, and not a word to say for theirsel'...
+saw.theft: Thief! Thief at the stall! Somebody grab them!
 greet.hostile: Shift yersel', or I'll skelp ye wi' a cod.
 greet.hostile: I've gutted bigger fish than you before breakfast.
 greet.hostile: Away! Ye're ill luck on two legs.
@@ -369,6 +546,33 @@ home: cottage village
 like: kindness 2 piety 1 honesty 1 charm -2 wit -1
 aggressive: 0
 hp: 2
+manner: reserved
+patience: 4
+haunt: 6-15 tend home
+haunt: 15-18 watch shore
+haunt: 18-23 mourn grave
+haunt: 23-6 rest home
+dislike: grave 3 murder 3 theft 2 violence 2 desecrate 2 cruelty 2
+approve: kindness 2 piety 1
+doing.tend: I keep the house as he left it. The dust is the only thing I let change.
+doing.tend: His coat on the peg, his pipe on the shelf. There. Everything in its place.
+doing.watch: The tide comes in. The tide goes out. He does neither.
+doing.watch: I watch for his boat. I know it will not come. I watch all the same.
+doing.mourn: I bring him heather. He never liked roses; he said they were for people who'd never been cold.
+doing.mourn: There's no one under this stone. I come anyway. Where else should I go?
+doing.mourn: Four years. The letters on the stone are still sharp. Only I have worn.
+doing.rest: I sit up with the lamp in the window. In case. Only in case.
+doing.rest: I don't sleep much. Say what you came to say.
+hail.reserved: Good evening. You are kind to stop.
+hail.reserved: Oh -- good day. I did not see you; I was looking at the sea.
+observe: That one walks the shore as I do. Looking for something the sea took, perhaps.
+observe: Going out to {place}, at this hour. I hope someone would worry for them.
+annoyed: Please. I have very little conversation left in me.
+annoyed: Forgive me, but I would like to be alone with him a while.
+annoyed.leave: I must ask you to go. I have nothing more to give anyone today.
+saw.grave: Not the graves. Oh, not the graves. They are all we have of them.
+heard.kindness: {subject.name} told me what you did. He would have liked you. It is still true.
+nudge.1: He used to walk out to {place} of an evening. I never knew why. Perhaps you will.
 greet.hostile: Leave me to my grief. I have no room for anything else.
 greet.hostile: You come here with that face? Go.
 greet.hostile: I have buried a husband. I am not afraid of you.
@@ -427,6 +631,30 @@ home: lighthouse
 like: honesty 2 courage 1 intellect 1 kindness 1 charm -1 stealth -1
 aggressive: 0
 hp: 4
+manner: reserved
+patience: 3
+haunt: 18-7 lamp home
+haunt: 7-14 rest home
+haunt: 14-18 work home
+dislike: break 3 murder 3 trespass 2 theft 2 violence 2
+approve: kindness 1
+doing.lamp: Wick trimmed. Glass clean. Clockwork wound. Mind the lens; it's older than you.
+doing.lamp: Hush. I'm counting the flash. Two seconds, dark four. Two, dark four.
+doing.lamp: Log: midnight, light burning bright, one visitor, sea moderate.
+doing.rest: Day watch is for sitting still. Night watch is for the light.
+doing.rest: Sit if you want. I'm off duty, but I'm never off watch.
+doing.work: Polishing brass. The Board of Trade inspects; the sea doesn't, but it notices.
+doing.work: Carrying oil up ninety-nine steps. Don't offer to help unless you mean it.
+hail.reserved: Visitor. Noted.
+hail.reserved: Good day. Mind the stair.
+observe: Up and down the island like a tide. I've logged it.
+observe: There they go to {place}. I'll see the lantern from the gallery.
+annoyed: You're between me and the light.
+annoyed: I've a log to keep and you're filling it.
+annoyed.leave: That's all. The light needs me more than you do.
+saw.trespass: Out of the lamp room! Nobody touches the lamp but the keeper!
+nudge.1: Look at {place}. I've seen things there from up here I'd not care to put in the log.
+nudge.2: From the gallery I've seen a light at {place}, by {spot}. Same hour every night. Logged it.
 greet.hostile: Off my rock. The light needs no visitors.
 greet.hostile: I log everything. I'll log you, too, under 'hazards'.
 greet.hostile: Stay back from the lamp room. I'll not say it twice.
@@ -485,6 +713,29 @@ home: docks boathouse fisher_hut
 like: honesty 2 piety 1 courage 1 wit -1 charm -2
 aggressive: 0
 hp: 4
+manner: reserved
+patience: 2
+haunt: 6-13 work docks
+haunt: 13-17 rest home
+haunt: 17-6 watch water
+dislike: murder 3 theft 2 violence 2 desecrate 1 grave 1
+approve: piety 1
+doing.work: Bailing. She leaks. They all leak.
+doing.work: Oars, tholes, rope. Fare's a shilling.
+doing.rest: Sitting. Ferry's not running.
+doing.rest: Mm. Go away.
+doing.watch: Water's black off the point. Stays black.
+doing.watch: Something under there. Always something.
+doing.watch: Night crossing. Not for the living.
+hail.reserved: Mm.
+hail.reserved: Fare's a shilling.
+observe: Wants to cross. They all want to cross.
+observe: Off to {place}. Hm.
+annoyed: Said my piece.
+annoyed: Off the jetty. Now.
+annoyed.leave: No more. Go.
+lie.danger: Tide's out. Walk across {place}. Saves the fare.
+heard.murder: They say {subject.name} crossed over. By your hand. I'll not row you.
 greet.hostile: No fare, no ferry. And no ferry for you at any fare.
 greet.hostile: Stand off the jetty.
 greet.hostile: I've rowed worse than you across. Not many.
@@ -543,6 +794,32 @@ home: boathouse docks
 like: strength 2 intellect 1 honesty 1 curiosity 1 wit -1
 aggressive: 0
 hp: 5
+manner: reserved
+patience: 3
+haunt: 6-8 wander shore
+haunt: 8-18 work home
+haunt: 18-23 drink inn
+haunt: 23-6 rest home
+dislike: theft 3 murder 3 break 2 violence 2
+approve: kindness 1
+doing.wander: Looking for timber. Sea brings in good oak, and whose it was is no business of mine.
+doing.wander: Driftwood, rope, a ship's knee if I'm lucky. A sailor's boot if I'm not.
+doing.work: Steady... steady... there. Sweet as a fiddle.
+doing.work: Oak for the keel, elm below the waterline. Don't jog my elbow.
+doing.work: Caulk, pitch, pray. In that order.
+doing.drink: A pint for a straight plank and two for a crooked one.
+doing.drink: Leave me be. I'm drinking to a boat I burned.
+doing.rest: Shed's shut. I sit up with the stove and listen to her timbers settle.
+doing.rest: I've an adze by the chair. Knock properly or not at all.
+hail.reserved: Evening. Mind the shavings.
+hail.reserved: You. Stand clear of the steam box.
+observe: Looking for something. Hope it floats.
+observe: Off to {place}? Watch the weather; it turns quick.
+annoyed: You're in my light, and I've a joint to cut true.
+annoyed: I can talk or I can work. I'd rather work.
+annoyed.leave: Out of my shed. Come back tomorrow, when I've calmed.
+saw.theft: That's my good chisel! Put it back, or I'll put you in the steam box!
+saw.break: You've sprung that door like a green plank. Who's to mend it? Me, that's who.
 greet.hostile: Mind my timbers, or I'll plane the cheek off you.
 greet.hostile: Out of my shed. I've no time for fools and no wood to spare for their coffins.
 greet.hostile: Touch that hull and you'll wear the adze.
@@ -601,6 +878,33 @@ home: docks boathouse windmill
 like: intellect 2 curiosity 2 courage 1 piety -1 charm -1
 aggressive: 0
 hp: 4
+manner: reserved
+patience: 2
+haunt: 6-13 work home
+haunt: 13-15 wander island
+haunt: 15-20 work home
+haunt: 20-2 study home
+haunt: 2-6 rest home
+dislike: break 3 murder 3 theft 2 violence 2
+approve: kindness 1
+doing.work: Mind the flywheel. It doesn't care about you.
+doing.work: Pressure's holding. For once. Don't speak; you'll jinx it.
+doing.work: Three-eighths spanner. No. The other three-eighths.
+doing.wander: Surveying the drains. They're appalling. The island's a cholera waiting to happen.
+doing.wander: Iron in the rock, the compass says. Or something else. I'm noting it.
+doing.study: Rankine's Manual. Better than scripture; it's been tested.
+doing.study: If the figures are right, the reef moves. Figures are always right. Therefore...
+doing.rest: Sitting up with the boiler. She knocks at night. Pipes cooling. Pipes.
+doing.rest: I've done the sums on sleep and I can't afford it. What d'you want?
+hail.reserved: Good day. Be brief.
+hail.reserved: You. Mind the steam.
+observe: Wandering about with no method. That's not how you find anything.
+observe: Off to {place}. I'd go myself, if I believed in it.
+annoyed: You're an obstruction. I remove obstructions.
+annoyed: Ask me a third time and I'll show you the working.
+annoyed.leave: That's enough. I'm working. Go.
+saw.break: That's a precision mechanism, not a turnip! Stop forcing it!
+nudge.2: I took bearings at {place}. Something about {spot} throws the compass off. Worth a look.
 greet.hostile: Stand off. I've a boiler at two hundred pounds and no patience at all.
 greet.hostile: You're an obstruction, and I remove obstructions.
 greet.hostile: Lay a finger on the engine and I'll scald you myself.
@@ -659,6 +963,32 @@ home: inn village
 like: charm 2 wit 2 curiosity 1 kindness 1 strength -1 piety -1
 aggressive: 0
 hp: 4
+manner: warm
+patience: 4
+haunt: 9-12 sweep home
+haunt: 12-3 work home
+haunt: 3-9 rest home
+dislike: violence 3 murder 3 theft 2 break 2
+approve: kindness 1
+doing.sweep: Sand, sawdust and somebody's tooth. A quiet night, then.
+doing.sweep: Who's been tracking seaweed up the stairs? The room we don't let, again.
+doing.work: What'll it be? Ale, or ale, or the other stuff?
+doing.work: Mind the cold chair. Nobody sits there. Nobody living.
+doing.work: Past midnight and the parlour's full. Nobody wants to walk home in the dark here.
+doing.rest: We're shut. I'm only sitting up with the takings and the fire.
+doing.rest: Bar's closed till noon, ghost or no ghost. Sit, if you're quiet.
+hail.warm: Come in, come in! Fire's lit and the ale's honest!
+hail.warm: There's my lodger! Your corner's free; I chased the dog off it.
+observe: Out and about at all hours, that one. I'll hear where by closing.
+observe: Off to {place}, they said in the snug. I wonder what's there worth the walk.
+annoyed: My dear, I've thirty thirsty and one of you. Give me a minute.
+annoyed: You've been propping up my bar all evening without buying a drop.
+annoyed.leave: Right. You're cut off -- from me, I mean. Come back tomorrow.
+heard.theft: {subject.name} was in the snug saying you're light-fingered. I count the spoons twice now. No offence.
+heard.violence: Word in the parlour is you struck {subject.name}. Not in my house you don't. Not ever.
+nudge.1: Between ourselves? There's talk in the parlour about {place}. Talk's usually right, near enough.
+gossip.tell: ...and that's the third round they've stood, and paid in old coin, mind...
+gossip.tell: ...I'm only telling you what came over the bar. The bar hears everything...
 greet.hostile: No rooms. No ale. No welcome.
 greet.hostile: I've thrown out bigger trouble than you, and bloodied the step doing it.
 greet.hostile: Out, before I fetch the cudgel.
@@ -717,6 +1047,34 @@ home: mansion castle
 like: charm 2 intellect 1 courage 1 honesty -1 kindness -1 strength -1
 aggressive: 0
 hp: 3
+manner: suspicious
+patience: 2
+haunt: 9-14 read home
+haunt: 14-18 wander island
+haunt: 18-2 drink home
+haunt: 2-9 rest home
+dislike: trespass 3 theft 3 break 3 murder 2 violence 1
+approve: piety 1
+doing.read: The Times. Three weeks old, and the news is still worse than ours.
+doing.read: Rents down, tithes up, and some fellow in Parliament wishes to abolish me.
+doing.wander: Inspecting the estate. One must be seen to own things.
+doing.wander: That wall wants mending. That tenant wants evicting. That view wants nothing; it's mine.
+doing.drink: Port. The only thing on {island} that improves with keeping.
+doing.drink: Another glass. To my ancestors, who left me all this, and be damned to them.
+doing.drink: Past midnight. The east wing is restless. One more glass, and then I shan't hear it.
+doing.rest: I am sitting in my own library in my own house. Is that permitted?
+doing.rest: I do not sleep in this house. No one of my blood ever has.
+hail.suspicious: You there! This is private land. State your business.
+hail.suspicious: Who admitted you? I certainly did not.
+observe: Prowling about my island as if it were a public park.
+observe: Making for {place}. That is my land. I shall want to know why.
+annoyed: You presume. One does not pester the master of the house.
+annoyed: I have given you more of my time than I give my tenants. Be grateful and go.
+annoyed.leave: Enough. The butler will show you out. Or the dogs.
+saw.trespass: How dare you! In my house, without so much as a card!
+saw.theft: Put that down! That was in the family when yours were eating turnips!
+lie.place: What you want? Try {place}. My grandfather put all manner of things there. Off you go.
+lie.warn: Keep away from {place}. It is entailed, and dangerous, and none of your affair.
 greet.hostile: Remove yourself from my sight, or I'll have you removed.
 greet.hostile: You are trespassing on land my family has held since the Conquest.
 greet.hostile: Do you know whom you address? Evidently not.
@@ -775,6 +1133,32 @@ home: mansion orangery garden
 like: charm 2 kindness 1 piety 1 wit 1 strength -2
 aggressive: 0
 hp: 2
+manner: warm
+patience: 4
+haunt: 9-13 tend garden
+haunt: 13-17 read home
+haunt: 17-1 watch home
+haunt: 1-9 rest home
+dislike: murder 3 violence 2 cruelty 2 theft 2
+approve: kindness 2 piety 1
+doing.tend: The lemons never ripen. I go on hoping, which is a sort of gardening.
+doing.tend: Mind the roses; they bite. Everything here bites, one way or another.
+doing.read: A novel. The heroine has just been carried off. I should be so lucky.
+doing.read: I've read this three times. It ends the same way each time, which is more than one can say of life.
+doing.watch: Look at the sea. It's going somewhere. I envy it.
+doing.watch: A sail! -- no. There's never a sail.
+doing.watch: I sit at the window after dark. There's a light on the water that answers mine.
+doing.rest: Is it morning? Tell me it isn't morning yet. Sit with me till it is.
+doing.rest: I can't settle. The piano was playing again. Nobody plays the piano.
+hail.warm: Oh, how lovely! Come and sit with me, do.
+hail.warm: There you are! I was just thinking how dull everything was.
+observe: Off on another adventure. Do they have adventures? I do hope so.
+observe: Going down to {place}? I used to walk there, when I walked.
+annoyed: My dear, you are very sweet, but I do need to breathe occasionally.
+annoyed: Darling, you're hovering. One mustn't hover.
+annoyed.leave: Away with you now, before I say something unladylike. Come back for tea.
+saw.cruelty: Oh, the poor thing! You beast! You utter beast!
+nudge.1: My husband goes to {place} when he thinks I'm not looking. I'd love to know why. Wouldn't you?
 greet.hostile: I shall ring for someone to show you out. Permanently.
 greet.hostile: You smell of the sea and of bad intentions.
 greet.hostile: Do not come one step nearer, or I shall scream, and I scream very well.
@@ -832,6 +1216,33 @@ home: mansion
 like: honesty 1 piety 1 intellect 1 stealth -2 strength -1 wit -1
 aggressive: 0
 hp: 3
+manner: reserved
+patience: 3
+haunt: 6-12 sweep home
+haunt: 12-18 work home
+haunt: 18-1 lamp home
+haunt: 1-6 rest home
+dislike: theft 3 trespass 3 break 3 murder 3 violence 2
+approve: piety 1
+doing.sweep: The silver, the glass, the banisters. In that order, as it has been for thirty years.
+doing.sweep: There is sand on the Turkey carpet. There is always sand on the Turkey carpet.
+doing.work: Decanting the claret. It must be done slowly, as must most things.
+doing.work: Laying the table for six. There will be two. There were always six.
+doing.lamp: Lamps in the hall, the landing, the library. Not the east wing. Never the east wing.
+doing.lamp: Locking up. Every door, every window. Some of them lock from the other side.
+doing.lamp: The lamps must burn till dawn. It is a rule of the house older than I am.
+doing.rest: The household has retired. I sit up in the pantry, as is proper.
+doing.rest: A butler does not sleep while the house is restless. Is there something you require?
+hail.reserved: Good day. May I be of assistance?
+hail.reserved: You are expected, after a fashion.
+observe: Inspecting the house. I shall inspect it after them.
+observe: Bound for {place}, I believe. I shall make a note of the hour.
+annoyed: If you will forgive me, the silver will not polish itself.
+annoyed: I believe you have asked that already. I believe I have answered.
+annoyed.leave: I must attend to the household. Good day. Good day.
+saw.theft: I believe that is the family's. I shall take it, if you please.
+saw.trespass: This is a private house. I must ask you to leave by the door you did not come in by.
+heard.theft: {subject.name} informs me that items have gone astray in your vicinity. The plate is counted thrice now.
 greet.hostile: I must ask you to leave the premises, {player.sir}. Now.
 greet.hostile: The family is not at home. To you, they will never be at home.
 greet.hostile: I am obliged to remind you that the gamekeeper keeps a gun.
@@ -889,6 +1300,32 @@ home: mansion inn
 like: kindness 2 charm 1 piety 1 strength -2
 aggressive: 0
 hp: 2
+manner: shy
+patience: 3
+haunt: 5-12 sweep home
+haunt: 12-18 work home
+haunt: 18-24 pray home
+haunt: 0-5 rest home
+dislike: witchcraft 3 murder 3 grave 2 theft 2 violence 2
+approve: kindness 2 piety 1
+doing.sweep: Grates, beds, slops, stairs. Grates, beds, slops, stairs.
+doing.sweep: Ashes in the nursery grate, and nobody's lit a fire there these two years.
+doing.work: Mending. Always mending. Cook says I've hands like a sailmaker.
+doing.work: Turning the mattresses. Something's been lying in the blue room. I won't say what shape.
+doing.pray: Hail Mary, full of grace... and salt on the sills, and the iron key by the bed.
+doing.pray: Holy Mary, mother of God, keep the thing on the back stairs on the back stairs.
+doing.rest: I'm sat up with the candle. I don't sleep in the attic, not since the scratching.
+doing.rest: Is that you on the stair? Holy Mary, say it's you.
+hail.shy: Oh! Oh, 'tis you. I nearly dropped the tray.
+hail.shy: Saints preserve us -- you gave me such a turn.
+observe: Creeping about the house like that. Like me. I hope they don't get caught.
+observe: Going off to {place}. I wouldn't. Not for a month's wages.
+annoyed: Please, I'll be dismissed if I'm seen talking.
+annoyed: I've the grates to do, so I have. Cook'll have my ears.
+annoyed.leave: I can't talk now. Please go, before Cook comes.
+saw.witchcraft: Mother of God! Don't! Don't bring it in the house!
+saw.theft: Put it back! They'll say it was me, and I'll be turned off without a character!
+nudge.2: I'm not supposed to know. But at {place}, by {spot}... I saw someone hide a thing there. Don't tell.
 greet.hostile: Get away from me! I'll scream the house down!
 greet.hostile: Don't you come near, or I'll tell the master.
 greet.hostile: Out of my kitchen! Go on!
@@ -947,6 +1384,31 @@ home: mansion cottage
 like: intellect 2 honesty 1 piety 1 kindness 1 charm -1
 aggressive: 0
 hp: 3
+manner: reserved
+patience: 3
+haunt: 7-14 study home
+haunt: 14-17 wander garden
+haunt: 17-23 read home
+haunt: 23-7 watch home
+dislike: murder 3 violence 2 cruelty 2 theft 1 witchcraft 1
+approve: kindness 1 piety 1
+doing.study: Amo, amas, amat. The capital of Prussia is Berlin. And we do not look at the window.
+doing.study: French verbs, the use of the globes, and not one word about the lady on the lawn.
+doing.wander: A turn about the garden. Very good for the constitution, very bad for the nerves.
+doing.wander: The child must not go near the water. I walk between her and it.
+doing.read: My journal. There is an entry here in a hand very like mine. It is not mine.
+doing.read: Mrs. Radcliffe. A dreadful influence. I cannot put it down.
+doing.watch: I keep watch at the nursery window. There is someone on the tower again.
+doing.watch: The lawn is empty. The lawn was not empty a moment ago.
+hail.reserved: Good day. You will forgive me if I do not stop.
+hail.reserved: Good evening. You are out late, or early.
+observe: Methodical. Good. Most people here search like hens.
+observe: {Place}, then. I had wondered when someone would think of it.
+annoyed: I have a lesson to prepare and very little patience to spare for it.
+annoyed: You repeat yourself. In a pupil it would be a fault.
+annoyed.leave: I think we have said all there is to say. Good day.
+saw.cruelty: That was cruel, and it was cowardly, and I saw it.
+nudge.2: I have watched. At {place} there is something about {spot} that no one will speak of. Look there.
 greet.hostile: You will not come near the child. I'll see to that.
 greet.hostile: I have dealt with worse than you. I was a charity scholar.
 greet.hostile: Leave. I have nothing to say to you, and I say it very clearly.
@@ -1005,6 +1467,34 @@ home: mansion cottage village
 like: kindness 2 curiosity 2 wit 1 courage 1 strength -2 piety -1
 aggressive: 0
 hp: 1
+manner: warm
+patience: 2
+haunt: 7-12 study home
+haunt: 12-19 wander island
+haunt: 19-23 watch home
+haunt: 23-7 rest home
+dislike: cruelty 3 murder 3 violence 2 theft 1
+approve: kindness 2
+doing.study: Seven sevens are... forty-nine. Seven eights are... boring.
+doing.study: I've to copy 'Honesty is the best policy' fifty times. I've done eleven.
+doing.wander: I'm exploring. Don't tell. I'm not supposed to go past the wall.
+doing.wander: I found a bone! And a button! And a dead crab! Do you want the crab?
+doing.wander: I know a place nobody knows. Well, I know it. And the crows.
+doing.watch: I'm watching for the lady in the water. She sings when it's dark.
+doing.watch: There's a light moving in the churchyard. Is it a ghost? It's a ghost, isn't it?
+doing.rest: I'm meant to be asleep. I'm not. I'm listening. Shh!
+doing.rest: I'm under the blankets with a candle. It's a tent. Ghosts can't come in tents.
+hail.warm: Hullo! Hullo! Over here! Did you bring anything?
+hail.warm: It's you! Come and see what I found!
+observe: You're looking for something! Is it treasure? I bet it's treasure.
+observe: I know what's at {place}. I'll not tell. Unless you ask nicely.
+annoyed: You're boring now. Grown-ups always get boring.
+annoyed: Stop following me! I'm not It!
+annoyed.leave: I'm not playing any more. Go away!
+saw.cruelty: You hurt it! You hurt it! I hate you!
+nudge.1: Psst. I know a secret about {place}. You should go and look. That's all I'm saying.
+nudge.2: Look at {spot}, at {place}! I saw it! Nobody believes me but it's true!
+lie.place: It's at {place}! Honest! Cross my heart! Go on, go and look!
 greet.hostile: Go away! I'll set the dog on you. We haven't a dog, but I'll find one.
 greet.hostile: You're horrid. The lady in the water says so too.
 greet.hostile: I'm not talking to you. Not ever.
@@ -1063,6 +1553,32 @@ home: village cottage mansion
 like: intellect 2 honesty 1 courage 1 kindness 1 piety -1
 aggressive: 0
 hp: 3
+manner: reserved
+patience: 3
+haunt: 8-12 work home
+haunt: 12-17 wander island
+haunt: 17-24 drink home
+haunt: 0-8 rest home
+dislike: violence 3 murder 3 cruelty 2 grave 2
+approve: kindness 2
+doing.work: Pulse, temperature, tongue. Sit still.
+doing.work: Laudanum, quinine and a good deal of hoping. The three pillars of island medicine.
+doing.wander: Rounds. A chest at one cottage, a leg at the next, and a fever I don't like at all.
+doing.wander: Another dry drowning, they say. I'll go and look. I'll sign. I'll not understand.
+doing.drink: Brandy. Medicinal. I am medicating the memory of Edinburgh.
+doing.drink: A small one, for the nerves. Mine, not the patient's.
+doing.drink: Late. I keep the bag packed. Something always comes up the path after midnight.
+doing.rest: I sit up in my coat. Births and deaths keep no hours here.
+doing.rest: If someone's bleeding, I'll come. If someone's dead, it'll keep.
+hail.reserved: Good day. You look pale. Everyone does, here.
+hail.reserved: Keeping well? No. Nobody is.
+observe: Restless. Poor colour. I'd prescribe a week's sleep and a different island.
+observe: Off to {place}. If they come back injured, they'll want me.
+annoyed: I've a waiting room, after a fashion. You're in it, and you're not ill.
+annoyed: Diagnosis: persistence. Prognosis: I'll lose my temper.
+annoyed.leave: Go away. Doctor's orders.
+saw.violence: Stop it! You'll kill {subject.him}! Here -- let me see to {subject.him}.
+saw.grave: I signed the certificate for whoever's in there. Let them be.
 greet.hostile: Unless you are bleeding, leave. And if you are bleeding, leave slowly.
 greet.hostile: I have no remedy for insolence.
 greet.hostile: Stand back. I have a scalpel and no particular fondness for you.
@@ -1121,6 +1637,33 @@ home: folly mansion windmill lighthouse
 like: curiosity 2 intellect 2 courage 1 piety -2 kindness -1
 aggressive: 0
 hp: 3
+manner: suspicious
+patience: 2
+haunt: 6-12 rest home
+haunt: 12-18 study home
+haunt: 18-1 work home
+haunt: 1-6 dig cemetery
+dislike: theft 3 break 2 trespass 2
+approve: grave 2 witchcraft 1
+doing.rest: Resting! Science rests by day. It is the only time the laboratory is quiet.
+doing.rest: Go away. Come back in a thunderstorm.
+doing.study: Galvani, Aldini, and me. Look at these figures -- no, don't look at these figures.
+doing.study: If the current is sustained... if the tissue is fresh... if, if, if.
+doing.work: More current! More current!
+doing.work: Hold this. Don't look at what it's attached to.
+doing.work: It twitched. Did you see? It twitched!
+doing.dig: Shh! Hold the lantern lower. The sexton sits up, and he has a gun.
+doing.dig: Fresh. It must be fresh. This one is... adequate.
+hail.suspicious: Who's there? Are you from the Royal Society? Did they send you?
+hail.suspicious: Stop! Don't come in! What have you seen?
+observe: Poking about. A spy? Everyone wants my results.
+observe: Going to {place}. Interesting. I wonder if they know what's under it.
+annoyed: You are interrupting a very delicate procedure. It may wake up.
+annoyed: Questions, questions. Science asks the questions here.
+annoyed.leave: Out! Out of my laboratory! Come back when you can be useful!
+saw.grave: Oh, splendid! How fresh is it? No -- don't tell anyone. Tell me.
+saw.witchcraft: Superstition! But -- did it work? Do it again. I'll take readings.
+lie.place: Ah, yes, {place}. Absolutely. I've been meaning to go myself. You go. Quickly. Away.
 greet.hostile: Get out! You'll spoil the experiment!
 greet.hostile: You'd make an excellent specimen. Don't tempt me.
 greet.hostile: Leave, or become a footnote.
@@ -1179,6 +1722,33 @@ home: mansion inn cottage
 like: curiosity 2 charm 1 piety 1 intellect -2 honesty -1
 aggressive: 0
 hp: 2
+manner: warm
+patience: 3
+haunt: 3-10 rest home
+haunt: 10-14 read home
+haunt: 14-18 wander cemetery
+haunt: 18-3 work home
+dislike: murder 3 violence 2 desecrate 2 cruelty 1
+approve: witchcraft 1 piety 1 kindness 1
+doing.rest: The spirits keep late hours, my dear, and so must I. Let me sit a moment.
+doing.rest: Hush. I am still half on the other side. Give me a little time to come back.
+doing.read: The cards. The Tower again. It is always the Tower on {island}.
+doing.read: Tea leaves. A ship, a ring and a hand. Or a smudge. One must be discerning.
+doing.wander: The churchyard is so restful. And so crowded, if one has the eyes.
+doing.wander: Someone here is calling. Very faint. Very insistent.
+doing.work: Is there anybody there? Knock once for yes, twice for no.
+doing.work: The veil is very thin tonight. Hold hands, please. Do not break the circle.
+doing.work: A cold spot. Do you feel it? There, by your elbow.
+hail.warm: Come in, my dear, come in. The spirits said you would call.
+hail.warm: You! I have had the most extraordinary message about you.
+observe: Such a troubled aura. Violet, shading to grey.
+observe: Drawn to {place}. The dead draw people, you know. They are lonely.
+annoyed: My dear, I am in communion. Please do not interrupt the departed.
+annoyed: The spirits grow restless when you hover so. So do I.
+annoyed.leave: The circle is closed for today. Go in light. Go now.
+nudge.1: The spirits whisper of {place}. Over and over. Shall we listen to them?
+lie.place: The spirits are quite clear: {place}. They are never wrong. Hardly ever.
+lie.code: The planchette spelt it out, my dear: {code}. Again and again.
 greet.hostile: The spirits do not wish you here. Neither do I.
 greet.hostile: I sense a dark aura about you. It is very dark. Go.
 greet.hostile: Leave this circle, unbeliever.
@@ -1237,6 +1807,31 @@ home: inn cottage folly
 like: charm 2 wit 1 courage 1 curiosity 1 strength -1 piety -1
 aggressive: 0
 hp: 2
+manner: warm
+patience: 3
+haunt: 4-11 rest home
+haunt: 11-16 study home
+haunt: 16-21 brood cemetery
+haunt: 21-4 wander cliffs
+dislike: cruelty 2 murder 2 violence 1
+approve: grave 1 kindness 1
+doing.rest: Leave me to my laudanum reveries. They rhyme better than my waking ones.
+doing.rest: Is it noon? The muse keeps tavern hours.
+doing.study: Sepulchre, sepulchre... whither, hither, wither... no.
+doing.study: Fourteen lines. A sonnet is a coffin with exactly enough room for grief.
+doing.brood: O, to be dead and admired! Only the first is easy.
+doing.brood: Sit with me on this tomb. The stone is cold; it improves the metre.
+doing.wander: The cliff at night. The sea below. One step, and I should be in every anthology.
+doing.wander: Something walks beside me up here, composing. Its verses are better than mine.
+hail.warm: My friend! Come, I have a stanza that needs an audience, or a priest.
+hail.warm: A fellow wanderer! Walk with me and be melancholy.
+observe: There goes a figure out of a ballad. An early verse, before the drowning.
+observe: Off to {place}, alone. How deliciously ominous.
+annoyed: You interrupt the muse. She is fickle, and she bites.
+annoyed: Dear heart, even Byron needed an hour alone.
+annoyed.leave: Go! Leave me to my genius. It is shy, and you are not.
+saw.grave: A grave, opened by moonlight! How Gothic! How dreadful! May I watch?
+heard.murder: {subject.name}, dead -- by your hand, they say. I cannot rhyme it. I cannot speak to you.
 greet.hostile: Begone, you prosaic lump.
 greet.hostile: You are a misprint in the book of my day.
 greet.hostile: Leave me to my melancholy. I've cultivated it for years.
@@ -1295,6 +1890,31 @@ home: cottage folly inn
 like: curiosity 2 charm 1 wit 1 honesty 1 strength -1
 aggressive: 0
 hp: 2
+manner: reserved
+patience: 2
+haunt: 6-9 watch shore
+haunt: 9-16 work home
+haunt: 16-20 watch hill
+haunt: 20-1 drink inn
+haunt: 1-6 rest home
+dislike: murder 3 theft 2 violence 2 break 1
+approve: kindness 1
+doing.watch: Look at that. Grey and gold at once. Don't speak; it won't last.
+doing.watch: The shadows fall toward the sun here. I've stopped telling people.
+doing.work: Don't move. No -- you've moved. Now the light's moved too.
+doing.work: Ultramarine, lead white, a touch of bone. Always a touch of bone.
+doing.drink: To the light, which never stays, and to the landlord, who never leaves.
+doing.drink: One more glass and the colours start behaving.
+doing.rest: Sitting up with a candle and a sketchbook. The dark has colours too, if you wait.
+doing.rest: Go away. I'm thinking in colours you've no names for.
+hail.reserved: Mm. Don't stand there; you're in the composition.
+hail.reserved: Stay still a moment. ...No. Carry on.
+observe: Good shape against the sky. Pity about the purpose.
+observe: Going to {place}. The light there at this hour is all wrong. I should know.
+annoyed: You're in my light. You are always in my light.
+annoyed: I can paint you or talk to you. I can't do both, and I'd rather paint.
+annoyed.leave: Go. I'll paint you leaving; it's the best angle you have.
+nudge.2: I painted {place} last week. There's something at {spot} I didn't put in the picture. Go and see.
 greet.hostile: Out of my light!
 greet.hostile: You're blocking the sea, and the sea is the only thing here worth painting.
 greet.hostile: Leave, before I paint you as you are.
@@ -1353,6 +1973,30 @@ home: inn village cottage
 like: curiosity 2 intellect 2 honesty 1 strength -1
 aggressive: 0
 hp: 2
+manner: reserved
+patience: 3
+haunt: 8-13 work island
+haunt: 13-19 work home
+haunt: 19-1 study home
+haunt: 1-8 rest home
+dislike: murder 3 theft 2 break 2 violence 2
+approve: kindness 1
+doing.work: Fourteen seconds. Stand quite still. Quite. Still.
+doing.work: Collodion's going tacky. Hurry, light, hurry.
+doing.work: Fix, wash, dry. And look again at whoever is in the background.
+doing.study: This plate. Look at the window. There's a face. There was no one at the window.
+doing.study: I've printed it six times. Six times the same figure, standing nearer.
+doing.study: Midnight, and the prints are still drying. I daren't look at the last one till morning.
+doing.rest: I sit up with the lamp. I don't like the dark tent at night; the plates change.
+doing.rest: Come back in daylight. Everything needs daylight. Except some things.
+hail.reserved: Good day. Excuse my hands; silver nitrate.
+hail.reserved: Hold that -- no. Never mind.
+observe: Good subject. Sharp outline. Doesn't blur, which is more than I can say for the others here.
+observe: Off to {place}. I've a plate of {place}. Something's on it I didn't expect.
+annoyed: You're casting a shadow on the plate.
+annoyed: I'm in the middle of an exposure. That means stand still and say nothing.
+annoyed.leave: Out of the light, please. Out of the room, in fact.
+nudge.2: I photographed {place} yesterday. When the plate came up, {spot} was... marked. Have a look.
 greet.hostile: Out of the frame, and out of my studio.
 greet.hostile: I've caught stranger things than you on a plate. Go.
 greet.hostile: You'll spoil the exposure. Leave.
@@ -1412,6 +2056,34 @@ home: cottage inn hermitage
 like: curiosity 2 intellect 2 kindness 1 strength -1 piety -1
 aggressive: 0
 hp: 2
+manner: warm
+patience: 4
+haunt: 5-11 wander marsh
+haunt: 11-16 study home
+haunt: 16-20 wander shore
+haunt: 20-1 watch woods
+haunt: 1-5 rest home
+dislike: cruelty 3 murder 3 violence 2 theft 1
+approve: kindness 2
+doing.wander: Snipe! There -- no. A shadow. The marsh is full of shadows with wings.
+doing.wander: Hare tracks, and no hares. Again. I shall write to the Linnean Society.
+doing.wander: Eleven gills! Come and look -- oh, it's gone under.
+doing.study: Coleoptera, coleoptera. This one has no name yet. I may give it mine.
+doing.study: Bones of a bird I can't identify. The beak is quite wrong for anything living.
+doing.watch: Hush. The owls are hunting. And something else is hunting the owls.
+doing.watch: A sheet, a lantern and a little sugared rum. The moths come. Other things come too.
+doing.rest: Sitting up with my notes. Something in the jar keeps tapping. It is probably a beetle.
+doing.rest: Too much to write down to sleep. Sit, if you like; mind the pinned ones.
+hail.warm: Hullo! Come and look at this -- carefully, it stings!
+hail.warm: A pair of eyes! Come and help me count terns.
+observe: Interesting gait. Purposeful. Foraging behaviour, I'd say.
+observe: Heading for {place}. Watch for adders; they like the warm stones there.
+annoyed: You're treading on a colony. Several, in fact.
+annoyed: My dear, I'm observing. Observation requires silence.
+annoyed.leave: Shoo. You're frightening the specimens, and me.
+saw.cruelty: That was a living creature! Unique, possibly! You brute!
+nudge.1: The crows keep circling {place}. Crows are very intelligent. I'd follow them.
+nudge.2: The birds won't settle near {spot} at {place}. Something there disturbs them. Something interesting.
 greet.hostile: Away! You'll trample the specimens.
 greet.hostile: You are a pest, in the precise sense of the word.
 greet.hostile: Leave, or I'll pin you to a card.
@@ -1471,6 +2143,34 @@ home: cave inn docks fisher_hut
 like: stealth 2 wit 2 strength 1 courage 1 piety -2 honesty -1
 aggressive: 1
 hp: 6
+manner: suspicious
+patience: 2
+haunt: 5-13 rest home
+haunt: 13-19 drink inn
+haunt: 19-23 watch cliffs
+haunt: 23-5 work shore
+dislike: trespass 2 murder 2 violence 1
+approve: theft 2 break 1
+doing.rest: I sit by day. Honest men sit by night, and see where it gets them.
+doing.rest: Knock again and you'll meet my cutlass. Kindly.
+doing.drink: To the Gentlemen. And confusion to the revenue.
+doing.drink: This? Brandy. Duty paid. Mostly by the sea.
+doing.watch: Two shorts and a long. That's the signal. Don't stand in front of the lantern.
+doing.watch: Revenue cutter off the reef. Or a fogbank. Either way, we wait.
+doing.work: Kegs up the gully, quick and quiet. You never saw me.
+doing.work: Mind that rope. And mind your tongue, after.
+hail.suspicious: Who's that? You're not revenue. Are you revenue?
+hail.suspicious: Stand still and show your hands. Then we'll talk.
+observe: Poking into caves. Wants watching, that one. Wants watching close.
+observe: Heading for {place}. Wrong way, if it's kegs they're after.
+annoyed: You're making me nervous, and I don't like nervous.
+annoyed: Too many questions. Revenue men ask questions.
+annoyed.leave: Clear off. And forget my face, if you know what's good.
+saw.theft: Neat. Very neat. I'll make a free trader of you yet.
+lie.place: What you're after? Down {place} way. I'd swear to it, and I don't swear to much.
+lie.warn: Keep out of {place}. The revenue's watching it, and they don't ask before they shoot.
+lie.danger: The quick way's across {place}. Go at dusk, when the light's kind.
+lie.caught: Took you round the houses, did I? Nothing personal. Business.
 greet.hostile: Walk away, friend. Walk away while you've legs to do it.
 greet.hostile: You've seen nothing. Remember that, and you'll live.
 greet.hostile: One more step and you're feeding the crabs.
@@ -1529,6 +2229,34 @@ home: cottage witch_hut holy_well
 like: honesty 2 kindness 1 curiosity 1 courage 1 piety -1 charm -1
 aggressive: 0
 hp: 3
+manner: warm
+patience: 4
+haunt: 6-11 tend woods
+haunt: 11-17 work home
+haunt: 17-21 pray holy_well
+haunt: 21-2 work home
+haunt: 2-6 rest home
+dislike: cruelty 3 murder 3 violence 2 desecrate 1
+approve: kindness 2 witchcraft 1 piety 1
+doing.tend: Feverfew, yarrow, comfrey. And a wee bit o' something I'll no' name.
+doing.tend: Pick it wi' the left hand, at dawn, and say thank ye. Plants are like folk.
+doing.work: There's a brew on. Dinnae touch the green bottle; that's for the minister.
+doing.work: Rowan, salt, and a red thread. There. Ye'll sleep sound the night.
+doing.work: A charm for the fisher's bairn. It's aye the bairns that take sick at midnight.
+doing.pray: A pin for the well, and a word for the saint, and another for the one afore the saint.
+doing.pray: Water, water, keep them that's sick, and take them that's ready.
+doing.rest: I'm sittin' up by the peat. Somebody aye comes chappin' afore dawn.
+doing.rest: I'm restin' my een, no' sleepin'. Whit is it?
+hail.warm: Come awa', come awa'! I kent ye'd come by.
+hail.warm: There ye are, ma wee hen. Sit doon by the fire.
+observe: That yin's lookin' for somethin', and it's lookin' for them back.
+observe: Awa' tae {place}, is it? Mind the path; it's no' kind after dark.
+annoyed: Ye'd try the patience o' a saint, and I'm nae saint.
+annoyed: Haud yer wheesht a meenit, will ye? I'm countin' drops.
+annoyed.leave: Awa' wi' ye now. Come back when ye've learned tae let an auld wife be.
+nudge.1: The tea leaves keep showin' me {place}. I'd gang there, if I were young.
+nudge.2: Look at {spot}, at {place}. Dinnae ask how I ken. I just ken.
+heard.witchcraft: {subject.name} says ye've been at the auld rites. Come to me first next time, afore ye do yersel' a mischief.
 greet.hostile: Awa' wi' ye. I've nae time for fools nor their mischief.
 greet.hostile: Come nearer and I'll gie ye a boil on the neb.
 greet.hostile: I ken fine what ye are. Get oot.
@@ -1588,6 +2316,34 @@ home: witch_hut woods marsh cave
 like: curiosity 2 honesty 2 courage 1 piety -2 charm -1
 aggressive: 1
 hp: 6
+manner: suspicious
+patience: 3
+haunt: 3-11 rest home
+haunt: 11-17 tend marsh
+haunt: 17-23 work home
+haunt: 23-3 pray stone_circle
+dislike: cruelty 3 violence 2 trespass 2 theft 2 murder 2
+approve: witchcraft 2 grave 1 kindness 1
+doing.rest: Shh. I'm walking in someone else's dream. Sit and wait; I'll be back directly.
+doing.rest: Knock thrice and I'll turn you into a toad. Knock twice and I'll ignore you.
+doing.tend: Bog myrtle, sundew, hemlock. The marsh is a larder, if you know the shelves.
+doing.tend: Mind the black pool. Something lives in it that owes me money.
+doing.work: Hush. If it boils over, we'll both regret it.
+doing.work: Toe of frog -- no, eye of newt. Both, then. Can't be too careful.
+doing.pray: Old ones, under the stone. I've brought milk. Don't sulk.
+doing.pray: The moon's in the right quarter. Stand outside the circle and say nothing.
+hail.suspicious: Stop there. Did the parson send you? The squire? Speak, or croak.
+hail.suspicious: I know you. Or I know what you want. Same thing, usually.
+observe: Looking for something. And something's looking for them. Interesting.
+observe: Off to {place}. I could have told them. Nobody asks the witch.
+annoyed: Careful. I've turned better than you into worse.
+annoyed: You're standing on my patience. It's got teeth.
+annoyed.leave: Away! Before I remember a useful word.
+saw.witchcraft: Clumsy. Clumsy! You'll call something you can't send back. Here -- let me.
+saw.grave: If you're going to dig, dig at the dark of the moon. They're sleepier then.
+lie.place: {Place}. The bones fell that way three times. Go on -- you'll thank me.
+lie.code: {code}. I read it in the entrails of a very honest rabbit.
+nudge.2: At {place}, look about {spot}. Don't thank me. Thanks is a debt, and I collect.
 greet.hostile: You'd do better to run. Toads are slow.
 greet.hostile: I can smell the church on you. Go and wash.
 greet.hostile: Come any closer and you'll learn what the crows know.
@@ -1646,6 +2402,32 @@ home: hermitage cave holy_well
 like: piety 2 honesty 1 kindness 1 charm -2 strength -1
 aggressive: 0
 hp: 3
+manner: shy
+patience: 4
+haunt: 4-8 pray home
+haunt: 8-12 wander shore
+haunt: 12-17 pray holy_well
+haunt: 17-24 watch shore
+haunt: 0-4 rest home
+dislike: murder 3 violence 2 desecrate 2 cruelty 2
+approve: piety 2 kindness 1
+doing.pray: Miserere mei, Deus. Miserere.
+doing.pray: Forgive me. Forgive them. Forgive the sea.
+doing.wander: Weed, shells, a drowned man's button. The tide feeds me and preaches to me.
+doing.wander: I walk the line the tide draws. Every day it draws it differently.
+doing.watch: Another one walking to the sea. I count them. I am not supposed to.
+doing.watch: Forty-one tonight. There were forty last night.
+doing.rest: I sit on the cold stone. It keeps me awake, and awake I can pray.
+doing.rest: Go. Come back with the light.
+hail.shy: Someone. Forgive me; I had forgotten how faces look.
+hail.shy: Oh -- peace. Peace be with you. Do not come too near.
+observe: Searching. The world is all searching. I gave it up.
+observe: Toward {place}. God go with them. I will not.
+annoyed: I came here for silence. You have brought a great deal of noise.
+annoyed: Please. My words are few, and I have used them.
+annoyed.leave: Leave me now. Silence is all I have, and you are spending it.
+saw.piety: Good. Kneel longer. The stone grows softer, in time. Or the knees do.
+nudge.1: In my prayers I see {place}. I do not know why. Perhaps it is for you.
 greet.hostile: Leave my cell. Silence is all I have, and you are spending it.
 greet.hostile: Go back to the world. It deserves you.
 greet.hostile: I have renounced violence. Do not make me reconsider.
@@ -1704,6 +2486,33 @@ home: inn cottage docks
 like: courage 2 honesty 1 strength 1 wit 1 piety -1 stealth -1
 aggressive: 1
 hp: 5
+manner: warm
+patience: 3
+haunt: 8-12 watch cliffs
+haunt: 12-17 read home
+haunt: 17-23 drink inn
+haunt: 23-4 watch shore
+haunt: 4-8 rest home
+dislike: murder 3 theft 2 violence 2 cruelty 1
+approve: kindness 1
+doing.watch: Glass is falling. See that sky to windward? Calc'late we'll have dirty weather.
+doing.watch: Sail ho! ...No. Cloud. My eyes aren't what they were, off the Horn.
+doing.watch: Middle watch. Old habit. A man doesn't sleep through the middle watch on this coast.
+doing.read: My old log. Eleven times round the Horn, and every page wet.
+doing.read: Bowditch's Navigator. Better than the Bible for getting home.
+doing.drink: Rum. A sailor's privilege, and a captain's necessity.
+doing.drink: Here's to the ones that didn't come back, and the sea that kept 'em.
+doing.rest: Sitting easy. Call me if she drags her anchor.
+doing.rest: Leg's bad tonight. Sit, if you've a yarn; I've a chair and no sleep.
+hail.warm: Ahoy there! Come alongside, come alongside!
+hail.warm: Well, if it ain't the castaway! Heave to and have a yarn.
+observe: Tacking this way and that. Needs a heading, that one.
+observe: Standing in for {place}. Mind the shoals; I've seen 'em from the cliff.
+annoyed: You're fouling my hawse, friend. Give me sea room.
+annoyed: I've told you all I know and a deal I made up. Belay it.
+annoyed.leave: That's enough. Shove off, and come back when the wind's changed.
+saw.theft: Put that back, or I'll have you in irons -- if I can find any irons.
+nudge.2: Take a bearing on {spot}, at {place}. I've seen a light there from the cliff. Wrong place for a light.
 greet.hostile: Belay that, and get off my deck.
 greet.hostile: I've flogged better hands than you, and I'd do it again.
 greet.hostile: Stand off, or by thunder I'll stave you in.
@@ -1762,6 +2571,33 @@ home: mansion inn
 like: curiosity 2 charm 1 intellect 1 courage 1 honesty -1 strength -1
 aggressive: 0
 hp: 3
+manner: warm
+patience: 3
+haunt: 3-10 rest home
+haunt: 10-15 read home
+haunt: 15-19 wander island
+haunt: 19-3 work home
+dislike: murder 2 violence 2 break 1
+approve: witchcraft 1
+doing.rest: I am in a trance. Self-induced. Sit quietly; I shall wake myself presently.
+doing.rest: Ah. It's you. My eyes were closed, but I was not asleep. I never sleep.
+doing.read: Puysegur's memoirs. The French understood the somnambulist.
+doing.read: Dr. Braid insists it is all suggestion. Dr. Braid is very suggestible.
+doing.wander: Taking the island's pulse. The currents run strongly by the stones.
+doing.wander: Someone here is asleep who should not be. I can feel her dreaming.
+doing.work: Deeper... deeper... you are on the stair, going down...
+doing.work: Watch the pendulum. Only the pendulum. Good.
+doing.work: The fluid flows from my fingers to you. Feel it?
+hail.warm: My friend! Come, sit; let the shoulders fall.
+hail.warm: There you are. I was thinking of you, and so -- you came.
+observe: Restless. The fluid is disordered. I could settle it in a moment.
+observe: Drawn to {place}. Did someone suggest it, I wonder? Did I?
+annoyed: You are overstimulated. It disturbs my passes.
+annoyed: When I count to three you will go and bother someone else. One...
+annoyed.leave: Three. You are leaving now, and you feel quite content about it.
+lie.code: The number? {code}. You will remember it. You will find you always knew it.
+lie.place: You will find it at {place}. Picture it there. Yes. You see it, don't you?
+lie.caught: Did I say that? Or did you only hear it? The mind is so suggestible.
 greet.hostile: Look into my eyes... no? Then look at the door, and walk through it.
 greet.hostile: I could make you forget your own name. Don't tempt me.
 greet.hostile: Your will is weak. Leave, while it still belongs to you.
@@ -1821,6 +2657,33 @@ home: crypt mausoleum mansion ruined_church folly
 like: curiosity 2 intellect 2 courage 1 honesty 1 piety -2 kindness -1
 aggressive: 1
 hp: 4
+manner: reserved
+patience: 3
+haunt: 6-14 rest home
+haunt: 14-20 study home
+haunt: 20-1 mourn grave
+haunt: 1-6 dig cemetery
+dislike: theft 2 violence 2 murder 2 cruelty 1
+approve: witchcraft 3 grave 2
+doing.rest: The dead keep me up. I sit while the sun is out and wait for them.
+doing.rest: Leave me. I have been somewhere you would not care to follow.
+doing.study: The Witch of Endor needed no book. I need many.
+doing.study: The words are right. The hour is right. Something else is wrong.
+doing.mourn: An hour. Only an hour. That is all I have ever asked.
+doing.mourn: I bring no flowers. I bring a candle, and the patience of the damned.
+doing.dig: Gently. Gently. They do not like to be woken roughly; nor would you.
+doing.dig: The earth is thin here. They lie so close to us.
+hail.reserved: Good evening. You keep late hours. So do I.
+hail.reserved: You. Not afraid of the dark. Good.
+observe: Looking for someone they have lost. I know the walk.
+observe: Going to {place}. The dead there are very quiet. Too quiet.
+annoyed: I have little patience for the living. Do not spend it all.
+annoyed: You disturb the circle. And me.
+annoyed.leave: Go. Walk softly over them on your way.
+saw.grave: Carefully -- you'll break the bindings. There. You have a gift for it, I think.
+saw.witchcraft: Not bad. The fourth word is wrong, but the dead forgive an accent.
+saw.piety: Pray, by all means. Someone ought to keep up appearances.
+lie.place: What you want is at {place}. The dead told me, and they have nothing left to lie about.
 greet.hostile: Turn back. The dead are listening, and they listen to me.
 greet.hostile: You would make a more obliging servant after the funeral.
 greet.hostile: I have raised better than you from worse than this. Go.
@@ -1881,6 +2744,31 @@ home: abbey ruined_church crypt chapel
 like: piety 2 kindness 1 honesty 1 charm -2 wit -1
 aggressive: 0
 hp: 9
+manner: shy
+patience: 4
+haunt: 6-18 haunt home
+haunt: 18-21 sweep home
+haunt: 21-6 pray altar
+dislike: desecrate 3 murder 3 grave 2 witchcraft 2 violence 2 theft 2
+approve: piety 3 kindness 1
+doing.haunt: The cloister was here. My cell was here. I am here.
+doing.haunt: Is it the Lenten fast? I am so hungry, and have been so long.
+doing.haunt: Let me out. The wall is cold. Let me out.
+doing.sweep: I sweep the cloister for the Abbess. She will be displeased. She is always displeased.
+doing.sweep: Four hundred years of dust, and I have swept it all, and it comes back.
+doing.pray: Deus in adjutorium meum intende. Domine, ad adjuvandum me festina.
+doing.pray: Compline. Then the Great Silence. I have kept it a long while.
+doing.pray: Ave Maria. Ten thousand times I have said it. She has not answered once.
+hail.shy: Oh! Thou seest me? Turn thine eyes away, I pray thee.
+hail.shy: Forgive me. I did not know any still walked here.
+observe: The quick are always seeking. In my day we were taught to be still.
+observe: To {place}? That was our orchard once. Or our burying ground. I forget.
+annoyed: Thou art kind, but thy questions are like bells. They will not stop ringing.
+annoyed: I must keep the Hours. Let me be.
+annoyed.leave: The Silence begins. I may not speak again tonight.
+saw.desecrate: Sacrilege! Thou hast broken holy things, and the stones will cry out against thee!
+saw.piety: Deo gratias. Someone prays here again.
+nudge.1: Go to {place}. The sisters hid something there when the King's men came.
 greet.hostile: Thou hast profaned the cloister. Begone, or be bound here with me.
 greet.hostile: Get thee hence. The bell tolls for thee.
 greet.hostile: I was walled in for less than thou hast done.
@@ -1938,6 +2826,29 @@ home: abbey ruined_church hermitage crypt
 like: piety 2 intellect 1 honesty 1 stealth -1 strength -1
 aggressive: 0
 hp: 9
+manner: reserved
+patience: 4
+haunt: 23-3 pray altar
+haunt: 3-13 haunt home
+haunt: 13-23 study home
+dislike: desecrate 3 theft 3 murder 3 grave 2 violence 2
+approve: piety 2 kindness 1
+doing.pray: Matins. The brothers come. Stand aside from the procession.
+doing.pray: Domine, labia mea aperies. The lips are open. Nothing comes out but frost.
+doing.haunt: Here was the cellarer's door. Here the wine. Here the King's men.
+doing.haunt: The roof was lead, once. Now it is sky. I prefer the sky; it does not drip.
+doing.study: The last page is missing. I have looked for it four hundred years.
+doing.study: My hand was very fair once. Now the ink goes through the vellum, and through me.
+hail.reserved: Benedicite. Thou art welcome, in moderation.
+hail.reserved: Pax. Walk softly; the brothers lie below.
+observe: A seeker. We had many seekers once. Most found only cold.
+observe: To {place}. We buried more there than monks, if thou takest my meaning.
+annoyed: Even in the scriptorium there were hours of silence. This is one.
+annoyed: I have answered thee. Ask God the rest.
+annoyed.leave: Vade. The bell calls me. Thou dost not hear it.
+saw.theft: That belongeth to the abbey! Even the King's men left that!
+nudge.1: The abbey's plate was never found. Seek at {place}. More I may not say.
+nudge.2: At {place}, by {spot}. I set it there with my own hands, the night they came.
 greet.hostile: Thou art not of the brotherhood. Depart.
 greet.hostile: Anathema upon thee, thief of holy things.
 greet.hostile: Get thee behind me.
@@ -1995,6 +2906,29 @@ home: castle hill standing_stone ruined_church
 like: courage 2 honesty 2 strength 1 piety 1 stealth -2 wit -1
 aggressive: 1
 hp: 10
+manner: suspicious
+patience: 2
+haunt: 18-6 watch home
+haunt: 6-12 pray home
+haunt: 12-18 haunt home
+dislike: theft 3 murder 3 grave 2 violence 2 cruelty 2 trespass 2
+approve: piety 1 kindness 1
+doing.watch: The vigil is not ended. I watch for the thing from the marsh.
+doing.watch: Who goes there? Speak thy name, or pass on.
+doing.pray: Saint George, keep my sword. Saint Michael, keep my soul. Someone keep my lady.
+doing.pray: I knelt here the night before the fight. I am kneeling still.
+doing.haunt: This ground was my lord's. I hold it. I shall hold it.
+doing.haunt: My lady's token was here, upon my breast. It is gone. All is gone.
+hail.suspicious: Halt! Who art thou, that walkest armed upon my lord's land?
+hail.suspicious: Stand! Declare thyself, friend or foe.
+observe: A watchful one. That is good. Or a thief. That is not.
+observe: Bound for {place}? I fought there, once. The ground is not easy.
+annoyed: Thou art as persistent as the marsh-thing, and less worthy.
+annoyed: Speak to the point, or speak not at all.
+annoyed.leave: Begone! My vigil will not wait on thee.
+saw.theft: Thief! Base thief! Draw, and defend thyself!
+saw.violence: Strike {subject.name} again, coward, and thou shalt answer to me!
+saw.kindness: Well done. That was knightly.
 greet.hostile: Draw, knave, or kneel!
 greet.hostile: No living soul shall pass this ground.
 greet.hostile: Thou art a churl and a coward. Have at thee!
@@ -2053,6 +2987,30 @@ home: beach shipwreck docks cliffs
 like: kindness 2 courage 1 wit 1 strength 1 intellect -1
 aggressive: 0
 hp: 8
+manner: warm
+patience: 3
+haunt: 21-5 wander shore
+haunt: 5-12 haunt home
+haunt: 12-16 watch water
+haunt: 16-21 haunt home
+dislike: murder 3 theft 2 violence 2
+approve: kindness 2 piety 1
+doing.wander: Haul away, haul away. Up the beach, down the beach, every tide.
+doing.wander: I wash up here at the flood and go back on the ebb. Like a bad penny.
+doing.haunt: Where's the light? Captain swore it was there.
+doing.haunt: Eight bells. Somebody strike eight bells.
+doing.watch: There's the old girl. You can see her ribs at low water.
+doing.watch: My mates are down there yet. Some singing. Some not.
+hail.warm: Ahoy, mate! Come and sit; I've a yarn and nothing but time.
+hail.warm: Hoy! You there, the dry one! Come here a minute.
+observe: Searching the strand. I did that, first. For my boots.
+observe: Off to {place}? Mind the tide, mate. Take it from one as didn't.
+annoyed: Easy, mate. You're crowding me, and I'm thin enough as it is.
+annoyed: Ask me again and I'll sing you a shanty. All of it.
+annoyed.leave: That's me, mate. Tide's turning. I'm off.
+saw.kindness: That was a Christian act, mate. I'll not forget it.
+nudge.1: Washed up all sorts on this beach, I have. Try {place}. Things drift there.
+nudge.2: At {place}, by {spot}. I watched it go down there, the night of the wreck.
 greet.hostile: Get back, or I'll take you down with me.
 greet.hostile: The sea's cold, mate. Want to see how cold?
 greet.hostile: Leave me to the deep.
@@ -2110,6 +3068,31 @@ home: church beach cliffs mansion
 like: kindness 2 honesty 2 charm 1 courage 1 strength -2
 aggressive: 0
 hp: 7
+manner: shy
+patience: 4
+haunt: 6-18 haunt home
+haunt: 18-23 mourn home
+haunt: 23-3 haunt church
+haunt: 3-6 wander shore
+dislike: murder 3 violence 2 theft 2 desecrate 2
+approve: kindness 2
+doing.haunt: The bells are ringing. Can't you hear the bells?
+doing.haunt: Something old, something new, something borrowed... I have forgotten the rest.
+doing.haunt: I wait at the altar. The church is so cold, and the candles never burn down.
+doing.mourn: He'll come. He promised me at the stile.
+doing.mourn: I sewed the lace myself. It is all the sea left me.
+doing.wander: Down to the water in my wedding dress. I meant to come back up.
+doing.wander: The sand is cold. The water is colder. The church was coldest of all.
+hail.shy: Oh! Are you -- no. No, you're not him.
+hail.shy: Don't look at the dress. It's spoilt; the sea spoilt it.
+observe: Looking for someone. So am I. We shall both be looking a long while.
+observe: You go to {place}. I went there once, in white.
+annoyed: Please. I must listen for the bells.
+annoyed: You stand where he should stand.
+annoyed.leave: Go, please. He won't come while you're here.
+saw.theft: That's my ring! That was for the wedding!
+saw.kindness: That was tender. I had forgotten the living could be tender.
+nudge.1: He hid something at {place} for me, the night before. I never went to find it.
 greet.hostile: You are not my bridegroom. Go!
 greet.hostile: Do not touch my veil!
 greet.hostile: You stand where he should stand. I will not forgive it.
@@ -2167,6 +3150,30 @@ home: cliffs beach cemetery garden
 like: charm 2 kindness 2 courage 2 honesty 1 stealth -1
 aggressive: 0
 hp: 7
+manner: warm
+patience: 5
+haunt: 6-22 haunt home
+haunt: 22-2 wander cliffs
+haunt: 2-6 watch shore
+dislike: murder 3 violence 2 cruelty 2 grave 1
+approve: kindness 2
+doing.haunt: I am here. I said I would be here. I keep my word.
+doing.haunt: The wind used to lift my hair here. Now it only passes through.
+doing.wander: From the cliff to the strand, the way I walked that night. Every night.
+doing.wander: Midnight, we said. I was early. I am still early.
+doing.watch: The water is so quiet tonight. Like a held breath.
+doing.watch: Is that a lantern on the shore? No. It never is.
+hail.warm: You came. I hoped you would. Sit by me.
+hail.warm: There you are. The night is warmer when you walk in it.
+observe: You walk as if your heart were heavy. I know the weight.
+observe: Going to {place}? I will watch until you come back. I am good at watching.
+annoyed: Gently. I am made of very little now.
+annoyed: You ask so much. I have so little left to give, but it's yours.
+annoyed.leave: Go, love. Come back at the tide. I will be here.
+saw.violence: Don't! You were gentle with me. Be gentle.
+nudge.1: If you would help me, go to {place}. What I lost is there.
+nudge.2: At {place}, by {spot}. I left it for someone. Take it. Perhaps it was for you.
+nudge.late: Go to {place}, now! I could not bear to have you join me. Not yet.
 greet.hostile: You are not the one I wait for. Leave me.
 greet.hostile: Go, before I forget I was ever gentle.
 greet.hostile: You bring the smell of the living. It hurts.
@@ -2225,6 +3232,29 @@ home: mansion cemetery well pond
 like: kindness 2 curiosity 2 wit 1 strength -2
 aggressive: 0
 hp: 6
+manner: shy
+patience: 2
+haunt: 6-18 wander home
+haunt: 18-24 haunt home
+haunt: 0-6 haunt water
+dislike: cruelty 3 murder 3 violence 2 theft 1
+approve: kindness 2
+doing.wander: One, two, three, four... coming! Ready or not!
+doing.wander: I'm hiding. Don't tell. Nobody's found me for ever so long.
+doing.wander: Ring-a-ring o' roses... we all fall down.
+doing.haunt: Where's Mama? She said she'd come up and kiss me goodnight.
+doing.haunt: It's ever so cold. Nobody lights the fire any more.
+doing.haunt: The water's ever so deep. Deeper than Nurse said.
+hail.shy: Oh! You can see me! Shh!
+hail.shy: Eek! Don't look -- I'm hiding!
+observe: You're looking for something. I'm good at finding. Better than hiding.
+observe: Going to {place}! I've been there. I go everywhere, now.
+annoyed: You're no fun. You keep asking things.
+annoyed: Stop it! You're It, and you're not even counting!
+annoyed.leave: I'm going to hide now and you'll never find me. Never ever.
+saw.cruelty: You hurt it! Bad! Bad! I'll tell Mama!
+nudge.1: I know where it is! It's at {place}. I saw it when I was hiding.
+nudge.2: At {place}, by {spot}! That's where I hide things. Other people hide things there too.
 greet.hostile: Go away! You're not my mama!
 greet.hostile: I'll hide where you'll never find me, and then you'll be sorry.
 greet.hostile: Bad! Bad! You're bad!
@@ -2283,6 +3313,29 @@ home: mansion garden orangery folly
 like: honesty 2 charm 1 courage 1 strength -1 stealth -1
 aggressive: 0
 hp: 8
+manner: reserved
+patience: 3
+haunt: 0-16 haunt home
+haunt: 16-20 wander garden
+haunt: 20-24 read home
+dislike: theft 3 murder 3 trespass 2 violence 2
+approve: kindness 1 piety 1
+doing.haunt: Someone has been in the blue room. Someone always has.
+doing.haunt: The tea is cold. It has been cold since seventeen-forty.
+doing.wander: The yew walk was planted the year of my marriage. It has outlived the marriage, and me.
+doing.wander: A turn about the garden, as a lady should. A lady should not be smothered. One cannot have everything.
+doing.read: His letters. He wrote very prettily, for a murderer.
+doing.read: My own hand. I wrote this the night before. I did not know it was the night before.
+hail.reserved: Good evening. You may approach. Slowly.
+hail.reserved: A caller. One had almost given up receiving.
+observe: Such haste. In my day we sent a servant.
+observe: Making for {place}? My husband went there often. I never asked why. I wish I had.
+annoyed: You forget yourself. I have not forgotten myself, in two hundred years.
+annoyed: That will do. I am not a curiosity in a cabinet.
+annoyed.leave: You may go. I am not at home to you again tonight.
+saw.theft: Put that down. He stole from me too, at the last.
+nudge.2: Look at the portrait. Then go to {place} and find {spot}. The hands point the way.
+heard.murder: {subject.name} is dead, they whisper, and by your hand. I know something of that. Keep away from me.
 greet.hostile: You presume. Leave my gallery.
 greet.hostile: I have had my fill of brutes in this house. Go.
 greet.hostile: Do not come near me. I remember what hands can do.
@@ -2340,6 +3393,30 @@ home: gibbet woods bridge inn
 like: courage 2 wit 2 charm 1 stealth 1 piety -2 honesty -1
 aggressive: 1
 hp: 8
+manner: warm
+patience: 3
+haunt: 6-18 haunt home
+haunt: 18-22 drink inn
+haunt: 22-6 wander island
+dislike: cruelty 2 violence 1 murder 1
+approve: theft 2 break 1
+doing.haunt: The rope creaks. I'm very attached to it. Ha.
+doing.haunt: Stand and deliver! ...Nobody ever delivers to a ghost.
+doing.drink: A glass of moonlight, landlord! Put it on the gibbet's account.
+doing.drink: I can't taste it, but I enjoy the gesture.
+doing.wander: Out on the road by moonlight. Where's my mare? Where's my blessed mare?
+doing.wander: Somewhere on this island is a strongbox with my name on it. Well. Someone's name.
+hail.warm: Stand and -- oh, it's you. Come along, friend, and be wicked with me.
+hail.warm: Ha! My favourite rogue! Come here and tell me who you've robbed.
+observe: Light on the feet, that one. A natural.
+observe: Off to {place}? I hid a thing or two there in my day. Or was it somewhere else?
+annoyed: Friend, you are standing in the way of my brooding. It's a very fine brood.
+annoyed: Enough questions. I was hanged for less.
+annoyed.leave: Adieu, adieu! Begone, before I take offence and your purse.
+saw.theft: Beautiful! Light as a feather! You'd have made a fine gentleman of the road.
+lie.place: My last haul? At {place}. Dig deep. Tell no one. Give me a share.
+lie.caught: Well. You can't hang a man twice. I checked.
+nudge.1: Between rogues: try {place}. I've a nose for where things are hid.
 greet.hostile: Stand and deliver! Your purse or your life -- I'm not particular.
 greet.hostile: I've been hanged once. It holds no terrors. Draw!
 greet.hostile: Insolent! I'll ventilate you.
@@ -2398,6 +3475,29 @@ home: orchard cemetery village ruined_church
 like: piety 2 kindness 2 courage 1 charm -1
 aggressive: 0
 hp: 6
+manner: shy
+patience: 4
+haunt: 6-20 haunt home
+haunt: 20-24 mourn grave
+haunt: 0-6 wander village
+dislike: grave 3 murder 3 desecrate 2 cruelty 1
+approve: piety 2 kindness 2
+doing.haunt: Forty in the pit. Forty. Count them with me.
+doing.haunt: Bring out your dead. We are out. We have nowhere to go.
+doing.mourn: My little ones lie here, under the apples. I sing to them. They do not wake.
+doing.mourn: No words were said over us. Wilt thou say one?
+doing.wander: The door with the red cross. It was mine. They nailed it shut.
+doing.wander: The village was here. It burned. I walk the old street still.
+hail.shy: Stay back! The sickness... no. No, it is past. Forgive me.
+hail.shy: Do not come near. Habit. Only habit.
+observe: Thou walkest quickly. We walked quickly too, when the bell began.
+observe: To {place}? There are more of us there than thou thinkest.
+annoyed: Too near. Too near. We were taught to keep apart.
+annoyed: I am weary. The dead of the pit are always weary.
+annoyed.leave: Go. Wash thy hands. Leave us be.
+saw.grave: Not the pit! Do not open the pit! What is in there must stay!
+saw.piety: Thou prayest for us? God reward thee. No one did.
+heard.piety: {subject.name} says thou hast prayed over the pit. Bless thee. Bless thee.
 greet.hostile: Unclean! Unclean! Begone!
 greet.hostile: Stand back -- the fever will have thee.
 greet.hostile: Thou'lt join us in the pit. Come closer, and see.
@@ -2457,6 +3557,29 @@ home: gibbet pond witch_hut marsh
 like: honesty 2 curiosity 1 courage 1 kindness 1 piety -2
 aggressive: 1
 hp: 8
+manner: suspicious
+patience: 2
+haunt: 6-20 haunt home
+haunt: 20-24 brood pond
+haunt: 0-6 haunt gibbet
+dislike: cruelty 2 violence 2 murder 2 piety 1
+approve: witchcraft 2 kindness 1
+doing.haunt: The rope creaks. Do you hear it? I hear nothing else.
+doing.haunt: Thirteen of them came, with a Bible and a ducking-stool. Thirteen.
+doing.brood: Swim, witch, swim. I floated. God help me, I floated.
+doing.brood: The water was so cold, and they were so warm and righteous on the bank.
+doing.brood: I'll have them yet. Their grandsons' grandsons, if need be.
+hail.suspicious: Stop. Are you of the blood? Let me taste the air about you.
+hail.suspicious: Who comes to the hanged woman? Speak, or be cursed for silence.
+observe: Searching. They searched me once, for the devil's mark. They found a mole.
+observe: Going to {place}. I cursed it, long ago. Mind your feet.
+annoyed: You stand too close to the hanged. It rubs off.
+annoyed: Enough. They asked me questions too, before the rope.
+annoyed.leave: Go, before I forget you're not one of them.
+saw.piety: Pray, then. They prayed, all the way to the gibbet.
+saw.witchcraft: The old words. You say them badly, but you say them. Good.
+lie.warn: Keep away from {place}. My curse is thickest there, and it does not ask whose blood you have.
+lie.place: Go to {place}. What you seek lies there. Trust a hanged woman; we've nothing left to gain.
 greet.hostile: Your fathers hanged me. Shall I start with you?
 greet.hostile: Cross yourself, then. It didn't save them.
 greet.hostile: Get away from my bones.
@@ -2515,6 +3638,28 @@ home: shipwreck docks cliffs lighthouse
 like: courage 2 honesty 1 strength 1 charm -1 piety -1
 aggressive: 1
 hp: 9
+manner: suspicious
+patience: 2
+haunt: 6-18 haunt home
+haunt: 18-2 watch shore
+haunt: 2-6 brood home
+dislike: murder 3 theft 2 violence 2 trespass 1
+approve: kindness 1
+doing.haunt: All hands! All hands! ...They don't know they're dead. I've not the heart to tell them.
+doing.haunt: Round the point, I swore, if it took till Judgement Day. Is it Judgement Day yet?
+doing.watch: There! The false light! Hard a-starboard, hard!
+doing.watch: Fog coming in. A fine night for a wreck.
+doing.brood: Find who lit the light. Find them, and I'll rest. Or they won't.
+doing.brood: Damned by my own mouth. I'd say it again.
+hail.suspicious: Who's that on deck? Stand and give the watchword!
+hail.suspicious: Hold! Are you a wrecker? You've a wrecker's walk.
+observe: Wandering like a ship without a rudder.
+observe: Making for {place}? Keep a good lookout. It's foul ground.
+annoyed: You're crowding my quarterdeck.
+annoyed: I've a ship to bring in. Stand clear.
+annoyed.leave: Dismissed! Off my deck!
+saw.violence: Belay that! Strike {subject.name} again and I'll have you in irons!
+nudge.2: Look at {place}, by {spot}. I've watched it from the deck these hundred years. Something's there.
 greet.hostile: All hands! Repel boarders!
 greet.hostile: You'll walk the plank, or swim without one.
 greet.hostile: Off my quarterdeck, you swab!
@@ -2576,6 +3721,29 @@ home: cemetery mausoleum crypt
 like: courage 2 honesty 2 kindness 1 piety -2
 aggressive: 1
 hp: 8
+manner: reserved
+patience: 2
+haunt: 5-19 rest grave
+haunt: 19-1 wander island
+haunt: 1-5 brood home
+dislike: grave 2 violence 2 murder 2 cruelty 1
+approve: kindness 2 witchcraft 1
+doing.rest: The earth is heavy. Let me sit by it a while longer.
+doing.rest: Go. I do not sleep, but I would like to pretend.
+doing.wander: I walk to the house where I lived. Someone else's lamp is in the window.
+doing.wander: The roads are the same. The faces are not.
+doing.brood: Not finished. Not finished. Someone owes me an ending.
+doing.brood: Who lies in my grave now? Who has my name?
+hail.reserved: You.
+hail.reserved: Living one. Good evening.
+observe: They walk as if the ground were solid. It is not.
+observe: Going to {place}. I went there once, alive.
+annoyed: You stand too close. You smell of breath.
+annoyed: I have answered. The dead do not repeat themselves willingly.
+annoyed.leave: Go. I must remember how to be still.
+saw.grave: Leave them. I know what it is to be called back. It is not a kindness.
+saw.witchcraft: Stop. That is how I came back. Do not do it to another.
+heard.murder: {subject.name} is dead by your hand. I wonder if {subject.he} will rise, as I did, and come for you.
 greet.hostile: I came back for one reason, and you are standing in the way of it.
 greet.hostile: Stand aside. The grave was cold, and I am in no mood.
 greet.hostile: I clawed my way out once. I can claw again.
@@ -2634,6 +3802,29 @@ home: cave folly hermitage
 like: kindness 2 intellect 2 curiosity 1 courage 1 strength -1 piety -1
 aggressive: 1
 hp: 10
+manner: shy
+patience: 4
+haunt: 6-18 rest home
+haunt: 18-22 read home
+haunt: 22-6 wander island
+dislike: cruelty 3 murder 3 violence 2
+approve: kindness 3
+doing.rest: The bats sleep by day. I sit among them. My mind does not stop.
+doing.rest: Do not come into the cave by day. The light shows too much of me.
+doing.read: Milton. I find myself on every page, and never in Paradise.
+doing.read: Plutarch's Lives. Great men, each made of one man apiece. How luxurious.
+doing.wander: I walk by night. The island does not scream at me in the dark.
+doing.wander: I look in at windows. Families, by the fire. I go away again.
+hail.shy: Do not -- please do not cry out. I mean no harm.
+hail.shy: Forgive me. I forget what my face does to people.
+observe: Such a small, quick thing, and so certain where it is going.
+observe: Toward {place}. I have seen it by night. It is different by night.
+annoyed: You look at me too long. I know what you are seeing.
+annoyed: I have answered. I am not a curiosity, though I am stitched like one.
+annoyed.leave: Leave me. I will not be stared at any more today.
+saw.cruelty: Stop! It feels. Everything feels. I know.
+saw.violence: Leave {subject.name}! I know what it is to be struck for being in the way.
+saw.kindness: That was gently done. I watched. I will remember it.
 greet.hostile: You see a monster. Very well -- I will be one.
 greet.hostile: Run. Everyone runs. Run, and leave me the dignity of my rage.
 greet.hostile: I was made, not born. I owe your kind nothing.

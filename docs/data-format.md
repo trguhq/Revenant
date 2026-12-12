@@ -205,6 +205,11 @@ from the sea, so theme intros should not have someone else meet them.
 | `like` | Reputation weights: `like: kindness 2 piety 1 strength -1` (from -2 to 2) |
 | `aggressive` | 1 if the character attacks when hostile |
 | `hp` | 1 to 10 |
+| `manner` | `warm reserved suspicious shy`: how they greet and talk (see Life) |
+| `patience` | 1 (very short) to 5 (saintly): how much pestering they bear |
+| `haunt` | The day's routine, 2-5 lines of `<from>-<to> <activity> <where>` (below) |
+| `dislike` | Deeds they mind, with weights 1-3: `dislike: grave 3 theft 2` |
+| `approve` | Deeds they like, with weights 1-3: `approve: piety 2 kindness 2` |
 | `greet.hostile`, `greet.neutral`, `greet.friendly`, `greet.affection` | Greetings by attitude |
 | `intro` | Who they are |
 | `island` | What they say of the island |
@@ -220,6 +225,18 @@ from the sea, so theme intros should not have someone else meet them.
 Reputation metrics are `curiosity kindness intellect stealth strength wit
 charm piety courage honesty`.
 
+A `haunt` line gives hours in 24-hour time (`6-12`, or `22-2` past
+midnight), an activity from Life below, and where: `home` (their own place),
+a place id, `grave` (a loved one's grave in the churchyard), `altar`,
+`shore`, `water`, `wander` (about their own place) or `island` (walking the
+island). A place the island lacks, and any hour no line covers, falls back to
+home. Nobody sleeps on the island: `rest` is sitting up awake, and most
+people have something to do after dark.
+
+A record may also carry any Life key (`doing.<activity>`, `hail.<manner>`,
+`observe`, `annoyed`, `saw.<deed>`, `nudge.1` ...), which is used before
+the `@life` records.
+
 ### Player dialogue: `dialog.txt`
 
 `@talk <topic>` with one key per tone: `plain kind rude charm wit pious honest
@@ -229,6 +246,59 @@ give_item flirt comfort insult threaten pray bye`. Context: `{subject}`,
 
 `@react <tone>` with keys `pleased annoyed amused moved` for how characters
 answer a tone.
+
+### Life: `life.txt`
+
+What people say as they go about their day and watch the player. A line
+for a key comes from the person's own `@npc` record first, then the `@life`
+record for their state (`ghost`, `undead`, `witch`) or their manner (`warm`,
+`reserved`, `suspicious`, `shy`), and last `@life default`, which has every
+key. Lines are spoken, one remark each, without quote marks.
+
+| Key | Meaning |
+| --- | --- |
+| `doing.<activity>` | Muttered while busy, as the player comes near. Activities: `pray mourn tend work fish watch read drink rest wander lamp haunt dig sweep brood study` (`haunt` a ghost lingering, `brood` dark muttering, `lamp` tending a lamp or light, `watch` the sea or a view, `rest` sitting up awake) |
+| `hail.warm`, `hail.reserved`, `hail.suspicious`, `hail.shy` | As the player comes near: a wave, a nod, a challenge, a startled word |
+| `observe` | Half to themselves, watching the player; `{place}` |
+| `remark.night`, `.dawn`, `.dusk`, `.rain`, `.fog` | On the hour and the weather |
+| `remark.wet`, `.hurt`, `.carry`, `.late` | The player soaked, wounded, holding `{item}`; the end near (`{menace}`) |
+| `annoyed`, `annoyed.leave` | Patience wearing thin; the last straw, after which they will not talk for a while |
+| `saw.<deed>` | Seeing the player do it; for `violence` and `murder`, `{subject}` is the victim |
+| `heard.<deed>` | Told of it later; `{subject}` is the teller, or the victim for `violence` and `murder` |
+| `nudge.1`, `nudge.2`, `nudge.idle`, `nudge.late` | A friend's hints toward the next goal: vague (`{place}` at most), plain (`{place}`, `{spot}`), chivvying, urgent |
+| `lie.place`, `lie.warn`, `lie.code`, `lie.danger`, `lie.caught` | An enemy's lies: a wrong `{place}`; keep away from `{place}` (the right one); a wrong `{code}`; go to a perilous `{place}`; found out |
+| `gossip.tell` | Snatches overheard as one person passes news to another |
+
+Deeds: `theft grave break violence murder cruelty witchcraft trespass
+desecrate`, and the good `piety kindness`. Context: `{subject}`, `{place}`,
+`{spot}`, `{item}`, `{code}` as above. `{menace}` may be one or many ("the
+kelpie", "the sharks"), so give it a verb that suits both ("will", "came").
+
+### Animals: `animals.txt`
+
+`@animal <kind>`. Kinds are fixed by the code: `crow cat bat rat owl gull
+sheep dog hare toad swan grim`.
+
+| Field | Meaning |
+| --- | --- |
+| `where` | Place ids or terrain (`shore field wood marsh water`) where they are found, or `any` |
+| `when` | `day night dusk any` |
+| `group` | How many together, least and most |
+| `chance` | 0-1: how likely an island is to have them at each such place |
+| `most` | The most on one island |
+| `shy` | Metres the player may come before they move off |
+| `sound` | An sfx id, then least and most seconds between calls (`- 0 0` for none) |
+| `look` | What the player sees on looking (third person, present tense) |
+
+Crows and the cat sometimes talk: `talk.greet`, `talk.idle`, `talk.hint`
+(`{place}`, `{spot}`, `{item}`), `talk.late` (`{menace}`), `talk.thanks`
+(given food or something shiny), and the cat's `talk.scorn`. Narrated game
+messages, in the second person: `bring` (drops `{item.a}` at the player's
+feet), `lead` (goes a little way and looks back), the crows' `mob` (after one
+is hurt) and `scold`, the cat's `hiss`, `rub` and `nine` (back, unharmed,
+after the player killed it), the owl's `hoot`, the grim's `seen` (an omen),
+the rats' `flee` (to the sea as the end nears) and the dog's `bark`, `wag`
+and `growl`.
 
 ### Notes: `notes.txt`
 

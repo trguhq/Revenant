@@ -544,6 +544,62 @@ loop: 1
 layer: freq=170 modhz=95 index=3 a=60 d=100 s=0.8 len=1500 r=200 vol=0.15 vib=200 vibhz=1.7 trem=0.6 tremhz=0.9
 jitter: 300
 
+# A ewe's bleat: a nasal "baa" (ratio 2 and a high index for the reedy
+# formant) that quavers as it falls, with a little breath under it.
+@sfx sheep
+layer: freq=470 freq2=410 glide=550 ratio=2 index=3.5 index2=2 idecay=500 fb=1 a=35 d=150 s=0.75 len=520 r=160 vol=0.3 vib=70 vibhz=7.5 trem=0.45 tremhz=7.5
+layer: noise=1 ncolor=0.6 a=30 d=150 s=0.3 len=420 r=120 vol=0.07
+jitter: 250
+vjitter: 0.2
+
+# A swan's hiss: a long breath of noise, with a throaty rattle beneath.
+@sfx swan_hiss
+layer: noise=1 ncolor=0.6 a=60 d=250 s=0.75 len=800 r=250 vol=0.18 trem=0.2 tremhz=11
+layer: freq=170 modhz=38 index=3 a=80 d=200 s=0.6 len=700 r=200 vol=0.06
+jitter: 150
+vjitter: 0.2
+
+# A cat's spit and hiss: a sharp spit, then a short hard hiss.
+@sfx cat_hiss
+layer: noise=1 ncolor=0.3 nhz=3000 a=1 d=40 s=0 len=30 r=20 vol=0.25
+layer: noise=1 ncolor=0.55 a=8 d=150 s=0.65 len=420 r=120 vol=0.2 delay=20
+jitter: 200
+vjitter: 0.2
+
+# A purr: dark noise and a low FM rumble, both beaten at the purr's 26 Hz;
+# a breath in, a breath out. About 1.2 seconds, so it can be played again.
+@sfx purr
+layer: noise=1 ncolor=0.9 a=120 d=100 s=0.9 len=450 r=120 vol=0.16 trem=1 tremhz=26
+layer: noise=1 ncolor=0.9 a=100 d=100 s=0.8 len=420 r=120 vol=0.14 trem=1 tremhz=24 delay=530
+layer: freq=95 modhz=26 index=2 a=120 d=200 s=0.8 len=950 r=120 vol=0.08 trem=0.8 tremhz=26
+jitter: 100
+
+# A dog's growl: low, rough and steady, rising a little at the end.
+@sfx dog_growl
+layer: freq=115 freq2=135 glide=900 modhz=33 index=5 fb=3 noise=0.3 ncolor=0.7 a=90 d=200 s=0.8 len=900 r=200 vol=0.4 vib=30 vibhz=4 trem=0.35 tremhz=30
+jitter: 150
+vjitter: 0.2
+
+# Birds taking off: three flocks of wing beats, tremolo for the strokes.
+@sfx wings
+layer: noise=1 ncolor=0.68 a=5 d=400 s=0.2 len=450 r=200 vol=0.24 trem=1 tremhz=11
+layer: noise=1 ncolor=0.72 a=5 d=400 s=0.2 len=420 r=200 vol=0.19 trem=1 tremhz=13 delay=90
+layer: noise=1 ncolor=0.65 a=5 d=300 s=0.1 len=380 r=200 vol=0.16 trem=1 tremhz=9 delay=200
+jitter: 200
+vjitter: 0.2
+
+# Crows mobbing: four caws at different pitches over each other, again
+# and again.
+@sfx crow_mob
+layer: freq=800 freq2=650 glide=150 ratio=1 index=5 fb=3 a=8 d=80 s=0.7 len=170 r=50 vol=0.26 trem=0.5 tremhz=55
+layer: freq=690 freq2=560 glide=160 ratio=1 index=5 fb=3 a=8 d=80 s=0.7 len=190 r=50 vol=0.24 trem=0.5 tremhz=50 delay=130
+layer: freq=920 freq2=760 glide=130 ratio=1 index=4 fb=3 a=8 d=80 s=0.7 len=150 r=50 vol=0.22 trem=0.5 tremhz=60 delay=270
+layer: freq=630 freq2=520 glide=170 ratio=1 index=5 fb=3 a=8 d=80 s=0.7 len=200 r=60 vol=0.24 trem=0.6 tremhz=45 delay=400
+repeat: 3
+every: 560
+jitter: 200
+vjitter: 0.25
+
 # ------------------------------------------------------------ the dead
 
 @sfx ghost_moan

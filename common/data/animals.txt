@@ -8,6 +8,13 @@
 # most:   the most on one island
 # shy:    how near the player may come (metres) before they move off
 # sound:  their call (sfx.txt), and how often, seconds between, least and most
+#
+# What is said of them, and by them:
+# look:   what the player sees on looking (every animal)
+# talk.*  (crow, cat) spoken: greet, idle, hint ({place} {spot} {item}),
+#         late ({menace}), thanks, and the cat's scorn
+# bring, lead, mob, scold, hiss, rub, nine, hoot, seen, flee, bark, wag,
+#         growl: narrated game messages, in the second person
 
 @animal crow
 where: cemetery church ruined_church gibbet field woods castle abbey village orchard
@@ -17,6 +24,54 @@ chance: 0.7
 most: 22
 shy: 6
 sound: crow 8 25
+look: A crow, black from beak to claw, with a sheen of oil-green on its wings. It watches you sidelong.
+look: The crow cocks its head. Its eye is bright and knowing, like a pawnbroker's.
+look: A big carrion crow, ragged at the tail. It looks as though it has been to a great many funerals.
+look: The crow walks rather than hops, with the air of a parson pacing his churchyard.
+talk.greet: Caw. Well met, walker.
+talk.greet: You again. Warm thing. Walking thing.
+talk.greet: Hullo, hullo. Shiny? Got shiny?
+talk.greet: Good morrow, castaway. Crawk.
+talk.greet: The one the sea spat out. Caw. We watched.
+talk.idle: Everything dies. We eat. Caw.
+talk.idle: They bury them. We know where.
+talk.idle: Bones are honest. Faces lie.
+talk.idle: Seven on the steeple. Seven for a secret. Crawk.
+talk.idle: Soon, soon. All things come to the crows.
+talk.idle: Your heart goes thump. The worm's goes not at all.
+talk.idle: The sea gives back. We see what it gives.
+talk.idle: Ha. Ha. Haaa.
+talk.hint: {Place}. {Place}. Look and see.
+talk.hint: Shiny thing at {place}. Near {spot}. Caw.
+talk.hint: We saw it hid. {Spot}. We see everything.
+talk.hint: Want {item}? Crows know. {Place}.
+talk.hint: Under, under. {Spot}, at {place}. Crawk.
+talk.hint: Go to {place}. Look where nobody looks.
+talk.hint: Dig? Look? Lift? At {place}. Caw. Caw.
+talk.late: Soon. Soon. {Menace}. Soon.
+talk.late: Feast coming. Big feast. Run, warm thing.
+talk.late: The water's gone black. Caw.
+talk.late: Last light. Last light. Fly, if you can.
+talk.late: We'll wait. We always wait. Not long now.
+talk.thanks: Shiny! Mine! Caw!
+talk.thanks: Good. Good. We remember.
+talk.thanks: Crawk. Kind thing. Kind walker.
+talk.thanks: Yes. Yes. More?
+bring: A crow lands at your feet, drops {item.a}, and regards you with one bright eye.
+bring: With a clatter of wings a crow comes down beside you and lays {item.a} on the ground, like a debt paid.
+bring: Something falls from the branch above: {item.a}. A crow caws once, as though you were slow.
+bring: A crow hops up, sets {item.a} before you, and backs off a step to see what you will do.
+lead: The crow flaps a little way off, lands, and looks back at you over its shoulder.
+lead: The crow hops ahead, stops, and turns its head as if to ask why you are not following.
+lead: With a harsh call the crow lifts, circles once, and settles further along the path, waiting.
+lead: The crow flies a short way and perches, glancing back at you, then at the way ahead.
+mob: The crows rise as one, shrieking, and come down at you in a black storm of beaks and wings.
+mob: Every crow for a furlong takes up the cry. They dive at your head, cawing murder.
+mob: Crows wheel above you, screaming, and the boldest strike at your hat and hands.
+mob: The sky fills with crows. They follow you, diving and scolding, and will not let you be.
+scold: The crows set up a harsh, scolding clamour from the roof-tree, every black head turned the same way.
+scold: A row of crows along the wall caw and bob and flap, scolding as fiercely as fishwives.
+scold: Crows gather on the nearest branch and rattle off a long, furious complaint at the one they mislike.
 
 @animal cat
 where: village inn church witch_hut cottage mansion docks
@@ -26,6 +81,57 @@ chance: 1
 most: 1
 shy: 0
 sound: cat 30 90
+look: A black cat, sleek as a seal. Its eyes are the yellow of old candle flame.
+look: The cat sits with its tail curled round its feet, looking at you as if it has heard all about you.
+look: A black cat without a white hair on it. It blinks, slowly, which is either a compliment or a curse.
+look: The cat is washing a paw with great care. It does not look up, but one ear turns toward you.
+talk.greet: Oh. It's you.
+talk.greet: Good evening. You may stroke me. Once.
+talk.greet: I wondered when you would notice me. Everyone does, eventually.
+talk.greet: You've come back. I'm not surprised. I'm never surprised.
+talk.greet: The castaway. You smell of the sea and of panic.
+talk.idle: Nine lives. I've spent four on this island. It isn't worth the other five.
+talk.idle: The dead are dull. They never have fish.
+talk.idle: I once saw a man's ghost on the stair before he died. I didn't mention it to him.
+talk.idle: Everyone here is waiting for something. I am waiting for supper.
+talk.idle: They burned my great-grandmother with a witch. Or the witch with her. Accounts differ.
+talk.idle: I go where I like. You go where you must. That is the difference between us.
+talk.idle: People believe they keep cats. It is a charming belief.
+talk.hint: {Place}. I've been there. You haven't. Odd, since you're the one looking.
+talk.hint: There's something at {place}, by {spot}. I sat on it. It was uncomfortable.
+talk.hint: You want {item}. Everyone wants something. Try {place}.
+talk.hint: I'd look at {spot}, if I were the sort who looked for things. I am the sort who finds them.
+talk.hint: {Spot}, at {place}. Don't thank me. Feed me.
+talk.hint: Mice know every hiding place on the island, and I know every mouse. {Place}.
+talk.late: I'd leave, if I were you. I am leaving. Cats know.
+talk.late: The rats have gone to the sea. That's never good news, except for the sea.
+talk.late: Soon. Even {menace} can feel it. I feel it in my whiskers.
+talk.late: Hurry. I'll not wait for you, and neither will the end.
+talk.late: I have lives to spare. You have one. Mind it.
+talk.thanks: Acceptable.
+talk.thanks: Mm. Yes. That will do. For now.
+talk.thanks: You may be useful after all.
+talk.thanks: I shall remember this. Briefly.
+talk.scorn: No.
+talk.scorn: I don't think so.
+talk.scorn: You smell of bad decisions.
+talk.scorn: Go away. You're between me and the sun.
+talk.scorn: I have seen you. I was not impressed.
+bring: The cat appears from nowhere, drops {item.a} at your feet, and sits back as if expecting applause.
+bring: The cat lays {item.a} before you with the care of a butler presenting a card, then washes a paw.
+bring: Something touches your boot: {item.a}, damp from the cat's mouth. The cat is already looking elsewhere.
+lead: The cat stalks a few yards off, tail high, and looks back to see if you are coming.
+lead: The cat trots ahead, stops at a corner, and waits, flicking its tail with impatience.
+lead: The cat leads you on, never hurrying, glancing back now and then in plain contempt of your pace.
+hiss: The cat arches, every hair on end, and hisses at you like water on a hot stove.
+hiss: The cat flattens its ears and spits. Its eyes are fixed on you -- or on something just behind you.
+hiss: With a low, rising growl the cat backs away from you, its tail as thick as a bottle brush.
+rub: The cat winds round your ankles, purring like a distant mill.
+rub: The cat presses against your shins, once round and back, as though laying claim to you.
+rub: The cat rubs its cheek on your boot and looks up. For a moment it is almost fond.
+nine: The black cat sits on a gravestone, washing its face. There is not a mark on it. It looks at you and blinks, slowly.
+nine: The cat is back. Whole, sleek and unhurried, it watches you from the wall as if nothing whatever had happened.
+nine: A black cat crosses your path and turns its yellow eyes on you. One of its lives is gone, and it remembers whose fault that was.
 
 @animal bat
 where: church ruined_church castle cave abbey crypt mausoleum woods
@@ -35,6 +141,9 @@ chance: 0.6
 most: 16
 shy: 2
 sound: bat 6 20
+look: A bat, small and brown, jerking through the air like a scrap of burnt paper.
+look: It hangs head down, wrapped in its own wings like a mourner in a cloak.
+look: A pipistrelle, flitting after moths. Its face, close to, is a little like an old man's.
 
 @animal rat
 where: docks shipwreck crypt village inn mansion castle
@@ -44,6 +153,12 @@ chance: 0.6
 most: 12
 shy: 4
 sound: rat 10 40
+look: A brown rat, bold and well fed. You do not like to think on what.
+look: The rat sits up, whiskers going, and regards you without the least respect.
+look: A rat with a torn ear and a long bare tail. It has the look of a sailor who has jumped ship.
+flee: Rats pour from the cellars and drains and stream down toward the sea, hundreds of them, in silence.
+flee: A river of rats runs past your feet, making for the water. They do not stop. They do not look at you.
+flee: The rats are leaving. They go down to the shore in a brown tide and swim out into the dark.
 
 @animal owl
 where: woods church ruined_church castle abbey cemetery orchard
@@ -53,6 +168,12 @@ chance: 0.5
 most: 3
 shy: 8
 sound: owl 15 50
+look: An owl, pale-faced and round-eyed, still as a carving on a tomb.
+look: The owl turns its head right round to look at you, and keeps it there longer than seems proper.
+look: A tawny owl, its feathers the colour of dead leaves. It blinks once, slowly, like a judge.
+hoot: Somewhere in the dark an owl calls, as if asking who you are.
+hoot: The owl hoots softly. Who? it seems to ask. Who? Who?
+hoot: An owl's cry floats over the graves, a question nobody answers.
 
 @animal gull
 where: shore docks beach cliffs lighthouse shipwreck fisher_hut
@@ -62,6 +183,9 @@ chance: 0.9
 most: 16
 shy: 7
 sound: gull 6 20
+look: A herring gull, white and grey, with a red spot on its yellow beak and a mean, pale eye.
+look: The gull stands on one leg and screams at nothing in particular.
+look: A great black-backed gull, big as a goose. It looks at you as if measuring you for a meal.
 
 @animal sheep
 where: field hill village windmill orchard
@@ -71,6 +195,9 @@ chance: 0.6
 most: 14
 shy: 4
 sound: sheep 12 40
+look: A ragged island sheep, its fleece grey with salt and burrs.
+look: The sheep stares at you with yellow, slotted eyes, chewing, untroubled by anything at all.
+look: A black-faced ewe. It bleats once, as if to say it has seen your sort before.
 
 @animal dog
 where: village inn docks cottage mansion fisher_hut
@@ -80,6 +207,18 @@ chance: 0.6
 most: 2
 shy: 0
 sound: dog 20 70
+look: A rough-coated working dog, lean and grey about the muzzle.
+look: The dog watches you with its head on its paws, one eyebrow lifting, then the other.
+look: A big shaggy dog with a torn ear. It wags its tail uncertainly, as if out of practice.
+bark: The dog barks at you, twice, and then once more for good measure.
+bark: The dog plants its feet and barks, loud enough to wake the churchyard.
+bark: A volley of barking. The dog wants it known that it has seen you.
+wag: The dog's tail thumps the ground. It comes to you and pushes its nose into your hand.
+wag: The dog wags its whole back half, delighted with you for no reason you can see.
+wag: The dog trots over, tail going, and leans its whole weight against your legs.
+growl: The dog lowers its head and growls, low and steady, its lips drawn back.
+growl: A growl like a cart on cobbles. The dog's hackles are up, and its eyes do not leave you.
+growl: The dog stands stiff-legged in your way, growling.
 
 @animal hare
 where: field hill marsh orchard fairy_circle stone_circle
@@ -89,6 +228,9 @@ chance: 0.5
 most: 4
 shy: 10
 sound: - 0 0
+look: A brown hare, long-eared and long-legged, sitting bolt upright in the grass.
+look: The hare watches you with a wide amber eye. The old women say hares are witches out walking.
+look: A hare, very still. Then it is gone, in a zigzag, faster than seems natural.
 
 @animal toad
 where: pond marsh well holy_well witch_hut water
@@ -98,6 +240,9 @@ chance: 0.6
 most: 8
 shy: 1.5
 sound: frog 10 30
+look: A fat warty toad, the colour of mud and old pennies. Its eyes are gold.
+look: The toad sits as still as a stone, and its throat pulses gently.
+look: A toad. They say there is a jewel in its head. It looks as though it knows the price.
 
 @animal swan
 where: pond water
@@ -107,6 +252,9 @@ chance: 0.6
 most: 2
 shy: 4
 sound: - 0 0
+look: A mute swan, white as a shroud, gliding without seeming to move.
+look: The swan arches its neck and regards you down the length of its orange beak.
+look: A swan, proud and very large. It could break your arm, they say, and it looks as though it would like to.
 
 @animal grim
 where: cemetery church
@@ -116,3 +264,11 @@ chance: 0.5
 most: 1
 shy: 14
 sound: wolf 60 180
+look: A great black dog, shaggy as a bear, standing among the graves. Its eyes catch the light red.
+look: The dog does not move. It does not breathe, as far as you can see. It only watches.
+look: A huge dark hound. Where it stands the grass is pressed flat, but no footprints lead to it.
+seen: Among the graves a great black dog stands watching you. When you look again there is nothing there.
+seen: At the lych-gate, a black dog the size of a calf, eyes like coals. You blink, and the gate is empty.
+seen: Something large and dark sits on a grave, looking your way. A cloud covers the moon, and it is gone.
+seen: Far off by the church wall stands a shaggy black hound, very still. Then there is only the wall.
+seen: A black dog lies across the church path as if waiting for a funeral. When you come close, the path is bare, and cold.

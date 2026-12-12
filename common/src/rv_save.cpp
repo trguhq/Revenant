@@ -20,7 +20,7 @@ namespace {
 const u32 SET_MAGIC = 0x52565331u;   /* RVS1 */
 const u32 CHAR_MAGIC = 0x52564331u;  /* RVC1 */
 const u32 SAVE_MAGIC = 0x52564731u;  /* RVG1 */
-const u32 SAVE_VERSION = 6;   /* 5: people's days, deeds and lies, the animals; 6: what is worn and wielded */
+const u32 SAVE_VERSION = 7;   /* 5: people's days, deeds and lies, the animals; 6: what is worn and wielded; 7: who the player has heard of */
 
 enum { LIFE_CAP = 12 * 1024 };
 
@@ -402,6 +402,7 @@ void put_game(Out &o)
     o.u8_((u32)G.doom_stage);
     o.u8_((u32)(G.released | (G.rested << 1) | (G.bargained << 2) | (G.resurrected << 3) | (G.opened << 4)));
     o.u8_((u32)G.told);
+    o.u32_(G.known);
     o.u8_((u32)g_sky.weather);
     for (int i = 0; i < MAX_NOTES; ++i) o.u8_(G.note_read[i]);
     for (int i = 0; i < MAX_PLACES; ++i) o.u8_(G.visited[i]);
@@ -517,6 +518,7 @@ bool game_load_blob(const u8 *data, int len)
     G.released = fl & 1; G.rested = (fl >> 1) & 1; G.bargained = (fl >> 2) & 1; G.resurrected = (fl >> 3) & 1;
     G.opened = (fl >> 4) & 1;
     G.told = (u8)i.u8_();
+    G.known = i.u32_();
     g_sky.weather = (int)i.u8_();
     for (int k = 0; k < MAX_NOTES; ++k) G.note_read[k] = (u8)i.u8_();
     for (int k = 0; k < MAX_PLACES; ++k) G.visited[k] = (u8)i.u8_();

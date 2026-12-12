@@ -2026,7 +2026,17 @@ void make_opening()
 
 }  // namespace
 
+static bool story_make_(const NewGame &ng, const Person &player, const Look &look, int calling, const Quality &q);
+
 bool story_make(const NewGame &ng, const Person &player, const Look &look, int calling, const Quality &q)
+{
+    int was = text_learn(0);
+    bool ok = story_make_(ng, player, look, calling, q);
+    text_learn(was);
+    return ok;
+}
+
+static bool story_make_(const NewGame &ng, const Person &player, const Look &look, int calling, const Quality &q)
 {
     if (item_count() == 0) items_init();
     rv_memset(&S, 0, sizeof S);

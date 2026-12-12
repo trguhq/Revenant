@@ -204,7 +204,11 @@ bool bark(int n, const char *key, TextCtx *cx = 0)
     if (cx) c = *cx;
     else ctx_clear(&c, 0);
     c.seed = rv_hash3(S.npc[n].voice, rv_hash_str(key), (u32)(G.played * 3.0f));
+    /* names said out of earshot are not heard */
+    bool heard = G.npc[n].area == G.area && dist(G.npc[n].pos, G.pos) <= 22.0f;
+    int was = text_learn(heard);
     const char *s = person_line(n, key, &c);
+    text_learn(was);
     if (!s) return false;
     bark_text(n, s);
     bstyle[n] = (u8)style_of(key);
@@ -1310,13 +1314,17 @@ const char *animal_line(int k, const char *key, TextCtx *c)
     return s && s[0] ? s : 0;
 }
 
+bool animal_on(const Animal &an);
+
 void animal_say(int a, const char *key, TextCtx *cx)
 {
     TextCtx c;
     if (cx) c = *cx;
     else ctx_clear(&c, 0);
     c.seed = rv_hash3((u32)a * 977u, rv_hash_str(key), (u32)(G.played * 3.0f));
+    int was = text_learn(animal_on(A[a]) && dist(A[a].pos, G.pos) <= 22.0f);
     const char *s = animal_line(A[a].kind, key, &c);
+    text_learn(was);
     if (!s) return;
     A[a].bark = g_perm.dup(s);
     A[a].bark_t = 4.0f + 0.035f * (float)rv_strlen(s);

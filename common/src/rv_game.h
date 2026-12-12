@@ -175,6 +175,7 @@ struct Game {
     bool released, rested, bargained, resurrected;
     bool opened;           /* the opening has given its quest */
     u8 told;               /* how much of the island's past the islanders have told */
+    u32 known;             /* the people the player has heard named, one bit per person */
     int dark_warned;
     int last_place;
     float lit_t;
@@ -300,6 +301,10 @@ bool game_save_slot(int slot);
 bool game_load_slot(int slot);
 bool game_slot_info(int slot, char *out, int cap);       /* false if empty */
 void game_export();
+/* a person named in something shown to the player: now heard of */
+void game_heard(const Person *p);
+/* the player has heard of them, or met them and been told their name */
+bool game_knows(int n);
 void game_import(const u8 *data, u32 len);
 
 #endif

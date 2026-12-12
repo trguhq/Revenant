@@ -248,6 +248,19 @@ player. Someone may begin it when they demand an answer: a suspicious
 stranger, or someone hostile, who comes over after their challenge (at most
 once in ten minutes each), and an unseen ghost speaking first.
 
+The player arrives a stranger, so the choices only speak of people the
+player has heard of. The game keeps a record (`Game::known`, saved): a
+person is heard of when anything shown to the player names them (a line
+spoken in dialogue, a bubble said within earshot, 22 m, a note, the
+introduction, the opening, the tracker, a hint), or when they give their
+name. The text expander reports each person a template names by name
+(`{x.name}`, `.first`, `.last`, `.full`, not merely "she"); it is off while
+the island is made and for the player's own lines. "Ask about" is offered
+only for people heard of, and a "come with me" speaks a name only once it
+is known. Asked about the island, anyone not hostile also names one of its
+people the player has not yet heard of, so a stranger can always learn
+whom to ask about. `rvtest -p` fails if a choice names anyone unheard of.
+
 ## Reputation
 
 Your actions add to hidden measures: curiosity, kindness, cruelty,

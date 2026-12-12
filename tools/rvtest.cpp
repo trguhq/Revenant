@@ -22,6 +22,7 @@
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
+#include <ctype.h>
 #include <math.h>
 #include "../common/src/rv_base.h"
 #include "../common/src/rv_data.h"
@@ -496,7 +497,39 @@ static bool play_escape(char *why, int cap, int *nsteps)
  * player wakes, and must make its quest known. */
 static int force_diff = -1;
 static bool verbose;
-static int persuade_checked, persuade_failed, topic_checked;
+static int persuade_checked, persuade_failed, topic_checked, heard_named;
+
+/* a choice of words that names someone the player has not heard of */
+static int names_unknown(const char *t)
+{
+    Story &S = g_story;
+    for (int i = 0; i < S.nnpc; ++i) {
+        if (game_knows(i)) continue;
+        const char *f = S.npc[i].p.first;
+        int fl = (int)strlen(f);
+        if (fl < 2) continue;
+        for (const char *q = strstr(t, f); q; q = strstr(q + 1, f)) {
+            bool l = q == t || !isalpha((unsigned char)q[-1]);
+            bool r = !isalpha((unsigned char)q[fl]);
+            if (l && r) return i;
+        }
+    }
+    return -1;
+}
+
+/* every choice offered speaks only of people the player has heard of */
+static bool choices_known(char *why, int cap)
+{
+    Game &G = g_game;
+    for (int j = 0; j < G.dlg.nch; ++j) {
+        int u = names_unknown(G.dlg.ch[j].text);
+        if (u >= 0) { snprintf(why, cap, "offered to speak of %.40s, never heard of: %.80s", g_story.npc[u].p.first, G.dlg.ch[j].text); return false; }
+        if (G.dlg.ch[j].kind == CH_TOPIC && G.dlg.ch[j].topic == 3 && !game_knows(G.dlg.ch[j].arg)) {
+            snprintf(why, cap, "offered to ask about someone never heard of"); return false;
+        }
+    }
+    return true;
+}
 
 static int find_choice(int kind, int topic)
 {
@@ -516,14 +549,19 @@ static bool topic_check(char *why, int cap)
         stand_at(-1, n);
         act(V_TALK, -1, n, -1);
         if (!G.dlg.open) continue;
+        if (!choices_known(why, cap)) return false;
         int i = find_choice(CH_TOPIC, 2);
         if (i < 0) { snprintf(why, cap, "no island question for %s", S.npc[n].p.first); return false; }
+        u32 before = G.known;
         game_dialog_choose(i);
+        if (G.known & ~before) ++heard_named;
+        if (!choices_known(why, cap)) return false;
         if (find_choice(CH_TOPIC, 2) >= 0) { snprintf(why, cap, "the island question offered again at once"); return false; }
         int about = find_choice(CH_TOPIC, 3), first = about >= 0 ? G.dlg.ch[about].arg : -1;
         if (about >= 0) game_dialog_choose(about);
         G.dlg.open = false;
         act(V_TALK, -1, n, -1);
+        if (!choices_known(why, cap)) return false;
         if (find_choice(CH_TOPIC, 2) >= 0) { snprintf(why, cap, "the island question offered in the next talk"); return false; }
         about = find_choice(CH_TOPIC, 3);
         if (about >= 0 && G.dlg.ch[about].arg == first) { snprintf(why, cap, "asked about the same person twice"); return false; }
@@ -1493,7 +1531,8 @@ int main(int argc, char **argv)
     if (doors) printf("doors: %d of %d walks through a door stopped; %d of %d clicks inside did not arrive; %d of %d stairs failed; %d bad wakings\n",
                       door_fails, door_tries, click_fails, click_tries, stair_fails, stair_tries, spawn_fails);
     if (doors && door_talk) printf("       (%d dialogue(s) opened on the player mid-walk, and were waved off)\n", door_talk);
-    if (play) printf("talk: repeat questions checked on %d island(s), refused help on %d\n", topic_checked, persuade_checked);
+    if (play) printf("talk: repeat questions checked on %d island(s), refused help on %d; asking about the island named someone new on %d\n",
+                     topic_checked, persuade_checked, heard_named);
     failures += persuade_failed;
     printf("%d failure(s); world arena peak %u KB, perm %u KB\n", failures, g_world.peak / 1024, g_perm.used / 1024);
     return failures ? 1 : 0;

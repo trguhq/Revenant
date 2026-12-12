@@ -869,6 +869,20 @@ const char *verb_label(int v)
 
 bool game_new(const NewGame &ng) { return game_new_q(ng, settings_quality()); }
 
+void game_heard(const Person *p)
+{
+    if (!p || !G.active) return;
+    for (int i = 0; i < S.nnpc && i < 32; ++i) {
+        const Person &q = S.npc[i].p;
+        if (p == &q || (rv_streq(p->first, q.first) && rv_streq(p->last, q.last))) { G.known |= 1u << i; return; }
+    }
+}
+
+bool game_knows(int n)
+{
+    return n >= 0 && n < S.nnpc && ((G.known >> n) & 1u || (G.npc[n].flags & NF_INTRO));
+}
+
 bool game_new_q(const NewGame &ng, const Quality &q)
 {
     game_free();
@@ -891,6 +905,7 @@ bool game_new_q(const NewGame &ng, const Quality &q)
               g_char.calling == CALL_SAILOR ? "Mr." : "Mr.", sizeof pl.title);
     if (pl.sex && g_char.calling == CALL_DOCTOR) rv_strcpy(pl.title, "Dr.", sizeof pl.title);
     if (!story_make(ng, pl, g_char.look, g_char.calling, q)) return false;
+    text_set_heard(game_heard);
     G.quality = q;
     G.who = g_char;
     G.base_nhs = W.nhs;
@@ -1643,7 +1658,11 @@ const char *player_line(int topic, int tone)
     ctx_clear(&c, rv_hash3(S.ng.seed, (u32)topic * 31u + (u32)tone, (u32)(G.played / 30.0f)));
     if (subject_npc >= 0) c.subject = &S.npc[subject_npc].p;
     if (G.dlg.npc >= 0 && S.npc[G.dlg.npc].want >= 0) c.want = item_def(S.npc[G.dlg.npc].want).name;
-    return rec_text(r, k, &c);
+    /* the player's own words teach the player nothing */
+    int was = text_learn(0);
+    const char *s = rec_text(r, k, &c);
+    text_learn(was);
+    return s;
 }
 
 void dlg_line(const char *s)
@@ -1726,12 +1745,14 @@ void build_choices(int n)
         int lg = goal_of(G_LOVER);
         if (is_ghost(n) && lg >= 0 && S.goal[lg].done) {
             if (rv_word_in(S.theme->get_def("endings", ""), "reunion"))
-                dlg_add(CH_ENDING, 0, 0, 0, g_frame.fmt("\"I will not leave you again. Take me with you, %s.\"", np.p.first));
+                dlg_add(CH_ENDING, 0, 0, 0, game_knows(n) ? g_frame.fmt("\"I will not leave you again. Take me with you, %s.\"", np.p.first)
+                                                          : "\"I will not leave you again. Take me with you.\"");
             if (rv_word_in(S.theme->get_def("endings", ""), "release"))
                 dlg_add(CH_RELEASE, 0, 0, 0, "\"Go. Be at peace. I will be all right.\"");
         }
         if (!is_ghost(n) && lg >= 0 && S.goal[lg].done && !(r.flags & NF_FOLLOW))
-            dlg_add(CH_FOLLOW, 0, 0, 0, g_frame.fmt("\"Come with me, %s. We are leaving this place.\"", np.p.first));
+            dlg_add(CH_FOLLOW, 0, 0, 0, game_knows(n) ? g_frame.fmt("\"Come with me, %s. We are leaving this place.\"", np.p.first)
+                                                      : "\"Come with me. We are leaving this place.\"");
     }
     if (G.resurrected && np.role == R_LOVER && !(r.flags & NF_FOLLOW))
         dlg_add(CH_FOLLOW, 0, 0, 0, "\"Come. Lean on me. We are going home.\"");
@@ -1759,7 +1780,7 @@ void build_choices(int n)
     for (int k = 0; k < 6 && subject_npc < 0; ++k) {
         int ri = ROLES[(k + (int)(G.played / 40.0f)) % 6];
         int si = S.role[ri];
-        if (si >= 0 && si != n && !(r.asked_about & (1u << ri))) subject_npc = si;
+        if (si >= 0 && si != n && game_knows(si) && !(r.asked_about & (1u << ri))) subject_npc = si;
     }
     if (subject_npc >= 0) {
         int at = ASK_TONES[cr.below(5)];
@@ -1803,6 +1824,39 @@ void react(int n, int tone)
         c.speaker = &S.npc[n].p;
         dlg_line(rec_text(rr, key, &c));
     }
+}
+
+/* asked about the island, someone who is not hostile names one of its
+ * people the player has not yet heard of: how a stranger learns who to
+ * ask about */
+void island_mention(int n)
+{
+    if (npc_attitude(n) == ATT_HOSTILE) return;
+    static const int ROLES[] = {R_HELPER, R_ELDER, R_WITCH, R_LOVER, R_GHOST, R_VILLAIN};
+    int who = -1;
+    for (int k = 0; k < 6 && who < 0; ++k) {
+        int si = S.role[ROLES[(k + n) % 6]];
+        if (si >= 0 && si != n && !game_knows(si) && !(G.npc[si].flags & NF_DEAD)) who = si;
+    }
+    if (who < 0) return;
+    const Person &sp = S.npc[who].p;
+    TextCtx c;
+    ctx_clear(&c, rv_hash2(S.npc[n].voice, (u32)who * 17u + 3u));
+    c.speaker = &S.npc[n].p;
+    c.subject = &sp;
+    bool home = sp.home >= 0;
+    bool job = sp.job && sp.job[0] && !rv_streq(sp.job, "islander");
+    const char *t;
+    if (is_ghost(who))
+        t = home ? "{They say|Folk say|You will hear it said that} {subject.name} {still walks|has never left us|is not at rest}, out at {subject.home}."
+                 : "{They say|Folk say|You will hear it said that} {subject.name} {still walks|has never left us|is not at rest}.";
+    else if (job)
+        t = home ? "{You will want to meet|Folk will tell you about|If it is people you are after, there is} {subject.name}, the {subject.job}, at {subject.home}."
+                 : "{You will want to meet|Folk will tell you about|If it is people you are after, there is} {subject.name}, the {subject.job}.";
+    else
+        t = home ? "{You will want to meet|Folk will tell you about|If it is people you are after, there is} {subject.name}, at {subject.home}."
+                 : "{You will want to meet|Folk will tell you about|If it is people you are after, there is} {subject.name}.";
+    dlg_line(text_frame(t, &c));
 }
 
 /* the business the story has with someone, not yet done */
@@ -2160,6 +2214,7 @@ void game_dialog_choose(int i)
             } else {
                 npc_say(n, "island");
             }
+            island_mention(n);
             break;
         }
         case TP_ABOUT: subject_npc = ch.arg; npc_say(n, "gossip"); break;

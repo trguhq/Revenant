@@ -255,5 +255,11 @@ void text_cap(char *s);
 /* "a crowbar" -> "crowbar" (no article) */
 const char *item_bare(const char *name);
 const char *person_name(const Person *p, char *buf, int cap);   /* "Miss Eliza Thorne" */
+/* names heard: while learning is on, each person a template names by name
+ * (not merely "she" or "the widow") is passed to the hook. On by default;
+ * off while the story is made and for the player's own lines. */
+typedef void (*TextHeardFn)(const Person *p);
+void text_set_heard(TextHeardFn fn);
+int text_learn(int on);   /* sets it; returns what it was */
 
 #endif

@@ -141,6 +141,9 @@ const char *const GENDER[][2] = {
     {"king", "queen"}, {"gentleman", "lady"}, {"master", "mistress"}, {"lad", "lass"}
 };
 
+TextHeardFn g_heard;
+int g_learn = 1;
+
 const Person *ctx_person(const char *role, const TextCtx *c)
 {
     if (rv_streq(role, "speaker")) return c ? c->speaker : 0;
@@ -278,7 +281,13 @@ void expand_brace(char *out, int cap, int *n, const char *in, int len, const Tex
         field[0] = 0;
     }
     const Person *p = ctx_person(role, c);
-    if (p) { put(out, cap, n, person_field(p, field, buf, sizeof buf), capf); return; }
+    if (p) {
+        if (g_learn && g_heard && (!field[0] || rv_streq(field, "name") || rv_streq(field, "first") ||
+                                   rv_streq(field, "last") || rv_streq(field, "full")))
+            g_heard(p);
+        put(out, cap, n, person_field(p, field, buf, sizeof buf), capf);
+        return;
+    }
     /* unknown: leave a plain word rather than braces */
     put(out, cap, n, dot ? dot + 1 : low, capf);
 }
@@ -338,4 +347,13 @@ const char *rec_text(const Rec *r, const char *key, const TextCtx *c)
     if (!n) return "";
     u32 s = rv_hash2(c ? c->seed : 0, rv_hash_str(key));
     return text_frame(r->get(key, (int)(s % (u32)n)), c);
+}
+
+void text_set_heard(TextHeardFn fn) { g_heard = fn; }
+
+int text_learn(int on)
+{
+    int was = g_learn;
+    g_learn = on;
+    return was;
 }

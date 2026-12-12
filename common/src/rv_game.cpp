@@ -8,6 +8,7 @@
 #include "rv_ui.h"
 #include "rv_model.h"
 #include "rv_audio.h"
+#include "rv_life.h"
 #include <stdarg.h>
 
 Game g_game;
@@ -124,11 +125,31 @@ bool used_up(int def)
     return false;
 }
 
+/* taking something: from a grave, a church, or someone's house, it may be
+ * seen; what the story needs taken is not held against the player */
+void taking_seen(int h, int t)
+{
+    if (h < 0 || h >= G.base_nhs || game_thing_wanted(t)) return;
+    const Hotspot &e = W.hs[h];
+    int pl = e.place;
+    if (pl < 0 || pl >= W.nplace) return;
+    const char *ty = W.place[pl].type;
+    if (e.kind == HS_GRAVE || rv_word_in("crypt mausoleum", ty)) { life_deed(D_GRAVE, e.pos, -1); return; }
+    if (e.kind == HS_ALTAR || (rv_word_in("church chapel abbey ruined_church", ty) && e.building >= 0)) {
+        life_deed(D_DESECRATE, e.pos, -1);
+        return;
+    }
+    if (e.building < 0 && e.kind != HS_CONTAINER) return;
+    for (int n = 0; n < S.nnpc; ++n)
+        if (S.npc[n].place == pl && S.npc[n].state != NS_GHOST && !(G.npc[n].flags & NF_DEAD)) { life_deed(D_THEFT, e.pos, -1); return; }
+}
+
 void inv_add(int t)
 {
     if (t < 0 || has_thing(t) || G.ninv >= MAX_INV) return;
     Thing &th = S.thing[t];
     if (th.where == IN_HS && th.at >= 0) {
+        taking_seen(th.at, t);
         Hotspot &e = W.hs[th.at];
         for (int i = 0; i < 4; ++i)
             if (e.contents[i] == t) e.contents[i] = -1;
@@ -226,6 +247,7 @@ void step_done(int s)
     Step &st = S.step[s];
     if (st.flags & SF_DONE) return;
     st.flags |= SF_DONE | SF_KNOWN;
+    life_progress(s);
     if (st.goal != 0xff || st.tmpl != T_FOUND) {
         G.score += st.points;
         if (st.points >= 10) game_messagef("(+%d)", st.points);
@@ -327,7 +349,7 @@ void reveal(int h)
     }
     if (!got) {
         if (e.kind == HS_SPOT) say("look.empty", "There is nothing hidden here.");
-        else if (e.kind == HS_GRAVE) game_message("You turn the earth, and find only earth.", UI_DIM);
+        else if (e.kind == HS_GRAVE) { game_message("You turn the earth, and find only earth.", UI_DIM); life_deed(D_GRAVE, e.pos, -1); }
         else game_message("It is empty.", UI_DIM);
     }
     /* any step that happens here is done when it opens */
@@ -473,6 +495,7 @@ void dlg_add(int kind, int topic, int tone, int arg, const char *text)
 
 bool npc_visible(int n)
 {
+    if (is_animal_id(n)) return life_animal_live(n);
     const NpcRt &r = G.npc[n];
     if (r.flags & NF_HIDDEN) return false;
     if ((r.flags & NF_FREED) && is_ghost(n)) return false;
@@ -653,6 +676,8 @@ bool game_new_q(const NewGame &ng, const Quality &q)
         r.yaw = rv_atan2(G.pos.x - at.x, G.pos.z - at.z);
         r.flags |= NF_WAIT;
     }
+    G.clock = S.start_hour;
+    life_new();
     G.cam_yaw = G.yaw + RV_PI;
     G.cam_pitch = 0.32f;
     G.cam_dist = 7.0f;
@@ -680,6 +705,7 @@ bool game_new_q(const NewGame &ng, const Quality &q)
 
 void game_free()
 {
+    life_free();
     snd_stop_all();
     amb.surf = amb.wind = amb.rain = amb.fire = amb.crickets = amb.stream = -1;
     amb.tag = 0;
@@ -773,6 +799,12 @@ Pick game_pick(float mx, float my, int w, int h)
         if (y < r.pos.y || y > r.pos.y + S.npc[n].look.height + 0.1f) continue;
         if (t < p.t) { p.t = t; p.npc = n; }
     }
+    /* animals */
+    if (!dark) {
+        float ta;
+        int a = life_pick(o, d, 120.0f, &ta);
+        if (a >= 0 && ta < p.t) { p.t = ta; p.npc = a; }
+    }
     float th;
     int h2 = W.pick(o, d, G.area, 200.0f, &th);
     if (h2 >= 0 && th < p.t) {
@@ -796,6 +828,7 @@ const char *game_hs_label(int h, char *buf, int cap)
 
 const char *game_npc_label(int n, char *buf, int cap)
 {
+    if (is_animal_id(n)) { life_animal_label(n, buf, cap); text_cap(buf); return buf; }
     const NpcRt &r = G.npc[n];
     const Npc &np = S.npc[n];
     if (r.flags & NF_INTRO) person_name(&np.p, buf, cap);
@@ -809,6 +842,7 @@ int game_verbs(int h, int n, int *out, int cap)
 {
     int k = 0;
 #define ADD(v) do { if (k < cap) out[k++] = (v); } while (0)
+    if (is_animal_id(n)) return life_animal_verbs(n, out, cap);
     if (n >= 0) {
         if (!(G.npc[n].flags & NF_DEAD)) { ADD(V_TALK); ADD(V_LOOK); ADD(V_ATTACK); }
         else ADD(V_LOOK);
@@ -959,6 +993,7 @@ void go_stairs(int h)
 void pray_at(int h, int n)
 {
     rep(M_PIETY, 1.0f);
+    life_deed(D_PIETY, G.pos, -1);
     sfx("sigh");
     if (n >= 0) {
         npc_bark(n, is_ghost(n) ? "thanks" : "bark");
@@ -1013,6 +1048,7 @@ bool use_on_summon(int t, int h)
         bool all = st.need < 0 && st.need2 < 0;
         if (!all) { game_message("Something more is wanted.", UI_DIM); return true; }
         step_done(s);
+        life_deed(D_WITCHCRAFT, W.hs[h].pos, -1);
         sfx("fairy");
         G.shake = 1.0f;
         int g = st.goal;
@@ -1052,6 +1088,7 @@ bool use_on_summon(int t, int h)
 void game_use_thing(int t, int h, int n)
 {
     if (t < 0 || !has_thing(t)) return;
+    if (is_animal_id(n)) { game_act(V_USE, -1, n, t); return; }
     const ItemDef &d = item_def(S.thing[t].def);
     int def = S.thing[t].def;
     if (n >= 0) {
@@ -1127,8 +1164,8 @@ void game_use_thing(int t, int h, int n)
         how = "The key turns, stiffly, and the lock gives.";
         if (ok) sfx("unlock");
         break;
-    case LK_FORCE: ok = item_verb(def, "force"); how = "You set your weight against it, and with a shriek of iron it gives."; if (ok) { sfx("lever"); rep(M_STRENGTH, 1); } break;
-    case LK_DIG: ok = item_verb(def, "dig"); how = "You dig, and the blade strikes something that is not stone."; if (ok) { sfx("dig"); rep(M_STRENGTH, 0.5f); rep(M_COURAGE, 0.5f); } break;
+    case LK_FORCE: ok = item_verb(def, "force"); how = "You set your weight against it, and with a shriek of iron it gives."; if (ok) { sfx("lever"); rep(M_STRENGTH, 1); life_deed(D_BREAK, e.pos, -1); } break;
+    case LK_DIG: ok = item_verb(def, "dig"); how = "You dig, and the blade strikes something that is not stone."; if (ok) { sfx("dig"); rep(M_STRENGTH, 0.5f); rep(M_COURAGE, 0.5f); if (e.kind == HS_GRAVE) life_deed(D_GRAVE, e.pos, -1); } break;
     case LK_CUT: ok = item_verb(def, "cut"); how = "You cut a way through."; if (ok) sfx("saw"); break;
     case LK_BURN: ok = item_verb(def, "burn") || item_tag(def, "fire"); how = "The dry stuff catches, flares, and is gone."; if (ok) sfx("fire"); break;
     case LK_REACH: ok = item_verb(def, "reach"); how = "At full stretch you just reach it."; if (ok) sfx("rope"); break;
@@ -1221,6 +1258,19 @@ void game_examine(int t)
         sfx("paper");
     }
     if (item_tag(S.thing[t].def, "necro") || item_tag(S.thing[t].def, "galvanic")) know_goal(G_RESURRECT);
+}
+
+bool game_has_thing(int t) { return t >= 0 && has_thing(t); }
+void game_spend(int t) { if (has_thing(t)) consume(t); }
+bool game_thing_wanted(int t)
+{
+    if (t < 0) return false;
+    if (S.thing[t].quest) return true;
+    for (int s = 0; s < S.nstep; ++s) {
+        const Step &st = S.step[s];
+        if (!(st.flags & SF_DONE) && (st.need == t || st.need2 == t || st.thing == t)) return true;
+    }
+    return false;
 }
 
 void game_drop(int t)
@@ -1508,6 +1558,7 @@ void give(int n, int t)
     Npc &np = S.npc[n];
     NpcRt &r = G.npc[n];
     int d = S.thing[t].def;
+    life_deed(D_KINDNESS, r.pos, n);
     if (np.want >= 0 && np.want == d && np.step >= 0 && !(S.step[np.step].flags & SF_DONE)) {
         consume(t);
         npc_say(n, "thanks");
@@ -1560,6 +1611,13 @@ void talk_to(int n)
     if (r.flags & NF_DEAD) { rv_strcpy(D.line, "They will never speak again.", sizeof D.line); D.nch = 0; dlg_add(CH_BYE, TP_BYE, 0, 0, "[Leave]"); return; }
     int att = npc_attitude(n);
     bool opening = n == S.open_npc && !G.opened && S.opening;
+    if (!opening && !life_talk_open(n)) {
+        /* out of patience with the player, for now */
+        D.nch = 0;
+        dlg_add(CH_BYE, TP_BYE, 0, 0, "[Leave]");
+        sfx("ui_open");
+        return;
+    }
     if (opening) {
         /* the opening: what they came down to the shore to say */
         TextCtx c;
@@ -1581,7 +1639,9 @@ void talk_to(int n)
         l = rec_text(S.theme, "lover_line", &c);
         if (l[0]) dlg_line(g_frame.fmt("\"%s\"", l));
         r.flags |= NF_INTRO;
-    } else if ((np.role == R_GHOST || np.role == R_WITCH || np.role == R_VILLAIN) && !(r.flags & NF_INTRO)) {
+    } else if ((np.role == R_GHOST || np.role == R_WITCH || np.role == R_VILLAIN) && !(r.flags & NF_INTRO) && !(r.asked & 0x8000u)) {
+        /* their say about themselves, the once */
+        r.asked |= 0x8000u;
         const char *k = np.role == R_GHOST ? "ghost_line" : np.role == R_WITCH ? "witch_line" : "villain_line";
         TextCtx c;
         ctx_clear(&c, np.voice);
@@ -1589,6 +1649,7 @@ void talk_to(int n)
         const char *l = rec_text(S.theme, k, &c);
         if (l[0]) dlg_line(g_frame.fmt("\"%s\"", l));
     }
+    if (!opening) life_talk_lines(n);
     build_choices(n);
     sfx("ui_open");
 }
@@ -1790,7 +1851,7 @@ void game_dialog_choose(int i)
         case TP_HELP: ask_help(n); if (D.riddle >= 0) return; break;
         case TP_FLIRT: rep(M_CHARM, 0.5f); npc_say(n, npc_attitude(n) >= ATT_FRIENDLY ? "greet.affection" : "refuse"); break;
         case TP_COMFORT: case TP_PRAY: rep(ch.topic == TP_PRAY ? M_PIETY : M_KINDNESS, 0.8f); r.regard += 3; npc_say(n, "thanks"); break;
-        case TP_INSULT: r.regard -= 8; npc_say(n, "attacked"); break;
+        case TP_INSULT: r.regard -= 8; npc_say(n, "attacked"); life_annoy(n, 1.5f); break;
         case TP_THREATEN: {
             const Npc &np = S.npc[n];
             if (!is_ghost(n) && G.metric[M_STRENGTH] >= 4 && np.step >= 0 && S.step[np.step].tmpl == T_PERSUADE && np.gives >= 0) {
@@ -1803,6 +1864,7 @@ void game_dialog_choose(int i)
             } else {
                 r.regard -= 12;
                 npc_say(n, "attacked");
+                life_annoy(n, 2.0f);
                 if (np.aggressive && npc_attitude(n) == ATT_HOSTILE) r.flags |= NF_ANGRY;
             }
             break;
@@ -1843,6 +1905,7 @@ void game_code_submit()
     } else {
         sfx("error");
         game_message("Nothing happens.", UI_DIM);
+        life_code_tried(h, G.code_buf);
         G.code_len = 0;
         G.code_buf[0] = 0;
     }
@@ -1870,9 +1933,11 @@ void npc_dies(int n)
     rep(M_STRENGTH, 3);
     char nm[80];
     game_messagef("%s is dead.", game_npc_label(n, nm, sizeof nm));
-    /* word goes round */
+    /* those who saw it never forget it, and tell; and a death on an island
+     * this small is felt by everyone */
+    life_deed(D_MURDER, r.pos, n);
     for (int k = 0; k < S.nnpc; ++k)
-        if (k != n && !is_ghost(k)) G.npc[k].regard -= 25;
+        if (k != n && !is_ghost(k)) G.npc[k].regard -= 8;
     if (S.npc[n].gives >= 0) { inv_add(S.npc[n].gives); S.npc[n].gives = -1; }
     if (n == S.role[R_HELPER]) {
         game_message("With a sick certainty you understand what you have done: there is no one now to take you off the island.", UI_RED);
@@ -1899,6 +1964,7 @@ int best_weapon()
 
 void game_attack(int n)
 {
+    if (is_animal_id(n)) { game_act(V_ATTACK, -1, n, -1); return; }
     if (n < 0 || (G.npc[n].flags & NF_DEAD)) return;
     NpcRt &r = G.npc[n];
     float d = dist2d(G.pos, r.pos);
@@ -1911,6 +1977,7 @@ void game_attack(int n)
     G.yaw = rv_atan2(r.pos.x - G.pos.x, r.pos.z - G.pos.z);
     rep(M_STRENGTH, 0.5f);
     rep(M_KINDNESS, -1.0f);
+    life_deed(D_VIOLENCE, r.pos, n);
     if (is_ghost(n)) {
         sfx("ghost_moan");
         if (r.flags & NF_STRUCK) {
@@ -1949,6 +2016,12 @@ namespace {
 void perform(int verb, int h, int n, int thing)
 {
     G.go_hs = G.go_npc = G.go_thing = -1;
+    if (is_animal_id(n)) {
+        V3 ap = life_animal_pos(n);
+        G.yaw = rv_atan2(ap.x - G.pos.x, ap.z - G.pos.z);
+        life_animal_act(n, thing >= 0 ? V_USE : verb, thing);
+        return;
+    }
     if (thing >= 0) { game_use_thing(thing, h, n); return; }
     if (n >= 0) {
         G.yaw = rv_atan2(G.npc[n].pos.x - G.pos.x, G.npc[n].pos.z - G.pos.z);
@@ -2030,12 +2103,13 @@ void perform(int verb, int h, int n, int thing)
 
 float reach_of(int h, int n)
 {
+    if (is_animal_id(n)) return 6.0f;     /* near enough to look, call or toss it something */
     if (n >= 0) return 1.8f;
     const Hotspot &e = W.hs[h];
     return e.r + (e.kind == HS_BOAT ? 3.5f : e.kind == HS_WATER || e.kind == HS_FIRE ? 2.2f : REACH);
 }
 
-V3 target_pos(int h, int n) { return n >= 0 ? G.npc[n].pos : W.hs[h].pos; }
+V3 target_pos(int h, int n) { return is_animal_id(n) ? life_animal_pos(n) : n >= 0 ? G.npc[n].pos : W.hs[h].pos; }
 
 }  // namespace
 
@@ -2186,7 +2260,10 @@ void move_player(float dt)
         int tb = n >= 0 ? W.inside(tp + v3(0, 0.3f, 0), G.area, 0) : side_of(tp, h, G.area);
         bool same_side = doorlike || tb == W.inside(G.pos + v3(0, 0.5f, 0), G.area, 0);
         if (d <= reach_of(h, n) + 0.8f && same_side) perform(G.go_verb, h, n, G.go_thing);
-        else { G.go_hs = G.go_npc = -1; game_message("You cannot find a way there.", UI_DIM); }
+        else if (is_animal_id(n)) {
+            if (d < 14.0f && life_animal_live(n)) perform(G.go_verb, h, n, G.go_thing);
+            else { G.go_hs = G.go_npc = -1; game_message("It keeps its distance.", UI_DIM); }
+        } else { G.go_hs = G.go_npc = -1; game_message("You cannot find a way there.", UI_DIM); }
     }
     if (len(move) > 0.01f) {
         V3 old = G.pos;
@@ -2289,6 +2366,12 @@ void update_npc(int n, float dt)
     V3 to_p = G.pos - r.pos;
     float dp = len(flat(to_p));
     bool same = r.area == G.area;
+    bool chase = same && (r.flags & NF_ANGRY) && (np.aggressive || np.state == NS_UNDEAD || is_ghost(n)) && dp < 25.0f;
+    if (!(r.flags & (NF_WAIT | NF_FOLLOW)) && !chase) {
+        /* nothing pressing: their own day */
+        life_person(n, dt);
+        return;
+    }
     V3 goal = np.home_pos;
     float speed = 1.4f;
     if (r.flags & NF_WAIT) {
@@ -2298,7 +2381,6 @@ void update_npc(int n, float dt)
         goal = r.pos;
         if (!same || dp > 30.0f) { r.pos = np.home_pos; r.area = np.area; r.yaw = np.home_yaw; goal = r.pos; }
     }
-    bool chase = same && (r.flags & NF_ANGRY) && (np.aggressive || np.state == NS_UNDEAD || is_ghost(n)) && dp < 25.0f;
     if (r.flags & NF_FOLLOW) {
         if (!same) { r.area = (u8)G.area; r.pos = G.pos - v3(rv_sin(G.yaw), 0, rv_cos(G.yaw)) * 1.5f; }
         goal = G.pos - norm(flat(to_p) + v3(0.001f, 0, 0)) * 1.6f;
@@ -2476,6 +2558,7 @@ void game_update(float dt)
     }
     if (paused) return;
     move_player(dt);
+    life_update(dt);
     for (int n = 0; n < S.nnpc; ++n) update_npc(n, dt);
     W.update(dt);
     /* healing, slowly */
@@ -2702,5 +2785,6 @@ void game_draw(int w, int h)
         draw_person(&r.model, r.pos, r.yaw, r.pose, r.alpha, is_ghost(n));
     }
     if (G.model_ok) draw_person(&G.model, G.pos, G.yaw, G.pose, 1, false);
+    life_draw();
     draw_glints();
 }

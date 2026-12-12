@@ -4,6 +4,7 @@
  * GPL-3.0-or-later; see LICENSE.
  */
 #include "rv_app.h"
+#include "rv_life.h"
 #include "rv_ui.h"
 #include "rv_model.h"
 #include "rv_audio.h"
@@ -789,6 +790,7 @@ extern "C" void rv_wheel(float d) { g_in.wheel += d; }
 /* testing from the browser's console: into the n-th building */
 extern "C" int rv_dev_visit(int n) { return game_dev_visit(n); }
 extern "C" int rv_dev_give(int n) { return game_dev_give(n); }
+extern "C" int rv_dev_near(int kind, int i) { return life_dev_near(kind, i) ? 1 : 0; }
 
 extern "C" void rv_focus(int has)
 {

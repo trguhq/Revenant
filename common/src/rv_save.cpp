@@ -9,6 +9,7 @@
 #include "rv_game.h"
 #include "rv_ui.h"
 #include "rv_audio.h"
+#include "rv_life.h"
 
 Settings g_set;
 Character g_char;
@@ -19,7 +20,9 @@ namespace {
 const u32 SET_MAGIC = 0x52565331u;   /* RVS1 */
 const u32 CHAR_MAGIC = 0x52564331u;  /* RVC1 */
 const u32 SAVE_MAGIC = 0x52564731u;  /* RVG1 */
-const u32 SAVE_VERSION = 4;   /* 4: islands of new shapes and sizes */
+const u32 SAVE_VERSION = 5;   /* 5: people's days, deeds and lies, the animals */
+
+enum { LIFE_CAP = 12 * 1024 };
 
 struct Out {
     u8 *p;
@@ -431,6 +434,14 @@ void put_game(Out &o)
     for (int d = 0; d < W.ndoor; ++d) o.u8_(W.door[d].target > 0.5f);
     o.i32(W.nlight);
     for (int l = 0; l < W.nlight; ++l) o.u8_(W.light[l].on);
+    /* the island's life: what people know of the player, the animals */
+    {
+        static u8 lb[LIFE_CAP];
+        int ln = life_save(lb, LIFE_CAP);
+        if (ln < 0) ln = 0;
+        o.i32(ln);
+        for (int k = 0; k < ln; ++k) o.u8_(lb[k]);
+    }
     o.u32_(0x454e4421u);   /* END! */
 }
 
@@ -542,11 +553,16 @@ bool game_load_blob(const u8 *data, int len)
     for (int d = 0; d < nd && d < W.ndoor; ++d) { W.door[d].target = W.door[d].open = i.u8_() ? 1.0f : 0.0f; }
     int nl = i.i32();
     for (int l = 0; l < nl && l < W.nlight; ++l) W.light[l].on = i.u8_() != 0;
+    static u8 lb[LIFE_CAP];
+    int ln = i.i32();
+    if (ln < 0 || ln > LIFE_CAP) { ln = 0; i.bad = true; }
+    for (int k = 0; k < ln; ++k) lb[k] = (u8)i.u8_();
     if (i.u32_() != 0x454e4421u || i.bad) {
         rv_log("load: the saved game is damaged");
         game_free();
         return false;
     }
+    if (ln > 0 && !life_load(lb, ln)) rv_log("load: the island's life did not come back; it starts afresh");
     G.popup = POP_NONE;
     G.clock = S.start_hour + G.played / 3600.0f;
     while (G.clock >= 24) G.clock -= 24;

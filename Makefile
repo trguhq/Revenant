@@ -22,7 +22,7 @@ CORE = \
 	common/src/rv_world.cpp \
 	common/src/rv_audio.cpp \
 	common/src/rv_char.cpp \
-	common/src/rv_animal.cpp \
+	common/src/rv_animal.cpp common/src/rv_life.cpp \
 	common/src/rv_text.cpp \
 	common/src/rv_story.cpp \
 	common/src/rv_game.cpp \
@@ -37,7 +37,7 @@ WASM_FLAGS = --target=wasm32 -std=c++98 -O2 -ffreestanding -nostdlib -fno-except
 	-fno-threadsafe-statics -fno-math-errno -mbulk-memory -fvisibility=hidden \
 	-Wall -Wextra -Wno-unused-parameter
 WASM_EXPORTS = rv_boot rv_data_file rv_start rv_frame rv_key rv_char rv_mouse rv_button \
-	rv_wheel rv_focus rv_audio rv_audio_buffer rv_import rv_scratch rv_dev_visit rv_dev_give
+	rv_wheel rv_focus rv_audio rv_audio_buffer rv_import rv_scratch rv_dev_visit rv_dev_give rv_dev_near
 WASM_LDFLAGS = -Wl,--no-entry -Wl,--allow-undefined -Wl,-z,stack-size=4194304 -Wl,--strip-all \
 	$(addprefix -Wl$(comma)--export=,$(WASM_EXPORTS))
 comma = ,

@@ -205,6 +205,9 @@ void game_use_thing(int thing, int hs, int npc);         /* the held thing on so
 void game_combine(int a, int b);
 void game_examine(int thing);
 void game_drop(int thing);
+bool game_has_thing(int thing);
+void game_spend(int thing);                              /* out of the bag for good */
+bool game_thing_wanted(int thing);                       /* the story still needs it */
 void game_dialog_choose(int i);
 void game_code_key(int ch);                              /* a digit or note for the code panel */
 void game_code_submit();

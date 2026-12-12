@@ -8,6 +8,7 @@
 #include "rv_ui.h"
 #include "rv_model.h"
 #include "rv_audio.h"
+#include "rv_life.h"
 
 namespace {
 
@@ -310,6 +311,20 @@ void draw_barks()
         float bx = sx - w * 0.5f - 8 * s, by = sy - hh - 10 * s;
         g_draw.rect(bx, by, w + 16 * s, hh + 10 * s, col(0.05f, 0.04f, 0.03f, 0.6f * a));
         g_draw.text_wrap(FONT_ITALIC, bx + 8 * s, by + 5 * s, 13 * s, w, fade(S.npc[n].state == NS_GHOST ? col(0.75f, 0.85f, 1, 1) : UI_INK, a), r.bark, 1.35f);
+    }
+    /* what a crow or the cat says */
+    V3 ap[8];
+    const char *at[8];
+    float aa[8];
+    int na = life_barks(ap, at, aa, 8);
+    for (int i = 0; i < na; ++i) {
+        float sx, sy;
+        if (!hud_project(ap[i], &sx, &sy)) continue;
+        float w = 260 * s;
+        float hh = g_draw.wrap_height(FONT_ITALIC, 13 * s, w, at[i], 1.35f);
+        float bx = sx - w * 0.5f - 8 * s, by = sy - hh - 10 * s;
+        g_draw.rect(bx, by, w + 16 * s, hh + 10 * s, col(0.05f, 0.04f, 0.03f, 0.6f * aa[i]));
+        g_draw.text_wrap(FONT_ITALIC, bx + 8 * s, by + 5 * s, 13 * s, w, fade(UI_GOLD, aa[i]), at[i], 1.35f);
     }
 }
 
@@ -765,7 +780,7 @@ void draw_hover()
     }
     shadow_text(FONT_ROMAN, g_in.mx + 18 * s, g_in.my + 6 * s, 15 * s, UI_INK, b);
     /* the mood of someone pointed at */
-    if (p.npc >= 0 && (G.npc[p.npc].flags & NF_MET)) {
+    if (p.npc >= 0 && p.npc < MAX_NPCS && (G.npc[p.npc].flags & NF_MET)) {
         static const char *const MOOD[] = {"hostile", "wary", "friendly", "fond of you"};
         int a = npc_attitude(p.npc);
         Col mc = a == ATT_HOSTILE ? UI_RED : a == ATT_NEUTRAL ? UI_DIM : a == ATT_FRIENDLY ? UI_GREEN : UI_GOLD;

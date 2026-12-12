@@ -24,6 +24,7 @@
 #include "../common/src/rv_story.h"
 #include "../common/src/rv_game.h"
 #include "../common/src/rv_input.h"
+#include "../common/src/rv_life.h"
 
 extern "C" {
 void *plat_pages(u32 bytes) { return calloc(1, bytes); }
@@ -754,6 +755,169 @@ static void door_walk(u32 seed)
     (void)seed;
 }
 
+/* ------------------------------------------------- the island's life */
+
+static int life_far, life_fails, life_people_bad, life_animals_bad, life_samples, life_at, life_ppl;
+static int life_animals[AN_COUNT], life_messengers, life_familiars, life_islands;
+static int life_spread, life_nudged, life_lied, life_said, life_brought, life_led, life_gossip, life_tries_nudge, life_tries_lie;
+
+static void life_ticks(float seconds)
+{
+    int n = (int)(seconds * 10.0f);
+    for (int i = 0; i < n && !g_game.over && !g_game.pending_ending; ++i) game_update(0.1f);
+}
+
+/* the player a few steps from someone, facing them */
+static bool beside(int n, float d)
+{
+    Game &G = g_game;
+    World &W = g_world_data;
+    const NpcRt &r = G.npc[n];
+    for (int k = 0; k < 12; ++k) {
+        float a = (float)k * (RV_TAU / 12.0f);
+        V3 p = r.pos + v3(rv_sin(a), 0, rv_cos(a)) * d;
+        p.y = W.ground(p + v3(0, 1.0f, 0), r.area);
+        if (W.blocked(p, 0.34f, r.area)) continue;
+        if (W.inside(p + v3(0, 0.5f, 0), r.area) != W.inside(r.pos + v3(0, 0.5f, 0), r.area)) continue;
+        if (r.area == AREA_ISLAND && W.T.height(p.x, p.z) < 0.1f) continue;
+        G.area = r.area;
+        G.pos = p;
+        G.yaw = rv_atan2(r.pos.x - p.x, r.pos.z - p.z);
+        G.npath = 0;
+        G.go_hs = G.go_npc = -1;
+        return true;
+    }
+    return false;
+}
+
+static bool usable(int n)
+{
+    const NpcRt &r = g_game.npc[n];
+    const Npc &np = g_story.npc[n];
+    return np.state == NS_LIVING && !(r.flags & (NF_DEAD | NF_HIDDEN | NF_WAIT | NF_FOLLOW));
+}
+
+static bool talk_once(int n)
+{
+    Game &G = g_game;
+    G.dlg.open = false;
+    if (!beside(n, 1.4f)) return false;
+    game_act(V_TALK, -1, n, -1);
+    bool ok = G.dlg.open && G.dlg.npc == n;
+    if (verbose && ok) printf("    [%d] %s\n", n, G.dlg.line);
+    G.dlg.open = false;
+    beside(n, 7.0f);      /* and step back, so as not to crowd them */
+    return ok;
+}
+
+static void life_check(u32 seed)
+{
+    Game &G = g_game;
+    Story &S = g_story;
+    G.popup = POP_NONE;
+    ++life_islands;
+    LifeStats st;
+    life_stats(&st);
+    for (int k = 0; k < AN_COUNT; ++k) life_animals[k] += st.animals[k];
+    life_messengers += st.messenger;
+    life_familiars += st.familiar;
+    if (verbose) {
+        printf("  animals:");
+        for (int k = 0; k < AN_COUNT; ++k) if (st.animals[k]) printf(" %s %d", animal_name(k), st.animals[k]);
+        printf("\n");
+    }
+    /* an hour of the island's life, the player calling on each in turn */
+    int bad_p = 0, bad_a = 0;
+    for (int m = 0; m < 60 && !G.over && !G.pending_ending; ++m) {
+        if (m % 3 == 0) {
+            int n = (m / 3) % rv_max(1, S.nnpc);
+            if (usable(n)) beside(n, 5.0f);
+        }
+        life_ticks(60.0f);
+        life_stats(&st);
+        bad_p += st.people_bad;
+        bad_a += st.animals_bad;
+        life_far += st.people_far;
+        life_at += st.at_haunt;
+        life_ppl += st.people;
+        ++life_samples;
+    }
+    life_people_bad += bad_p;
+    life_animals_bad += bad_a;
+    if (bad_a > 0) printf("  life: animals somewhere they should not be in %d sample(s)\n", bad_a);
+    /* a deed seen, and the word going round */
+    int a = -1;
+    for (int n = 0; n < S.nnpc && a < 0; ++n)
+        if (usable(n) && G.npc[n].area == AREA_ISLAND) a = n;
+    if (a >= 0 && beside(a, 3.0f)) {
+        life_stats(&st);
+        int k0 = st.known;
+        life_deed(D_THEFT, G.pos, -1);
+        life_stats(&st);
+        int k1 = st.known;
+        if (k1 <= k0) { printf("  life: a theft done in front of %d went unseen\n", a); ++life_fails; }
+        G.pos = S.spawn_pos;
+        G.area = AREA_ISLAND;
+        life_ticks(900.0f);
+        life_stats(&st);
+        if (st.known > k1) ++life_spread;
+        if (verbose) printf("  deed: known by %d, then %d after a quarter hour\n", k1, st.known);
+    }
+    /* a friend's word in the ear, when the player is idle */
+    int b = -1, c = -1;
+    for (int n = 0; n < S.nnpc; ++n) {
+        if (!usable(n) || n == a) continue;
+        if (b < 0) b = n;
+        else if (c < 0) c = n;
+    }
+    if (b >= 0) {
+        ++life_tries_nudge;
+        G.npc[b].regard = 300;
+        life_stats(&st);
+        int n0 = st.nudges;
+        for (int k = 0; k < 4 && st.nudges == n0; ++k) {
+            talk_once(b);
+            life_ticks(70.0f);
+            life_stats(&st);
+        }
+        if (st.nudges > n0) ++life_nudged;
+        else if (verbose) printf("  nudge: none from %d\n", b);
+    }
+    /* an enemy's lie, near the end */
+    if (c >= 0 && !G.over && !G.pending_ending) {
+        ++life_tries_lie;
+        G.npc[c].regard = -300;
+        float keep = G.played;
+        G.played = rv_max(G.played, S.limit * 0.86f);
+        life_stats(&st);
+        int l0 = st.lies_told;
+        for (int k = 0; k < 6 && st.lies_told == l0 && !G.pending_ending; ++k) {
+            talk_once(c);
+            life_ticks(50.0f);
+            life_stats(&st);
+        }
+        if (st.lies_told > l0) ++life_lied;
+        else if (verbose) printf("  lie: none from %d\n", c);
+        G.played = keep;
+    }
+    /* the island's life saves and comes back the same */
+    {
+        static u8 b1[16384], b2[16384];
+        int n1 = life_save(b1, sizeof b1);
+        if (n1 <= 0 || !life_load(b1, n1)) { printf("  life: save/load failed (%d bytes)\n", n1); ++life_fails; }
+        else {
+            int n2 = life_save(b2, sizeof b2);
+            if (n2 != n1 || memcmp(b1, b2, (size_t)n1) != 0) { printf("  life: loaded differently\n"); ++life_fails; }
+        }
+    }
+    life_stats(&st);
+    life_said += st.barks;
+    life_brought += st.brought;
+    life_led += st.led;
+    life_gossip += st.gossip;
+    (void)seed;
+}
+
 static int open_by_goal[G_COUNT], open_npcs, open_notes, open_things;
 static bool do_opening(char *why, int cap)
 {
@@ -862,7 +1026,7 @@ int main(int argc, char **argv)
 {
     int count = 20;
     u32 first = 1;
-    bool world_only = false, play = false, doors = false;
+    bool world_only = false, play = false, doors = false, life = false;
     int worst_hoard = 0, worst_carry = 0, hoarders = 0;
     for (int i = 1; i < argc; ++i) {
         if (!strcmp(argv[i], "-n") && i + 1 < argc) count = atoi(argv[++i]);
@@ -871,6 +1035,7 @@ int main(int argc, char **argv)
         else if (!strcmp(argv[i], "-w")) world_only = true;
         else if (!strcmp(argv[i], "-p")) play = true;
         else if (!strcmp(argv[i], "-d")) doors = true;
+        else if (!strcmp(argv[i], "-l")) life = true;
         else if (!strcmp(argv[i], "-D") && i + 1 < argc) force_diff = atoi(argv[++i]);
     }
     g_perm.init(48u << 20, "perm");
@@ -960,6 +1125,14 @@ int main(int argc, char **argv)
         if (g_story.carry > worst_carry) worst_carry = g_story.carry;
         if (g_story.carry > 8) printf("  carry: the story asks %d things carried at once\n", g_story.carry);
         if (verbose) story_dump();
+        if (life && solved) {
+            if (!game_new(ng)) { printf("  life: game_new failed\n"); ++failures; continue; }
+            char ow[300];
+            g_game.popup = POP_NONE;
+            if (!do_opening(ow, sizeof ow) && verbose) printf("  life: opening: %s\n", ow);
+            life_check(seed);
+            game_free();
+        }
         if (doors && solved) {
             if (!game_new(ng)) { printf("  doors: game_new failed\n"); ++failures; continue; }
             g_game.popup = POP_NONE;
@@ -1003,6 +1176,17 @@ int main(int argc, char **argv)
         printf("openings: %d people, %d papers, %d things; first quests:", open_npcs, open_notes, open_things);
         for (int g = 0; g < G_COUNT; ++g) printf(" %s %d", GN[g], open_by_goal[g]);
         printf("\n");
+    }
+    if (life) {
+        printf("life: animals made:");
+        for (int k = 0; k < AN_COUNT; ++k) printf(" %s %d", animal_name(k), life_animals[k]);
+        printf("\n      messenger crows %d, black cats %d on %d island(s)\n", life_messengers, life_familiars, life_islands);
+        printf("      people at their business %d%% of the time, %d%% stopped short; %d sample(s) of someone in a wall, %d of an animal astray\n",
+               life_ppl ? life_at * 100 / life_ppl : 0, life_ppl ? life_far * 100 / life_ppl : 0, life_people_bad, life_animals_bad);
+        printf("      word spread on %d island(s); friends nudged on %d of %d; enemies lied on %d of %d\n", life_spread, life_nudged,
+               life_tries_nudge, life_lied, life_tries_lie);
+        printf("      said aloud %d, gossip %d, brought %d, led %d\n", life_said, life_gossip, life_brought, life_led);
+        failures += life_fails;
     }
     if (doors) printf("doors: %d of %d walks through a door stopped; %d of %d clicks inside did not arrive; %d of %d stairs failed; %d bad wakings\n",
                       door_fails, door_tries, click_fails, click_tries, stair_fails, stair_tries, spawn_fails);

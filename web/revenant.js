@@ -426,6 +426,7 @@ void main() { gl_FragColor = vCol; }`;
     window.revenant = {
       visit: (n) => exports.rv_dev_visit ? exports.rv_dev_visit(n | 0) : -1,
       give: (n) => exports.rv_dev_give ? exports.rv_dev_give(n | 0) : 0,
+      near: (k, i) => exports.rv_dev_near ? exports.rv_dev_near(k | 0, (i || 0) | 0) : 0,
     };
     if (exports.__wasm_call_ctors) exports.__wasm_call_ctors();
     exports.rv_boot();

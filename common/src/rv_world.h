@@ -154,6 +154,16 @@ struct PropInst {
     u32 seed;
 };
 
+/* the flat top of a piece of furniture, where a thing may be laid: a desk,
+ * a table, a mantelpiece, an altar, a bench, a chest tomb */
+struct Surface {
+    V3 pos;                /* the middle of the part to lay things on, in the world */
+    float yaw, hx, hz;     /* half sizes along its own x and z */
+    short prop, building, place, hs;   /* hs: the container it also is, or -1 */
+    u8 area, flags;
+};
+enum { SU_PAPER = 1, SU_THINGS = 2, SU_SMALL = 4, SU_HOLY = 8 };
+
 /* a way through a wall at floor level (a door, an arch, a gap): walkers are
  * steered through it and furniture is kept out of it */
 struct Doorway {
@@ -203,6 +213,7 @@ struct World {
     Doorway way[MAX_WAYS];
     int nway;
     Array<PropInst> props;
+    Array<Surface> surfs;
     /* collision lookup: colliders by 8 m cell on the island */
     int gn;
     float gcell;

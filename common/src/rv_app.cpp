@@ -792,6 +792,7 @@ extern "C" void rv_wheel(float d) { g_in.wheel += d; }
 /* testing from the browser's console: into the n-th building */
 extern "C" int rv_dev_visit(int n) { return game_dev_visit(n); }
 extern "C" int rv_dev_give(int n) { return game_dev_give(n); }
+extern "C" int rv_dev_thing(int k) { return game_dev_thing(k); }
 extern "C" int rv_dev_die(void) { return game_dev_die(); }
 extern "C" int rv_dev_near(int kind, int i) { return life_dev_near(kind, i) ? 1 : 0; }
 /* testing: every ghost in one form (a GhostForm), or -1 for each its own */

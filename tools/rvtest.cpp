@@ -505,13 +505,18 @@ static int names_unknown(const char *t)
     Story &S = g_story;
     for (int i = 0; i < S.nnpc; ++i) {
         if (game_knows(i)) continue;
-        const char *f = S.npc[i].p.first;
-        int fl = (int)strlen(f);
+        /* a first name shared with someone known names that one, unless
+         * the surname follows */
+        const char *f = S.npc[i].p.first, *ln = S.npc[i].p.last;
+        bool namesake = false;
+        for (int j = 0; j < S.nnpc; ++j) namesake = namesake || (j != i && game_knows(j) && strcmp(S.npc[j].p.first, f) == 0);
+        int fl = (int)strlen(f), ll = (int)strlen(ln);
         if (fl < 2) continue;
         for (const char *q = strstr(t, f); q; q = strstr(q + 1, f)) {
             bool l = q == t || !isalpha((unsigned char)q[-1]);
             bool r = !isalpha((unsigned char)q[fl]);
-            if (l && r) return i;
+            if (!l || !r) continue;
+            if (!namesake || (q[fl] == ' ' && strncmp(q + fl + 1, ln, ll) == 0 && !isalpha((unsigned char)q[fl + 1 + ll]))) return i;
         }
     }
     return -1;
@@ -523,7 +528,13 @@ static bool choices_known(char *why, int cap)
     Game &G = g_game;
     for (int j = 0; j < G.dlg.nch; ++j) {
         int u = names_unknown(G.dlg.ch[j].text);
-        if (u >= 0) { snprintf(why, cap, "offered to speak of %.40s, never heard of: %.80s", g_story.npc[u].p.first, G.dlg.ch[j].text); return false; }
+        if (u >= 0) {
+            int same = -1;
+            for (int i = 0; i < g_story.nnpc; ++i) if (i != u && strcmp(g_story.npc[i].p.first, g_story.npc[u].p.first) == 0) same = i;
+            snprintf(why, cap, "offered to speak of %.40s %.40s (known %d; namesake %d known %d), never heard of: %.80s", g_story.npc[u].p.first, g_story.npc[u].p.last,
+                     game_knows(u), same, same >= 0 ? game_knows(same) : -1, G.dlg.ch[j].text);
+            return false;
+        }
         if (G.dlg.ch[j].kind == CH_TOPIC && G.dlg.ch[j].topic == 3 && !game_knows(G.dlg.ch[j].arg)) {
             snprintf(why, cap, "offered to ask about someone never heard of"); return false;
         }
@@ -1437,6 +1448,44 @@ int main(int argc, char **argv)
                     }
                 }
                 printf("  trees: %d, %d with a trunk within 1.5 m of a wall\n", trees, close);
+            }
+            {
+                /* where things lie: on furniture indoors, on furniture or the
+                 * ground outdoors, on a floor indoors (should be none), and
+                 * papers put away in drawers */
+                int furn_in = 0, furn_out = 0, ground = 0, floor_in = 0, pap_in = 0, pap_out = 0, pap_drawer = 0, nsurf = W.surfs.n;
+                for (int k = 0; k < W.nhs; ++k) {
+                    const Hotspot &e = W.hs[k];
+                    int t = -1;
+                    for (int j = 0; j < 4 && t < 0; ++j) t = e.contents[j];
+                    if (t < 0 || e.area != AREA_ISLAND) continue;
+                    int d = g_story.thing[t].def;
+                    bool paper = item_def(d).kind == IK_NOTE || item_tag(d, "paper") || item_tag(d, "book");
+                    if (e.kind == HS_CONTAINER) { if (paper) ++pap_drawer; continue; }
+                    if (e.kind != HS_ITEM) continue;
+                    V3 at = e.pos - v3(0, 0.25f, 0);
+                    int sec = -1, b = W.inside(at + v3(0, 0.05f, 0), AREA_ISLAND, &sec);
+                    bool roof = b >= 0 && sec >= 0 && !W.bld[b].sec[sec].roofless;
+                    bool raised = at.y > W.ground(at + v3(0, 0.02f, 0), AREA_ISLAND) + 0.2f ||
+                                  at.y > W.T.height(at.x, at.z) + 0.3f;
+                    if (roof) { if (raised) ++furn_in; else ++floor_in; }
+                    else if (raised) ++furn_out;
+                    else ++ground;
+                    if (paper) { if (roof) ++pap_in; else ++pap_out; }
+                    if (!paper && !roof && !raised && getenv("RV_WHERE")) {
+                        int st = g_story.thing[t].step;
+                        printf("    on the ground: %s at %s, step tmpl %d\n", item_def(d).id, e.place >= 0 ? W.place[e.place].name : "?",
+                               st >= 0 ? g_story.step[st].tmpl : -1);
+                    }
+                    if (paper && !roof && getenv("RV_WHERE")) {
+                        int st = g_story.thing[t].step;
+                        printf("    paper outdoors: %s at %s, step tmpl %d, raised %d\n", item_def(d).id, e.place >= 0 ? W.place[e.place].name : "?",
+                               st >= 0 ? g_story.step[st].tmpl : -1, raised);
+                    }
+                }
+                printf("  things: %d on furniture indoors, %d on furniture outdoors, %d on the ground outdoors, %d on a floor indoors; "
+                       "papers: %d indoors, %d in drawers, %d outdoors; %d surfaces\n",
+                       furn_in, furn_out, ground, floor_in, pap_in, pap_drawer, pap_out, nsurf);
             }
             printf("  island: %s, %s, radius %.0f, height %.0f, land %.0f ha, %d of %d places, %d within 70 m of the landing, %d hotspots (%d things in the open), %d colliders, %d buildings, wet %.2f\n",
                    FORMS[T.form], RELIEFS[T.relief], T.radius, T.hmax, land * T.cell * T.cell / 10000.0f, placed, W.nplace, by_landing, W.nhs, things_out, W.ncol, W.nbld, T.wet);

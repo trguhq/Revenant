@@ -2504,6 +2504,36 @@ V3 target_pos(int h, int n) { return is_animal_id(n) ? life_animal_pos(n) : n >=
 
 }  // namespace
 
+/* For testing: stand the player beside the k-th thing lying on furniture,
+ * facing it. Returns its hotspot, or -1. */
+int game_dev_thing(int k)
+{
+    if (!G.active) return -1;
+    int seen = 0;
+    for (int h = 0; h < W.nhs; ++h) {
+        const Hotspot &e = W.hs[h];
+        if (e.kind != HS_ITEM || e.area != AREA_ISLAND || (e.flags & HF_TAKEN)) continue;
+        bool has = false;
+        for (int j = 0; j < 4; ++j) has = has || e.contents[j] >= 0;
+        if (!has) continue;
+        V3 at = e.pos - v3(0, 0.25f, 0);
+        if (at.y < W.T.height(at.x, at.z) + 0.3f) continue;
+        if (seen++ != k) continue;
+        V3 sp;
+        if (!stand_spot(at, 1.5f, AREA_ISLAND, at, &sp, e.building)) return -1;
+        G.area = AREA_ISLAND;
+        G.pos = sp;
+        G.pos.y = W.ground(sp + v3(0, 1.0f, 0), G.area);
+        V3 d = flat(at - G.pos);
+        G.yaw = rv_atan2(d.x, d.z);
+        G.cam_yaw = G.yaw + RV_PI;
+        G.npath = 0;
+        G.popup = POP_NONE;
+        return h;
+    }
+    return -1;
+}
+
 /* For testing: put the player a step inside the n-th building with rooms,
  * by its first outer doorway, the camera outside behind them. Returns the
  * building, or -1. */
@@ -3542,7 +3572,7 @@ void game_draw(int w, int h)
             float sc = 0.45f / rv_max(0.1f, m->radius);
             if (sc > 1.0f) sc = 1.0f;
             float y0 = e.pos.y - 0.25f - m->bmin.y * sc;
-            M4 mm = M4::translate(e.pos.x, y0, e.pos.z) * M4::rot_y(e.yaw + G.played * 0.4f) * M4::scale(sc, sc, sc);
+            M4 mm = M4::translate(e.pos.x, y0, e.pos.z) * M4::rot_y(e.yaw) * M4::scale(sc, sc, sc);
             m->g.draw(&mm, 0);
         }
     }

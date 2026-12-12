@@ -137,7 +137,21 @@ A building's outer parts (a wreck's hull, a pier, a tower, a porch) fade only
 when one of its solid parts truly stands between the camera and the player,
 never just because the player stands beside it.
 Things lying in the open glint with a few small winking stars, seen from up
-to 48 m away and fading in from 32 m.
+to 48 m away and fading in from 32 m. They lie still; the glint is what
+draws the eye.
+
+Things are left where someone would have left them. The builder records the
+flat tops of its furniture as surfaces (`World::surfs`): desks, tables,
+dressers, mantelpieces, altars, lecterns and washstands indoors; benches,
+chest tombs, barrels and crates outdoors. A thing to be found is laid on
+one that suits it: papers (letters, diaries, books) on a desk, a table, a
+lectern or a dresser, or put away in an unlocked desk, dresser, cabinet,
+wardrobe or sea chest (two in five, a "search the desk" step); holy things
+most often on an altar; anything long (an oar, a boathook, a sabre) only on
+a table or larger. Some are lost or thrown down outside instead: about one
+paper in ten, three things in ten, and more of the herbs, flowers and
+things of the sea, on the ground about a place or on a bench or a tomb.
+Nothing lies on a floor under a roof. `rvtest -v` counts where things lie.
 
 `rv_hud` draws the clock, tracker, inventory, dialogue and pop-ups, and turns
 the mouse into actions. `rv_app` holds the menus, the character designer and

@@ -558,6 +558,47 @@ void keep_clear(int kind, float *x, float *z, float y, float yaw, float scale, i
 
 /* Furnish: a prop at building-local x, z, turned by yaw. Adds a collider and,
  * if hk is not HS_NONE, a hotspot (returned). */
+/* where a piece of furniture can have things laid on it: the height of its
+ * top, the middle of the usable part and its half sizes, in its own frame */
+struct SurfDef { int kind; float top, ox, oz, sx, sz; int flags; };
+const SurfDef SURF[] = {
+    {P_TABLE, 0.76f, 0, 0, 0.55f, 0.27f, SU_PAPER | SU_THINGS},
+    {P_DESK, 0.76f, 0, 0.06f, 0.5f, 0.18f, SU_PAPER | SU_THINGS},
+    {P_DRESSER, 0.89f, 0, 0.12f, 0.45f, 0.08f, SU_PAPER | SU_THINGS | SU_SMALL},
+    {P_ALTAR, 1.01f, 0, 0.12f, 0.7f, 0.16f, SU_PAPER | SU_THINGS | SU_HOLY},
+    {P_WASHSTAND, 0.80f, 0.15f, 0.06f, 0.05f, 0.07f, SU_THINGS | SU_SMALL},
+    {P_LECTERN, 1.09f, 0, 0, 0.06f, 0.05f, SU_PAPER | SU_SMALL | SU_HOLY},
+    {P_FIREPLACE, 1.16f, 0, 0.14f, 0.62f, 0.03f, SU_THINGS | SU_SMALL},
+    {P_SLAB, 0.9f, 0, 0, 0.25f, 0.7f, SU_THINGS},
+    {P_CRATE, 0.7f, 0, 0, 0.15f, 0.15f, SU_THINGS | SU_SMALL},
+    {P_BARREL, 0.9f, 0, 0, 0.1f, 0.1f, SU_THINGS | SU_SMALL},
+    {P_BENCH, 0.44f, 0, 0, 0.6f, 0.07f, SU_THINGS},
+    {P_TOMB_CHEST, 0.92f, 0, 0, 0.3f, 0.75f, SU_THINGS},
+};
+
+/* at world position wp, turned wy */
+int add_surface(int kind, V3 wp, float wy, float scale, int area)
+{
+    for (int i = 0; i < RV_COUNT(SURF); ++i) {
+        const SurfDef &d = SURF[i];
+        if (d.kind != kind) continue;
+        M4 m = M4::translate(wp.x, wp.y, wp.z) * M4::rot_y(wy);
+        Surface &u = W->surfs.push();
+        u.pos = m.point(v3(d.ox * scale, d.top * scale, d.oz * scale));
+        u.yaw = wy;
+        u.hx = d.sx * scale;
+        u.hz = d.sz * scale;
+        u.prop = (short)kind;
+        u.building = (short)(B ? BI : -1);
+        u.place = (short)PL;
+        u.hs = -1;
+        u.area = (u8)area;
+        u.flags = (u8)d.flags;
+        return W->surfs.n - 1;
+    }
+    return -1;
+}
+
 int furn(MB &b, int kind, float x, float z, float yaw, float scale, int hk, const char *sub = 0, float y = 0)
 {
     if (kind < 0 || kind >= P_COUNT) return -1;
@@ -580,6 +621,7 @@ int furn(MB &b, int kind, float x, float z, float yaw, float scale, int hk, cons
         if (kind == P_FIREPLACE) lp = wpt(x + rv_sin(yaw) * 0.6f, y + ly, z + rv_cos(yaw) * 0.6f);
         W->add_light(lp, lc, range, B ? (int)B->area : CUR_AREA, true);
     }
+    int si = add_surface(kind, wp, wy, scale, B ? (int)B->area : CUR_AREA);
     if (hk == HS_NONE) return -1;
     float h = rv_max(0.6f, pi.height * scale);
     float r = rv_max(0.45f, pi.radius * scale);
@@ -591,6 +633,7 @@ int furn(MB &b, int kind, float x, float z, float yaw, float scale, int hk, cons
         W->hs[hi].sub = sub;
         W->hs[hi].yaw = wy;
         W->hs[hi].building = (short)(B ? BI : -1);
+        if (si >= 0 && hk == HS_CONTAINER) W->surfs[si].hs = (short)hi;
     }
     return hi;
 }
@@ -614,6 +657,7 @@ V3 outdoor(int kind, float x, float z, float yaw, float scale)
     wp.y = W->T.height(wp.x, wp.z);
     W->add_prop(kind, wp, BYAW + yaw, scale, AREA_ISLAND, rv_hash3(W->seed, (u32)(int)(wp.x * 7), (u32)(int)(wp.z * 7)));
     prop_collider(kind, wp, BYAW + yaw, scale, AREA_ISLAND);
+    add_surface(kind, wp, BYAW + yaw, scale, AREA_ISLAND);
     return wp;
 }
 

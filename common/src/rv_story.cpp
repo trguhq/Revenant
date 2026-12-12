@@ -738,8 +738,117 @@ const char *hs_place_name(int h)
     return p >= 0 ? W.place[p].name : S.island;
 }
 
-/* where to lay a thing on the ground at a place */
+/* under a roof: in a building's roofed room, not a yard */
+bool roofed_at(V3 p)
+{
+    int sec = -1;
+    int b = W.inside(p + v3(0, 0.05f, 0), AREA_ISLAND, &sec);
+    return b >= 0 && sec >= 0 && !W.bld[b].sec[sec].roofless;
+}
+
+/* papers: letters, diaries, books, which are kept on desks and in drawers */
+bool thing_paper(int t)
+{
+    int d = S.thing[t].def;
+    return item_def(d).kind == IK_NOTE || item_tag(d, "paper") || item_tag(d, "book");
+}
+
+/* too long for a mantelpiece or a washstand */
+bool thing_big(int t)
+{
+    int d = S.thing[t].def;
+    return item_tag(d, "reach") || item_tag(d, "boat_part") || item_tag(d, "weapon") || item_tag(d, "force");
+}
+
+/* how likely it is kept indoors, rather than lost or thrown down outside */
+float thing_indoors(int t)
+{
+    int d = S.thing[t].def;
+    if (thing_paper(t)) return 0.9f;
+    if (item_tag(d, "holy")) return 0.85f;
+    if (item_def(d).kind == IK_FOOD) return 0.75f;
+    if (item_tag(d, "herb") || item_tag(d, "flower")) return 0.3f;
+    if (item_tag(d, "sea") || item_tag(d, "boat_part")) return 0.4f;
+    return 0.7f;
+}
+
+bool item_room(V3 at)
+{
+    for (int i = 0; i < W.nhs; ++i)
+        if (W.hs[i].kind == HS_ITEM && W.hs[i].area == AREA_ISLAND && dist(W.hs[i].pos - v3(0, 0.25f, 0), at) < 0.32f) return false;
+    return true;
+}
+
+/* on a piece of furniture fit for the thing: indoors a desk, a table, a
+ * dresser, a mantelpiece or an altar; outdoors a bench, a chest tomb, a
+ * barrel or a crate. At the place, or (indoors) anywhere on the island. */
+int surface_spot(int place, const Ctx &c, int thing, bool indoors)
+{
+    int def = S.thing[thing].def;
+    bool paper = thing_paper(thing), big = thing_big(thing), holy = item_tag(def, "holy");
+    /* first at the place; then, for a thing kept indoors, anywhere */
+    for (int pass = 0; pass < (indoors ? 2 : 1); ++pass) {
+        int cand[200], wt[200], n = 0, tot = 0;
+        for (int i = 0; i < W.surfs.n && n < 200; ++i) {
+            const Surface &u = W.surfs[i];
+            if (u.area != AREA_ISLAND || (pass == 0) != (u.place == place)) continue;
+            if (roofed_at(u.pos) != indoors) continue;
+            if (!(u.flags & (paper ? SU_PAPER : SU_THINGS))) continue;
+            if (big && (u.flags & SU_SMALL)) continue;
+            int b = W.inside(u.pos + v3(0, 0.05f, 0), AREA_ISLAND);
+            bool bad = false;
+            for (int k = 0; k < c.nforbid; ++k) bad = bad || (b >= 0 && c.forbid[k] == b);
+            if (bad) continue;
+            int w = 2;
+            if (holy && (u.flags & SU_HOLY)) w = 12;
+            else if (u.prop == P_ALTAR || u.prop == P_LECTERN) w = paper ? 2 : 1;
+            else if (paper && (u.prop == P_DESK || u.prop == P_TABLE)) w = 6;
+            cand[n] = i;
+            wt[n] = w;
+            tot += w;
+            ++n;
+        }
+        for (int tries = 0; tries < 10 && n; ++tries) {
+            int k = R.below(tot), pick = 0;
+            for (int i = 0; i < n; ++i) { k -= wt[i]; if (k < 0) { pick = i; break; } }
+            const Surface &u = W.surfs[cand[pick]];
+            float cs = rv_cos(u.yaw), sn = rv_sin(u.yaw);
+            for (int j = 0; j < 4; ++j) {
+                float a = R.f(-0.85f, 0.85f) * u.hx, b = R.f(-0.85f, 0.85f) * u.hz;
+                V3 at = u.pos + v3(a * cs + b * sn, 0, -a * sn + b * cs);
+                if (!item_room(at)) continue;
+                int h = W.add_hotspot(HS_ITEM, at + v3(0, 0.25f, 0), 0.45f, 0.7f, thing_name(thing), u.place, AREA_ISLAND);
+                if (h < 0) return -1;
+                W.hs[h].building = (short)W.inside(at + v3(0, 0.05f, 0), AREA_ISLAND);
+                /* squared to the furniture, more or less */
+                W.hs[h].yaw = u.yaw + (R.chance(0.5f) ? RV_PI * 0.5f : 0) + R.f(-0.3f, 0.3f);
+                used[h] = 1;
+                return h;
+            }
+        }
+    }
+    return -1;
+}
+
+int open_ground(int place, const Ctx &c, int thing);
+
+/* where to lay a thing at a place: most things where someone would have
+ * left them, on a desk or a table or a shelf; some lost or thrown down
+ * outside */
 int ground_spot(int place, const Ctx &c, int thing)
+{
+    if (place < 0) return -1;
+    int h = -1;
+    bool want_in = R.chance(thing_indoors(thing));
+    if (want_in) h = surface_spot(place, c, thing, true);
+    if (h < 0 && R.chance(0.35f)) h = surface_spot(place, c, thing, false);
+    if (h < 0) h = open_ground(place, c, thing);
+    if (h < 0) h = surface_spot(place, c, thing, true);
+    return h;
+}
+
+/* on the ground at a place, out of doors: lost, dropped or thrown away */
+int open_ground(int place, const Ctx &c, int thing)
 {
     if (place < 0) return -1;
     const Place &pl = W.place[place];
@@ -769,6 +878,7 @@ int ground_spot(int place, const Ctx &c, int thing)
         }
         at.y = W.ground(at + v3(0, 1.5f, 0), AREA_ISLAND);
         if (W.T.height(at.x, at.z) < 0.4f && at.y < 0.6f) continue;
+        if (roofed_at(at)) continue;
         if (W.blocked(at, 0.3f, AREA_ISLAND)) continue;
         bool crowded = false;
         for (int i = 0; i < W.nhs && !crowded; ++i)
@@ -803,6 +913,18 @@ int random_place(const Ctx &c)
 
 int t_found(int thing, Ctx c)
 {
+    /* a paper is as likely put away in a drawer as left out */
+    if (thing_paper(thing) && R.chance(0.4f)) {
+        static const char *const DRAWERS[] = {"desk", "dresser", "cabinet", "wardrobe", "sea_chest", "smugglers_chest"};
+        int h = pick_hs(c, HS_CONTAINER, DRAWERS, RV_COUNT(DRAWERS), true, true);
+        if (h >= 0) {
+            used[h] = 1;
+            put_in(thing, h);
+            int s = new_step(T_HIDDEN, c, thing, h);
+            gate(s, h, c);
+            return s;
+        }
+    }
     for (int tries = 0; tries < 6; ++tries) {
         int h = ground_spot(random_place(c), c, thing);
         if (h < 0) continue;

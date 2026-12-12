@@ -425,6 +425,7 @@ void main() { gl_FragColor = vCol; }`;
     /* for testing from the console: revenant.visit(n) puts the player in a building */
     window.revenant = {
       visit: (n) => exports.rv_dev_visit ? exports.rv_dev_visit(n | 0) : -1,
+      thing: (k) => exports.rv_dev_thing ? exports.rv_dev_thing(k | 0) : -1,
       give: (n) => exports.rv_dev_give ? exports.rv_dev_give(n | 0) : 0,
       near: (k, i) => exports.rv_dev_near ? exports.rv_dev_near(k | 0, (i || 0) | 0) : 0,
       ghost: (f) => exports.rv_dev_ghost ? exports.rv_dev_ghost(f | 0) : 0,

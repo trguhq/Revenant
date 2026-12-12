@@ -304,6 +304,7 @@ void World::generate(u32 sd, float radius, float hmax, const char *const *types,
     ncol = 0;
     col = g_world.make<Collider>(MAX_COLLIDERS);
     props.init(&g_world, 4096);
+    surfs.init(&g_world, 256);
     path_pts.init(&g_world, 64);
     S.n = 0;
     Rng r;

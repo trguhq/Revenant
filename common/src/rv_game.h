@@ -230,6 +230,7 @@ const char *game_npc_label(int npc, char *buf, int cap);
 /* doing things */
 void game_walk_to(V3 p);
 int game_dev_visit(int n);    /* testing: into the n-th building */
+int game_dev_thing(int k);    /* testing: beside the k-th thing laid on furniture */
 int game_dev_give(int n);
 int game_dev_die();     /* testing: n things into the bag */
 void game_act(int verb, int hs, int npc, int thing);     /* walk there first if far */

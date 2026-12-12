@@ -140,6 +140,51 @@ when a change to the generator would build a different island from the same
 seed, the version goes up and older saves are refused rather than loaded onto
 the wrong island.
 
+## People's lives and the animals
+
+`rv_life` keeps the island going around the player.
+
+- **A day for everyone:** each person has haunts from their archetype (home,
+  work, a grave they visit, a walk) and goes between them through the day
+  and night. Many are about at night: it is that kind of island. At each
+  haunt they idle, look about, work, kneel, mourn or sit.
+- **Meeting the player:** a person's manner decides whether they greet,
+  confront or just watch the player. Their patience decides how long they
+  put up with being crowded, insulted or threatened before they grow
+  annoyed and sulk. Now and then they remark on things aloud.
+- **Counsel:** someone who likes the player nudges them towards their next
+  step, more often when they have been idle a while or time is running out.
+  Someone who dislikes them lies: a wrong place, a wrong code, a false
+  warning. They lie more as the island's time runs down. A lie is found out
+  when the player goes where it sent them and finds nothing, or tries the
+  code and it fails. The player is told who lied, and the liar has
+  something to say about it when next spoken to. A false warning of danger
+  can cost the player a fall.
+- **Deeds and gossip:** theft, grave-robbing, desecration, breaking in,
+  violence, murder and witchcraft are seen by anyone near enough to see, and
+  so are prayer and kindness. Witnesses react on the spot, and each person
+  judges a deed by their own tastes. Word spreads when people meet and, more
+  slowly, across the island. Being found in someone's home counts as
+  trespass at night, or when whoever finds the player is already wary.
+- **Animals:** crows, the black cat, bats, rats, owls, gulls, sheep, dogs,
+  hares, toads, swans and, as an omen, the grim. Each kind keeps to its own
+  ground and behaves in its own way: crows startle, perch and mob; owls
+  watch; bats circle; swans hiss; dogs follow their owner; the grim watches
+  and is gone; rats leave for the shore near the end.
+- **The messenger crow and the black cat:** one crow and one cat matter. If
+  they take to the player, or are fed (the crow is also partial to bright
+  things), they bring things lying in the open (what the next step wants, if
+  it is out there) and lead the player to graves, hiding places and dig
+  spots. The crow talks at dusk and at night, when fed, or to a curious
+  player. The cat talks only when fed, and then only at night, on an island
+  with a witch, or once it likes the player well.
+
+## Dialogue
+
+The speaker's portrait stands above the dialogue: their 3D model framed from
+the shoulders up, lit warm (or cold, for a ghost), gesturing as they talk,
+with a mouth that opens and shuts for as long as the line takes to say.
+
 ## Reputation
 
 Your actions add to hidden measures: curiosity, kindness, cruelty,

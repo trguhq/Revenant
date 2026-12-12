@@ -46,8 +46,17 @@ workflow in `.github/workflows/pages.yml`).
   hidden tastes. Your curiosity, kindness, wit, courage, honesty, stealth and
   the rest are counted as you act, and people become hostile, neutral,
   friendly or affectionate according to them. Dialogue opens in pop-up panels
-  with numbered choices. Fighting is possible but rarely wise; striking a
-  ghost is usually the last thing you do.
+  with numbered choices, beneath a 3D portrait of whoever is speaking.
+  Fighting is possible but rarely wise; striking a ghost is usually the last
+  thing you do.
+- **Island life:** people go about their day (and night) between their
+  haunts, greet, confront or watch you, grow annoyed, and remark on things.
+  Those who like you nudge you on; those who don't lie to you, more as time
+  runs out. What you are seen doing, good or bad, gets talked about.
+- **Animals:** crows, a black cat, bats, rats, owls, gulls, sheep, dogs,
+  hares, toads, swans and worse, each with its own habits. The messenger crow
+  and the black cat may bring you things, lead you to hidden ones, and, in
+  the right circumstances, talk.
 - **Interface:** an old clock face showing the island's time, with the score
   beneath it and no label. A quest tracker you can hide with T, where the ?
   beside each line gives three hints, each plainer than the last. An

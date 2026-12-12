@@ -343,7 +343,7 @@ void plan_cast()
     static const char *const EX[] = {"innkeeper", "fisherman", "fishwife", "sexton", "gravedigger", "maid", "butler",
                                      "widow", "naturalist", "governess", "sea_captain", "keeper", "doctor", "poet",
                                      "ghost_sailor", "ghost_lady", "ghost_monk", "photographer", "hermit", "curate"};
-    int want = 2 + S.ng.size + R.below(2);
+    int want = 3 + S.ng.size + R.below(2);
     int tries = 0;
     while (want > 0 && tries++ < 40) {
         const Rec *a = arch(EX[R.below(RV_COUNT(EX))]);
@@ -374,7 +374,7 @@ void plan_places()
                                        "wayside_cross", "standing_stone", "holy_well", "boathouse", "shipwreck",
                                        "ruined_church", "cave", "gibbet", "folly", "hermitage", "lighthouse", "castle",
                                        "chapel", "mausoleum", "crypt", "garden", "mansion", "cottage", "bridge"};
-    int target = 16 + S.ng.size * 6 + R.below(4);
+    int target = 18 + S.ng.size * 6 + R.below(4);
     int order[RV_COUNT(POOL)];
     for (int i = 0; i < RV_COUNT(POOL); ++i) order[i] = i;
     R.shuffle(order, RV_COUNT(POOL));
@@ -1858,9 +1858,25 @@ const int CARRY_MAX = 8;
  * inland from the water */
 void make_spawn()
 {
-    int start = W.find_place("beach");
-    if (start < 0) start = W.find_place("shipwreck");
-    if (start < 0) start = W.find_place("docks");
+    /* the landing: a beach, a wreck or the quay, whichever has the most of
+     * the island in sight of it, so the first minutes are not spent in an
+     * empty corner */
+    int start = -1;
+    float best = -1e9f;
+    for (int i = 0; i < W.nplace; ++i) {
+        const Place &p = W.place[i];
+        if (!p.placed || p.area > 0) continue;
+        bool beach = rv_streq(p.type, "beach"), wreck = rv_streq(p.type, "shipwreck"), docks = rv_streq(p.type, "docks");
+        if (!beach && !wreck && !docks) continue;
+        float sc = beach ? 1.0f : wreck ? 0.8f : 0.0f;
+        for (int j = 0; j < W.nplace; ++j) {
+            if (j == i || !W.place[j].placed || W.place[j].area > 0) continue;
+            float d = dist2d(p.pos, W.place[j].pos);
+            if (d < 70.0f) sc += 1.0f;
+            else if (d < 110.0f) sc += 0.4f;
+        }
+        if (sc > best) { best = sc; start = i; }
+    }
     if (start < 0) start = 0;
     const Place &sp = W.place[start];
     V3 at = len(sp.entry) > 0.01f ? sp.entry : sp.pos;
@@ -2028,7 +2044,7 @@ bool story_make(const NewGame &ng, const Person &player, const Look &look, int c
     W.escape = S.escape->id;
     /* a little smaller than they were, and more varied: each size spans a
      * range, and the land is low and marshy, rolling, or high and steep */
-    float radius = (ng.size == 0 ? 190.0f : ng.size == 1 ? 240.0f : 300.0f) * R.f(0.9f, 1.1f);
+    float radius = (ng.size == 0 ? 160.0f : ng.size == 1 ? 200.0f : 250.0f) * R.f(0.9f, 1.1f);
     int relief = R.below(10);
     float hmax = relief < 2 ? R.f(22.0f, 32.0f) : relief < 7 ? R.f(36.0f, 54.0f) : R.f(58.0f, 78.0f);
     Rng names;

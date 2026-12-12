@@ -1541,6 +1541,25 @@ void spawn_animals()
             }
         }
     }
+    /* something alive where the player lands: gulls on the shore and a
+     * few crows by day, a bat or two at dusk and by night */
+    {
+        static const int NK[3] = {AN_GULL, AN_CROW, AN_BAT};
+        static const int LO[3] = {3, 2, 1}, HI[3] = {5, 4, 2};
+        static const float RAD[3] = {12.0f, 22.0f, 16.0f};
+        for (int q = 0; q < 3; ++q) {
+            if (!KD[NK[q]].rec) continue;
+            V3 c;
+            if (!spot_near(S.spawn_pos, RAD[q], r.next(), &c, AREA_ISLAND)) continue;
+            int n = r.range(LO[q], HI[q]);
+            for (int j = 0; j < n; ++j) {
+                V3 at;
+                if (!spot_near(c, 3.0f + (float)n, r.next(), &at, AREA_ISLAND)) at = c;
+                add_animal(NK[q], at, AREA_ISLAND, group, r);
+            }
+            ++group;
+        }
+    }
     /* one crow is more than a crow: the one nearest the churchyard */
     int best = -1;
     float bd = 1e9f;

@@ -595,7 +595,9 @@ static bool key_walk(V3 from, V3 to, int area, float *got)
     g_in.down['W'] = true;
     float L = dist2d(from, to);
     int frames = (int)(L / 1.4f * 30.0f * 1.6f) + 30;
-    for (int i = 0; i < frames && dist2d(G.pos, to) > 0.4f && G.area == area; ++i) {
+    /* through when the walker is as far along as the mark, near enough
+     * its line: a jamb may nudge it sideways on the way */
+    for (int i = 0; i < frames && dist2d(G.pos, to) > 0.4f && dot(flat(G.pos - from), d) < L - 0.3f && G.area == area; ++i) {
         tick(1);
         /* someone came over to demand an answer, or a ghost spoke: the
          * player waves them off and walks on (this is a test of doors) */
@@ -603,7 +605,8 @@ static bool key_walk(V3 from, V3 to, int area, float *got)
     }
     g_in.down['W'] = false;
     *got = dot(flat(G.pos - from), d);
-    return dist2d(G.pos, to) <= 0.5f;
+    V3 side = flat(G.pos - from) - d * *got;
+    return dist2d(G.pos, to) <= 0.5f || (*got >= L - 0.5f && len(side) < 1.6f);
 }
 
 /* the player at from, clicking at to and walking there by the game's paths */
@@ -1360,8 +1363,28 @@ int main(int argc, char **argv)
                     fclose(fp);
                 }
             }
-            printf("  island: %s, radius %.0f, height %.0f, land %.0f ha, %d of %d places, %d hotspots (%d things in the open), %d colliders, %d buildings, wet %.2f\n",
-                   FORMS[T.form], T.radius, T.hmax, land * T.cell * T.cell / 10000.0f, placed, W.nplace, W.nhs, things_out, W.ncol, W.nbld, T.wet);
+            static const char *const RELIEFS[] = {"dome", "ridge", "hills", "plateau", "low"};
+            {
+                /* what covers the land, and the high ground */
+                static const char *const BN[] = {"sea", "sand", "grass", "meadow", "heath", "forest", "marsh", "rock", "cliff", "path", "yard", "mud", "shingle"};
+                int cnt[BIO_COUNT] = {0}, hi[BIO_COUNT] = {0}, nl = 0, nh = 0;
+                for (int k = 0; k < T.n * T.n; ++k) {
+                    if (T.h[k] <= 0.15f) continue;
+                    ++nl; ++cnt[T.bio[k]];
+                    if (T.h[k] > T.hmax * 0.72f) { ++nh; ++hi[T.bio[k]]; }
+                }
+                printf("  land:");
+                for (int b = 1; b < BIO_COUNT; ++b) if (cnt[b] * 100 >= nl) printf(" %s %d%%", BN[b], cnt[b] * 100 / rv_max(nl, 1));
+                printf("; high ground (%d%% of land):", nh * 100 / rv_max(nl, 1));
+                for (int b = 1; b < BIO_COUNT; ++b) if (hi[b] * 100 >= rv_max(nh, 1) * 3) printf(" %s %d%%", BN[b], hi[b] * 100 / rv_max(nh, 1));
+                printf("\n");
+            }
+            /* what lies within 70 m of the landing */
+            int by_landing = 0;
+            for (int k = 0; k < W.nplace; ++k)
+                if (W.place[k].placed && W.place[k].area <= 0 && k != g_story.spawn_place && dist2d(W.place[k].pos, g_story.spawn_pos) < 70.0f) ++by_landing;
+            printf("  island: %s, %s, radius %.0f, height %.0f, land %.0f ha, %d of %d places, %d within 70 m of the landing, %d hotspots (%d things in the open), %d colliders, %d buildings, wet %.2f\n",
+                   FORMS[T.form], RELIEFS[T.relief], T.radius, T.hmax, land * T.cell * T.cell / 10000.0f, placed, W.nplace, by_landing, W.nhs, things_out, W.ncol, W.nbld, T.wet);
         }
         if (!solved) ++failures;
         if (g_story.carry > worst_carry) worst_carry = g_story.carry;

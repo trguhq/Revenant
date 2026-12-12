@@ -458,6 +458,21 @@ void World::generate(u32 sd, float radius, float hmax, const char *const *types,
                 if (d2 < fr + q2.r + 30) sc -= 2;
             }
             if (clash) continue;
+            {
+                /* fill the gaps: a place with no fixed neighbour leans
+                 * toward open ground, and a beach toward company (it may be
+                 * where the player lands) */
+                float nd = 1e9f;
+                int near = 0;
+                for (int o = 0; o < nplace; ++o) {
+                    if (!place[o].placed || o == pi) continue;
+                    float d2 = dist2d(v3(x, 0, z), place[o].pos);
+                    nd = rv_min(nd, d2);
+                    if (d2 < 80.0f) ++near;
+                }
+                if (beach && rv_streq(t, "beach")) sc += rv_min(near, 4) * 2.0f;
+                else if (p.parent < 0 && !docks_t && nd < 1e8f) sc += rv_clampf(nd - 35.0f, 0, 45.0f) * 0.1f;
+            }
             if (anchor >= 0 && !docks_t) {
                 float d2 = dist2d(v3(x, 0, z), place[anchor].pos);
                 if (d2 < dmin) sc -= (dmin - d2) * 1.5f;
@@ -633,9 +648,11 @@ void World::generate(u32 sd, float radius, float hmax, const char *const *types,
                     else if (roll < 0.27f) k = P_BUSH;
                     break;
                 case BIO_HEATH:
-                    if (roll < 0.30f) k = P_HEATHER;
-                    else if (roll < 0.48f) k = P_GORSE;
-                    else if (roll < 0.52f) k = P_ROCK;
+                    if (roll < 0.28f) k = P_HEATHER;
+                    else if (roll < 0.44f) k = P_GORSE;
+                    else if (roll < 0.47f) k = trees[ps % nt];
+                    else if (roll < 0.49f) k = P_HAWTHORN;
+                    else if (roll < 0.505f) k = P_ROCK;
                     break;
                 case BIO_MARSH:
                     if (roll < 0.42f) k = P_REED;
@@ -643,8 +660,10 @@ void World::generate(u32 sd, float radius, float hmax, const char *const *types,
                     else if (roll < 0.48f) k = P_DEAD_TREE;
                     break;
                 case BIO_ROCK:
-                    if (roll < 0.22f) k = P_ROCK;
-                    else if (roll < 0.28f) k = P_BOULDER;
+                    if (roll < 0.10f) k = P_ROCK;
+                    else if (roll < 0.12f) k = P_BOULDER;
+                    else if (roll < 0.20f) k = P_GRASS;
+                    else if (roll < 0.24f) k = P_GORSE;
                     break;
                 case BIO_SHINGLE:
                     if (roll < 0.04f) k = P_PEBBLES;
@@ -1085,7 +1104,10 @@ int World::inside(V3 p, int ar, int *section) const
             M4 inv;
             if (!m.invert(inv)) continue;
             V3 l = inv.point(p);
-            if (rv_fabs(l.x) < sc.w * 0.5f - 0.1f && rv_fabs(l.z) < sc.d * 0.5f - 0.1f && l.y > -1.0f && l.y < sc.wall_h + 0.5f) {
+            /* a yard without a roof (a churchyard, a garden) follows the
+             * rise and fall of its ground */
+            float lo = sc.roofless ? -3.0f : -1.0f, hi = sc.wall_h + (sc.roofless ? 4.0f : 0.5f);
+            if (rv_fabs(l.x) < sc.w * 0.5f - 0.1f && rv_fabs(l.z) < sc.d * 0.5f - 0.1f && l.y > lo && l.y < hi) {
                 if (section) *section = s;
                 return b;
             }

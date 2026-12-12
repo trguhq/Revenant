@@ -106,6 +106,26 @@ void Terrain::generate(u32 sd, float rad, float hm)
         form_ang = rv_wrap_angle(cliff_ang + RV_PI);
         fc = rv_cos(form_ang); fs = rv_sin(form_ang);
     }
+    /* how the land rises: a twin keeps its two hills */
+    {
+        int k = r.below(20);
+        relief = k < 3 ? RELIEF_DOME : k < 7 ? RELIEF_RIDGE : k < 12 ? RELIEF_HILLS : k < 16 ? RELIEF_PLATEAU : RELIEF_LOW;
+        if (form == TERRAIN_TWIN) relief = RELIEF_DOME;
+    }
+    /* several hills apart: where they stand, how wide and how high */
+    float hx[4], hz[4], hr[4], hh[4];
+    int nh = 2 + r.below(3);
+    for (int k = 0; k < 4; ++k) {
+        float a = r.f(0, RV_TAU), d = r.f(0.15f, 0.62f);
+        float u0 = rv_cos(a) * d * (form == TERRAIN_LONG ? 1.3f : 1.0f), v0 = rv_sin(a) * d * (form == TERRAIN_LONG ? 0.6f : 1.0f);
+        hx[k] = (u0 * fc - v0 * fs) * frad;
+        hz[k] = (u0 * fs + v0 * fc) * frad;
+        hr[k] = r.f(0.20f, 0.34f) * frad;
+        hh[k] = r.f(0.45f, 0.85f);
+    }
+    hh[0] = 0.9f;
+    /* a spine's line: along a long island, or across a round one */
+    float sp_c = form == TERRAIN_LONG ? fc : rv_cos(form_ang + 0.6f), sp_s = form == TERRAIN_LONG ? fs : rv_sin(form_ang + 0.6f);
 
     for (int j = 0; j < n; ++j)
         for (int i = 0; i < n; ++i) {
@@ -154,7 +174,33 @@ void Terrain::generate(u32 sd, float rad, float hm)
                     peak = rv_max(peak * 1.1f, rv_smooth(1.0f - pd2 * 1.6f) * 0.8f);
                 }
                 float g = rv_min(coast, 1.0f);
-                float base = rv_pow(g, 1.25f) * hm * (0.35f + 0.45f * hills + 0.25f * ridge * ridge) + peak * hm * 0.35f;
+                /* away from the dome, the land climbs from the shore over
+                 * its first fifth and then goes its own way */
+                float rise = rv_smooth(rv_min(g / 0.22f, 1.0f));
+                float f;
+                if (relief == RELIEF_RIDGE) {
+                    float across = rv_fabs(-x * sp_s + z * sp_c + 0.05f * frad * warp) / frad;
+                    float along = x * sp_c + z * sp_s;
+                    float spine = rv_smooth(rv_clampf(1.0f - across / 0.36f, 0, 1));
+                    float saddle = 0.62f + 0.38f * rv_fbm2(along * 0.011f, 3.7f, s3 + 11u, 2);
+                    f = rise * (0.16f + 0.30f * hills) + spine * saddle * rv_smooth(rv_min(g / 0.3f, 1.0f)) * 0.78f;
+                } else if (relief == RELIEF_HILLS) {
+                    float top = 0;
+                    for (int k = 0; k < nh; ++k) {
+                        float dd = rv_sqrt((x - hx[k]) * (x - hx[k]) + (z - hz[k]) * (z - hz[k])) / hr[k];
+                        top = rv_max(top, rv_smooth(rv_clampf(1.0f - dd, 0, 1)) * hh[k]);
+                    }
+                    f = rise * (0.14f + 0.30f * hills + top * 0.78f);
+                } else if (relief == RELIEF_PLATEAU) {
+                    /* an upland with a flattish top and a steeper edge */
+                    float up = rv_smooth(rv_clampf((g - 0.14f) / 0.20f, 0, 1));
+                    f = rise * 0.10f + up * (0.58f + 0.18f * hills + 0.08f * ridge * ridge) + peak * 0.12f;
+                } else if (relief == RELIEF_LOW) {
+                    f = rise * (0.12f + 0.42f * hills * hills + 0.16f * ridge * ridge) + peak * 0.22f;
+                } else {
+                    f = rv_pow(g, 1.25f) * (0.35f + 0.45f * hills + 0.25f * ridge * ridge) + peak * 0.35f;
+                }
+                float base = f * hm;
                 float cl = cliffy * hm * 0.32f * rv_smooth(g / 0.03f);
                 y = base * (1.0f - cliffy * 0.4f) + cl + 0.4f;
                 y += 0.6f * rv_noise2(x * 0.15f, z * 0.15f, s4);
@@ -177,8 +223,10 @@ void Terrain::generate(u32 sd, float rad, float hm)
             if (y < -0.2f) b = BIO_SEA;
             else if (y < 1.1f) b = sh > 0.25f ? BIO_SHINGLE : BIO_SAND;
             else if (sl > 0.62f) b = BIO_CLIFF;
-            else if (sl > 0.42f) b = BIO_ROCK;
-            else if (y > hm * 0.78f) b = moist > 0.0f ? BIO_HEATH : BIO_ROCK;
+            else if (sl > 0.48f) b = BIO_ROCK;
+            /* the tops: a wooded crown, heather, or open turf, and only now
+             * and then a bare tor */
+            else if (y > hm * 0.72f) b = sh > 0.55f ? BIO_ROCK : moist > 0.18f ? BIO_FOREST : moist > -0.22f ? BIO_HEATH : BIO_MEADOW;
             else if (y < 6.0f && moist > 0.28f) b = BIO_MARSH;
             else if (moist > 0.12f) b = BIO_FOREST;
             else if (y > hm * 0.42f) b = BIO_HEATH;

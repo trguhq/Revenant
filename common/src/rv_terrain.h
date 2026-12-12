@@ -26,6 +26,9 @@ float rv_noise2(float x, float y, u32 seed);         /* -1..1 value noise */
 float rv_fbm2(float x, float y, u32 seed, int oct);  /* about -1..1 */
 
 enum { TERRAIN_ROUND, TERRAIN_LONG, TERRAIN_TWIN, TERRAIN_BAY, TERRAIN_FORMS };
+/* how the land rises inside the coast: one hill in the middle, a spine of
+ * high ground, several hills apart, a flat-topped upland, or low and rolling */
+enum { RELIEF_DOME, RELIEF_RIDGE, RELIEF_HILLS, RELIEF_PLATEAU, RELIEF_LOW, RELIEF_KINDS };
 
 struct Terrain {
     enum { CHUNK = 32 };
@@ -40,6 +43,7 @@ struct Terrain {
     int form;              /* the island's shape: TERRAIN_ROUND... */
     float form_ang;        /* which way a long island or a bay lies */
     float wet;             /* -1 bare and stony .. 1 wet and wooded */
+    int relief;            /* RELIEF_DOME... */
     bool has_pond;
     float pond_x, pond_z, pond_r, pond_y;
     u32 seed;

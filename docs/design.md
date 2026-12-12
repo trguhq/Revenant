@@ -63,12 +63,20 @@ WebAssembly build needs.
 
 1. **Terrain** (`rv_terrain`): an island mask from layered noise and a
    coastline shape, then hills, marsh, woods, streams, ponds and beaches.
-   Islands come in three sizes (about 190, 240 and 300 m across the radius,
-   give or take a tenth), three reliefs (low, rolling, high) and four forms:
+   Islands come in three sizes (about 160, 200 and 250 m across the radius,
+   give or take a tenth), three heights (low, rolling, high) and four forms:
    round, long and narrow, twin (two unequal lobes joined by a neck, each with
    its own hill) and bay (a round island bitten by a sheltered bay, turned
-   away from the cliffs). A wetness setting tips the land toward marsh or
-   dry heath. Larger islands carry more places and more things to find.
+   away from the cliffs). Inside the coast the land rises in one of five
+   ways: one hill in the middle, a spine of high ground, two to four hills
+   apart, a flat-topped upland with a steeper edge, or low and rolling
+   ground. The tops are heather, open turf or a wooded crown, with only now
+   and then a bare tor; rock and boulders lie only on steep ground. A wetness
+   setting tips the land toward marsh or dry heath. Larger islands carry more
+   places and more things to find. A place with no fixed neighbour leans
+   toward open ground, so no corner is left empty, and the player comes
+   ashore at whichever beach, wreck or quay has the most of the island in
+   sight of it, with gulls and crows (or bats, after dark) about the landing.
 2. **Places** (`rv_world`, `rv_build`): the theme and region choose which
    places the island needs and which it may have. Each place is set where the
    land suits it (a lighthouse on a headland, a fisher's hut by a pond), then

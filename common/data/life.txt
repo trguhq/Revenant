@@ -1,0 +1,29 @@
+# Revenant Arisen -- what people say as they go about their lives.
+# See docs/data-format.md, "Life".
+#
+# A person's lines come from their own @npc record in archetypes.txt first;
+# for a key it lacks, from the @life record for their state (ghost, undead,
+# witch) or manner (warm, reserved, suspicious, shy); and last from
+# @life default, which has every key.
+#
+# Template keys as elsewhere: {player.first}, {player.name}, {speaker.*},
+# {subject.*} (another person: the one who told them, or the one hurt),
+# {island}, {village}, {church}, {place} (a place's name), {spot} (a thing
+# there, "the sundial"), {item} (a thing, bare: "brass key"), {item.a}
+# ("a brass key"), {code}, {menace}, {vehicle}, {vehicle_place}.
+
+@life default
+
+@life warm
+
+@life reserved
+
+@life suspicious
+
+@life shy
+
+@life ghost
+
+@life undead
+
+@life witch

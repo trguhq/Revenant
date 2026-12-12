@@ -1,0 +1,118 @@
+# Revenant Arisen -- the island's animals. See docs/data-format.md, "Animals".
+#
+# where:  place types (places.txt) or terrain (shore, field, wood, marsh,
+#         water) where they are found; "any" for anywhere on the island
+# when:   day, night, dusk (evening and dawn) or any
+# group:  how many together, least and most
+# chance: how likely an island is to have them at each such place, 0..1
+# most:   the most on one island
+# shy:    how near the player may come (metres) before they move off
+# sound:  their call (sfx.txt), and how often, seconds between, least and most
+
+@animal crow
+where: cemetery church ruined_church gibbet field woods castle abbey village orchard
+when: day dusk
+group: 3 7
+chance: 0.7
+most: 22
+shy: 6
+sound: crow 8 25
+
+@animal cat
+where: village inn church witch_hut cottage mansion docks
+when: any
+group: 1 1
+chance: 1
+most: 1
+shy: 0
+sound: cat 30 90
+
+@animal bat
+where: church ruined_church castle cave abbey crypt mausoleum woods
+when: night dusk
+group: 2 6
+chance: 0.6
+most: 16
+shy: 2
+sound: bat 6 20
+
+@animal rat
+where: docks shipwreck crypt village inn mansion castle
+when: any
+group: 1 4
+chance: 0.6
+most: 12
+shy: 4
+sound: rat 10 40
+
+@animal owl
+where: woods church ruined_church castle abbey cemetery orchard
+when: night dusk
+group: 1 1
+chance: 0.5
+most: 3
+shy: 8
+sound: owl 15 50
+
+@animal gull
+where: shore docks beach cliffs lighthouse shipwreck fisher_hut
+when: day dusk
+group: 2 6
+chance: 0.9
+most: 16
+shy: 7
+sound: gull 6 20
+
+@animal sheep
+where: field hill village windmill orchard
+when: day dusk
+group: 3 8
+chance: 0.6
+most: 14
+shy: 4
+sound: sheep 12 40
+
+@animal dog
+where: village inn docks cottage mansion fisher_hut
+when: any
+group: 1 1
+chance: 0.6
+most: 2
+shy: 0
+sound: dog 20 70
+
+@animal hare
+where: field hill marsh orchard fairy_circle stone_circle
+when: dusk day
+group: 1 2
+chance: 0.5
+most: 4
+shy: 10
+sound: - 0 0
+
+@animal toad
+where: pond marsh well holy_well witch_hut water
+when: dusk night
+group: 1 3
+chance: 0.6
+most: 8
+shy: 1.5
+sound: frog 10 30
+
+@animal swan
+where: pond water
+when: day dusk
+group: 1 2
+chance: 0.6
+most: 2
+shy: 4
+sound: - 0 0
+
+@animal grim
+where: cemetery church
+when: night
+group: 1 1
+chance: 0.5
+most: 1
+shy: 14
+sound: wolf 60 180

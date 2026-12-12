@@ -23,6 +23,8 @@ notes.txt
 openings.txt
 hints.txt
 dialog.txt
+life.txt
+animals.txt
 flavor.txt
 sfx.txt
 instruments.txt

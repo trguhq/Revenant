@@ -786,6 +786,8 @@ extern "C" void rv_button(int b, int down)
 }
 
 extern "C" void rv_wheel(float d) { g_in.wheel += d; }
+/* testing from the browser's console: into the n-th building */
+extern "C" int rv_dev_visit(int n) { return game_dev_visit(n); }
 
 extern "C" void rv_focus(int has)
 {

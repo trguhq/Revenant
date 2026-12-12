@@ -11,7 +11,7 @@
 #include "rv_sky.h"
 
 enum { AREA_ISLAND = 0, MAX_AREAS = 10, MAX_PLACES = 48, MAX_BUILDINGS = 64, MAX_DOORS = 96,
-       MAX_HOTSPOTS = 1200, MAX_COLLIDERS = 12000, MAX_FLOORS = 160, MAX_LIGHTS = 160 };
+       MAX_HOTSPOTS = 1200, MAX_COLLIDERS = 12000, MAX_FLOORS = 160, MAX_LIGHTS = 160, MAX_WAYS = 192 };
 
 enum { COL_BOX, COL_CIRCLE };
 
@@ -153,6 +153,15 @@ struct PropInst {
     u32 seed;
 };
 
+/* a way through a wall at floor level (a door, an arch, a gap): walkers are
+ * steered through it and furniture is kept out of it */
+struct Doorway {
+    V3 c;                  /* the middle, at the floor, in the wall's middle */
+    V3 n, ax;              /* outward, and along the wall */
+    float hw;              /* half the width */
+    u8 area;
+};
+
 struct Light {
     V3 pos;
     float col[3];
@@ -190,6 +199,8 @@ struct World {
     int narea;
     Light light[MAX_LIGHTS];
     int nlight;
+    Doorway way[MAX_WAYS];
+    int nway;
     Array<PropInst> props;
     /* collision lookup: colliders by 8 m cell on the island */
     int gn;
@@ -222,12 +233,17 @@ struct World {
     /* find a way; returns points written to out (at most cap) */
     int find_path(V3 from, V3 to, int ar, V3 *out, int cap) const;
     void nav_update_door(int d);
+    int through_doorways(V3 from, V3 *pts, int m, int cap) const;
+    int grid_path(V3 from, V3 to, int ar, V3 *out, int cap) const;
+    bool outer_doorway(int b, V3 a, V3 c, V3 *in, V3 *outp) const;
     /* the building and section p is in, or -1 */
     int inside(V3 p, int ar, int *section = 0) const;
     /* the nearest hotspot hit by a ray from the eye, or -1; *t gets the distance */
     int pick(V3 o, V3 d, int ar, float maxd, float *t) const;
 
-    void draw(V3 eye, V3 look, int ar, const Sky &sky, float time, int player_bld);
+    /* focus: the player's head; what stands between it and the eye is made
+     * see-through */
+    void draw(V3 eye, V3 look, int ar, const Sky &sky, float time, int player_bld, V3 focus);
     void update(float dt);   /* doors swing */
     void free_all();
 

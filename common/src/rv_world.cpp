@@ -276,7 +276,7 @@ void World::generate(u32 sd, float radius, float hmax, const char *const *types,
     q = qq;
     flora = flora_list;
     sea_y = 0;
-    nplace = nbld = ndoor = nhs = nfloor = nlight = 0;
+    nplace = nbld = ndoor = nhs = nfloor = nlight = nway = 0;
     ncol = 0;
     col = g_world.make<Collider>(MAX_COLLIDERS);
     props.init(&g_world, 4096);
@@ -713,7 +713,7 @@ void World::generate(u32 sd, float radius, float hmax, const char *const *types,
             for (int i = 0; i < ncol; ++i) {
                 const Collider &k = col[i];
                 if (k.area != AREA_ISLAND) continue;
-                float ext = k.kind == COL_CIRCLE ? k.hx : rv_sqrt(k.hx * k.hx + k.hz * k.hz);
+                float ext = (k.kind == COL_CIRCLE ? k.hx : rv_sqrt(k.hx * k.hx + k.hz * k.hz)) + 0.7f;   /* a walker's width, so its own cell sees it */
                 int i0 = rv_clamp((int)((k.x - ext + T.half) / gcell), 0, gn - 1), i1 = rv_clamp((int)((k.x + ext + T.half) / gcell), 0, gn - 1);
                 int j0 = rv_clamp((int)((k.z - ext + T.half) / gcell), 0, gn - 1), j1 = rv_clamp((int)((k.z + ext + T.half) / gcell), 0, gn - 1);
                 for (int j = j0; j <= j1; ++j)
@@ -730,7 +730,7 @@ void World::generate(u32 sd, float radius, float hmax, const char *const *types,
                 for (int i = 0; i < ncol; ++i) {
                     const Collider &k = col[i];
                     if (k.area != AREA_ISLAND) continue;
-                    float ext = k.kind == COL_CIRCLE ? k.hx : rv_sqrt(k.hx * k.hx + k.hz * k.hz);
+                    float ext = (k.kind == COL_CIRCLE ? k.hx : rv_sqrt(k.hx * k.hx + k.hz * k.hz)) + 0.7f;   /* a walker's width, so its own cell sees it */
                     int i0 = rv_clamp((int)((k.x - ext + T.half) / gcell), 0, gn - 1), i1 = rv_clamp((int)((k.x + ext + T.half) / gcell), 0, gn - 1);
                     int j0 = rv_clamp((int)((k.z - ext + T.half) / gcell), 0, gn - 1), j1 = rv_clamp((int)((k.z + ext + T.half) / gcell), 0, gn - 1);
                     for (int j = j0; j <= j1; ++j)
@@ -790,6 +790,22 @@ void World::generate(u32 sd, float radius, float hmax, const char *const *types,
                     }
                     if (hit) nav[j * nav_n + i] = 1;
                 }
+        }
+        /* doorways stay open along their middles, whatever the walls round
+         * them did to the grid; diagonal steps get a side cell so the way is
+         * walkable edge to edge */
+        for (int w2 = 0; w2 < nway; ++w2) {
+            const Doorway &dw = way[w2];
+            if (dw.area != AREA_ISLAND) continue;
+            int pi = -1, pj = -1;
+            for (float t = -2.2f; t <= 2.2f; t += 0.1f) {
+                float x = dw.c.x + dw.n.x * t, z = dw.c.z + dw.n.z * t;
+                int i = (int)(x + nav_half), j = (int)(z + nav_half);
+                if (i < 0 || j < 0 || i >= nav_n || j >= nav_n) continue;
+                nav[j * nav_n + i] = 0;
+                if (pi >= 0 && i != pi && j != pj) { nav[pj * nav_n + i] = 0; nav[j * nav_n + pi] = 0; }
+                pi = i; pj = j;
+            }
         }
         search_init(nav_n);
     }
@@ -897,12 +913,74 @@ bool World::blocked(V3 p, float radius, int ar) const
     return collide(&q2, radius, ar) && dist2d(q2, p) > 0.05f;
 }
 
+/* A way into or out of a building goes by one of its outer doorways; the
+ * walking grid finds the way between them out of doors. (Rooms are small
+ * and furnished, so the grid is no use within them: a walker crosses a room
+ * straight.) */
 int World::find_path(V3 from, V3 to, int ar, V3 *out, int cap) const
 {
     if (ar != AREA_ISLAND || !nav) {
         if (cap > 0) { out[0] = to; return 1; }
         return 0;
     }
+    int sb = inside(from + v3(0, 0.5f, 0), ar, 0), gb = inside(to + v3(0, 0.5f, 0), ar, 0);
+    if (sb == gb && sb >= 0 && bld[sb].radius < 8) {
+        if (cap > 0) { out[0] = to; return 1; }
+        return 0;
+    }
+    if (sb == gb) return grid_path(from, to, ar, out, cap);
+    int m = 0;
+    V3 cur = from;
+    if (sb >= 0) {
+        V3 in, outp;
+        if (outer_doorway(sb, cur, gb >= 0 ? to : to, &in, &outp)) {
+            if (m < cap) out[m++] = in;
+            if (m < cap) out[m++] = outp;
+            cur = outp;
+        }
+    }
+    if (gb >= 0) {
+        V3 in, outp;
+        if (outer_doorway(gb, cur, to, &in, &outp)) {
+            m += grid_path(cur, outp, ar, out + m, cap - m);
+            if (m < cap) out[m++] = in;
+            if (m < cap) out[m++] = to;
+        } else {
+            m += grid_path(cur, to, ar, out + m, cap - m);
+        }
+    } else {
+        m += grid_path(cur, to, ar, out + m, cap - m);
+    }
+    for (int i = 0; i < m; ++i) out[i].y = ground(out[i] + v3(0, 0.6f, 0), ar);
+    return m;
+}
+
+/* the outer doorway of building b best for going from a to c: its points
+ * a metre inside and a metre out */
+bool World::outer_doorway(int b, V3 a, V3 c, V3 *in, V3 *outp) const
+{
+    float best = 1e30f;
+    bool found = false;
+    for (int i = 0; i < nway; ++i) {
+        const Doorway &dw = way[i];
+        if (dw.area != bld[b].area || dist2d(dw.c, bld[b].pos) > bld[b].radius + 6) continue;
+        V3 p0 = dw.c + dw.n * 1.0f, p1 = dw.c - dw.n * 1.0f;
+        int i0 = inside(p0 + v3(0, 0.5f, 0), dw.area, 0), i1 = inside(p1 + v3(0, 0.5f, 0), dw.area, 0);
+        V3 pi, po;
+        if (i0 == b && i1 < 0) { pi = p0; po = p1; }
+        else if (i1 == b && i0 < 0) { pi = p1; po = p0; }
+        else continue;
+        /* a door that is locked still counts: the walker goes to it */
+        float d = dist2d(a, pi) + dist2d(po, c);
+        if (dist2d(a, po) < dist2d(a, pi)) d = dist2d(a, po) + dist2d(pi, c);
+        if (d < best) { best = d; *in = pi; *outp = po; found = true; }
+    }
+    return found;
+}
+
+int World::grid_path(V3 from, V3 to, int ar, V3 *out, int cap) const
+{
+    if (cap <= 0) return 0;
     int si = rv_clamp((int)(from.x + nav_half), 0, nav_n - 1), sj = rv_clamp((int)(from.z + nav_half), 0, nav_n - 1);
     int gi2 = rv_clamp((int)(to.x + nav_half), 0, nav_n - 1), gj = rv_clamp((int)(to.z + nav_half), 0, nav_n - 1);
     /* a blocked goal (a door, a table): the nearest open cell */
@@ -947,8 +1025,50 @@ int World::find_path(V3 from, V3 to, int ar, V3 *out, int cap) const
         }
     }
     if (m > 0) out[m - 1] = (dist2d(out[m - 1], to) < 2.5f) ? to : out[m - 1];
+    m = through_doorways(from, out, m, cap);
     for (int i = 0; i < m; ++i) out[i].y = ground(out[i], ar);
     return m;
+}
+
+/* A path through a doorway goes straight through its middle: a point before
+ * it and one after, square to the wall. */
+int World::through_doorways(V3 from, V3 *pts, int m, int cap) const
+{
+    V3 tmp[64];
+    int n = 0;
+    V3 a = from;
+    for (int i = 0; i < m; ++i) {
+        V3 b = pts[i];
+        /* a grid corner in a doorway's frame goes: the doorway's own points
+         * replace it */
+        bool in_frame = false;
+        for (int w2 = 0; w2 < nway && i + 1 < m; ++w2) {
+            const Doorway &dw = way[w2];
+            if (dw.area != AREA_ISLAND) continue;
+            float dx = b.x - dw.c.x, dz = b.z - dw.c.z;
+            if (rv_fabs(dx * dw.n.x + dz * dw.n.z) < 0.9f && rv_fabs(dx * dw.ax.x + dz * dw.ax.z) < dw.hw + 1.0f) in_frame = true;
+        }
+        if (in_frame) continue;
+        for (int w2 = 0; w2 < nway; ++w2) {
+            const Doorway &dw = way[w2];
+            if (dw.area != AREA_ISLAND) continue;
+            float da = (a.x - dw.c.x) * dw.n.x + (a.z - dw.c.z) * dw.n.z;
+            float db = (b.x - dw.c.x) * dw.n.x + (b.z - dw.c.z) * dw.n.z;
+            if (da * db >= 0) continue;
+            float t = da / (da - db);
+            float px = a.x + (b.x - a.x) * t - dw.c.x, pz = a.z + (b.z - a.z) * t - dw.c.z;
+            if (rv_fabs(px * dw.ax.x + pz * dw.ax.z) > dw.hw + 1.2f) continue;
+            float sa = da > 0 ? 1.0f : -1.0f;
+            if (rv_fabs(da) > 0.9f && n < 64) tmp[n++] = dw.c + dw.n * (0.9f * sa);
+            if (rv_fabs(db) > 0.9f && n < 64) tmp[n++] = dw.c - dw.n * (0.9f * sa);
+            break;
+        }
+        if (n < 64) tmp[n++] = b;
+        a = b;
+    }
+    n = rv_min(n, cap);
+    for (int i = 0; i < n; ++i) pts[i] = tmp[i];
+    return n;
 }
 
 void World::nav_update_door(int d) { (void)d; }
@@ -1064,9 +1184,31 @@ bool visible(V3 eye, V3 look, V3 c, float r, float maxd)
 
 struct Blend { int kind, idx, sub; float d; };
 
+/* does the segment a..b pass through the box |x| < hx, y0 < y < y1,
+ * |z| < hz (in the box's own space)? */
+bool seg_box(V3 a, V3 b, float hx, float y0, float y1, float hz)
+{
+    float t0 = 0, t1 = 1;
+    float lo[3] = {-hx, y0, -hz}, hi[3] = {hx, y1, hz};
+    float pa[3] = {a.x, a.y, a.z}, pb[3] = {b.x, b.y, b.z};
+    for (int k = 0; k < 3; ++k) {
+        float d = pb[k] - pa[k];
+        if (rv_fabs(d) < 1e-6f) {
+            if (pa[k] < lo[k] || pa[k] > hi[k]) return false;
+            continue;
+        }
+        float u0 = (lo[k] - pa[k]) / d, u1 = (hi[k] - pa[k]) / d;
+        if (u0 > u1) rv_swap(u0, u1);
+        if (u0 > t0) t0 = u0;
+        if (u1 < t1) t1 = u1;
+        if (t0 >= t1) return false;
+    }
+    return true;
+}
+
 }  // namespace
 
-void World::draw(V3 eye, V3 look, int ar, const Sky &sky, float time, int player_bld)
+void World::draw(V3 eye, V3 look, int ar, const Sky &sky, float time, int player_bld, V3 focus)
 {
     (void)sky;
     (void)time;
@@ -1091,7 +1233,11 @@ void World::draw(V3 eye, V3 look, int ar, const Sky &sky, float time, int player
     } else {
         area[ar].mesh.draw(0, 0);
     }
-    /* buildings */
+    /* buildings. The one the player is in loses its roofs, and its walls on
+     * the camera's side go see-through. Any other that stands between the
+     * camera and the player has its walls, roof and outer parts there made
+     * see-through too, so the player is never lost behind a building. */
+    float seg_len = dist2d(eye, focus);
     for (int b = 0; b < nbld; ++b) {
         Building &B = bld[b];
         if (B.area != ar) continue;
@@ -1099,22 +1245,54 @@ void World::draw(V3 eye, V3 look, int ar, const Sky &sky, float time, int player
         bool in = b == player_bld;
         B.inside = in;
         M4 *none = 0;
-        B.outer.draw(none, 0);
+        /* near the line from the camera to the player? */
+        bool near_line = false;
+        {
+            V3 ab = flat(focus - eye), ap = flat(B.pos - eye);
+            float t = seg_len > 0.01f ? rv_clampf(dot(ap, ab) / (seg_len * seg_len), 0, 1) : 0;
+            near_line = dist2d(eye + ab * t, B.pos) < B.radius + 1.0f;
+        }
+        bool outer_fade = false;
+        if (near_line && !in) {
+            /* the outer parts (towers, porches) as a rough cylinder */
+            V3 lb = flat(B.pos);
+            V3 ab = flat(focus - eye);
+            float t = seg_len > 0.01f ? rv_clampf(dot(flat(B.pos - eye), ab) / (seg_len * seg_len), 0.0f, 0.92f) : 0;
+            V3 cpt = eye + (focus - eye) * t;
+            outer_fade = dist2d(cpt, lb) < B.radius * 0.6f && cpt.y < B.pos.y + 18.0f;
+        }
+        if (in && player_bld >= 0 && inside(eye, ar, 0) != b) outer_fade = B.nsec > 0 && near_line;
+        if (outer_fade) {
+            if (nbl < 256) { bl[nbl].kind = 3; bl[nbl].idx = b; bl[nbl].sub = 0; bl[nbl].d = dist(eye, B.pos); ++nbl; }
+        } else {
+            B.outer.draw(none, 0);
+        }
         float d = dist(eye, B.pos) - B.radius;
         if (in || d < 90) B.inner.draw(none, 0);
         M4 bm = M4::translate(B.pos.x, B.pos.y, B.pos.z) * M4::rot_y(B.yaw);
         for (int s = 0; s < B.nsec; ++s) {
             Section &sc = B.sec[s];
             M4 sm = bm * M4::translate(sc.c.x, sc.c.y, sc.c.z) * M4::rot_y(sc.yaw);
+            /* does this room stand between the camera and the player? */
+            bool between = in;
+            if (!in && near_line) {
+                M4 inv;
+                if (sm.invert(inv)) {
+                    V3 la = inv.point(eye), lf = inv.point(eye + (focus - eye) * 0.95f);
+                    between = seg_box(la, lf, sc.w * 0.5f + 0.4f, -0.5f, sc.wall_h + 4.0f, sc.d * 0.5f + 0.4f);
+                }
+            }
             for (int w = 0; w < 4; ++w) {
                 if (!sc.wall[w].n) continue;
                 bool fade = false;
-                if (in) {
+                if (between) {
                     float hw = sc.w * 0.5f, hd = sc.d * 0.5f;
                     V3 lc = w == 0 ? v3(0, 0, hd) : w == 1 ? v3(hw, 0, 0) : w == 2 ? v3(0, 0, -hd) : v3(-hw, 0, 0);
                     V3 ln = w == 0 ? v3(0, 0, 1) : w == 1 ? v3(1, 0, 0) : w == 2 ? v3(0, 0, -1) : v3(-1, 0, 0);
                     V3 wc = sm.point(lc), wn = sm.dir(ln);
-                    fade = dot(eye - wc, wn) > 0;
+                    /* walls the camera looks at from outside; for a building in
+                     * the way, the far walls too (the player is beyond them) */
+                    fade = dot(eye - wc, wn) > 0 || (!in && dot(focus - wc, wn) > 0);
                 }
                 if (fade) {
                     if (nbl < 256) { bl[nbl].kind = 1; bl[nbl].idx = b; bl[nbl].sub = s * 4 + w; bl[nbl].d = dist(eye, B.pos); ++nbl; }
@@ -1122,7 +1300,12 @@ void World::draw(V3 eye, V3 look, int ar, const Sky &sky, float time, int player
                     sc.wall[w].draw(none, 0);
                 }
             }
-            if (!in || sc.roofless) sc.roof.draw(none, 0);
+            if (in && !sc.roofless) continue;
+            if (between && !in) {
+                if (nbl < 256) { bl[nbl].kind = 2; bl[nbl].idx = b; bl[nbl].sub = s; bl[nbl].d = dist(eye, B.pos); ++nbl; }
+            } else {
+                sc.roof.draw(none, 0);
+            }
         }
         if (B.glass.n && nbl < 256) { bl[nbl].kind = 0; bl[nbl].idx = b; bl[nbl].sub = 0; bl[nbl].d = dist(eye, B.pos); ++nbl; }
     }
@@ -1141,11 +1324,14 @@ void World::draw(V3 eye, V3 look, int ar, const Sky &sky, float time, int player
         T.water.draw(0, RV_BLEND);
         if (T.has_pond) T.pond.draw(0, RV_BLEND);
     }
-    float fade_tint[4] = {1, 1, 1, 0.18f};
+    float fade_tint[4] = {1, 1, 1, 0.09f};
+    float roof_tint[4] = {1, 1, 1, 0.07f};
     for (int i = 0; i < nbl; ++i) {
         Building &B = bld[bl[i].idx];
         if (bl[i].kind == 0) B.glass.draw(0, RV_BLEND | RV_TWOSIDED);
-        else B.sec[bl[i].sub / 4].wall[bl[i].sub % 4].draw(0, RV_BLEND, fade_tint);
+        else if (bl[i].kind == 1) B.sec[bl[i].sub / 4].wall[bl[i].sub % 4].draw(0, RV_BLEND, fade_tint);
+        else if (bl[i].kind == 2) B.sec[bl[i].sub].roof.draw(0, RV_BLEND, roof_tint);
+        else B.outer.draw(0, RV_BLEND, fade_tint);
     }
 }
 
@@ -1171,7 +1357,7 @@ void World::free_all()
         T.water.free();
         if (T.has_pond) T.pond.free();
     }
-    nbld = ndoor = narea = nhs = ncol = nplace = nfloor = nlight = 0;
+    nbld = ndoor = narea = nhs = ncol = nplace = nfloor = nlight = nway = 0;
     col = 0;
     chunk_props = 0;
     T.mesh = 0;

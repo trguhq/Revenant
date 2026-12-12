@@ -6,6 +6,8 @@
  *   tools/rvtest [-v] [-n count] [-s first_seed] [-w] [-p]
  *
  *   -w  a summary of the first world only
+ *   -d  walk through every door with the game's own movement, by the keys
+ *       and by clicking, and report the doorways that stop the player
  *   -p  also start each story as a game and play the way off the island
  *       through the game's own actions, as a player would (but without
  *       walking), checking that each step is done when it should be
@@ -21,6 +23,7 @@
 #include "../common/src/rv_world.h"
 #include "../common/src/rv_story.h"
 #include "../common/src/rv_game.h"
+#include "../common/src/rv_input.h"
 
 extern "C" {
 void *plat_pages(u32 bytes) { return calloc(1, bytes); }
@@ -140,6 +143,42 @@ static u32 world_hash(const World &W)
 
 static const char *tmpl_id(int t) { return tmpl_name(t); }
 
+/* which building a hotspot belongs to, as the game reckons it (a thing set
+ * into a wall counts as in the room it opens on) */
+static int hs_side(int hs)
+{
+    World &W = g_world_data;
+    const Hotspot &e = W.hs[hs];
+    int b = W.inside(e.pos + v3(0, 0.3f, 0), e.area, 0);
+    if (b >= 0 || e.building < 0 || W.bld[e.building].nsec == 0) return b;
+    for (float r = 0.5f; r <= 1.3f; r += 0.4f)
+        for (int k = 0; k < 8; ++k) {
+            float a = k * (RV_TAU / 8.0f);
+            if (W.inside(e.pos + v3(rv_sin(a) * r, 0.3f, rv_cos(a) * r), e.area, 0) == e.building) return e.building;
+        }
+    return -1;
+}
+
+/* a clear place to stand rmin..rmax from p, in building `side` (or out of
+ * doors), on ground within 1.5 m of base, nearest pref */
+static bool near_spot(V3 p, float base, int area, int side, float rmin, float rmax, V3 pref, V3 *out)
+{
+    World &W = g_world_data;
+    float bestd = 1e9f;
+    bool any = false;
+    for (float r = rmin; r <= rmax; r += 0.4f)
+        for (int k = 0; k < 16; ++k) {
+            float a = k * (RV_TAU / 16.0f);
+            V3 c = p + v3(rv_sin(a), 0, rv_cos(a)) * r;
+            c.y = W.ground(v3(c.x, base + 1.5f, c.z), area);
+            if (rv_fabs(c.y - base) > 1.5f || W.blocked(c, 0.34f, area) || W.inside(c + v3(0, 0.5f, 0), area, 0) != side) continue;
+            if (area == AREA_ISLAND && W.deep_water(c, area)) continue;
+            float sc = dist2d(c, pref) + r * 0.3f;
+            if (sc < bestd) { bestd = sc; *out = c; any = true; }
+        }
+    return any;
+}
+
 static void stand_at(int hs, int npc)
 {
     Game &G = g_game;
@@ -153,6 +192,9 @@ static void stand_at(int hs, int npc)
         V3 f = v3(rv_sin(e.yaw), 0, rv_cos(e.yaw));
         G.pos = e.pos + f * (e.r + 0.6f);
         G.pos.y = e.pos.y;
+        /* on the thing's own side of any wall, and clear */
+        V3 c;
+        if (near_spot(e.pos, e.pos.y - e.h * 0.5f, e.area, hs_side(hs), e.r + 0.5f, e.r + 2.5f, G.pos, &c)) G.pos = c;
     }
     G.npath = 0;
 }
@@ -181,10 +223,17 @@ static int default_verb(int hs)
     return n ? v[0] : V_LOOK;
 }
 
+/* stand near it, then do it as a player would: if the game walks there
+ * first (round a wall, to a clear spot), let it */
 static void act(int verb, int hs, int npc, int thing)
 {
+    Game &G = g_game;
     stand_at(hs, npc);
     game_act(verb, hs, npc, thing);
+    rv_memset(&g_in, 0, sizeof g_in);
+    for (int i = 0; i < 30 * 40 && (G.go_hs >= 0 || G.go_npc >= 0) && !G.over; ++i) {
+        game_update(1.0f / 30.0f);
+    }
 }
 
 /* one step, as a player would do it; false if the game did not count it */
@@ -302,6 +351,19 @@ static bool do_step(int s, char *why, int cap)
     default:
         snprintf(why, cap, "no way to play %s", tmpl_id(st.tmpl));
         return false;
+    }
+    if (!step_is_done(s) && getenv("RV_STEP") && hs >= 0) {
+        const Hotspot &e = W.hs[hs];
+        printf("    hs at (%.1f %.1f %.1f) r %.2f yaw %.2f bld %d inside %d; player at (%.1f %.1f %.1f) inside %d area %d; go_hs %d npath %d; door hs %d lock %d\n",
+               e.pos.x, e.pos.y, e.pos.z, e.r, e.yaw, e.building, W.inside(e.pos + v3(0, 0.3f, 0), e.area, 0), G.pos.x, G.pos.y, G.pos.z,
+               W.inside(G.pos + v3(0, 0.5f, 0), G.area, 0), G.area, G.go_hs, G.npath, st.clue_hs, st.clue_hs >= 0 ? W.hs[st.clue_hs].lock : -1);
+        printf("    path (ipath %d):", G.ipath);
+        for (int q = 0; q < G.npath; ++q) printf(" (%.2f %.2f %.2f)", G.path[q].x, G.path[q].y, G.path[q].z);
+        printf("\n");
+        for (int q = 0; q < W.nway; ++q)
+            if (dist2d(W.way[q].c, e.pos) < 8) printf("    doorway c (%.2f %.2f %.2f) n (%.2f %.2f) hw %.2f\n", W.way[q].c.x, W.way[q].c.y, W.way[q].c.z, W.way[q].n.x, W.way[q].n.z, W.way[q].hw);
+        for (int q = 0; q < W.ndoor; ++q)
+            if (dist2d(W.door[q].hinge, e.pos) < 8) printf("    door hinge (%.2f %.2f) open %.2f target %.2f col off %d\n", W.door[q].hinge.x, W.door[q].hinge.z, W.door[q].open, W.door[q].target, W.door[q].col >= 0 ? W.col[W.door[q].col].off : -1);
     }
     if (!step_is_done(s)) {
         const char *it = st.thing >= 0 ? item_def(S.thing[st.thing].def).id : "-";
@@ -495,6 +557,202 @@ static bool persuade_check(char *why, int cap)
     return true;
 }
 
+/* ---- walking through doors ---- */
+
+static int door_tries, door_fails, click_tries, click_fails, stair_tries, stair_fails, spawn_fails;
+
+static void tick(int frames)
+{
+    for (int i = 0; i < frames; ++i) game_update(1.0f / 30.0f);
+}
+
+/* the player at from, walking with W held toward to; true if they get within
+ * 0.5 m of it */
+static bool key_walk(V3 from, V3 to, int area, float *got)
+{
+    Game &G = g_game;
+    G.area = area;
+    G.pos = from;
+    G.pos.y = g_world_data.ground(from + v3(0, 1.0f, 0), area);
+    G.npath = 0;
+    G.go_hs = G.go_npc = -1;
+    G.popup = POP_NONE;
+    G.dlg.open = false;
+    V3 d = norm(flat(to - from));
+    G.cam_yaw = rv_atan2(-d.x, -d.z);
+    G.yaw = rv_atan2(d.x, d.z);
+    rv_memset(&g_in, 0, sizeof g_in);
+    g_in.down['W'] = true;
+    float L = dist2d(from, to);
+    int frames = (int)(L / 1.4f * 30.0f * 1.6f) + 30;
+    for (int i = 0; i < frames && dist2d(G.pos, to) > 0.4f && G.area == area; ++i) tick(1);
+    g_in.down['W'] = false;
+    *got = dot(flat(G.pos - from), d);
+    return dist2d(G.pos, to) <= 0.5f;
+}
+
+/* the player at from, clicking at to and walking there by the game's paths */
+static bool click_walk(V3 from, V3 to, int area)
+{
+    Game &G = g_game;
+    G.area = area;
+    G.pos = from;
+    G.pos.y = g_world_data.ground(from + v3(0, 1.0f, 0), area);
+    rv_memset(&g_in, 0, sizeof g_in);
+    game_walk_to(to);
+    for (int i = 0; i < 30 * 30 && G.npath > 0 && G.area == area; ++i) tick(1);
+    return dist2d(G.pos, to) <= 0.8f;
+}
+
+static void door_walk(u32 seed)
+{
+    World &W = g_world_data;
+    Game &G = g_game;
+    for (int di = 0; di < W.ndoor; ++di) {
+        Door &dr = W.door[di];
+        if (dr.building < 0) continue;
+        V3 ax = v3(rv_sin(dr.yaw + RV_PI * 0.5f), 0, rv_cos(dr.yaw + RV_PI * 0.5f));
+        V3 n = v3(rv_sin(dr.yaw), 0, rv_cos(dr.yaw));
+        V3 c = dr.hinge + ax * (dr.width * 0.5f);
+        /* which side is in */
+        V3 pa = c + n * 1.4f, pb = c - n * 1.4f;
+        pa.y = pb.y = c.y + 1.0f;
+        int ia = W.inside(pa, dr.area, 0), ib = W.inside(pb, dr.area, 0);
+        V3 in = ia == dr.building ? n : ib == dr.building ? n * -1.0f : v3(0, 0, 0);
+        if (len(in) < 0.5f) { printf("  door %d (bld %d kind %d): neither side is inside\n", di, dr.building, W.bld[dr.building].kind); ++door_fails; continue; }
+        int h = dr.hs;
+        u8 lock = h >= 0 ? W.hs[h].lock : 0;
+        if (h >= 0) W.hs[h].lock = LK_NONE;
+        static const float OFF[] = {0.0f, -0.2f, 0.2f, -0.35f, 0.35f};
+        int bad = 0;
+        float worst = 9;
+        for (int k = 0; k < 5; ++k) {
+            /* in, from 3 m out and a little to one side, and out again */
+            for (int dir = 0; dir < 2; ++dir) {
+                dr.open = dr.target = 0;
+                if (dr.col >= 0) W.col[dr.col].off = false;
+                V3 out = c - in * 3.0f + ax * OFF[k], inn = c + in * 1.6f + ax * OFF[k] * 0.5f;
+                float got;
+                bool ok = dir == 0 ? key_walk(out, inn, dr.area, &got) : key_walk(inn, out, dr.area, &got);
+                ++door_tries;
+                if (!ok) {
+                    ++bad; ++door_fails;
+                    if (got < worst) worst = got;
+                    if (getenv("RV_DOORS")) {
+                        V3 r = G.pos - c;
+                        printf("    door %d %s off %.2f: stopped at depth %.2f across %.2f height %.2f (door floor %.2f)\n", di, dir ? "out" : "in",
+                               OFF[k], dot(flat(r), in), dot(flat(r), ax), G.pos.y, c.y);
+                    }
+                }
+            }
+        }
+        if (bad && verbose)
+            printf("  door %d (bld %d kind %d, %.2f m wide): %d of 10 walks stopped (worst %.1f m along)\n", di, dr.building,
+                   W.bld[dr.building].kind, dr.width, bad, worst);
+        if (bad && getenv("RV_DOORS")) {
+            /* what stands within 2.5 m of the doorway */
+            for (int k = 0; k < W.ncol; ++k) {
+                const Collider &cl = W.col[k];
+                if (cl.area != dr.area) continue;
+                V3 r = v3(cl.x, 0, cl.z) - flat(c);
+                float dep = dot(r, in), acr = dot(r, ax);
+                if (rv_fabs(dep) > 2.5f || rv_fabs(acr) > 2.5f) continue;
+                printf("      col %d %s at depth %.2f across %.2f size %.2f x %.2f yaw-c %.2f y %.2f..%.2f%s%s\n", k, cl.kind ? "circle" : "box", dep, acr,
+                       cl.hx, cl.hz, cl.c, cl.y0, cl.y1, cl.door >= 0 ? " (door)" : "", cl.off ? " off" : "");
+            }
+        }
+        /* clicking a spot inside from out in the open */
+        dr.open = dr.target = 0;
+        if (dr.col >= 0) W.col[dr.col].off = false;
+        ++click_tries;
+        if (!click_walk(c - in * 6.0f, c + in * 1.6f, dr.area)) {
+            ++click_fails;
+            if (verbose) printf("  door %d (bld %d kind %d): clicking inside did not get there (stopped %.1f m short)\n", di, dr.building,
+                                W.bld[dr.building].kind, dist2d(G.pos, c + in * 1.6f));
+            if (getenv("RV_DOORS")) {
+                V3 r = G.pos - c;
+                printf("    stopped at depth %.2f across %.2f height %.2f (door floor %.2f); path was:", dot(flat(r), in), dot(flat(r), ax), G.pos.y, c.y);
+                V3 pts[64];
+                int np = W.find_path(c - in * 6.0f, c + in * 1.6f, dr.area, pts, 64);
+                for (int q = 0; q < np; ++q) { V3 rr = pts[q] - c; printf(" (%.2f, %.2f, y %.2f)", dot(flat(rr), in), dot(flat(rr), ax), pts[q].y); }
+                printf("\n");
+            }
+        }
+        if (h >= 0) W.hs[h].lock = lock;
+    }
+    /* every flight of stairs, both ways: the walker gets there, goes, and
+     * arrives somewhere clear */
+    for (int h = 0; h < W.nhs; ++h) {
+        Hotspot &e = W.hs[h];
+        if (e.kind != HS_STAIRS || e.target < 0) continue;
+        u8 lock = e.lock;
+        e.lock = LK_NONE;
+        ++stair_tries;
+        V3 f = v3(rv_sin(e.yaw), 0, rv_cos(e.yaw));
+        G.area = e.area;
+        /* start a few metres off, on its own side of any wall, on ground a
+         * walker could climb to it from */
+        {
+            int side = W.inside(e.pos + v3(0, 0.3f, 0), e.area, 0);
+            float base = e.pos.y - e.h * 0.5f, bestd = 1e9f;
+            bool any = false;
+            for (float r = e.r + 3.0f; r >= e.r + 0.8f; r -= 0.5f)
+                for (int k = 0; k < 16; ++k) {
+                    float a = k * (RV_TAU / 16.0f);
+                    V3 c = e.pos + v3(rv_sin(a), 0, rv_cos(a)) * r;
+                    c.y = W.ground(v3(c.x, base + 1.5f, c.z), e.area);
+                    if (rv_fabs(c.y - base) > 1.5f || W.blocked(c, 0.34f, e.area) || W.inside(c + v3(0, 0.5f, 0), e.area, 0) != side) continue;
+                    if (e.area == AREA_ISLAND && W.deep_water(c, e.area)) continue;
+                    float sc = dist2d(c, e.pos + f * (e.r + 3.0f));
+                    if (sc < bestd) { bestd = sc; G.pos = c; any = true; }
+                }
+            if (!any) {
+                ++stair_fails;
+                if (verbose) printf("  stairs %d \"%s\": nowhere to stand near it\n", h, e.name ? e.name : "");
+                e.lock = lock;
+                continue;
+            }
+        }
+        G.npath = 0;
+        rv_memset(&g_in, 0, sizeof g_in);
+        int from_area = G.area;
+        V3 before = G.pos;
+        game_act(V_GO, h, -1, -1);
+        if (getenv("RV_DOORS")) {
+            printf("    stairs %d path from (%.2f %.2f) inside %d:", h, G.pos.x - e.pos.x, G.pos.z - e.pos.z, W.inside(G.pos + v3(0, 0.5f, 0), G.area, 0));
+            for (int q = 0; q < G.npath; ++q) printf(" (%.2f %.2f in %d)", G.path[q].x - e.pos.x, G.path[q].z - e.pos.z, W.inside(G.path[q] + v3(0, 0.5f, 0), G.area, 0));
+            printf("\n");
+        }
+        for (int i = 0; i < 30 * 30 && (G.go_hs >= 0) && G.area == from_area && dist2d(G.pos, before) < 1e3f; ++i) tick(1);
+        const Hotspot &to = W.hs[e.target];
+        bool arrived = G.area == to.area && dist2d(G.pos, to.pos) < to.r + 3.0f;
+        if (!arrived && getenv("RV_DOORS")) {
+            V3 r = G.pos - e.pos;
+            printf("    stairs %d at (%.1f %.1f %.1f) r %.2f facing (%.2f %.2f): walker ended at offset (%.2f %.2f %.2f), dist %.2f; started at offset (%.2f %.2f)\n",
+                   h, e.pos.x, e.pos.y, e.pos.z, e.r, f.x, f.z, r.x, r.y, r.z, dist2d(G.pos, e.pos), before.x - e.pos.x, before.z - e.pos.z);
+            for (int k = 0; k < W.ncol; ++k) {
+                const Collider &cl = W.col[k];
+                if (cl.area != e.area || dist2d(v3(cl.x, 0, cl.z), e.pos) > 3.0f) continue;
+                printf("      col %s at (%.2f %.2f) size %.2f x %.2f y %.2f..%.2f%s\n", cl.kind ? "circle" : "box", cl.x - e.pos.x, cl.z - e.pos.z, cl.hx, cl.hz, cl.y0, cl.y1, cl.off ? " off" : "");
+            }
+        }
+        bool clear = !W.blocked(G.pos, 0.3f, G.area);
+        if (!arrived || !clear) {
+            ++stair_fails;
+            if (verbose) printf("  stairs %d \"%s\" (area %d -> %d): %s (now area %d, %.1f m from the far end, %.1f from the start; last: %s)\n", h, e.name ? e.name : "", e.area, to.area,
+                                !arrived ? "did not get there" : "arrived inside something", G.area, dist2d(G.pos, to.pos), dist2d(G.pos, before),
+                                G.nmsg > 0 ? G.msg[G.nmsg - 1].text : "-");
+        }
+        e.lock = lock;
+    }
+    /* where the player wakes */
+    {
+        Story &S = g_story;
+        if (W.blocked(S.spawn_pos, 0.3f, AREA_ISLAND)) { ++spawn_fails; printf("  the player wakes inside something\n"); }
+    }
+    (void)seed;
+}
+
 static int open_by_goal[G_COUNT], open_npcs, open_notes, open_things;
 static bool do_opening(char *why, int cap)
 {
@@ -603,7 +861,7 @@ int main(int argc, char **argv)
 {
     int count = 20;
     u32 first = 1;
-    bool world_only = false, play = false;
+    bool world_only = false, play = false, doors = false;
     int worst_hoard = 0, worst_carry = 0, hoarders = 0;
     for (int i = 1; i < argc; ++i) {
         if (!strcmp(argv[i], "-n") && i + 1 < argc) count = atoi(argv[++i]);
@@ -611,6 +869,7 @@ int main(int argc, char **argv)
         else if (!strcmp(argv[i], "-v")) verbose = true;
         else if (!strcmp(argv[i], "-w")) world_only = true;
         else if (!strcmp(argv[i], "-p")) play = true;
+        else if (!strcmp(argv[i], "-d")) doors = true;
     }
     g_perm.init(48u << 20, "perm");
     g_world.init(160u << 20, "world");
@@ -658,6 +917,12 @@ int main(int argc, char **argv)
         if (g_story.carry > worst_carry) worst_carry = g_story.carry;
         if (g_story.carry > 8) printf("  carry: the story asks %d things carried at once\n", g_story.carry);
         if (verbose) story_dump();
+        if (doors && solved) {
+            if (!game_new(ng)) { printf("  doors: game_new failed\n"); ++failures; continue; }
+            g_game.popup = POP_NONE;
+            door_walk(seed);
+            game_free();
+        }
         if (play && solved) {
             if (!game_new(ng)) { printf("  play: game_new failed\n"); ++failures; continue; }
             /* the same story the generator made? */
@@ -696,6 +961,8 @@ int main(int argc, char **argv)
         for (int g = 0; g < G_COUNT; ++g) printf(" %s %d", GN[g], open_by_goal[g]);
         printf("\n");
     }
+    if (doors) printf("doors: %d of %d walks through a door stopped; %d of %d clicks inside did not arrive; %d of %d stairs failed; %d bad wakings\n",
+                      door_fails, door_tries, click_fails, click_tries, stair_fails, stair_tries, spawn_fails);
     if (play) printf("talk: repeat questions checked on %d island(s), refused help on %d\n", topic_checked, persuade_checked);
     failures += persuade_failed;
     printf("%d failure(s); world arena peak %u KB, perm %u KB\n", failures, g_world.peak / 1024, g_perm.used / 1024);

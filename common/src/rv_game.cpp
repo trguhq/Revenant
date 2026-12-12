@@ -23,10 +23,50 @@ World &W = g_world_data;
 
 const float REACH = 1.9f;
 const float WALK = 2.7f, RUN = 5.2f, SNEAK = 1.3f;
+float cam_dt = 1.0f / 30.0f;    /* the last frame's time, for the camera's easing */
 
 float clampf(float v, float a, float b) { return v < a ? a : v > b ? b : v; }
 
 void sfx(const char *id, float vol = 1.0f) { snd_play(id, vol, 0, 1); }
+
+/* which building a thing is in (-1 out of doors); a thing set into a wall
+ * (a chimney breast, a cupboard) counts as in the building whose room it
+ * opens on */
+int side_of(V3 tp, int h, int ar)
+{
+    int b = W.inside(tp + v3(0, 0.3f, 0), ar, 0);
+    if (b >= 0 || h < 0) return b;
+    int hb = W.hs[h].building;
+    if (hb < 0 || hb >= W.nbld || W.bld[hb].nsec == 0) return -1;
+    for (float r = 0.5f; r <= 1.3f; r += 0.4f)
+        for (int k = 0; k < 8; ++k) {
+            float a = k * (RV_TAU / 8.0f);
+            if (W.inside(tp + v3(rv_sin(a) * r, 0.3f, rv_cos(a) * r), ar, 0) == hb) return hb;
+        }
+    return -1;
+}
+
+/* Somewhere a walker can stand near tp (from `near` down to 0.6 m away),
+ * clear of everything, on the same side of the walls as tp (in the same
+ * building or out of doors), and as near `pref` as may be. */
+bool stand_spot(V3 tp, float near, int ar, V3 pref, V3 *out, int bld)
+{
+    float best = 1e30f;
+    bool found = false;
+    for (float r = near; r >= 0.6f; r -= 0.35f)
+        for (int k = 0; k < 16; ++k) {
+            float a = k * (RV_TAU / 16.0f);
+            V3 c = tp + v3(rv_sin(a), 0, rv_cos(a)) * r;
+            c.y = W.ground(v3(c.x, tp.y + 0.8f, c.z), ar);
+            if (rv_fabs(c.y - tp.y) > 2.5f) continue;
+            if (W.inside(c + v3(0, 0.5f, 0), ar, 0) != bld) continue;
+            if (W.blocked(c, 0.34f, ar)) continue;
+            if (ar == AREA_ISLAND && W.deep_water(c, ar)) continue;
+            float sc = dist2d(c, pref) + (near - r) * 0.5f;
+            if (sc < best) { best = sc; *out = c; found = true; }
+        }
+    return found;
+}
 
 /* a line of a list, by the game's own wheel of chance */
 u32 chance_seed;
@@ -658,7 +698,16 @@ void game_camera(M4 *view, M4 *proj, int w, int h)
     float dist = G.cam_dist;
     int ib = W.inside(G.pos + v3(0, 0.5f, 0), G.area);
     if (G.area != AREA_ISLAND) dist = rv_min(dist, 5.0f);
-    V3 dir = v3(rv_sin(G.cam_yaw) * rv_cos(G.cam_pitch), rv_sin(G.cam_pitch), rv_cos(G.cam_yaw) * rv_cos(G.cam_pitch));
+    /* indoors, with the roof gone, the camera comes in a little and looks
+     * down into the room over the near walls */
+    static float in_k;
+    bool roofed = false;
+    if (ib >= 0)
+        for (int s = 0; s < W.bld[ib].nsec; ++s) if (!W.bld[ib].sec[s].roofless) roofed = true;
+    in_k += ((roofed ? 1.0f : 0.0f) - in_k) * clampf(cam_dt * 3.0f, 0, 1);
+    float pitch = G.cam_pitch + (rv_max(G.cam_pitch, 0.62f) - G.cam_pitch) * in_k;
+    dist = dist + (rv_min(dist, 7.0f) - dist) * in_k;
+    V3 dir = v3(rv_sin(G.cam_yaw) * rv_cos(pitch), rv_sin(pitch), rv_cos(G.cam_yaw) * rv_cos(pitch));
     V3 eye = head + dir * dist;
     if (G.area == AREA_ISLAND) {
         float g = W.T.height(eye.x, eye.z);
@@ -887,6 +936,11 @@ void go_stairs(int h)
     at.y = W.ground(at + v3(0, 1.0f, 0), G.area);
     if (G.area != AREA_ISLAND && to.kind == HS_STAIRS && W.area[G.area].spawn.y != 0 && len(W.area[G.area].spawn) > 0.1f && old == AREA_ISLAND) {
         at = W.area[G.area].spawn;
+    }
+    /* never arrive inside a table or a wall */
+    if (W.blocked(at, 0.34f, G.area)) {
+        V3 c;
+        if (stand_spot(to.pos, to.r + 1.6f, G.area, at, &c, side_of(to.pos, t, G.area))) at = c;
     }
     G.pos = at;
     G.yaw = rv_atan2(f.x, f.z);
@@ -1985,6 +2039,34 @@ V3 target_pos(int h, int n) { return n >= 0 ? G.npc[n].pos : W.hs[h].pos; }
 
 }  // namespace
 
+/* For testing: put the player a step inside the n-th building with rooms,
+ * by its first outer doorway, the camera outside behind them. Returns the
+ * building, or -1. */
+int game_dev_visit(int n)
+{
+    if (!G.active) return -1;
+    int seen = 0;
+    for (int b = 0; b < W.nbld; ++b) {
+        const Building &B = W.bld[b];
+        if (B.area != AREA_ISLAND || B.nsec == 0) continue;
+        if (seen++ != n) continue;
+        V3 in, out;
+        if (!W.outer_doorway(b, B.pos, B.pos, &in, &out)) return -1;
+        V3 dirn = norm(flat(in - out));
+        G.area = AREA_ISLAND;
+        G.pos = in + dirn * 0.8f;
+        G.pos.y = W.ground(G.pos + v3(0, 1.0f, 0), G.area);
+        G.yaw = rv_atan2(dirn.x, dirn.z);
+        G.cam_yaw = G.yaw + RV_PI;
+        G.npath = 0;
+        G.popup = POP_NONE;
+        for (int i = 0; i < W.ndoor; ++i)
+            if (W.door[i].building == b) W.door[i].target = 1;
+        return b;
+    }
+    return -1;
+}
+
 void game_walk_to(V3 p)
 {
     G.go_hs = G.go_npc = G.go_thing = -1;
@@ -1999,9 +2081,13 @@ void game_act(int verb, int h, int n, int thing)
     if (h < 0 && n < 0) return;
     V3 tp = target_pos(h, n);
     float reach = reach_of(h, n);
-    /* things above the head are reached from below */
+    /* things above the head are reached from below; nothing is reached
+     * through a wall (a door is in the wall, so either side will do) */
     float d = dist2d(G.pos, tp);
-    if (d <= reach && rv_fabs(tp.y - G.pos.y) < 4.5f + (h >= 0 && W.hs[h].kind == HS_BOAT ? 3 : 0)) {
+    bool doorlike = h >= 0 && (W.hs[h].kind == HS_DOOR || W.hs[h].kind == HS_BOAT);
+    int tb = n >= 0 ? W.inside(tp + v3(0, 0.3f, 0), G.area, 0) : side_of(tp, h, G.area);
+    bool same_side = doorlike || tb == W.inside(G.pos + v3(0, 0.5f, 0), G.area, 0);
+    if (d <= reach && same_side && rv_fabs(tp.y - G.pos.y) < 4.5f + (h >= 0 && W.hs[h].kind == HS_BOAT ? 3 : 0)) {
         perform(verb, h, n, thing);
         return;
     }
@@ -2013,6 +2099,14 @@ void game_act(int verb, int h, int n, int thing)
         if (e.kind == HS_DOOR || e.kind == HS_CONTAINER || e.kind == HS_FIRE) dir = dot(f, dir) >= 0 ? f : f * -1.0f;
     }
     V3 at = tp + dir * (reach * 0.7f);
+    /* a standing place that is clear and on the thing's side of the walls */
+    if (!doorlike || W.blocked(at, 0.34f, G.area)) {
+        at.y = W.ground(v3(at.x, tp.y + 0.8f, at.z), G.area);
+        if (W.blocked(at, 0.34f, G.area) || W.inside(at + v3(0, 0.5f, 0), G.area, 0) != tb) {
+            V3 c;
+            if (stand_spot(tp, rv_min(reach * 0.8f, reach - 0.3f), G.area, G.pos, &c, tb)) at = c;
+        }
+    }
     game_walk_to(at);
     G.go_hs = h;
     G.go_npc = n;
@@ -2051,6 +2145,19 @@ void move_player(float dt)
         move = norm(fwd * fz + right * fx) * speed;
         if (fz < 0) move = move * 0.6f;    /* stepping back is slower */
     } else if (G.npath > 0 && G.ipath < G.npath) {
+        /* walking to something: stop as soon as it is in reach from this
+         * side of the walls */
+        if (G.go_hs >= 0 || G.go_npc >= 0) {
+            int h = G.go_hs, n = G.go_npc;
+            V3 tp = target_pos(h, n);
+            bool doorlike = h >= 0 && (W.hs[h].kind == HS_DOOR || W.hs[h].kind == HS_BOAT);
+            if (!doorlike && dist2d(G.pos, tp) <= reach_of(h, n) * 0.8f && rv_fabs(tp.y - G.pos.y) < 2.5f) {
+                int tb = n >= 0 ? W.inside(tp + v3(0, 0.3f, 0), G.area, 0) : side_of(tp, h, G.area);
+                if (tb == W.inside(G.pos + v3(0, 0.5f, 0), G.area, 0)) G.npath = 0;
+            }
+        }
+    }
+    if (fx == 0 && fz == 0 && G.npath > 0 && G.ipath < G.npath) {
         V3 t = G.path[G.ipath];
         V3 d = flat(t - G.pos);
         float l = len(d);
@@ -2063,25 +2170,41 @@ void move_player(float dt)
     }
     if (G.npath == 0 && (G.go_hs >= 0 || G.go_npc >= 0)) {
         int h = G.go_hs, n = G.go_npc;
-        float d = dist2d(G.pos, target_pos(h, n));
-        if (d <= reach_of(h, n) + 0.8f) perform(G.go_verb, h, n, G.go_thing);
+        V3 tp = target_pos(h, n);
+        float d = dist2d(G.pos, tp);
+        bool doorlike = h >= 0 && (W.hs[h].kind == HS_DOOR || W.hs[h].kind == HS_BOAT);
+        int tb = n >= 0 ? W.inside(tp + v3(0, 0.3f, 0), G.area, 0) : side_of(tp, h, G.area);
+        bool same_side = doorlike || tb == W.inside(G.pos + v3(0, 0.5f, 0), G.area, 0);
+        if (d <= reach_of(h, n) + 0.8f && same_side) perform(G.go_verb, h, n, G.go_thing);
         else { G.go_hs = G.go_npc = -1; game_message("You cannot find a way there.", UI_DIM); }
     }
     if (len(move) > 0.01f) {
         V3 old = G.pos;
-        V3 np = G.pos + move * dt;
         float g0 = G.pos.y;
-        W.collide(&np, 0.32f, G.area);
-        bool on_floor;
-        float g = W.ground(np + v3(0, 0.6f, 0), G.area, &on_floor);
-        bool steep = G.area == AREA_ISLAND && !on_floor && g - g0 > 0.0f && W.T.slope(np.x, np.z) > 0.6f;
-        if (g - g0 > 0.65f || steep) {
-            np = old;
-            G.stuck += dt;
-        } else {
-            np.y = g;
-            G.stuck = 0;
+        bool on_floor = false;
+        /* the whole step, else slide along whichever way is open (a step
+         * too high or a slope too steep for one way may not be for the
+         * other) */
+        V3 tries[3] = {move, v3(move.x, 0, 0), v3(0, 0, move.z)};
+        V3 np = old;
+        bool ok = false;
+        for (int k = 0; k < 3 && !ok; ++k) {
+            if (k > 0 && rv_fabs(k == 1 ? move.x : move.z) < 0.05f) continue;
+            V3 q = old + tries[k] * dt;
+            W.collide(&q, 0.32f, G.area);
+            bool of;
+            float g = W.ground(q + v3(0, 0.6f, 0), G.area, &of);
+            bool steep = G.area == AREA_ISLAND && !of && g - g0 > 0.0f && W.T.slope(q.x, q.z) > 0.6f;
+            if (g - g0 > 0.65f || steep) continue;
+            q.y = g;
+            np = q;
+            on_floor = of;
+            ok = true;
         }
+        /* walking a path and getting nowhere (a wall, a table): give up */
+        float moved_now = dist2d(old, np);
+        if (moved_now < len(move) * dt * 0.3f) G.stuck += dt;
+        else G.stuck = rv_max(0.0f, G.stuck - dt);
         G.pos = np;
         /* walking to a place faces the way; the keys keep facing the view's
          * way, so A and D step sideways and S steps back */
@@ -2104,7 +2227,7 @@ void move_player(float dt)
                              bio == BIO_SHINGLE ? "step_gravel" : bio == BIO_PATH ? "step_gravel" : bio == BIO_MARSH ? "step_mud" : "step_grass";
             snd_play(fs, G.sneak ? 0.25f : 0.5f, 0, 1);
         }
-        if (G.stuck > 1.0f && G.npath > 0) { G.npath = 0; G.stuck = 0; }
+        if (G.stuck > 1.2f && G.npath > 0) { G.npath = 0; G.stuck = 0; }
     } else if (G.pose.act == ACT_WALK || G.pose.act == ACT_RUN || G.pose.act == ACT_SNEAK) {
         G.pose.act = ACT_IDLE;
         G.pose.t = 0;
@@ -2321,6 +2444,7 @@ void game_update(float dt)
 {
     if (!G.active) return;
     if (dt > 0.1f) dt = 0.1f;
+    cam_dt = dt;
     for (int i = 0; i < G.nmsg;) {
         G.msg[i].t -= dt;
         if (G.msg[i].t <= 0) {
@@ -2431,6 +2555,15 @@ void game_draw(int w, int h)
         L.pcol[0][0] = 1.0f * fl; L.pcol[0][1] = 0.78f * fl; L.pcol[0][2] = 0.45f * fl;
         L.prange[0] = 11.0f;
         L.npoint = 1;
+    } else if (G.area == AREA_ISLAND && g_sky.darkness > 0.25f && W.inside(G.pos + v3(0, 0.5f, 0), G.area) >= 0) {
+        /* indoors after dark without a lamp: a faint fill about the player,
+         * enough to see them and the room's shapes by (the underground
+         * stays as dark as the story wants it) */
+        float k = rv_min(1.0f, (g_sky.darkness - 0.25f) * 2.0f) * 0.55f;
+        L.ppos[0][0] = G.pos.x; L.ppos[0][1] = G.pos.y + 2.2f; L.ppos[0][2] = G.pos.z;
+        L.pcol[0][0] = 0.62f * k; L.pcol[0][1] = 0.64f * k; L.pcol[0][2] = 0.72f * k;
+        L.prange[0] = 6.5f;
+        L.npoint = 1;
     }
     {
         int best[4] = {-1, -1, -1, -1};
@@ -2465,7 +2598,7 @@ void game_draw(int w, int h)
     }
     V3 look = norm(G.cam_at - G.cam_eye);
     int ib = W.inside(G.pos + v3(0, 0.5f, 0), G.area);
-    W.draw(G.cam_eye, look, G.area, g_sky, G.played, ib);
+    W.draw(G.cam_eye, look, G.area, g_sky, G.played, ib, G.pos + v3(0, 1.2f, 0));
     /* things lying about */
     if (!game_dark_here() || G.area == AREA_ISLAND) {
         for (int i = 0; i < W.nhs; ++i) {

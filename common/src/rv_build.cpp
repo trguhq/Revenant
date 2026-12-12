@@ -26,6 +26,15 @@ bool ready;
 const float IN_EXPO = 0.30f;
 const float MID_EXPO = 0.6f;
 
+/* Doorways kept clear (World::way): every door, arch or gap at floor level.
+ * Furniture and outdoor pieces that would stand in one are moved aside. */
+void add_clear(V3 c, V3 n, V3 ax, float hw, int area)
+{
+    if (W->nway >= MAX_WAYS) return;
+    Doorway &k = W->way[W->nway++];
+    k.c = c; k.n = n; k.ax = ax; k.hw = hw; k.area = (u8)area;
+}
+
 /* palettes */
 const u32 STONE_GREY[] = {0x8a8780, 0x7d7a72, 0x96918a, 0x6f6e6a, 0x8c8678};
 const u32 STONE_WARM[] = {0xa39a86, 0x9a8f7c, 0xb0a48c, 0x8f8470};
@@ -316,6 +325,11 @@ int build_section(const SecDesc &d)
         mw.jitter = d.jitter ? 0.06f : 0.0f;
         mw.jseed = (u32)(BI * 17 + si * 5 + i);
         wall_run(mw, m, len, d.h, d.t, d.op[i], d.nop[i], d.ragged, true, B->area);
+        for (int k = 0; k < d.nop[i]; ++k) {
+            const Opening &q = d.op[i][k];
+            if (q.kind == OP_WINDOW || q.y0 > 0.01f) continue;
+            add_clear(m.point(v3(q.t, 0, -d.t * 0.5f)), m.dir(v3(0, 0, 1)), m.dir(v3(1, 0, 0)), q.w * 0.5f, B->area);
+        }
         if (d.ragged <= 0) {
             if ((gx && (i == 1 || i == 3)) || (gz && (i == 0 || i == 2))) {
                 /* the gable end spans the full side: widen it over the corners */
@@ -456,12 +470,97 @@ const char *hs_name_for(int kind)
     return prop_noun(kind);
 }
 
+/* a blocking prop's footprint: half sizes along its own x and z, and
+ * whether it is a box (else a circle of radius hx) */
+bool footprint(int kind, float scale, float *hx, float *hz)
+{
+    const PropInfo &pi = prop_info(kind);
+    for (int i = 0; i < RV_COUNT(BOXY); ++i)
+        if (BOXY[i].kind == kind) { *hx = BOXY[i].w * 0.5f * scale; *hz = BOXY[i].d * 0.5f * scale; return true; }
+    if (pi.flags & PF_SEGMENT) { *hx = 1.0f * scale; *hz = rv_max(pi.radius, 0.15f) * scale; return true; }
+    *hx = *hz = pi.radius * scale;
+    return false;
+}
+
+/* how far the footprint reaches along world direction u */
+float reach_along(int kind, float scale, float wy, V3 u)
+{
+    float hx, hz;
+    if (!footprint(kind, scale, &hx, &hz)) return hx;
+    float c = rv_cos(wy), s = rv_sin(wy);
+    return hx * rv_fabs(c * u.x - s * u.z) + hz * rv_fabs(s * u.x + c * u.z);
+}
+
+/* the collider for a blocking prop at world point wp */
+void prop_collider(int kind, V3 wp, float wy, float scale, int area)
+{
+    const PropInfo &pi = prop_info(kind);
+    if (!(pi.flags & PF_BLOCK)) return;
+    float hx, hz;
+    float top = wp.y + rv_max(0.5f, pi.height * scale);
+    if (footprint(kind, scale, &hx, &hz)) W->add_box(wp, hx, hz, wy, wp.y - 1, top, area);
+    else W->add_circle(wp, hx, wp.y - 1, top, area);
+}
+
+/* Moves a blocking prop at building-local x, z out of any doorway: along
+ * the wall or further from it, whichever is less, so long as it stays on
+ * the same side (indoors stays indoors). */
+void keep_clear(int kind, float *x, float *z, float y, float yaw, float scale, int area)
+{
+    const PropInfo &pi = prop_info(kind);
+    if (!(pi.flags & PF_BLOCK) || (pi.flags & PF_WALL) || W->nway == 0) return;
+    float wy = BYAW + yaw;
+    M4 inv;
+    if (!BM.invert(inv)) return;
+    for (int pass = 0; pass < 3; ++pass) {
+        bool moved = false;
+        for (int i = 0; i < W->nway; ++i) {
+            const Doorway &k = W->way[i];
+            if (k.area != area) continue;
+            V3 wp = wpt(*x, y, *z);
+            if (rv_fabs(wp.y - k.c.y) > 1.5f) continue;
+            float dx = wp.x - k.c.x, dz = wp.z - k.c.z;
+            float dn = dx * k.n.x + dz * k.n.z, da = dx * k.ax.x + dz * k.ax.z;
+            float lim_n = 2.0f + reach_along(kind, scale, wy, k.n);
+            float lim_a = k.hw + 0.4f + reach_along(kind, scale, wy, k.ax);
+            if (rv_fabs(dn) >= lim_n || rv_fabs(da) >= lim_a) continue;
+            bool was_in = W->inside(wp, area, 0) >= 0;
+            /* candidates, smallest move first */
+            V3 cand[3];
+            float mv[3];
+            mv[0] = da >= 0 ? lim_a - da : -lim_a - da;
+            mv[1] = dn >= 0 ? lim_n - dn : -lim_n - dn;
+            mv[2] = da >= 0 ? -lim_a - da : lim_a - da;
+            cand[0] = wp + k.ax * mv[0];
+            cand[1] = wp + k.n * mv[1];
+            cand[2] = wp + k.ax * mv[2];
+            int order[3] = {0, 1, 2};
+            if (rv_fabs(mv[1]) < rv_fabs(mv[0])) { order[0] = 1; order[1] = 0; }
+            for (int o = 0; o < 3; ++o) {
+                int c = order[o];
+                V3 dir = c == 1 ? k.n * (mv[1] < 0 ? -1.0f : 1.0f) : k.ax * (mv[c] < 0 ? -1.0f : 1.0f);
+                float ext = reach_along(kind, scale, wy, dir);
+                bool now_in = W->inside(cand[c] + dir * ext, area, 0) >= 0 && W->inside(cand[c], area, 0) >= 0;
+                if (!was_in) now_in = W->inside(cand[c], area, 0) >= 0 || W->inside(cand[c] - dir * ext, area, 0) >= 0;
+                if (now_in != was_in) continue;
+                V3 l = inv.point(cand[c]);
+                *x = l.x;
+                *z = l.z;
+                moved = true;
+                break;
+            }
+        }
+        if (!moved) break;
+    }
+}
+
 /* Furnish: a prop at building-local x, z, turned by yaw. Adds a collider and,
  * if hk is not HS_NONE, a hotspot (returned). */
 int furn(MB &b, int kind, float x, float z, float yaw, float scale, int hk, const char *sub = 0, float y = 0)
 {
     if (kind < 0 || kind >= P_COUNT) return -1;
     const PropInfo &pi = prop_info(kind);
+    keep_clear(kind, &x, &z, y, yaw, scale, B ? (int)B->area : CUR_AREA);
     u32 seed = rv_hash3((u32)BI, (u32)(int)(x * 10), (u32)(int)(z * 10)) ^ W->seed;
     b.push();
     b.translate(x, y, z);
@@ -470,16 +569,7 @@ int furn(MB &b, int kind, float x, float z, float yaw, float scale, int hk, cons
     b.pop();
     V3 wp = wpt(x, y, z);
     float wy = BYAW + yaw;
-    if (pi.flags & PF_BLOCK) {
-        bool boxy = false;
-        for (int i = 0; i < RV_COUNT(BOXY); ++i)
-            if (BOXY[i].kind == kind) {
-                W->add_box(wp, BOXY[i].w * 0.5f * scale, BOXY[i].d * 0.5f * scale, wy, wp.y - 1, wp.y + pi.height * scale, B ? (int)B->area : CUR_AREA);
-                boxy = true;
-                break;
-            }
-        if (!boxy) W->add_circle(wp, pi.radius * scale, wp.y - 1, wp.y + pi.height * scale, B ? (int)B->area : CUR_AREA);
-    }
+    prop_collider(kind, wp, wy, scale, B ? (int)B->area : CUR_AREA);
     if (pi.flags & PF_LIGHT) {
         u32 lc = kind == P_FIREPLACE || kind == P_STOVE ? 0xff8a3a : 0xffc070;
         float range = kind == P_FIREPLACE ? 9.0f : kind == P_LAMP_POST ? 12.0f : 6.0f;
@@ -515,11 +605,14 @@ int spot(float x, float y, float z, float r, const char *spot_id, const char *na
 /* ---- outdoor pieces that are not buildings ---- */
 
 /* a prop on the island baked into the flora chunks, at building-local x, z */
-void outdoor(int kind, float x, float z, float yaw, float scale)
+V3 outdoor(int kind, float x, float z, float yaw, float scale)
 {
+    keep_clear(kind, &x, &z, 0, yaw, scale, AREA_ISLAND);
     V3 wp = wpt(x, 0, z);
     wp.y = W->T.height(wp.x, wp.z);
     W->add_prop(kind, wp, BYAW + yaw, scale, AREA_ISLAND, rv_hash3(W->seed, (u32)(int)(wp.x * 7), (u32)(int)(wp.z * 7)));
+    prop_collider(kind, wp, BYAW + yaw, scale, AREA_ISLAND);
+    return wp;
 }
 
 /* an outdoor hotspot at building-local x, z on the ground */
@@ -702,12 +795,12 @@ void build_cottage(int kind, V3 pos, float yaw)
     s.roof_col = hermit ? 0x4f5a34 : thatch ? PICK(THATCH) : PICK(SLATE);
     s.floor_col = hermit || witch ? 0x4a4036 : 0x6b5a46;
     float door_t = mid(s, 0, witch ? 0.6f : -w * 0.18f);
-    sec_open(s, 0, door_t, 0.95f, 0, 2.0f, OP_DOOR);
+    sec_open(s, 0, door_t, 1.15f, 0, 2.0f, OP_DOOR);
     if (!hermit) sec_open(s, 0, mid(s, 0, w * 0.22f), 0.8f, 0.95f, 1.85f, OP_WINDOW);
     sec_open(s, 1, mid(s, 1, 0), 0.7f, 1.0f, 1.8f, OP_WINDOW);
     if (!fisher) sec_open(s, 2, mid(s, 2, 0.5f), 0.7f, 1.0f, 1.8f, OP_WINDOW);
     int si = build_section(s);
-    add_door(s, si, 0, door_t, 0.95f, 2.0f, witch ? 0x3a3024 : PICK(TIMBER));
+    add_door(s, si, 0, door_t, 1.15f, 2.0f, witch ? 0x3a3024 : PICK(TIMBER));
     set_entry(side_point(s, si, 0, door_t, 0), BYAW);
     /* chimney on the left gable */
     if (!fisher) {
@@ -993,11 +1086,19 @@ void build_mausoleum(V3 pos, float yaw)
     mo.jitter = 0.04f;
     mo.box(-w * 0.5f - 0.6f, -plinth - 0.6f, -d * 0.5f - 0.6f, w * 0.5f + 0.6f, 0, d * 0.5f + 2.4f);
     mo.jitter = 0;
-    for (int i = 0; i < 3; ++i) {
-        float sy = -plinth + plinth * (i + 1) / 3.0f, sz = d * 0.5f + 2.4f + 0.45f * (3 - i);
-        mo.box(-1.4f, -plinth - 0.6f, d * 0.5f + 2.4f, 1.4f, sy, sz);
-        V3 fc = wpt(0, 0, sz - 0.22f);
-        W->add_floor(v3(fc.x, pos.y + sy, fc.z), 1.4f, 0.23f, BYAW, AREA_ISLAND, BI, -1);
+    /* steps from the ground at their foot up to the top of the plinth, never
+     * more than 0.3 m each */
+    {
+        V3 foot = wpt(0, 0, d * 0.5f + 2.4f + 0.45f * 3 + 0.3f);
+        float gy = rv_min(-0.3f, W->T.height(foot.x, foot.z) - (pos.y + plinth));   /* below the floor */
+        int n = rv_clamp((int)(-gy / 0.3f) + 1, 3, 8);
+        for (int i = 0; i < n; ++i) {
+            float sy = i + 1 == n ? 0.0f : gy * (1.0f - (i + 1) / (float)n);
+            float sz = d * 0.5f + 2.4f + 0.45f * (n - i);
+            mo.box(-1.4f, -plinth - 0.6f, d * 0.5f + 2.4f, 1.4f, sy, sz);
+            V3 fc = wpt(0, 0, sz - 0.22f);
+            W->add_floor(v3(fc.x, pos.y + plinth + sy, fc.z), 1.4f, 0.23f, BYAW, AREA_ISLAND, BI, -1);
+        }
     }
     V3 pc = wpt(0, 0, 0.9f);
     W->add_floor(v3(pc.x, pos.y + plinth, pc.z), w * 0.5f + 0.6f, d * 0.5f + 1.5f, BYAW, AREA_ISLAND, BI, -1);
@@ -1016,10 +1117,11 @@ void build_mausoleum(V3 pos, float yaw)
     set_entry(wpt(0, 0, d * 0.5f + 4.0f), BYAW);
     /* the portico: four columns and a pediment */
     for (int i = 0; i < 4; ++i) {
-        float cx = -w * 0.5f + 0.35f + i * (w - 0.7f) / 3.0f;
+        /* a wide space between the middle pair, in front of the door */
+        float cx = (i < 2 ? -1.0f : 1.0f) * ((i == 0 || i == 3) ? w * 0.5f - 0.35f : 1.05f);
         column(mo, cx, d * 0.5f + 1.7f, h, 0.22f, stone);
         V3 c0 = wpt(cx, 0, d * 0.5f + 1.7f);
-        W->add_circle(c0, 0.3f, c0.y - 1, c0.y + h, AREA_ISLAND);
+        W->add_circle(c0, 0.26f, c0.y - 1, c0.y + h, AREA_ISLAND);
     }
     mo.hex(stone);
     mo.box(-w * 0.5f - 0.1f, h, d * 0.5f, w * 0.5f + 0.1f, h + 0.35f, d * 0.5f + 2.1f);
@@ -1188,10 +1290,10 @@ void build_boathouse(V3 pos, float yaw)
     s.jitter = false;
     sec_open(s, 0, mid(s, 0, 0), 4.2f, 0, 2.8f, OP_GAP);
     float door_t = mid(s, 2, 0);
-    sec_open(s, 2, door_t, 1.0f, 0, 2.0f, OP_DOOR);
+    sec_open(s, 2, door_t, 1.15f, 0, 2.0f, OP_DOOR);
     sec_open(s, 1, mid(s, 1, 0), 0.8f, 1.1f, 1.9f, OP_WINDOW);
     int si = build_section(s);
-    add_door(s, si, 2, door_t, 1.0f, 2.0f, 0x3a3024);
+    add_door(s, si, 2, door_t, 1.15f, 2.0f, 0x3a3024);
     set_entry(side_point(s, si, 2, door_t, 0), BYAW + RV_PI);
     bool row = W->escape && rv_streq(W->escape, "rowboat");
     int b = furn(mi, P_ROWBOAT, 0, 0.8f, 0, 1, row ? HS_NONE : HS_SPOT, row ? 0 : "boat_hull");
@@ -1486,11 +1588,11 @@ void build_lighthouse(V3 pos, float yaw)
     s.roof_h = 2.0f;
     s.roof_col = PICK(SLATE);
     float door_t = mid(s, 0, -1.0f);
-    sec_open(s, 0, door_t, 0.95f, 0, 2.0f, OP_DOOR);
+    sec_open(s, 0, door_t, 1.15f, 0, 2.0f, OP_DOOR);
     sec_open(s, 0, mid(s, 0, 1.4f), 0.8f, 0.95f, 1.85f, OP_WINDOW);
     sec_open(s, 1, mid(s, 1, 0), 0.8f, 0.95f, 1.85f, OP_WINDOW);
     int si = build_section(s);
-    add_door(s, si, 0, door_t, 0.95f, 2.0f, 0x2a3a4a);
+    add_door(s, si, 0, door_t, 1.15f, 2.0f, 0x2a3a4a);
     chimney(mo, 6.0f + 3.0f, -0.5f, 2.6f + 2.0f + 0.4f, 0xc8c4ba);
     furn(mi, P_BED, 7.6f, -1.5f, RV_PI * 0.5f, 0.9f, HS_SPOT, "mattress");
     furn(mi, P_DESK, 4.4f, -2.1f, 0, 0.9f, HS_CONTAINER, "desk");
@@ -1804,11 +1906,8 @@ void build_cemetery(V3 pos, float yaw)
             x += R->f(-0.4f, 0.4f);
             z += R->f(-0.3f, 0.3f);
             float yw = RV_PI + R->f(-0.12f, 0.12f);
-            outdoor(k, x, z, yw, R->f(0.9f, 1.1f));
+            V3 wp = outdoor(k, x, z, yw, R->f(0.9f, 1.1f));
             const PropInfo &pi = prop_info(k);
-            V3 wp = wpt(x, 0, z);
-            wp.y = W->T.height(wp.x, wp.z);
-            if (pi.flags & PF_BLOCK) W->add_circle(wp, pi.radius, wp.y - 1, wp.y + pi.height, AREA_ISLAND);
             int h = W->add_hotspot(HS_GRAVE, wp + v3(0, rv_max(0.5f, pi.height) * 0.5f, 0), rv_max(0.6f, pi.radius + 0.2f),
                                    rv_max(1.0f, pi.height + 0.3f), prop_noun(k), PL, AREA_ISLAND);
             if (h >= 0) {
@@ -1823,8 +1922,6 @@ void build_cemetery(V3 pos, float yaw)
             }
         }
     outdoor(P_YEW, -w * 0.5f + 2.5f, -d * 0.5f + 2.5f, R->f(0, 6), 1.1f);
-    V3 yp = wpt(-w * 0.5f + 2.5f, 0, -d * 0.5f + 2.5f);
-    W->add_circle(yp, 0.8f, yp.y - 1, yp.y + 8, AREA_ISLAND);
     outdoor(P_BENCH, w * 0.5f - 2.0f, d * 0.5f - 1.4f, RV_PI, 1.0f);
     if (R->chance(0.5f)) outdoor(P_LAMP_POST, 2.0f, d * 0.5f + 0.8f, 0, 1.0f);
     end_building(rv_max(w, d) * 0.6f + 2);
@@ -1843,9 +1940,6 @@ void build_garden(V3 pos, float yaw)
             else if (side == 2) { x = t; z = -hS; yw = 0; }
             else { x = -hS; z = t; yw = RV_PI * 0.5f; }
             outdoor(P_HEDGE, x, z, yw, 1.0f);
-            V3 wp = wpt(x, 0, z);
-            wp.y = W->T.height(wp.x, wp.z);
-            W->add_box(wp, 1.0f, 0.45f, BYAW + yw, wp.y - 1, wp.y + 2, AREA_ISLAND);
         }
     furn(mo, P_FOUNTAIN, 0, 0, 0, 1, HS_WATER, "fountain");
     for (int i = 0; i < 4; ++i) {

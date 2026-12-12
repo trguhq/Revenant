@@ -10,9 +10,21 @@
  *                                                              needs -DWITH_CHAR
  *       a person posed by char_draw ("-" to choose; time is the walk phase for
  *       walk, run and sneak, else seconds); drawn to one scale, feet at the bottom
- *   options before the mode: -dN  build people at detail N (0..3); -cN  cells of N pixels;
- *       -zY,R  frame posed people about height Y with radius R (a close look);
- *       -yA  turn the view by A radians (default -0.6); -pA  look down at A radians (0.35)
+ *   tools/meshview animal out.png kind[:variant[:act[:time[:look[:look_up]]]]] ...
+ *                                                              needs -DWITH_ANIMAL
+ *       an animal posed by animal_draw. kind "all" is every kind; variant "-" (or
+ *       none given) is every variant; act "all" is every act (stand walk run fly
+ *       glide peck graze sit lie wash hiss call swim hang). time is seconds into
+ *       the act, and its fraction is the stride or wingbeat phase. Each kind is
+ *       drawn to its own scale, the same in every cell; a grey floor is at the
+ *       feet, blue water at the surface for swim (and a swan's hiss), none in
+ *       flight.
+ *       e.g. meshview animal a.png all:-:walk:0.25     every kind walking
+ *            meshview animal c.png cat:0:all:2         the cat in every act
+ *   options before the mode: -dN  build people and animals at detail N (0..3);
+ *       -cN  cells of N pixels; -zY,R  frame posed people about height Y with radius
+ *       R (a close look); -yA  turn the view by A radians (default -0.6);
+ *       -pA  look down at A radians (0.35); -bRRGGBB  the background colour
  *
  * Run from the repository root (it reads common/data/manifest.txt).
  * GPL-3.0-or-later; see LICENSE.
@@ -30,6 +42,9 @@
 #endif
 #ifdef WITH_CHAR
 #include "../common/src/rv_char.h"
+#endif
+#ifdef WITH_ANIMAL
+#include "../common/src/rv_animal.h"
 #endif
 
 /* ---- the platform, captured ---- */
@@ -56,16 +71,20 @@ void plat_viewport(int, int, int, int) {}
 void plat_clear(float, float, float, int, int) {}
 void plat_camera(const float *, const float *) {}
 void plat_lights(const RvLights *) {}
-/* plat_draw calls are captured while posed people are drawn */
+/* plat_draw calls are captured while posed people and animals are drawn */
 static int cap_mesh[64];
 static float cap_model[64][16];
+static int cap_flags[64];
+static float cap_tint[64][4];
 static int ncap;
 static bool capturing;
-void plat_draw(int mesh, const float *model, int, const float *)
+void plat_draw(int mesh, const float *model, int flags, const float *tint)
 {
     if (!capturing || ncap >= 64) return;
     cap_mesh[ncap] = mesh;
     for (int i = 0; i < 16; ++i) cap_model[ncap][i] = model ? model[i] : (i % 5 == 0 ? 1.0f : 0.0f);
+    cap_flags[ncap] = flags;
+    for (int i = 0; i < 4; ++i) cap_tint[ncap][i] = tint ? tint[i] : 1.0f;
     ++ncap;
 }
 void plat_draw_dyn(const RvVert *, int, const u16 *, int, int) {}
@@ -88,7 +107,7 @@ static int W, H;
 static unsigned char *img;
 static float *zb;
 
-struct Tri { float x[3], y[3], z[3]; float r, g, b, a; };
+struct Tri { float x[3], y[3], z[3]; float r, g, b, a; bool blend, add; };
 
 static void raster(const Tri &t, int ox, int oy)
 {
@@ -110,15 +129,26 @@ static void raster(const Tri &t, int ox, int oy)
             float &zz = zb[gy * W + gx];
             if (z >= zz) continue;
             unsigned char *p = img + (gy * W + gx) * 3;
-            if (t.a >= 0.99f) zz = z;
+            if (t.add) {   /* added light: a glow */
+                p[0] = (unsigned char)fminf(255, p[0] + 255 * fminf(1, t.r) * t.a);
+                p[1] = (unsigned char)fminf(255, p[1] + 255 * fminf(1, t.g) * t.a);
+                p[2] = (unsigned char)fminf(255, p[2] + 255 * fminf(1, t.b) * t.a);
+                continue;
+            }
+            if (t.a >= 0.99f && !t.blend) zz = z;
             p[0] = (unsigned char)(p[0] * (1 - t.a) + 255 * fminf(1, t.r) * t.a);
             p[1] = (unsigned char)(p[1] * (1 - t.a) + 255 * fminf(1, t.g) * t.a);
             p[2] = (unsigned char)(p[2] * (1 - t.a) + 255 * fminf(1, t.b) * t.a);
         }
 }
 
-/* Render the triangles of meshes [first, last) with model matrices into cell c. */
-struct Inst { int mesh; M4 m; };
+/* Render the triangles of meshes [first, last) with model matrices into cell c,
+ * with the draw flags and tint they were drawn with, if any (as the game's
+ * shader does: the tint multiplies the lit colour and its alpha; RV_UNLIT,
+ * RV_BLEND, RV_ADDITIVE and RV_TWOSIDED are honoured). */
+struct Inst { int mesh; M4 m; int flags; float tint[4]; };
+static bool frame_given;                           /* a centre and radius chosen for this cell */
+static V3 frame_c; static float frame_rad;
 static bool fixed_frame;   /* one scale for every cell (people side by side) */
 static float frame_y = 1.08f, frame_r = 1.35f;   /* -zY,R sets them */
 static float view_yaw = -0.6f;                    /* -yA turns the view */
@@ -139,6 +169,7 @@ static void render_cell(int cell, const Inst *in, int n, int cols, float yaw, in
     V3 c = (lo + hi) * 0.5f;
     float rad = len(hi - lo) * 0.5f + 1e-3f;
     if (fixed_frame) { c = v3(0, frame_y, 0); rad = frame_r; }
+    if (frame_given) { c = frame_c; rad = frame_rad; }
     M4 view = M4::rot_x(view_pitch) * M4::rot_y(yaw);
     V3 light = norm(v3(-0.4f, 0.75f, 0.55f));
     for (int k = 0; k < n; ++k) {
@@ -161,12 +192,16 @@ static void render_cell(int cell, const Inst *in, int n, int cols, float yaw, in
             V3 fn = cross(wp[1] - wp[0], wp[2] - wp[0]);
             /* screen winding: counter-clockwise front means negative area with y down */
             float area = (t.x[1] - t.x[0]) * (t.y[2] - t.y[0]) - (t.x[2] - t.x[0]) * (t.y[1] - t.y[0]);
-            ++*tris;
+            if (!(in[k].flags & 0x10000)) ++*tris;   /* not the floor */
             if (len(fn) > 1e-9f && dot(norm(fn), nsum) < 0) ++*backfaces;   /* winding disagrees with normals */
-            if (area > 0) continue;   /* culled, like the game */
+            if (area > 0 && !(in[k].flags & RV_TWOSIDED)) continue;   /* culled, like the game */
             V3 nn = len(nsum) > 1e-6f ? norm(nsum) : v3(0, 1, 0);
-            float l = 0.45f + 0.65f * fmaxf(0, dot(nn, light));
-            t.r = nr / 3 * l; t.g = ng / 3 * l; t.b = nb / 3 * l; t.a = na / 3;
+            float l = (in[k].flags & RV_UNLIT) ? 1.0f : 0.45f + 0.65f * fmaxf(0, dot(nn, light));
+            static const float none[4] = { 1, 1, 1, 1 };
+            const float *tn = in[k].tint[3] > 0 ? in[k].tint : none;
+            t.r = nr / 3 * l * tn[0]; t.g = ng / 3 * l * tn[1]; t.b = nb / 3 * l * tn[2]; t.a = na / 3 * tn[3];
+            t.blend = (in[k].flags & (RV_BLEND | RV_ADDITIVE)) != 0;
+            t.add = (in[k].flags & RV_ADDITIVE) != 0;
             raster(t, ox, oy);
         }
     }
@@ -256,19 +291,102 @@ static int part_tris(const CharModel &cm, int p)
 }
 #endif
 
+#ifdef WITH_ANIMAL
+static const char *const ANIMAL_ACTS[AA_COUNT] = { "stand", "walk", "run", "fly", "glide", "peck", "graze",
+                                                   "sit", "lie", "wash", "hiss", "call", "swim", "hang" };
+struct ACell { int kind, var, act; float t, look, look_up; };
+static ACell acells[512];
+static char alabels[512][64];
+static bool ghostly;      /* -g: the grim as the game draws it, dark and translucent */
+static bool show_mouth;   /* -m: a yellow marker where animal_mouth puts a carried thing */
+static int animal_act_by_name(const char *s)
+{
+    for (int i = 0; i < AA_COUNT; ++i) if (strcmp(s, ANIMAL_ACTS[i]) == 0) return i;
+    return -1;
+}
+/* kind[:variant[:act[:time[:look[:look_up]]]]], kind "all", variant "-", act "all" */
+static int expand_animals(char **specs, int nspec, const char **ids)
+{
+    int n = 0;
+    for (int s = 0; s < nspec; ++s) {
+        char buf[160]; strncpy(buf, specs[s], sizeof buf - 1); buf[sizeof buf - 1] = 0;
+        const char *fld[6] = { "all", "-", "stand", "1", "0", "0" };
+        int nf = 0; char *q = buf; fld[nf++] = q;
+        for (; *q && nf < 6; ++q) if (*q == ':') { *q = 0; fld[nf++] = q + 1; }
+        int k0 = 0, k1 = AN_COUNT - 1;
+        if (strcmp(fld[0], "all")) {
+            k0 = k1 = animal_by_name(fld[0]);
+            if (k0 < 0) { fprintf(stderr, "no animal %s\n", fld[0]); continue; }
+        }
+        int a0 = 0, a1 = AA_COUNT - 1;
+        if (strcmp(fld[2], "all")) {
+            a0 = a1 = animal_act_by_name(fld[2]);
+            if (a0 < 0) { fprintf(stderr, "no act %s\n", fld[2]); continue; }
+        }
+        for (int k = k0; k <= k1; ++k) {
+            int v0 = 0, v1 = animal_variants(k) - 1;
+            if (strcmp(fld[1], "-")) v0 = v1 = atoi(fld[1]) % animal_variants(k);
+            for (int v = v0; v <= v1; ++v)
+                for (int a = a0; a <= a1 && n < 512; ++a) {
+                    ACell &c = acells[n];
+                    c.kind = k; c.var = v; c.act = a;
+                    c.t = (float)atof(fld[3]); c.look = (float)atof(fld[4]); c.look_up = (float)atof(fld[5]);
+                    snprintf(alabels[n], sizeof alabels[n], "%s:%d:%s:%g", animal_name(k), v, ANIMAL_ACTS[a], c.t);
+                    ids[n] = alabels[n];
+                    ++n;
+                }
+        }
+    }
+    return n;
+}
+/* a flat quad at y, of half size r about c, as an uploaded mesh */
+static int flat_mesh(V3 c, float y, float r, u8 cr, u8 cg, u8 cb, u8 ca)
+{
+    RvVert v[4]; u16 idx[6] = { 0, 1, 2, 0, 2, 3 };
+    const float xz[4][2] = { { -1, -1 }, { -1, 1 }, { 1, 1 }, { 1, -1 } };
+    for (int i = 0; i < 4; ++i) {
+        v[i].x = c.x + xz[i][0] * r; v[i].y = y; v[i].z = c.z + xz[i][1] * r;
+        v[i].r = cr; v[i].g = cg; v[i].b = cb; v[i].a = ca; v[i].nx = 0; v[i].ny = 127; v[i].nz = 0; v[i].e = 255;
+    }
+    return plat_mesh_create(v, 4, idx, 6);
+}
+static void inst_plain(Inst &in, int mesh, const M4 &m)
+{
+    in.mesh = mesh; in.m = m; in.flags = 0;
+    in.tint[0] = in.tint[1] = in.tint[2] = in.tint[3] = 1.0f;
+}
+/* a little box, for the mouth marker */
+static int box_mesh(float h)
+{
+    MB b; b.init(&g_perm, 64, 64); b.hex(0xffe020); b.box(-h, -h, -h, h, h, h);
+    return plat_mesh_create(b.v, b.nv, b.idx, b.ni);
+}
+#endif
+
 int main(int argc, char **argv)
 {
-    while (argc > 1 && argv[1][0] == '-' && (argv[1][1] == 'd' || argv[1][1] == 'c' || argv[1][1] == 'z' || argv[1][1] == 'y' || argv[1][1] == 'p')) {
+    int detail = 2;
+    unsigned char bg[3] = { 46, 52, 60 };
+    while (argc > 1 && argv[1][0] == '-' && argv[1][1] && strchr("dczypbgm", argv[1][1])) {
+        if (argv[1][1] == 'd') detail = atoi(argv[1] + 2);
+        if (argv[1][1] == 'b') {
+            unsigned v = (unsigned)strtoul(argv[1] + 2, 0, 16);
+            bg[0] = (unsigned char)(v >> 16); bg[1] = (unsigned char)(v >> 8); bg[2] = (unsigned char)v;
+        }
+#ifdef WITH_ANIMAL
+        if (argv[1][1] == 'g') ghostly = true;
+        if (argv[1][1] == 'm') show_mouth = true;
+#endif
         if (argv[1][1] == 'y') view_yaw = (float)atof(argv[1] + 2);
         else if (argv[1][1] == 'p') view_pitch = (float)atof(argv[1] + 2);
         else if (argv[1][1] == 'c') CELL = atoi(argv[1] + 2) > 32 ? atoi(argv[1] + 2) : 256;
         else if (argv[1][1] == 'z') { const char *c = strchr(argv[1], ','); frame_y = (float)atof(argv[1] + 2); if (c) frame_r = (float)atof(c + 1); }
 #ifdef WITH_CHAR
-        else char_set_detail(atoi(argv[1] + 2));
+        else if (argv[1][1] == 'd') char_set_detail(atoi(argv[1] + 2));
 #endif
         ++argv; --argc;
     }
-    if (argc < 4) { fprintf(stderr, "usage: meshview [-dN] model|prop|char|pose out.png ids...\n"); return 1; }
+    if (argc < 4) { fprintf(stderr, "usage: meshview [-dN] model|prop|char|pose|animal out.png ids...\n"); return 1; }
     g_perm.init(64u << 20, "perm"); g_world.init(64u << 20, "world"); g_frame.init(16u << 20, "frame");
     db_init();
     load_data();
@@ -282,16 +400,20 @@ int main(int argc, char **argv)
 #ifdef WITH_PROPS
     else if (all && strcmp(mode, "prop") == 0) { for (int i = 0; i < P_COUNT && nid < 512; ++i) ids[nid++] = prop_info(i).name; }
 #endif
+#ifdef WITH_ANIMAL
+    else if (strcmp(mode, "animal") == 0) { animals_build(detail); nid = expand_animals(argv + 3, argc - 3, ids); }
+#endif
     else for (int i = 3; i < argc && nid < 512; ++i) ids[nid++] = argv[i];
     if (!nid) { fprintf(stderr, "nothing to draw\n"); return 1; }
     int cols = nid < 6 ? nid : 6, rows = (nid + cols - 1) / cols;
     W = cols * CELL; H = rows * CELL;
     img = (unsigned char *)malloc((size_t)W * H * 3);
     zb = (float *)malloc(sizeof(float) * W * H);
-    for (int i = 0; i < W * H; ++i) { zb[i] = 1e30f; img[i * 3] = 46; img[i * 3 + 1] = 52; img[i * 3 + 2] = 60; }
+    for (int i = 0; i < W * H; ++i) { zb[i] = 1e30f; img[i * 3] = bg[0]; img[i * 3 + 1] = bg[1]; img[i * 3 + 2] = bg[2]; }
     for (int k = 0; k < nid; ++k) {
         int first = nmeshes;
         Inst inst[64]; int ni = 0;
+        memset(inst, 0, sizeof inst);   /* no flags, no tint */
         if (strcmp(mode, "model") == 0) {
             Model *m = model_get(ids[k]);
             for (int i = 0; i < m->g.n; ++i) { inst[ni].mesh = m->g.h[i]; inst[ni].m = M4::identity(); ++ni; }
@@ -340,6 +462,55 @@ int main(int argc, char **argv)
                     beard_name(lk.beard), lk.spectacles ? " spectacles" : "", lk.height, cm.height,
                     part_tris(cm, PART_BODY), part_tris(cm, PART_HEAD), part_tris(cm, PART_ARM_L) + part_tris(cm, PART_ARM_R),
                     part_tris(cm, PART_LEG_L) + part_tris(cm, PART_LEG_R));
+        }
+#endif
+#ifdef WITH_ANIMAL
+        else if (strcmp(mode, "animal") == 0) {
+            const ACell &c = acells[k];
+            AnimalPose po;
+            po.act = c.act; po.t = c.t; po.phase = c.t - floorf(c.t); po.look = c.look; po.look_up = c.look_up;
+            float tint[4] = { 0.42f, 0.4f, 0.46f, 0.78f };
+            bool ghost = ghostly && c.kind == AN_GRIM;
+            capturing = true; ncap = 0;
+            animal_draw(c.kind, c.var, M4::identity(), po, ghost ? RV_BLEND : 0, ghost ? tint : 0);
+            capturing = false;
+            int tris = 0;
+            for (int i = 0; i < ncap && ni < 60; ++i) {
+                Inst &in = inst[ni++];
+                in.mesh = cap_mesh[i]; memcpy(in.m.m, cap_model[i], sizeof cap_model[i]);
+                in.flags = cap_flags[i]; memcpy(in.tint, cap_tint[i], sizeof in.tint);
+                tris += meshes[cap_mesh[i]].ni / 3;
+            }
+            /* one scale for a kind, centred on what is drawn */
+            V3 lo = v3(1e9f, 1e9f, 1e9f), hi = v3(-1e9f, -1e9f, -1e9f);
+            for (int q = 0; q < ni; ++q) {
+                HostMesh &h = meshes[inst[q].mesh];
+                for (int i = 0; i < h.nv; ++i) {
+                    V3 p = inst[q].m.point(v3(h.v[i].x, h.v[i].y, h.v[i].z));
+                    lo.x = fminf(lo.x, p.x); lo.y = fminf(lo.y, p.y); lo.z = fminf(lo.z, p.z);
+                    hi.x = fmaxf(hi.x, p.x); hi.y = fmaxf(hi.y, p.y); hi.z = fmaxf(hi.z, p.z);
+                }
+            }
+            frame_given = true;
+            frame_c = (lo + hi) * 0.5f;
+            frame_rad = 0.62f * fmaxf(animal_length(c.kind), animal_height(c.kind)) + 0.03f;
+            bool air = c.act == AA_FLY || c.act == AA_GLIDE || c.kind == AN_BAT;   /* a bat flies or hangs */
+            if (show_mouth) {
+                inst_plain(inst[ni], box_mesh(0.012f * animal_length(c.kind) / 0.5f + 0.004f), animal_mouth(c.kind, M4::identity(), po));
+                inst[ni].flags = 0x10000; ++ni;
+            }
+            if (c.act == AA_SWIM || (c.kind == AN_SWAN && c.act == AA_HISS)) {   /* a swan hisses afloat */
+                inst_plain(inst[ni], flat_mesh(frame_c, 0.0f, frame_rad * 1.6f, 60, 110, 170, 140), M4::identity());
+                inst[ni].flags = 0x10000 | RV_BLEND; ++ni;
+            } else if (!air) {
+                /* the floor goes first, so a part under it is hidden as in the game */
+                for (int q = ni; q > 0; --q) inst[q] = inst[q - 1];
+                inst_plain(inst[0], flat_mesh(frame_c, 0.0f, frame_rad * 1.6f, 92, 96, 88, 255), M4::identity());
+                inst[0].flags = 0x10000; ++ni;
+            }
+            fprintf(stderr, "%-22s %d draws, %d triangles, mouth at %.3f %.3f %.3f\n", ids[k], ncap, tris,
+                    animal_mouth(c.kind, M4::identity(), po).m[12], animal_mouth(c.kind, M4::identity(), po).m[13],
+                    animal_mouth(c.kind, M4::identity(), po).m[14]);
         }
 #endif
         else { fprintf(stderr, "unknown mode %s\n", mode); return 1; }

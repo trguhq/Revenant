@@ -67,7 +67,9 @@ workflow in `.github/workflows/pages.yml`).
   beneath it and no label. A quest tracker you can hide with T, where the ?
   beside each line gives three hints, each plainer than the last. An
   inventory bar of turning 3D models, where you examine, use and combine
-  things. A map (M), and a menu with New, Load, Save, Character, Settings,
+  things, and windows for everything you carry (I) and for your character
+  (C), with the clothes you came in, a weapon in hand, a light that can be
+  shuttered, and a charm worn; both can be open at once. A map (M), and a menu with New, Load, Save, Character, Settings,
   Help and About. Games save in the browser, and you can export them to a
   file and import them again.
 - **Sound:** software FM synthesis, as in xglbench's cgsixdemo. There are 145
@@ -83,10 +85,11 @@ workflow in `.github/workflows/pages.yml`).
 | --- | --- |
 | Click | walk there, or do the obvious thing with what you point at |
 | Right-click | everything you could do with it |
-| W S / A D | walk forward and back / step sideways; Shift runs, C creeps |
+| W S / A D | walk forward and back / step sideways; Shift runs, Z creeps |
 | Q E, right-drag | turn the view; the wheel zooms |
 | F | the obvious thing with whatever or whoever is nearest |
 | 1-9 | choose in a conversation |
+| C / I | your character (what you wear and have ready) / everything you carry |
 | T / M / Esc | tracker / map / menu |
 
 ## Building

@@ -140,6 +140,21 @@ when a change to the generator would build a different island from the same
 seed, the version goes up and older saves are refused rather than loaded onto
 the wrong island.
 
+## What the player wears and carries ready
+
+The character window (C) shows the player full length between six places:
+the clothes they came in (a hat and spectacles come off and go back on, and
+the model changes with them), a weapon in hand (the first weapon found goes
+to hand; fists otherwise), a light (any carried light that burns; it can be
+shuttered, which gives no light but lets the player go unseen further at
+night, since a lit lamp shows them from 14 m against 8 m), and a charm worn
+(anything tagged `wear`: a holy one halves the blows of ghosts and the dead,
+and turns death at their hands aside once, and is then spent). Holding a
+thing and clicking its place puts it there; clicking a place takes it off
+or puts it away. The inventory window (I) is a grid of everything carried,
+with the same clicks as the bar. Both can be open at once, and the message
+log moves aside for them. Every island has a weapon or two lying about.
+
 ## People's lives and the animals
 
 `rv_life` keeps the island going around the player.

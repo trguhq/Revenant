@@ -1136,6 +1136,58 @@ static int hoard_peak()
     return peak;
 }
 
+/* What is worn and carried ready: a weapon taken up and put away, a light
+ * shuttered and opened, a charm worn, a hat taken off; and all of it kept
+ * through a save and a load. Returns false, with why, if any of it fails. */
+static int equip_islands, equip_weapon, equip_charm, equip_lamp;
+static bool equip_check(char *why, int cap)
+{
+    Story &S = g_story;
+    Game &G = g_game;
+    why[0] = 0;
+    ++equip_islands;
+    game_dev_give(3);
+    int w = -1, c = -1;
+    for (int i = 0; i < G.ninv; ++i) {
+        if (w < 0 && game_can_wield(G.inv[i])) w = G.inv[i];
+        if (c < 0 && game_can_wear(G.inv[i])) c = G.inv[i];
+    }
+    if (w >= 0) {
+        ++equip_weapon;
+        if (item_def(S.thing[w].def).kind == IK_WEAPON && G.wield != w) { rv_fmt(why, cap, "a weapon picked up is not in hand"); return false; }
+        game_wield(-1);
+        if (G.wield != -1) { rv_fmt(why, cap, "a weapon would not be put away"); return false; }
+        game_wield(w);
+        if (G.wield != w) { rv_fmt(why, cap, "a weapon would not be taken in hand"); return false; }
+    }
+    if (c >= 0) {
+        ++equip_charm;
+        game_wear(c);
+        if (G.charm != c) { rv_fmt(why, cap, "a charm would not be worn"); return false; }
+    }
+    if (game_lamp() >= 0) {
+        ++equip_lamp;
+        if (!game_has_light()) { rv_fmt(why, cap, "a lamp carried gives no light"); return false; }
+        game_lamp_toggle();
+        if (game_has_light()) { rv_fmt(why, cap, "a shuttered lamp still gives light"); return false; }
+    }
+    if (G.who.look.hat) game_hat_toggle();
+    int ww = G.wield, cc = G.charm;
+    bool ls = G.lamp_shut, ho = G.hat_off;
+    static u8 blob[64 * 1024];
+    int n = game_save_blob(blob, sizeof blob);
+    if (n <= 0) { rv_fmt(why, cap, "the game would not save"); return false; }
+    G.wield = G.charm = -1;
+    G.lamp_shut = G.hat_off = false;
+    if (!game_load_blob(blob, n)) { rv_fmt(why, cap, "the saved game would not load"); return false; }
+    if (G.wield != ww || G.charm != cc || G.lamp_shut != ls || G.hat_off != ho) {
+        rv_fmt(why, cap, "what was worn and carried ready did not come back from the save (%d/%d %d/%d %d/%d %d/%d)", G.wield, ww, G.charm, cc,
+               (int)G.lamp_shut, (int)ls, (int)G.hat_off, (int)ho);
+        return false;
+    }
+    return true;
+}
+
 /* A minute of the island's sound on the strand in fair weather, then a
  * minute in a storm, written to a WAV file (16-bit stereo at 22050 Hz), with
  * the level every quarter second printed, to hear and see the sea and the
@@ -1298,6 +1350,8 @@ int main(int argc, char **argv)
             g_game.popup = POP_NONE;
             if (!do_opening(ow, sizeof ow) && verbose) printf("  life: opening: %s\n", ow);
             life_check(seed);
+            char ew[200];
+            if (!equip_check(ew, sizeof ew)) { printf("  equip: %s\n", ew); ++failures; }
             game_free();
         }
         if (amb_out && solved && k == 0) {
@@ -1365,6 +1419,8 @@ int main(int argc, char **argv)
         printf("      ghosts: glow %d, faint %d, light %d, unseen %d, seeming %d, fitful %d; an unseen one spoke first on %d of %d island(s)\n",
                life_gforms[GF_GLOW], life_gforms[GF_FAINT], life_gforms[GF_LIGHT], life_gforms[GF_UNSEEN], life_gforms[GF_SEEMING],
                life_gforms[GF_FITFUL], life_ghost_spoke, life_ghost_tries);
+        printf("      worn and wielded: a weapon on %d of %d island(s), a charm on %d, a lamp on %d; all kept through a save\n",
+               equip_weapon, equip_islands, equip_charm, equip_lamp);
         printf("      the pointer on an unseen ghost's faint light found it on %d of %d (someone stood in front on %d)\n",
                life_ghost_pointed, life_ghost_tries, life_ghost_screened);
         failures += life_ghost_missed;

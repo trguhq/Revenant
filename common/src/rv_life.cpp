@@ -708,7 +708,7 @@ bool sees(int n, V3 at)
     if (!present(n) || r.area != G.area) return false;
     if (G.dlg.open && G.dlg.npc == n) return true;
     float range = 18.0f;
-    if (G.area == AREA_ISLAND && g_sky.darkness > 0.5f) range = 8.0f;
+    if (G.area == AREA_ISLAND && g_sky.darkness > 0.5f) range = game_lamp_lit() ? 14.0f : 8.0f;
     if (g_sky.weather == WX_MIST) range *= 0.6f;
     if (G.sneak) range *= 0.55f;
     if (dist(r.pos, at) > range) return false;
@@ -980,7 +980,7 @@ void life_person(int n, float dt)
         if (!same || dp > 30.0f) { r.area = (u8)goal_area; r.pos = L.goal; L.npath = 0; L.want_path = false; L.arrived = true; }
     }
     /* the player about */
-    float notice = (night() && G.area == AREA_ISLAND ? 6.5f : 11.0f) * (G.sneak ? 0.5f : 1.0f);
+    float notice = (night() && G.area == AREA_ISLAND && !game_lamp_lit() ? 6.5f : 11.0f) * (G.sneak ? 0.5f : 1.0f);
     bool near = same && dp < notice && !(r.flags & NF_FOLLOW);
     if (near) { L.near_t += dt; L.away_t = 0; } else { L.away_t += dt; L.near_t = 0; }
     if (L.away_t > 40.0f) L.met = false;

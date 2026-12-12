@@ -650,7 +650,7 @@ model: rosary
 desc: A rosary of dark wooden beads with a silver crucifix.
 examine: The beads are worn flat on one side by a lifetime of fingers. Prayers go round and round on it, like a mill that grinds hope.
 points: 0
-tags: holy wood silver
+tags: holy wood silver wear
 verbs: 
 damage: 0
 
@@ -661,7 +661,7 @@ model: crucifix
 desc: An ebony crucifix on a stepped base, with a silver figure.
 examine: It is the size that stands on a deathbed table. The silver figure has been kissed nearly smooth at the feet.
 points: 0
-tags: holy wood silver
+tags: holy wood silver wear
 verbs: 
 damage: 0
 
@@ -785,7 +785,7 @@ model: hag_stone
 desc: A flint pebble with a hole worn clean through it, on a cord.
 examine: Look through the hole, the old wives say, and you see things as they truly are. It is not clear this is a recommendation.
 points: 0
-tags: witch stone sea
+tags: witch stone sea wear
 verbs: 
 damage: 0
 
@@ -1179,7 +1179,7 @@ model: wedding_ring
 desc: A plain gold band, worn thin on one side.
 examine: Inside, engraved in tiny letters: "{Till death|Ever thine|Mine for always|Two hearts, one mind}". The wearer kept the vow; the ring outlived it.
 points: 0
-tags: love jewel gold ghost_gift
+tags: love jewel gold ghost_gift wear
 verbs: 
 damage: 0
 
@@ -1190,7 +1190,7 @@ model: engagement_ring
 desc: A slim gold ring set with a single small diamond.
 examine: A modest stone that cost a clerk a year of dinners. It was given in hope, which is the only currency an engagement is ever paid in.
 points: 0
-tags: love jewel gold ghost_gift
+tags: love jewel gold ghost_gift wear
 verbs: 
 damage: 0
 
@@ -1201,7 +1201,7 @@ model: locket
 desc: An oval gold locket on a fine chain, open on a tiny portrait.
 examine: One side holds a painted silhouette; the other is empty glass, waiting for a keepsake that never came.
 points: 0
-tags: love jewel gold ghost_gift
+tags: love jewel gold ghost_gift wear
 verbs: 
 damage: 0
 
@@ -1212,7 +1212,7 @@ model: locket_hair
 desc: The gold locket, a curl of hair now behind its empty glass.
 examine: Complete at last: a face and a curl, a memory and its proof. It closes with a small click, like a held breath let go.
 points: 0
-tags: love jewel gold death ghost_gift
+tags: love jewel gold death ghost_gift wear
 verbs: 
 damage: 0
 
@@ -1245,7 +1245,7 @@ model: mourning_brooch
 desc: An oval of black jet in a gold frame, with plaited hair under glass.
 examine: Grief, set in gold and worn at the throat. On the back: "In memory of", and then a name rubbed out by a thumb.
 points: 20
-tags: death jewel gold ghost_gift
+tags: death jewel gold ghost_gift wear
 verbs: 
 damage: 0
 
@@ -1256,7 +1256,7 @@ model: hair_bracelet
 desc: A bracelet woven from dark human hair, with a gold clasp.
 examine: Plaited from the hair of the dead, as was the fashion. It is lighter than it looks and heavier than it feels.
 points: 15
-tags: death love jewel ghost_gift
+tags: death love jewel ghost_gift wear
 verbs: 
 damage: 0
 
@@ -1278,7 +1278,7 @@ model: miniature
 desc: A tiny oval portrait of a young man in a gilt frame.
 examine: Painted on ivory by someone who flattered him a little, as lovers do. The back is engraved with a date and the word "Remember".
 points: 0
-tags: love gold ghost_gift
+tags: love gold ghost_gift wear
 verbs: 
 damage: 0
 
@@ -1410,7 +1410,7 @@ model: signet_ring
 desc: A heavy gold ring with a carnelian seal cut with a crest.
 examine: The crest is a tower above the sea. Pressed into wax it was a signature; on this island it was very nearly a law.
 points: 0
-tags: gold jewel pay ghost_gift
+tags: gold jewel pay ghost_gift wear
 verbs: 
 damage: 0
 
@@ -1501,7 +1501,7 @@ model: coral
 desc: A small branch of red coral on a lump of rock.
 examine: Warm-water coral, a long way from home. A sailor brought it back for a sweetheart; it outlasted the sweetheart and very nearly the sailor.
 points: 10
-tags: sea jewel
+tags: sea jewel wear
 verbs: 
 damage: 0
 
@@ -1548,7 +1548,7 @@ model: ruby_brooch
 desc: A gold brooch set with a cabochon ruby the size of a thumbnail.
 examine: The ruby glows like a coal held up to the light. It was a gift of love, or a gift of apology -- in this family they were usually the same gift.
 points: 120
-tags: jewel gold pay love
+tags: jewel gold pay love wear
 verbs: pay
 damage: 0
 
@@ -1559,7 +1559,7 @@ model: pearl_necklace
 desc: A rope of creamy pearls with a gold clasp.
 examine: Each pearl began as a grain of grit that annoyed an oyster. The whole string is a monument to patient irritation, like a long marriage.
 points: 200
-tags: jewel pay love ghost_gift
+tags: jewel pay love ghost_gift wear
 verbs: pay
 damage: 0
 
@@ -1570,7 +1570,7 @@ model: reliquary
 desc: A gilt reliquary casket set with garnets, sapphires and green glass.
 examine: Some of the jewels are paste; the ones that are not would buy a ship. The little window in its side shows a scrap of something brown wrapped in silk.
 points: 250
-tags: holy gold jewel pay
+tags: holy gold jewel pay wear
 verbs: pay
 damage: 0
 
@@ -1581,7 +1581,7 @@ model: emerald_ring
 desc: A gold ring set with a square-cut emerald.
 examine: Green as the sea in sunlight, which this island never sees. The shank is worn thin, as if it were turned and turned through long evenings.
 points: 150
-tags: jewel gold pay love ghost_gift
+tags: jewel gold pay love ghost_gift wear
 verbs: pay
 damage: 0
 
@@ -1603,7 +1603,7 @@ model: saxon_brooch
 desc: A round gold brooch inlaid with garnet cells and a white boss.
 examine: Twelve hundred years in the earth and still bright. Gold does not mind graves; it is the only thing that does not.
 points: 180
-tags: gold jewel pay
+tags: gold jewel pay wear
 verbs: pay
 damage: 0
 
@@ -1614,7 +1614,7 @@ model: gold_torc
 desc: A heavy twisted collar of gold with knobbed ends.
 examine: A chieftain's neck-ring from before the Romans. It is extraordinarily heavy, as is the custom with things that mean "I own you all".
 points: 220
-tags: gold jewel pay
+tags: gold jewel pay wear
 verbs: pay
 damage: 0
 
@@ -1636,7 +1636,7 @@ model: cameo
 desc: A shell cameo of a lady's profile in a gold frame.
 examine: Carved in Naples from a single shell. The lady in profile has an expression of calm superiority common to cameos and to mothers-in-law.
 points: 80
-tags: jewel gold pay love ghost_gift
+tags: jewel gold pay love ghost_gift wear
 verbs: pay
 damage: 0
 

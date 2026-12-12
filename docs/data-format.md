@@ -359,7 +359,11 @@ reunion release rest bargain resurrection keeper catastrophe death murderer`.
 `@item <id>` with `name`, `kind` (`quest tool trinket treasure gift weapon
 food note`), `model`, `desc` (one line), `examine` (looking closer),
 `points`, `tags`, `verbs` (what it does to things: `open force dig light cut
-fill fish reach pay burn`), `damage` (as a weapon).
+fill fish reach pay burn`), `damage` (as a weapon: anything of kind `weapon`,
+or with `damage` 2 or more, can be taken in hand). Some tags mean something to
+the game: `wear` (can be worn as a charm; one also tagged `holy` blunts the
+blows of ghosts and the dead and turns death aside once), `light` with `fire`
+(a light, which can be shuttered), `key`, `holy`, `love`.
 `@combine a b = c` lines in a `@list combine` (`keep` after the result keeps
 an ingredient).
 

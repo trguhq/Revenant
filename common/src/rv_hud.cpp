@@ -33,6 +33,10 @@ struct Hud {
     bool hover_ok;
     float spin;
     float trk_scroll;
+    /* the character (C) and inventory (I) windows */
+    bool win_char, win_inv;
+    int inv2_first;
+    float inv2_wheel;
     /* the map's colours, made once per island */
     u32 map_seed;
     u8 map_rgb[64 * 64][3];
@@ -179,6 +183,13 @@ void draw_tracker()
 /* ---------------------------------------------------------------- the bag */
 
 const float SLOT = 52;
+const float TB_GAP = 6;
+const int TB_N = 5;
+const float TB_W[TB_N] = {92, 92, 60, 60, 60};
+float toolbar_w() { return (92 + 92 + 60 + 60 + 60 + TB_N * TB_GAP + 10) * SC(); }
+const float CHARWIN_W = 330, INVWIN_COLS = 6;
+float invwin_w() { return (INVWIN_COLS * (SLOT + 6) - 6 + 36) * SC(); }
+
 
 void open_item_menu(int t, float x, float y)
 {
@@ -187,6 +198,20 @@ void open_item_menu(int t, float x, float y)
     H.c_hs = H.c_npc = -1;
     H.cx = x;
     H.cy = y;
+}
+
+/* the small marks on a thing's frame: a diamond for a quest thing, a dot
+ * for one in hand, worn, or lit */
+void thing_marks(int t, float x, float y, float sl)
+{
+    float s = SC();
+    if (S.thing[t].quest && S.thing[t].step >= 0)
+        g_draw.quad(x + sl - 7 * s, y + 3 * s, x + sl - 3 * s, y + 7 * s, x + sl - 7 * s, y + 11 * s, x + sl - 11 * s, y + 7 * s, col(0.8f, 0.65f, 0.3f, 0.8f));
+    bool used = t == G.wield || t == G.charm || (t == game_lamp() && !G.lamp_shut);
+    if (used) {
+        g_draw.circle(x + 7 * s, y + sl - 7 * s, 3.2f * s, col(0.95f, 0.85f, 0.55f, 0.9f));
+        g_draw.circle(x + 7 * s, y + sl - 7 * s, 1.6f * s, col(0.35f, 0.25f, 0.1f, 0.9f));
+    }
 }
 
 void draw_inventory(float *top)
@@ -200,8 +225,8 @@ void draw_inventory(float *top)
     if (H.inv_first > 0 && H.inv_first >= G.ninv) H.inv_first = rv_max(0, G.ninv - fit);
     int cells = rv_max(shown, 8 < fit ? 8 : fit);
     float bw = cells * (sl + gap) + gap + 40 * s, bh = sl + 2 * gap;
-    /* centred, unless that would run under the Menu / Map / Tasks buttons */
-    float bx = rv_max(8 * s, rv_min((g_app.w - bw) * 0.5f, g_app.w - 232 * s - bw)), by = g_app.h - bh - 8 * s;
+    /* centred, unless that would run under the buttons at the right */
+    float bx = rv_max(8 * s, rv_min((g_app.w - bw) * 0.5f, g_app.w - toolbar_w() - 4 * s - bw)), by = g_app.h - bh - 8 * s;
     *top = by;
     ui_panel(bx, by, bw, bh);
     float x0 = bx + 20 * s + gap;
@@ -241,13 +266,10 @@ void draw_inventory(float *top)
         model_icon(thing_model(t), x + 2 * s, y + 2 * s, sl - 4 * s, yaw, g_app.w, g_app.h, t == G.held ? 0.55f : 1.0f);
     }
     icons_end();
-    /* quest things wear a small mark */
+    /* quest things wear a small mark, and things in use another */
     for (int i = 0; i < shown; ++i) {
         int t = G.inv[H.inv_first + i];
-        if (S.thing[t].quest && S.thing[t].step >= 0) {
-            float x = x0 + i * (sl + gap), y = by + gap;
-            g_draw.quad(x + sl - 7 * s, y + 3 * s, x + sl - 3 * s, y + 7 * s, x + sl - 7 * s, y + 11 * s, x + sl - 11 * s, y + 7 * s, col(0.8f, 0.65f, 0.3f, 0.8f));
-        }
+        thing_marks(t, x0 + i * (sl + gap), by + gap, sl);
     }
     if (hot >= 0) {
         int t = G.inv[hot];
@@ -276,21 +298,287 @@ void draw_inventory(float *top)
     }
 }
 
+/* ------------------------------------------------------------- windows */
+
+/* a thing's name without its article, capitalised: "Top hat" */
+const char *bare_name(const char *n, char *buf, int cap)
+{
+    if (!n) { buf[0] = 0; return buf; }
+    if (n[0] == 'a' && n[1] == ' ') n += 2;
+    else if (n[0] == 'a' && n[1] == 'n' && n[2] == ' ') n += 3;
+    else if (!rv_strncmp(n, "the ", 4)) n += 4;
+    rv_strcpy(buf, n, cap);
+    text_cap(buf);
+    return buf;
+}
+
+/* the player, full length, turning a little this way and that */
+void draw_figure(float x, float y, float w, float h)
+{
+    if (!G.model_ok) return;
+    g_draw.flush();
+    int sw = g_app.w, sh = g_app.h;
+    plat_clear(0, 0, 0, 0, 1);
+    plat_viewport((int)x, sh - (int)(y + h), (int)w, (int)h);
+    float Ht = rv_max(1.2f, G.model.height);
+    M4 view = M4::lookat(v3(0, Ht * 0.55f, 3.5f * Ht / 1.8f), v3(0, Ht * 0.5f, 0), v3(0, 1, 0));
+    M4 proj = M4::perspective(32.0f * RV_DEG, w / h, 0.2f, 50.0f);
+    plat_camera(view.m, proj.m);
+    RvLights L;
+    rv_memset(&L, 0, sizeof L);
+    L.sky[0] = 0.42f; L.sky[1] = 0.40f; L.sky[2] = 0.40f;
+    L.ground[0] = 0.16f; L.ground[1] = 0.13f; L.ground[2] = 0.11f;
+    L.sun_dir[0] = -0.5f; L.sun_dir[1] = 0.7f; L.sun_dir[2] = 0.6f;
+    L.sun[0] = 0.9f; L.sun[1] = 0.82f; L.sun[2] = 0.68f;
+    L.npoint = 1;
+    L.ppos[0][0] = 1.5f; L.ppos[0][1] = 1.4f; L.ppos[0][2] = 1.2f;
+    bool lit = game_lamp_lit();
+    L.pcol[0][0] = lit ? 0.9f : 0.6f; L.pcol[0][1] = lit ? 0.62f : 0.45f; L.pcol[0][2] = lit ? 0.3f : 0.3f;
+    L.prange[0] = 6;
+    L.fog_near = 100; L.fog_far = 200;
+    plat_lights(&L);
+    Pose p;
+    p.act = G.sneak ? ACT_SNEAK : ACT_IDLE;
+    p.t = g_app.t;
+    p.phase = 0;
+    char_draw(&G.model, M4::rot_y(0.45f * rv_sin(g_app.t * 0.35f)), p, 0, 0);
+    plat_viewport(0, 0, sw, sh);
+    plat_camera(M4::identity().m, g_draw.proj.m);
+}
+
+/* One slot of the character window: what is in it, and a click to take it
+ * off or put it away, or to put there what the cursor holds. */
+void char_slot(int slot, float x, float y, float sl)
+{
+    float s = SC();
+    int t = -1;
+    const char *cloth = 0;
+    bool off = false;
+    switch (slot) {
+    case SLOT_HEAD: cloth = game_clothes(SLOT_HEAD); off = G.hat_off; break;
+    case SLOT_EYES: cloth = game_clothes(SLOT_EYES); off = G.specs_off; break;
+    case SLOT_BODY: cloth = game_clothes(SLOT_BODY); break;
+    case SLOT_HAND: t = G.wield; break;
+    case SLOT_LIGHT: t = game_lamp(); off = G.lamp_shut; break;
+    case SLOT_WORN: t = G.charm; break;
+    }
+    bool over = ui_hover(x, y, sl, sl);
+    bool fits = G.held >= 0 && ((slot == SLOT_HAND && game_can_wield(G.held)) || (slot == SLOT_WORN && game_can_wear(G.held)));
+    Col bg = fits ? col(0.30f, 0.24f, 0.10f, 0.92f) : over ? col(0.22f, 0.18f, 0.13f, 0.92f) : col(0.06f, 0.05f, 0.04f, 0.88f);
+    g_draw.rect(x, y, sl, sl, bg);
+    g_draw.frame(x, y, sl, sl, 1, over || fits ? UI_GOLD : UI_EDGE);
+    shadow_text(FONT_ITALIC, x + sl * 0.5f, y + sl + 3 * s, 8.5f * s, UI_DIM, slot_name(slot), ALIGN_CENTER);
+    char nb[80];
+    if (cloth) {
+        bare_name(cloth, nb, sizeof nb);
+        /* a word a line, each fitted to the frame */
+        const char *wd[4];
+        int nw = 0;
+        for (char *c = nb; *c && nw < 4;) {
+            while (*c == ' ') *c++ = 0;
+            if (!*c) break;
+            wd[nw++] = c;
+            while (*c && *c != ' ') ++c;
+        }
+        float lh = 11 * s, ty = y + (sl - nw * lh) * 0.5f - (off ? 4 * s : 0);
+        for (int k = 0; k < nw; ++k) {
+            float fs = 10 * s, ww = g_draw.text_width(FONT_ITALIC, fs, wd[k]);
+            if (ww > sl - 6 * s) fs *= (sl - 6 * s) / ww;
+            g_draw.text(FONT_ITALIC, x + sl * 0.5f, ty + k * lh + (10 * s - fs) * 0.5f, fs, off ? fade(UI_DIM, 0.6f) : UI_INK, wd[k], ALIGN_CENTER);
+        }
+        if (off) shadow_text(FONT_ROMAN, x + sl * 0.5f, y + sl - 11 * s, 7.5f * s, UI_DIM, "(off)", ALIGN_CENTER);
+    } else if (t < 0) {
+        static const char *const EMPTY[SLOT_COUNT] = {"none", "none", "", "fists", "none", "nothing"};
+        shadow_text(FONT_ITALIC, x + sl * 0.5f, y + sl * 0.5f - 5 * s, 9 * s, fade(UI_DIM, 0.7f), EMPTY[slot], ALIGN_CENTER);
+    }
+    if (over) {
+        static char tip[200];
+        const char *nm = t >= 0 ? thing_name(t) : cloth;
+        if (fits) rv_fmt(tip, sizeof tip, slot == SLOT_HAND ? "Take %s in hand" : "Wear %s", thing_name(G.held));
+        else if (slot == SLOT_BODY) rv_fmt(tip, sizeof tip, "%s", nm ? nm : "");
+        else if (slot == SLOT_HEAD || slot == SLOT_EYES) rv_fmt(tip, sizeof tip, cloth ? (off ? "%s: click to put it on" : "%s: click to take it off") : "%s", cloth ? cloth : "nothing");
+        else if (slot == SLOT_HAND) rv_fmt(tip, sizeof tip, t >= 0 ? "%s: click to put it away" : "Bare hands. Hold a weapon and click here to take it in hand", t >= 0 ? nm : "");
+        else if (slot == SLOT_LIGHT) rv_fmt(tip, sizeof tip, t >= 0 ? (off ? "%s, shuttered: click to open it" : "%s: click to close the shutter (no light, but harder to see)") : "No light. Carry a lit lamp or candle", t >= 0 ? nm : "");
+        else rv_fmt(tip, sizeof tip, t >= 0 ? (game_charm_holy() || !item_tag(S.thing[t].def, "holy") ? "%s: click to take it off" : "%s (spent): click to take it off") : "Nothing. Hold a charm or a ring and click here to wear it", t >= 0 ? nm : "");
+        text_cap(tip);
+        u32 id = UI_ID(slot) + (9 << 24);
+        g_ui.hot_next = id;
+        ui_tooltip(id, tip);
+        if (ui_clicked(x, y, sl, sl)) {
+            g_ui.took_click = true;
+            snd_play("ui_click", 0.5f, 0, 1);
+            if (G.held >= 0) {
+                if (fits && slot == SLOT_HAND) { game_wield(G.held); G.held = -1; }
+                else if (fits) { game_wear(G.held); G.held = -1; }
+                else game_message(slot == SLOT_HAND ? "That is no weapon." : slot == SLOT_WORN ? "That is not something to wear." : "That does not go there.", UI_DIM);
+            } else {
+                switch (slot) {
+                case SLOT_HEAD: game_hat_toggle(); break;
+                case SLOT_EYES: game_specs_toggle(); break;
+                case SLOT_BODY: game_message("You keep your clothes on. The night air on this island is no friend.", UI_DIM); break;
+                case SLOT_HAND: if (t >= 0) game_wield(-1); break;
+                case SLOT_LIGHT: if (t >= 0) game_lamp_toggle(); break;
+                case SLOT_WORN: if (t >= 0) game_wear(-1); break;
+                }
+            }
+        }
+        if (t >= 0 && g_in.brelease[MB_RIGHT] && !g_in.dragged[MB_RIGHT]) open_item_menu(t, g_in.mx, g_in.my - 10 * s);
+    }
+}
+
+/* C: who you are, what you wear, and what you have ready */
+void draw_charwin()
+{
+    if (!H.win_char) return;
+    float s = SC();
+    float cw = CHARWIN_W * s, ch = 440 * s;
+    float x = 16 * s, y = rv_max(64 * s, (g_app.h - ch) * 0.5f - 24 * s);
+    if (y + ch > g_app.h - 80 * s) y = rv_max(8 * s, g_app.h - 80 * s - ch);
+    ui_panel(x, y, cw, ch);
+    char nm[80];
+    rv_fmt(nm, sizeof nm, "%s %s", G.who.first, G.who.last);
+    float hs = 22 * s, hw = g_draw.text_width(FONT_GOTHIC, hs, nm);
+    if (hw > cw - 76 * s) hs *= (cw - 76 * s) / hw;
+    ui_heading(x + cw * 0.5f, y + 14 * s + (22 * s - hs) * 0.5f, hs, nm, ALIGN_CENTER);
+    char sub[80];
+    rv_fmt(sub, sizeof sub, "%s, %d", calling_name(G.who.calling), (int)G.who.age);
+    text_cap(sub);
+    g_draw.text_fit(FONT_ITALIC, x + cw * 0.5f, y + 46 * s, 12 * s, cw - 30 * s, UI_DIM, sub, ALIGN_CENTER);
+    if (ui_button(UI_ID(20) + (9 << 24), x + cw - 30 * s, y + 8 * s, 20 * s, 20 * s, "x", BTN_SMALL)) H.win_char = false;
+    /* the figure between the slots */
+    float sl = SLOT * s;
+    float fx = x + 22 * s + sl, fw = cw - 2 * (22 * s + sl), fy = y + 70 * s, fh = 268 * s;
+    g_draw.rect(fx, fy, fw, fh, col(0.03f, 0.03f, 0.03f, 0.6f));
+    g_draw.frame(fx, fy, fw, fh, 1, col(UI_EDGE.r, UI_EDGE.g, UI_EDGE.b, 0.5f));
+    draw_figure(fx + 2 * s, fy + 2 * s, fw - 4 * s, fh - 4 * s);
+    static const int LEFT[3] = {SLOT_HEAD, SLOT_EYES, SLOT_BODY}, RIGHT[3] = {SLOT_HAND, SLOT_LIGHT, SLOT_WORN};
+    for (int i = 0; i < 3; ++i) {
+        float sy = fy + 6 * s + i * (sl + 32 * s);
+        char_slot(LEFT[i], x + 14 * s, sy, sl);
+        char_slot(RIGHT[i], x + cw - 14 * s - sl, sy, sl);
+    }
+    icons_begin();
+    for (int i = 0; i < 3; ++i) {
+        int t = RIGHT[i] == SLOT_HAND ? G.wield : RIGHT[i] == SLOT_LIGHT ? game_lamp() : G.charm;
+        if (t < 0) continue;
+        float sy = fy + 6 * s + i * (sl + 32 * s), sx = x + cw - 14 * s - sl;
+        bool dim = (RIGHT[i] == SLOT_LIGHT && G.lamp_shut) || (RIGHT[i] == SLOT_WORN && item_tag(S.thing[t].def, "holy") && G.charm_spent);
+        model_icon(thing_model(t), sx + 2 * s, sy + 2 * s, sl - 4 * s, 0.6f + (ui_hover(sx, sy, sl, sl) ? H.spin : 0), g_app.w, g_app.h, dim ? 0.5f : 1.0f);
+    }
+    icons_end();
+    /* how they are */
+    float ly = fy + fh + 14 * s;
+    float k = G.hp_max > 0 ? G.hp / G.hp_max : 1;
+    const char *cond = k > 0.85f ? "Hale" : k > 0.6f ? "Bruised" : k > 0.35f ? "Hurt" : "Badly hurt";
+    char line[160];
+    rv_fmt(line, sizeof line, "%s%s%s", cond, G.sneak ? "; going carefully" : "", G.run ? "; in a hurry" : "");
+    g_draw.text(FONT_ROMAN, x + 18 * s, ly, 13 * s, k > 0.6f ? UI_INK : UI_RED, line);
+    ly += 20 * s;
+    int hand = G.wield >= 0 ? G.wield : -1;
+    rv_fmt(line, sizeof line, "You would fight with %s.", hand >= 0 ? thing_name(hand) : "your fists");
+    ly += g_draw.text_wrap(FONT_ITALIC, x + 18 * s, ly, 11.5f * s, cw - 36 * s, UI_DIM, line, 1.35f) + 2 * s;
+    rv_fmt(line, sizeof line, "You carry %d %s.", G.ninv, G.ninv == 1 ? "thing" : "things");
+    g_draw.text(FONT_ITALIC, x + 18 * s, ly, 11.5f * s, UI_DIM, line);
+}
+
+/* I: all that is carried, in a grid */
+void draw_invwin()
+{
+    if (!H.win_inv) return;
+    float s = SC();
+    const int COLS = 6;
+    float sl = SLOT * s, gap = 6 * s;
+    int rows_all = rv_max(4, (G.ninv + COLS - 1) / COLS);
+    int rows = rv_min(rows_all, 6);
+    float iw = invwin_w(), ih = 58 * s + rows * (sl + gap) + 18 * s;
+    float x = g_app.w - iw - 16 * s, y = g_app.h - ih - 48 * s;
+    if (y < 8 * s) y = 8 * s;
+    ui_panel(x, y, iw, ih);
+    ui_heading(x + iw * 0.5f, y + 12 * s, 20 * s, "What you carry", ALIGN_CENTER);
+    if (ui_button(UI_ID(21) + (9 << 24), x + iw - 30 * s, y + 8 * s, 20 * s, 20 * s, "x", BTN_SMALL)) H.win_inv = false;
+    int maxfirst = rv_max(0, (rows_all - rows) * COLS);
+    if (H.inv2_first > maxfirst) H.inv2_first = maxfirst;
+    if (rows_all > rows && ui_hover(x, y, iw, ih) && g_in.wheel != 0) {
+        H.inv2_wheel += g_in.wheel;
+        while (H.inv2_wheel >= 60) { H.inv2_wheel -= 60; if (H.inv2_first < maxfirst) H.inv2_first += COLS; }
+        while (H.inv2_wheel <= -60) { H.inv2_wheel += 60; if (H.inv2_first > 0) H.inv2_first -= COLS; }
+    } else if (g_in.wheel == 0) {
+        H.inv2_wheel *= 0.8f;
+    }
+    float gx = x + 18 * s, gy = y + 46 * s;
+    int hot = -1;
+    for (int r = 0; r < rows; ++r)
+        for (int c = 0; c < COLS; ++c) {
+            int idx = H.inv2_first + r * COLS + c;
+            float cx = gx + c * (sl + gap), cy = gy + r * (sl + gap);
+            bool has = idx < G.ninv;
+            bool over = has && ui_hover(cx, cy, sl, sl);
+            if (over) hot = idx;
+            Col bg = has && G.inv[idx] == G.held ? col(0.45f, 0.32f, 0.12f, 0.9f) : over ? col(0.25f, 0.2f, 0.14f, 0.9f) : col(0.06f, 0.05f, 0.04f, 0.85f);
+            g_draw.rect(cx, cy, sl, sl, bg);
+            g_draw.frame(cx, cy, sl, sl, 1, over ? UI_GOLD : UI_EDGE);
+        }
+    icons_begin();
+    for (int k = 0; k < rows * COLS; ++k) {
+        int idx = H.inv2_first + k;
+        if (idx >= G.ninv) break;
+        int t = G.inv[idx];
+        float cx = gx + (k % COLS) * (sl + gap), cy = gy + (k / COLS) * (sl + gap);
+        model_icon(thing_model(t), cx + 2 * s, cy + 2 * s, sl - 4 * s, 0.6f + (idx == hot ? H.spin : 0), g_app.w, g_app.h, t == G.held ? 0.55f : 1.0f);
+    }
+    icons_end();
+    for (int k = 0; k < rows * COLS; ++k) {
+        int idx = H.inv2_first + k;
+        if (idx >= G.ninv) break;
+        thing_marks(G.inv[idx], gx + (k % COLS) * (sl + gap), gy + (k / COLS) * (sl + gap), sl);
+    }
+    char cnt[64];
+    if (rows_all > rows)
+        rv_fmt(cnt, sizeof cnt, "%d-%d of %d things; the wheel scrolls", H.inv2_first + 1, rv_min(G.ninv, H.inv2_first + rows * COLS), G.ninv);
+    else
+        rv_fmt(cnt, sizeof cnt, G.ninv == 1 ? "%d thing" : G.ninv ? "%d things" : "Nothing yet", G.ninv);
+    g_draw.text(FONT_ITALIC, x + iw * 0.5f, y + ih - 17 * s, 10 * s, UI_DIM, cnt, ALIGN_CENTER);
+    if (hot >= 0) {
+        int t = G.inv[hot];
+        static char tip[120];
+        rv_strcpy(tip, thing_name(t), sizeof tip);
+        text_cap(tip);
+        u32 id = UI_ID(30) + (9 << 24) + hot;
+        g_ui.hot_next = id;
+        ui_tooltip(id, tip);
+        float cx = gx + ((hot - H.inv2_first) % COLS) * (sl + gap), cy = gy + ((hot - H.inv2_first) / COLS) * (sl + gap);
+        if (ui_clicked(cx, cy, sl, sl)) {
+            g_ui.took_click = true;
+            if (G.held < 0) G.held = t;
+            else if (G.held == t) G.held = -1;
+            else game_combine(G.held, t);
+            snd_play("ui_click", 0.5f, 0, 1);
+        }
+        if (g_in.brelease[MB_RIGHT] && !g_in.dragged[MB_RIGHT]) {
+            G.held = -1;
+            open_item_menu(t, g_in.mx, g_in.my - 10 * s);
+        }
+    }
+}
+
 /* ------------------------------------------------------------- messages */
 
 void draw_messages(float bottom)
 {
     float s = SC();
     float y = bottom - 14 * s;
-    float w = rv_min(g_app.w * 0.45f, 560 * s);
+    float x0 = H.win_char ? (16 + CHARWIN_W + 12) * s : 16 * s;
+    float right = H.win_inv ? g_app.w - invwin_w() - 28 * s : g_app.w;
+    float w = rv_min(rv_min(g_app.w * 0.45f, 560 * s), right - x0 - 24 * s);
+    if (w < 160 * s) { x0 = 16 * s; w = rv_min(g_app.w * 0.45f, 560 * s); }
     for (int i = G.nmsg - 1; i >= 0; --i) {
         const Msg &m = G.msg[i];
         float a = rv_clampf(m.t / 1.2f, 0, 1);
         float hh = g_draw.wrap_height(FONT_ROMAN, 14 * s, w, m.text, 1.4f);
         y -= hh + 6 * s;
         if (y < g_app.h * 0.35f) break;
-        g_draw.rect(16 * s, y - 4 * s, w + 16 * s, hh + 6 * s, col(0, 0, 0, 0.32f * a));
-        g_draw.text_wrap(FONT_ROMAN, 24 * s, y, 14 * s, w, fade(m.col, a), m.text, 1.4f);
+        g_draw.rect(x0, y - 4 * s, w + 16 * s, hh + 6 * s, col(0, 0, 0, 0.32f * a));
+        g_draw.text_wrap(FONT_ROMAN, x0 + 8 * s, y, 14 * s, w, fade(m.col, a), m.text, 1.4f);
     }
 }
 
@@ -502,6 +790,9 @@ void draw_context()
         bool note = S.thing[H.c_thing].note >= 0;
         labels[n] = note ? "Read" : "Examine"; acts[n++] = 100;
         labels[n] = "Hold, to use"; acts[n++] = 101;
+        if (game_can_wield(H.c_thing)) { labels[n] = G.wield == H.c_thing ? "Put it away" : "Take in hand"; acts[n++] = 103; }
+        if (game_can_wear(H.c_thing)) { labels[n] = G.charm == H.c_thing ? "Take it off" : "Wear"; acts[n++] = 104; }
+        if (H.c_thing == game_lamp()) { labels[n] = G.lamp_shut ? "Open the shutter" : "Close the shutter"; acts[n++] = 105; }
         labels[n] = "Put down"; acts[n++] = 102;
     }
     float w = rv_max(170 * s, g_draw.text_width(FONT_BOLD, 14 * s, head) + 30 * s);
@@ -519,6 +810,9 @@ void draw_context()
             if (a == 100) game_examine(t);
             else if (a == 101) G.held = t;
             else if (a == 102) game_drop(t);
+            else if (a == 103) game_wield(G.wield == t ? -1 : t);
+            else if (a == 104) game_wear(G.charm == t ? -1 : t);
+            else if (a == 105) game_lamp_toggle();
             else game_act(a, hs, np, -1);
             return;
         }
@@ -1118,17 +1412,35 @@ void draw_hover()
 void draw_toolbar(float bottom)
 {
     float s = SC();
-    float near = (g_in.mx > g_app.w - 260 * s && g_in.my > g_app.h - 120 * s) ? 1.0f : 0.0f;
-    if (g_set.autohide && H.idle > 5.0f && near < 0.5f) return;
-    float bw = 64 * s, bh = 24 * s, x = g_app.w - 3 * (bw + 6 * s) - 10 * s, y = g_app.h - bh - 10 * s;
+    float tw = toolbar_w();
+    float near = (g_in.mx > g_app.w - tw - 20 * s && g_in.my > g_app.h - 120 * s) ? 1.0f : 0.0f;
+    if (g_set.autohide && H.idle > 5.0f && near < 0.5f && !H.win_char && !H.win_inv) return;
+    float bh = 24 * s, x = g_app.w - tw, y = g_app.h - bh - 10 * s;
     (void)bottom;
-    if (ui_button(UI_ID(0) + (7 << 24), x, y, bw, bh, "Menu", BTN_SMALL)) app_open_menu(MP_MAIN);
-    ui_tooltip(UI_ID(0) + (7 << 24), "Escape");
-    if (ui_button(UI_ID(1) + (7 << 24), x + bw + 6 * s, y, bw, bh, "Map", BTN_SMALL)) H.map = !H.map;
-    ui_tooltip(UI_ID(1) + (7 << 24), "M");
-    if (ui_button(UI_ID(2) + (7 << 24), x + 2 * (bw + 6 * s), y, bw, bh, "Tasks", BTN_SMALL)) g_set.tracker = !g_set.tracker;
-    ui_tooltip(UI_ID(2) + (7 << 24), "T: show or hide what must be done");
+    static const char *const LABEL[TB_N] = {"Character", "Inventory", "Map", "Tasks", "Menu"};
+    static const char *const TIP[TB_N] = {"C: who you are, and what you wear and carry ready", "I: everything you carry", "M",
+                                          "T: show or hide what must be done", "Escape"};
+    bool on[TB_N] = {H.win_char, H.win_inv, H.map, g_set.tracker, false};
+    float bx = x;
+    for (int i = 0; i < TB_N; ++i) {
+        u32 id = UI_ID(i) + (7 << 24);
+        float bw = TB_W[i] * s;
+        if (on[i]) g_draw.rect(bx - 1 * s, y + bh + 1 * s, bw + 2 * s, 2 * s, col(0.85f, 0.7f, 0.35f, 0.85f));
+        if (ui_button(id, bx, y, bw, bh, LABEL[i], BTN_SMALL)) {
+            switch (i) {
+            case 0: H.win_char = !H.win_char; break;
+            case 1: H.win_inv = !H.win_inv; break;
+            case 2: H.map = !H.map; break;
+            case 3: g_set.tracker = !g_set.tracker; break;
+            default: app_open_menu(MP_MAIN); break;
+            }
+            snd_play("ui_click", 0.5f, 0, 1);
+        }
+        ui_tooltip(id, TIP[i]);
+        bx += bw + TB_GAP * s;
+    }
 }
+
 
 void draw_effects()
 {
@@ -1190,6 +1502,7 @@ void hud_frame(float dt)
         if (g_in.pressed[KEY_ESC]) {
             if (H.ctx != CTX_NONE) H.ctx = CTX_NONE;
             else if (H.map) H.map = false;
+            else if (H.win_char || H.win_inv) H.win_char = H.win_inv = false;
             else if (G.held >= 0) G.held = -1;
             else if (G.dlg.open) G.dlg.open = false;
             else if (G.popup == POP_EXAMINE || G.popup == POP_NOTE || G.popup == POP_CODE) { /* the panel's own button */ }
@@ -1199,6 +1512,8 @@ void hud_frame(float dt)
         if (G.popup == POP_NONE && !G.dlg.open) {
             if (g_in.pressed['T']) g_set.tracker = !g_set.tracker;
             if (g_in.pressed['M']) H.map = !H.map;
+            if (g_in.pressed['C']) H.win_char = !H.win_char;
+            if (g_in.pressed['I']) H.win_inv = !H.win_inv;
             if (g_in.pressed['F']) {
                 /* the nearest thing in reach */
                 int best = -1;
@@ -1236,6 +1551,8 @@ void hud_frame(float dt)
     draw_messages(inv_top);
     draw_tracker();
     draw_clock();
+    draw_charwin();
+    draw_invwin();
     draw_toolbar(inv_top);
     draw_map();
     draw_dialog();

@@ -146,6 +146,12 @@ struct Game {
     int inv[MAX_INV];
     int ninv;
     int held;              /* the thing the cursor holds, or -1 */
+    /* what the player has about them, besides the clothes they came in */
+    int wield;             /* the weapon in hand, or -1: bare hands */
+    int charm;             /* the thing worn at the throat or on the hand, or -1 */
+    bool charm_spent;      /* a holy charm that has already turned death aside */
+    bool lamp_shut;        /* the lights carried are shuttered */
+    bool hat_off, specs_off;
     NpcRt npc[MAX_NPCS];
     /* the camera */
     float cam_yaw, cam_pitch, cam_dist;
@@ -186,6 +192,28 @@ void game_free();
 void game_update(float dt);
 void game_draw(int w, int h);
 void game_camera(M4 *view, M4 *proj, int w, int h);
+
+/* What the player wears and carries ready: the clothes they came in (a
+ * hat and spectacles can be taken off), a weapon in hand, a light that can
+ * be shuttered (no light, but harder to see at night), and a charm worn
+ * (one that is holy blunts the blows of ghosts and the dead, and turns
+ * death aside once). */
+enum Slot { SLOT_HEAD, SLOT_EYES, SLOT_BODY, SLOT_HAND, SLOT_LIGHT, SLOT_WORN, SLOT_COUNT };
+const char *slot_name(int slot);
+int game_lamp();                   /* the light carried, or -1 */
+bool game_lamp_lit();              /* a light carried and not shuttered */
+bool game_can_wield(int t);
+bool game_can_wear(int t);
+void game_wield(int t);            /* -1: put it away */
+void game_wear(int t);             /* -1: take it off */
+void game_lamp_toggle();
+void game_hat_toggle();
+void game_specs_toggle();
+void game_dress();                 /* the player's model, from their look and what they have taken off */
+bool game_charm_holy();            /* a holy charm worn, not yet spent */
+/* the plain name of what is worn in a clothing slot ("a top hat", "a frock
+ * coat", "spectacles"), or 0 if nothing is */
+const char *game_clothes(int slot);
 
 /* what is under the mouse */
 struct Pick { int hs, npc; float t; V3 ground; bool has_ground; };

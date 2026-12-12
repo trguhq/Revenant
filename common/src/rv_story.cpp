@@ -1518,6 +1518,20 @@ void scatter_finds()
         used[h] = 1;
         put_in(t, h);
     }
+    /* a weapon or two about the place: a poker by a hearth, a boathook in
+     * a shed, a sabre on a wall, for anyone who will not use their fists */
+    int nwpn = 1 + R.below(2);
+    for (int i = 0; i < nwpn; ++i) {
+        int d = def_with(0, "weapon", IK_WEAPON);
+        if (d < 0) break;
+        int t = new_thing(d, false);
+        if (t < 0) break;
+        int h = pick_hs(c, R.chance(0.6f) ? HS_CONTAINER : HS_SPOT, 0, 0, false, false);
+        if (h < 0) h = ground_spot(random_place(c), c, t);
+        if (h < 0) continue;
+        used[h] = 1;
+        put_in(t, h);
+    }
     /* notes about the island's past, and its secret */
     static const char *const USES[] = {"lore", "lore", "lore", "warning", "clue_witch", "clue_lover", "lore", "warning"};
     int nn = 6 + S.ng.size * 2 + R.below(2);

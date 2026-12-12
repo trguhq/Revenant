@@ -185,6 +185,8 @@ void inv_add(int t)
         game_messagef("You take %s.", thing_name(t));
         sfx("pickup");
     }
+    /* the first weapon found goes to hand */
+    if (G.wield < 0 && d.kind == IK_WEAPON) G.wield = t;
     if (th.step >= 0) step_done(th.step);
     if (t == S.open_thing && !G.opened) game_examine(t);
     /* the story may want another of the same, not yet made: if it is a
@@ -211,6 +213,8 @@ void inv_remove(int t)
     for (int k = i; k < G.ninv - 1; ++k) G.inv[k] = G.inv[k + 1];
     --G.ninv;
     if (G.held == t) G.held = -1;
+    if (G.wield == t) G.wield = -1;
+    if (G.charm == t) { G.charm = -1; G.charm_spent = false; }
 }
 
 void consume(int t)
@@ -719,13 +723,123 @@ int ending_points(const char *id)
 
 int hint_cost(int level) { return level == 0 ? 2 : level == 1 ? 5 : 10; }
 
-bool game_has_light()
+int game_lamp()
 {
     for (int i = 0; i < G.ninv; ++i) {
         int d = S.thing[G.inv[i]].def;
-        if (item_tag(d, "light") && item_tag(d, "fire")) return true;
+        if (item_tag(d, "light") && item_tag(d, "fire")) return G.inv[i];
     }
-    return false;
+    return -1;
+}
+
+bool game_lamp_lit() { return !G.lamp_shut && game_lamp() >= 0; }
+
+bool game_has_light() { return game_lamp_lit(); }
+
+/* ------------------------------------------------------------- what is worn */
+
+const char *slot_name(int slot)
+{
+    static const char *const N[SLOT_COUNT] = {"Head", "Eyes", "Clothes", "In hand", "Light", "Worn"};
+    return slot >= 0 && slot < SLOT_COUNT ? N[slot] : "";
+}
+
+bool game_can_wield(int t)
+{
+    if (t < 0) return false;
+    const ItemDef &d = item_def(S.thing[t].def);
+    return d.kind == IK_WEAPON || d.damage >= 2;
+}
+
+bool game_can_wear(int t)
+{
+    return t >= 0 && item_tag(S.thing[t].def, "wear");
+}
+
+void game_wield(int t)
+{
+    if (t >= 0 && (!has_thing(t) || !game_can_wield(t))) return;
+    if (t == G.wield) return;
+    G.wield = t;
+    if (t >= 0) game_messagef("You take %s in hand.", thing_name(t));
+    else game_message("You put your weapon away. Your fists will have to do.", UI_DIM);
+    sfx("pickup");
+}
+
+bool game_charm_holy() { return G.charm >= 0 && !G.charm_spent && item_tag(S.thing[G.charm].def, "holy"); }
+
+void game_wear(int t)
+{
+    if (t >= 0 && (!has_thing(t) || !game_can_wear(t))) return;
+    if (t == G.charm) return;
+    if (t >= 0 && G.charm >= 0) game_messagef("You take off %s.", thing_name(G.charm));
+    G.charm = t;
+    G.charm_spent = false;
+    if (t >= 0) {
+        bool holy = item_tag(S.thing[t].def, "holy");
+        game_messagef(holy ? "You put on %s. It lies cold against your skin." : "You put on %s.", thing_name(t));
+        rep(M_PIETY, holy ? 0.3f : 0.0f);
+    } else {
+        game_message("You take it off and put it in your pocket.", UI_DIM);
+    }
+    sfx("pickup");
+}
+
+void game_lamp_toggle()
+{
+    if (game_lamp() < 0) return;
+    G.lamp_shut = !G.lamp_shut;
+    game_message(G.lamp_shut ? "You close the shutter. The dark comes in close, and you are one more shadow in it."
+                             : "You open the shutter, and the light leaps out ahead of you.", UI_DIM);
+    sfx(G.lamp_shut ? "latch" : "match");
+}
+
+void game_dress()
+{
+    Look lk = G.who.look;
+    if (G.hat_off) lk.hat = 0;
+    if (G.specs_off) lk.spectacles = 0;
+    if (G.model_ok) char_free(&G.model);
+    char_build(&G.model, lk);
+    G.model_ok = true;
+}
+
+const char *game_clothes(int slot)
+{
+    const Look &lk = G.who.look;
+    if (slot == SLOT_HEAD) {
+        static const char *const HATS[] = {0, "a top hat", "a bowler hat", "a cap", "a bonnet", "a veil", "a pointed hat",
+                                           "a hood", "a sou'wester", "a helm", "a tricorn hat", "a wimple"};
+        return lk.hat > 0 && lk.hat < RV_COUNT(HATS) ? HATS[lk.hat] : 0;
+    }
+    if (slot == SLOT_EYES) return lk.spectacles ? "spectacles" : 0;
+    if (slot == SLOT_BODY) {
+        static const char *const DRESS[] = {"a frock coat", "a cassock", "a fisherman's smock", "a sailor's jacket", "a dress",
+                                            "mourning black", "a nightgown", "a dress and apron", "a servant's dress",
+                                            "a gentleman's coat", "a lady's gown", "a witch's robe", "a monk's robe",
+                                            "a nun's habit", "a knight's harness", "a child's clothes", "rags",
+                                            "a doctor's black coat", "a keeper's coat", "a workman's jacket", "a cloak"};
+        return lk.dress < RV_COUNT(DRESS) ? DRESS[lk.dress] : "your clothes";
+    }
+    return 0;
+}
+
+void game_hat_toggle()
+{
+    const char *h = game_clothes(SLOT_HEAD);
+    if (!h) return;
+    G.hat_off = !G.hat_off;
+    game_dress();
+    const char *noun = h + (h[1] == ' ' ? 2 : h[2] == ' ' ? 3 : 0);
+    game_messagef(G.hat_off ? "You take off your %s." : "You put your %s back on.", noun);
+}
+
+void game_specs_toggle()
+{
+    if (!G.who.look.spectacles) return;
+    G.specs_off = !G.specs_off;
+    game_dress();
+    game_message(G.specs_off ? "You fold your spectacles away. The world softens at its edges." : "You put your spectacles back on.", UI_DIM);
 }
 
 bool game_dark_here() { return G.area != AREA_ISLAND && W.area[G.area].dark && !game_has_light(); }
@@ -837,8 +951,9 @@ bool game_new_q(const NewGame &ng, const Quality &q)
     G.cam_yaw = G.yaw + RV_PI;
     G.cam_pitch = 0.32f;
     G.cam_dist = 7.0f;
-    char_build(&G.model, g_char.look);
-    G.model_ok = true;
+    G.wield = G.charm = -1;
+    G.charm_spent = G.lamp_shut = G.hat_off = G.specs_off = false;
+    game_dress();
     /* the sky */
     rv_memset(&g_sky, 0, sizeof g_sky);
     g_sky.hour = S.start_hour;
@@ -2120,15 +2235,13 @@ void npc_dies(int n)
     }
 }
 
+/* what the player strikes with: what the cursor holds, if it will do, else
+ * what is in their hand, else their fists (-1) */
 int best_weapon()
 {
     if (G.held >= 0 && item_def(S.thing[G.held].def).damage > 0) return G.held;
-    int best = -1, bd = 0;
-    for (int i = 0; i < G.ninv; ++i) {
-        int d = item_def(S.thing[G.inv[i]].def).damage;
-        if (d > bd && item_def(S.thing[G.inv[i]].def).kind == IK_WEAPON) { bd = d; best = G.inv[i]; }
-    }
-    return best;
+    if (G.wield >= 0 && has_thing(G.wield)) return G.wield;
+    return -1;
 }
 
 }  // namespace
@@ -2152,6 +2265,15 @@ void game_attack(int n)
     if (is_ghost(n)) {
         sfx("ghost_moan");
         if (r.flags & NF_STRUCK) {
+            if (game_charm_holy()) {
+                G.charm_spent = true;
+                r.flags &= (u16)~NF_ANGRY;
+                G.hp = rv_min(G.hp, 2.0f);
+                game_messagef("The cold closes round your heart, and %s at your throat burns with it until it lets you go. The charm is dull now, and only metal.",
+                              thing_name(G.charm));
+                sfx("bell_toll");
+                return;
+            }
             game_message("The cold closes round your heart like a fist.", UI_RED);
             die("death.ghost");
             return;
@@ -2331,8 +2453,16 @@ int game_dev_give(int n)
 {
     if (!G.active) return 0;
     int got = 0;
+    /* a weapon, a light and a charm first, where the island has them */
+    for (int want = 0; want < 3 && got < n; ++want)
+        for (int t = 0; t < S.nthing; ++t) {
+            if (S.thing[t].where == IN_INV || has_thing(t) || t == S.open_thing) continue;
+            int d = S.thing[t].def;
+            bool ok = want == 0 ? game_can_wield(t) : want == 1 ? (item_tag(d, "light") && item_tag(d, "fire")) : game_can_wear(t);
+            if (ok) { inv_add(t); ++got; break; }
+        }
     for (int t = 0; t < S.nthing && got < n; ++t)
-        if (S.thing[t].where != IN_INV && !has_thing(t)) { inv_add(t); ++got; }
+        if (S.thing[t].where != IN_INV && !has_thing(t) && t != S.open_thing) { inv_add(t); ++got; }
     return got;
 }
 
@@ -2400,7 +2530,7 @@ void move_player(float dt)
         if (g_in.down[KEY_RIGHT]) G.cam_yaw -= dt * 1.8f;
         if (g_in.down['Q']) G.cam_yaw += dt * 1.8f;
         if (g_in.down['E']) G.cam_yaw -= dt * 1.8f;
-        if (g_in.pressed['C']) { G.sneak = !G.sneak; game_message(G.sneak ? "You go carefully, keeping to the shadows." : "You walk openly.", UI_DIM); }
+        if (g_in.pressed['Z']) { G.sneak = !G.sneak; game_message(G.sneak ? "You go carefully, keeping to the shadows." : "You walk openly.", UI_DIM); }
     }
     G.run = g_in.down[KEY_SHIFT] && !G.sneak;
     float speed = G.sneak ? SNEAK : G.run ? RUN : WALK;
@@ -2643,11 +2773,22 @@ void update_npc(int n, float dt)
             r.attack_t = 1.6f;
             r.pose.act = ACT_PUNCH;
             r.pose.t = 0;
-            float dmg = is_ghost(n) ? 3.0f : np.state == NS_UNDEAD ? 3.0f : 1.0f + np.hp_max * 0.15f;
+            bool dead_thing = is_ghost(n) || np.state == NS_UNDEAD;
+            float dmg = dead_thing ? 3.0f : 1.0f + np.hp_max * 0.15f;
+            if (dead_thing && game_charm_holy()) dmg *= 0.5f;
             G.hp -= dmg;
             G.shake = 0.6f;
             sfx(is_ghost(n) ? "ghost_moan" : "punch");
-            if (G.hp <= 0) die(is_ghost(n) ? "death.ghost" : np.state == NS_WITCH ? "death.witch" : "death.villain");
+            if (G.hp <= 0 && dead_thing && game_charm_holy()) {
+                G.charm_spent = true;
+                G.hp = 2.0f;
+                r.flags &= (u16)~NF_ANGRY;
+                char cn[96];
+                rv_strcpy(cn, thing_name(G.charm), sizeof cn);
+                text_cap(cn);
+                game_messagef("%s burns cold at your throat, and what had hold of you lets go with a sound like a sob. The charm is dull now, and only metal.", cn);
+                sfx("bell_toll");
+            } else if (G.hp <= 0) die(is_ghost(n) ? "death.ghost" : np.state == NS_WITCH ? "death.witch" : "death.villain");
         }
     }
     if (chase && dp > 22.0f) r.flags &= (u16)~NF_ANGRY;
@@ -2905,7 +3046,8 @@ void game_update(float dt)
     if (pl < 0) G.last_place = -1;
     if (G.area != AREA_ISLAND && game_dark_here() && !G.dark_warned) {
         G.dark_warned = 1;
-        game_message("It is pitch dark. You will see nothing down here without a light.", UI_DIM);
+        game_message(game_lamp() >= 0 ? "It is pitch dark, and your light is shuttered. Open it (C, or the Character window) to see."
+                                       : "It is pitch dark. You will see nothing down here without a light.", UI_DIM);
     }
     /* the sky */
     g_sky.hour = G.clock;

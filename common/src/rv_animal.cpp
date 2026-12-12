@@ -1199,7 +1199,7 @@ void build_owl(Model &M, int var)
     Wing W = { v3(0.045f, 0.16f, 0.055f), 0.03f, -0.09f, 0.2f, 0.025f, -0.075f, 3,
                { 0.34f, 0.4f, 0.37f, 0 }, { 0.0f, -0.04f, -0.08f, 0 }, false, back, back, back };
     wings(M, W);
-    bird_legs(M, v3(0.025f, 0.1f, -0.01f), -0.012f, 0.013f, 0.008f, 0.025f, pale, 0x3a3634);
+    bird_legs(M, v3(0.025f, 0.1f, -0.01f), 0.002f, 0.013f, 0.009f, 0.025f, pale, 0x3a3634);
     contact(PT_BODY, v3(0, 0.065f, 0.0f));
     M.swim_y = 0.05f;
 }
@@ -1283,7 +1283,7 @@ void build_bat(Model &M)
     { Sec q[3] = { ST(0, 0.021f, 0.032f), S(0, 0.02f, 0.0f, 0.012f, 0.013f, 0.012f), ST(0, 0.019f, -0.037f) }; sweep(b, q, 3, 3, 0, RV_PI * 0.5f); }
     end(PT_BODY);
     begin(PT_HEAD);
-    { Sec q[3] = { ST(0, 0.023f, 0.016f), S(0, 0.024f, 0.03f, 0.009f, 0.009f, 0.008f), ST(0, 0.021f, 0.047f) }; sweep(b, q, 3, 3, 0, RV_PI * 0.5f); }
+    { Sec q[2] = { S(0, 0.024f, 0.024f, 0.009f, 0.009f, 0.008f), ST(0, 0.021f, 0.046f) }; sweep(b, q, 2, 3, 0, RV_PI * 0.5f); }
     end(PT_HEAD);
     M.mouth = v3(0, 0.02f, 0.045f) - M.piv[PT_HEAD];
     begin(PT_EARS);
@@ -1291,8 +1291,9 @@ void build_bat(Model &M)
     ear_pair(b, v3(0.002f, 0.031f, 0.031f), v3(0.009f, 0.028f, 0.027f), v3(0.009f, 0.045f, 0.022f));
     end(PT_EARS);
     M.pf[PT_EARS] = RV_TWOSIDED;
-    Wing W = { v3(0.007f, 0.024f, 0.008f), 0.008f, -0.042f, 0.065f, 0.01f, -0.035f, 3,
-               { 0.15f, 0.11f, 0.085f, 0 }, { -0.003f, -0.03f, -0.02f, 0 }, false, skin, skin, skin };
+    /* the hand: the tip, then the trailing edge scalloped between the fingers */
+    Wing W = { v3(0.007f, 0.024f, 0.008f), 0.008f, -0.042f, 0.065f, 0.01f, -0.035f, 4,
+               { 0.15f, 0.112f, 0.105f, 0.082f }, { -0.002f, -0.024f, -0.058f, -0.036f }, false, skin, skin, skin };
     wings(M, W);
     M.hang = v3(0, 0, -0.037f);
     contact(PT_BODY, v3(0, 0.008f, 0));

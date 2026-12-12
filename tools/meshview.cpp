@@ -494,6 +494,7 @@ int main(int argc, char **argv)
             frame_given = true;
             frame_c = (lo + hi) * 0.5f;
             frame_rad = 0.62f * fmaxf(animal_length(c.kind), animal_height(c.kind)) + 0.03f;
+            frame_rad = fmaxf(frame_rad, 0.5f * len(hi - lo));   /* wide wings */
             bool air = c.act == AA_FLY || c.act == AA_GLIDE || c.kind == AN_BAT;   /* a bat flies or hangs */
             if (show_mouth) {
                 inst_plain(inst[ni], box_mesh(0.012f * animal_length(c.kind) / 0.5f + 0.004f), animal_mouth(c.kind, M4::identity(), po));

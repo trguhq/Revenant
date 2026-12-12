@@ -1345,9 +1345,9 @@ void world_input(float dt)
     float sens = g_set.mouse_sens;
     if (g_in.btn[MB_RIGHT] && g_in.dragged[MB_RIGHT]) {
         G.cam_yaw -= g_in.dmx * 0.006f * sens;
-        G.cam_pitch += g_in.dmy * 0.004f * sens * (g_set.invert_y ? -1.0f : 1.0f);
+        G.cam_pitch += g_in.dmy * 0.005f * sens * (g_set.invert_y ? -1.0f : 1.0f);
     }
-    G.cam_pitch = rv_clampf(G.cam_pitch, -0.15f, 1.25f);
+    G.cam_pitch = rv_clampf(G.cam_pitch, -0.5f, 1.35f);
     if (!over_ui && g_in.wheel != 0) G.cam_dist = rv_clampf(G.cam_dist * (1.0f - g_in.wheel * 0.0011f), 2.2f, 16.0f);
     if (over_ui) return;
     H.hover = game_pick(g_in.mx, g_in.my, g_app.w, g_app.h);

@@ -990,35 +990,63 @@ void game_free()
 
 /* ----------------------------------------------------------- the camera */
 
+namespace {
+float cam_in_k;          /* 0 outdoors .. 1 in a roofed room, eased */
+bool cam_was_in;
+float cam_settle;        /* after stepping indoors, the view tilts down once */
+}
+
+/* once a frame: indoors the camera comes in a little, and on stepping in it
+ * tilts down to see over the near walls, after which the player may tilt
+ * it as they like */
+void camera_update(float dt)
+{
+    int ib = W.inside(G.pos + v3(0, 0.5f, 0), G.area);
+    bool roofed = false;
+    if (ib >= 0)
+        for (int s = 0; s < W.bld[ib].nsec; ++s) if (!W.bld[ib].sec[s].roofless) roofed = true;
+    cam_in_k += ((roofed ? 1.0f : 0.0f) - cam_in_k) * clampf(dt * 3.0f, 0, 1);
+    if (roofed && !cam_was_in) cam_settle = 0.7f;
+    cam_was_in = roofed;
+    if (cam_settle > 0) {
+        cam_settle -= dt;
+        if (g_in.btn[MB_RIGHT] && g_in.dragged[MB_RIGHT]) cam_settle = 0;
+        else if (G.cam_pitch < 0.62f) G.cam_pitch += (0.62f - G.cam_pitch) * clampf(dt * 6.0f, 0, 1);
+    }
+    /* indoors, not so low as to look through the floor */
+    if (roofed && G.cam_pitch < 0.15f) G.cam_pitch = 0.15f;
+}
+
 void game_camera(M4 *view, M4 *proj, int w, int h)
 {
     V3 head = G.pos + v3(0, 1.55f, 0);
     float dist = G.cam_dist;
-    int ib = W.inside(G.pos + v3(0, 0.5f, 0), G.area);
     if (G.area != AREA_ISLAND) dist = rv_min(dist, 5.0f);
-    /* indoors, with the roof gone, the camera comes in a little and looks
-     * down into the room over the near walls */
-    static float in_k;
-    bool roofed = false;
-    if (ib >= 0)
-        for (int s = 0; s < W.bld[ib].nsec; ++s) if (!W.bld[ib].sec[s].roofless) roofed = true;
-    in_k += ((roofed ? 1.0f : 0.0f) - in_k) * clampf(cam_dt * 3.0f, 0, 1);
-    float pitch = G.cam_pitch + (rv_max(G.cam_pitch, 0.62f) - G.cam_pitch) * in_k;
-    dist = dist + (rv_min(dist, 7.0f) - dist) * in_k;
+    dist = dist + (rv_min(dist, 7.0f) - dist) * cam_in_k;
+    float pitch = G.cam_pitch;
     V3 dir = v3(rv_sin(G.cam_yaw) * rv_cos(pitch), rv_sin(pitch), rv_cos(G.cam_yaw) * rv_cos(pitch));
+    /* looking up: aim a little above the head, toward the sky */
+    V3 at = head + v3(0, rv_max(0.0f, -pitch) * 1.1f, 0);
     V3 eye = head + dir * dist;
     if (G.area == AREA_ISLAND) {
+        /* the ground behind: come in along the line rather than rise, so
+         * looking up still looks up */
+        float d = dist;
+        for (int k = 0; k < 14 && d > 1.0f; ++k) {
+            if (eye.y >= W.T.height(eye.x, eye.z) + 0.4f) break;
+            d *= 0.86f;
+            eye = head + dir * d;
+        }
         float g = W.T.height(eye.x, eye.z);
-        if (eye.y < g + 0.6f) eye.y = g + 0.6f;
-        (void)ib;
+        if (eye.y < g + 0.4f) eye.y = g + 0.4f;
     } else {
         const Area &a = W.area[G.area];
         eye.y = rv_min(eye.y, a.ceil_y - 0.3f);
     }
     if (G.shake > 0) eye = eye + v3(rv_sin(G.played * 47.0f), rv_sin(G.played * 61.0f), 0) * (G.shake * 0.08f);
     G.cam_eye = eye;
-    G.cam_at = head;
-    *view = M4::lookat(eye, head, v3(0, 1, 0));
+    G.cam_at = at;
+    *view = M4::lookat(eye, at, v3(0, 1, 0));
     *proj = M4::perspective(55.0f * RV_DEG, (float)w / (float)(h > 0 ? h : 1), 0.25f, 2500.0f);
 }
 
@@ -3102,6 +3130,7 @@ void game_update(float dt)
     }
     if (paused) { amb_shape(dt); return; }
     move_player(dt);
+    camera_update(dt);
     life_update(dt);
     for (int n = 0; n < S.nnpc; ++n) update_npc(n, dt);
     W.update(dt);

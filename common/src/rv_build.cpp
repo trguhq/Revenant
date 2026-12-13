@@ -518,7 +518,8 @@ int build_section(const SecDesc &d)
     /* roof */
     M4 sm = BM * M4::translate(d.cx, 0, d.cz) * M4::rot_y(d.yaw);
     start(mw, sm);
-    mw.snow = B->area == AREA_ISLAND ? g_snow : 0.0f;   /* snow or frost on the roof */
+    /* snow on the roof, or a light rime of frost */
+    mw.snow = B->area != AREA_ISLAND ? 0.0f : g_snow >= 0.5f ? g_snow : g_snow * 0.6f;
     mw.hex(d.roof_col);
     mw.jitter = 0.05f;
     mw.jseed = (u32)(BI * 31 + si);

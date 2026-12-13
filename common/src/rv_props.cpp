@@ -596,7 +596,7 @@ void willow(MB &b, Rng &r)
     /* in winter the hanging curtain is bare withies, ochre and gold */
     Leaf lf = g_season == SEASON_SPRING ? leaf(0x98b04c, 0x80983e, 0.3f, 0xb8c868, 0.3f)
             : g_season == SEASON_AUTUMN ? leaf(0xa09a3a, 0x86802e, 0.35f, 0xc0b04a, 0.3f)
-            : g_season == SEASON_WINTER ? leaf(0x8a7a42, 0x6a5c34, 0.35f, 0xa08c4c, 0.25f)
+            : g_season == SEASON_WINTER ? leaf(0x6e6238, 0x5a4e30, 0.35f, 0x88784a, 0.25f)
                                         : leaf(0x728448, 0x566a34, 0.3f, 0x92a262, 0.3f);
     Rough st;
     b.jitter = 0.1f;

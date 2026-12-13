@@ -158,7 +158,7 @@ void main_page()
 void new_page()
 {
     float s = g_ui.s;
-    float pw = PW(), ph = 504 * s, x, y;
+    float pw = PW(), ph = 520 * s, x, y;      /* room for a calling that takes two lines */
     page_frame(pw, ph, &x, &y);
     ui_heading(x + pw * 0.5f, y + 22 * s, 28 * s, "A New Island", ALIGN_CENTER);
     float lx = x + 36 * s, lw = pw - 72 * s, ly = y + 80 * s;

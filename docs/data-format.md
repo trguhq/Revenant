@@ -29,12 +29,23 @@ Text values are templates. `{...}` is replaced when the text is used:
 | Form | Meaning |
 | --- | --- |
 | `{a\|b\|c}` | One of the alternatives, chosen from the seed. |
-| `{list:id}` | A random entry of the list `id`. |
+| `{list:id}` | A random entry of the list `id`, or of `id.<season>` (below). |
+| `{seasonal:id}` | An entry of `id.<season>` alone, for the island's season; `id` if it has none. |
 | `{role.field}` | A field of a character in a story role (below). |
 | `{name}` | A global or context value (below). |
 
 When the first letter inside the braces is upper case (`{Lover.he}`,
 `{Island}`), the first letter of the result is capitalized.
+
+**The season.** Each island is made in a season (spring, summer, autumn or
+winter). Wherever a record's lines are drawn for a key (`look`, `intro`,
+`remark.night` ...), lines under `key.<season>` (`look.winter`,
+`remark.night.autumn`) are drawn among them in that season, and count twice;
+a record may have only seasonal lines for a key if the plain key has some
+elsewhere in its fallbacks. In the same way a list `id.<season>` (`@list
+look.pond.winter`) joins the list `id` wherever `{list:id}` or the game
+draws from it. The lists of `seasons.txt` give each month's feast and a
+paragraph on arriving in each season.
 
 ### Roles
 
@@ -68,7 +79,9 @@ Pronoun and gendered fields are always written in their male form
 
 `{island}` the island's name, `{region}` e.g. "the Cornish coast", `{sea}` the
 sea around it, `{town}` the mainland port, `{year}` the current year,
-`{season}`, `{month}`, `{church}` the church's name, `{village}` the
+`{season}` ("autumn"), `{month}` ("October"), `{feast}` the feast or holy
+day of the month ("All Hallows' Eve"; also `{season_feast}`), `{snow}`
+"snow" where snow lies in winter, else "frost", `{church}` the church's name, `{village}` the
 village's name, `{saint}` the island's patron saint, `{menace}` what is in the
 water ("the sharks"), `{ship}` the name of the wrecked ship, `{hour}` the
 time of day in words ("a little after eleven").
@@ -157,8 +170,9 @@ A theme sets the story. Fields:
 | `villain` | An archetype id, or `none` |
 | `endings` | Space-separated ending ids this theme offers (see endings). |
 | `places` | Space-separated place ids the story wants on the island. |
-| `motive` | Why the player came (one sentence). Several. |
-| `intro` | Opening narration, 2-4 sentences. Several. |
+| `season` | How likely the theme is in each season: `winter 5 autumn 3`; a season not named counts 2 (1-9). |
+| `motive` | Why the player came (one sentence). Several; `motive.<season>` lines join them in that season. |
+| `intro` | Opening narration, 2-4 sentences. Several; and `intro.<season>`. |
 | `backstory` | The island's tragedy, told in notes. Several. |
 | `secret` | The late twist, ambiguous. Several. |
 | `lover_line`, `ghost_line`, `witch_line`, `villain_line` | Lines those characters say. Several each. |
@@ -263,7 +277,7 @@ key. Lines are spoken, one remark each, without quote marks.
 | `hail.warm`, `hail.reserved`, `hail.suspicious`, `hail.shy` | As the player comes near: a wave, a nod, a challenge, a startled word |
 | `demand` | A suspicious or hostile person who has come over to the player: the dialogue opens on this, and the player must answer or walk away |
 | `observe` | Half to themselves, watching the player; `{place}` |
-| `remark.night`, `.dawn`, `.dusk`, `.rain`, `.fog` | On the hour and the weather |
+| `remark.night`, `.dawn`, `.dusk`, `.rain`, `.fog`, `.snow` | On the hour (by the season's sunrise and sunset) and the weather; `remark.snow` only while snow falls. Seasonal lines (`remark.night.winter`, `observe.autumn`) join these in their season |
 | `remark.wet`, `.hurt`, `.carry`, `.late` | The player soaked, wounded, holding `{item}`; the end near (`{menace}`) |
 | `annoyed`, `annoyed.leave` | Patience wearing thin; the last straw, after which they will not talk for a while |
 | `saw.<deed>` | Seeing the player do it; for `violence` and `murder`, `{subject}` is the victim |
@@ -291,6 +305,7 @@ sheep dog hare toad swan grim`.
 | `most` | The most on one island |
 | `shy` | Metres the player may come before they move off |
 | `sound` | An sfx id, then least and most seconds between calls (`- 0 0` for none) |
+| `season` | Their numbers in a season, as a share of `chance` and `most`: `winter 0` for none, `summer 1.5` for more |
 | `look` | What the player sees on looking (third person, present tense) |
 
 Crows and the cat sometimes talk: `talk.greet`, `talk.idle`, `talk.hint`
@@ -347,7 +362,20 @@ statue_base drain beehive rabbit_hole tide_pool`.
 
 `@doom <id>` with `title`, `warn1` (at three quarters of the time), `warn2`
 (nine tenths), `warn3` (the last minutes), `end` (final narration), `sky`
-(`storm fire flood fog eclipse bloodmoon quake plague dead ship`), `sfx`.
+(`storm fire flood fog eclipse bloodmoon quake plague dead ship snow frost
+gale`), `sfx`, `season` (how much likelier it is in a season, `winter 3`;
+a doom the theme names counts 2 besides) and `only` (the seasons it can
+happen in at all, `only: winter`).
+
+### Seasons: `seasons.txt`
+
+Lists only. `feast.<month>` (`feast.january` .. `feast.december`): the
+feasts and holy days of each month, one chosen by the seed as `{feast}`.
+`arrive.<season>` and `arrive.<month>`: a paragraph on the time of year on
+the island, one chosen from both lists, shown after the intro on the opening
+page and in the journal's "Why you came". The month is one of the season's
+three (spring March to May, summer June to August, autumn September to
+November, winter December to February).
 
 ### Endings: `endings.txt`
 

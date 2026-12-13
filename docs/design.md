@@ -141,6 +141,71 @@ WebAssembly build needs.
    played, and the test plays the escape through with the game's own actions,
    starting with the opening.
 
+### Seasons
+
+The season is chosen first, before anything else is made, from a hash of
+the seed with its own salt (`season_of_seed` in `rv_base`): autumn two times
+in five, spring, summer and winter one each. It draws nothing from any Rng
+the rest of generation shares, so the terrain, places and people are the
+same island in every season; the New Island page can override it (kept in
+`NewGame.season`, so in saves). A winter island also has a depth of snow
+from the seed (`season_snow`): snow lying on about three in five, a hard
+frost on the rest. `plan_story` sets `Story.season`, `Story.snow`, a month
+of the season and its feast (`seasons.txt`), and the globals `g_season` and
+`g_snow`, which the builders read as they make the world:
+
+- **Props** (`rv_props`): the broad-leaved trees, hedges, brambles, ferns
+  and grass take the season's colours (fresh green and blossom on hawthorn
+  and apple in spring; dark green in summer, with a few green apples;
+  russet, gold, orange, brown and scarlet in autumn, chosen per tree, with
+  ripe apples and windfalls; bare limbs in winter, with a few haws and holly
+  berries). Each variation is chosen by a hash of the prop's seed
+  (`phash`), never by an extra draw, so a prop keeps its shape in every
+  season. Evergreens (yew, pine, fir, cypress, holly) stay green. Two plants,
+  meadow flowers and wood flowers, are primroses and bluebells in spring,
+  poppies and foxgloves in summer, harebells, heather and lords-and-ladies'
+  berries in autumn, and snowdrops in winter.
+- **Snow** (`MB::snow`): a mesh builder with snow set whitens every face
+  whose world normal points up, the more the flatter; chunk props, roofs and
+  the outsides of buildings are built so in winter (snow lying, or a lighter
+  hoar frost).
+- **Ground** (`rv_terrain`): each grid point's colour is turned for the
+  season (`season_ground`): bright in spring, yellowing and going to hay in
+  summer, tawny in autumn with fallen leaves painted under every
+  broad-leaved tree (`Terrain::drop_leaves`), dun in winter, then snow or
+  frost on what faces the sky above the tide, trodden to slush on the paths.
+  The pond freezes in winter; the sea is greyer in autumn and leaden in
+  winter.
+- **Flora** (`rv_world`): the scatter is drawn as before, and then some
+  ferns become wood flowers or toadstools and some grass meadow flowers, by
+  the plant's own seed and the season. Bare winter trees cast a thin shade.
+- **Sky** (`Sky::set_season`): sunrise and sunset about 6 and 19.30 in
+  spring, 4.30 and 21.30 in summer, 7 and 17.30 in autumn, 8 and 16 in
+  winter; the sun climbs high in summer and stays low in the south in
+  winter. The game's weather roll (one draw, as before) is read by season:
+  spring is bright with showers that come and go, summer mostly fair with a
+  thundery spell now and then, autumn rain, fog and gales, winter hard frost,
+  grey skies, snow and the odd blizzard. What falls is drawn about the camera
+  (`Sky::draw_fall`): rain as streaks, snow as flakes. People's night and
+  dusk (`night()`, `dusk()` in `rv_life`) and the clock's sun and moon follow
+  the season's hours. Catastrophes may darken the sky into a blizzard, a
+  great frost or a gale.
+- **Life**: an animal's `season:` line scales its numbers (no toads or bats
+  in winter, fewer crows and gulls; more gulls in summer, more hares in
+  spring). The ambient calls add a cuckoo in spring, more gulls in summer and
+  geese in autumn, and drop some birds in winter; crickets sing on summer and
+  autumn nights.
+- **Story**: themes are weighted by season (`season:` in `themes.txt`), none
+  excluded; intros and motives have `.<season>` variants. The catastrophe is
+  chosen again, after the theme's choice, by a stream of its own
+  (`season_doom`), favouring the season's own (`season:` and `only:` in
+  `doom.txt`). The intro and the journal's "Why you came" give a paragraph
+  of the season and month (`arrive.*` in `seasons.txt`). Text can say
+  `{season}`, `{month}`, `{feast}` and `{snow}`; a record's `key.<season>`
+  lines and a list's `id.<season>` list join the plain ones in that season,
+  counting twice, so people remark on the snow, the long winter nights or
+  the autumn gales, and the pond and the sea look as the season has them.
+
 ## Play
 
 `rv_game` runs the island:

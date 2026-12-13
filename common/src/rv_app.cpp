@@ -809,6 +809,13 @@ extern "C" int rv_dev_die(void) { return game_dev_die(); }
 extern "C" int rv_dev_near(int kind, int i) { return life_dev_near(kind, i) ? 1 : 0; }
 /* testing: every ghost in one form (a GhostForm), or -1 for each its own */
 extern "C" int rv_dev_ghost(int f) { g_dev_ghost_form = f; return 1; }
+/* testing: set the clock to an hour of the day (the sun and the people follow) */
+extern "C" int rv_dev_hour(int h)
+{
+    g_story.start_hour = (float)(h % 24) - g_game.played / 3600.0f;
+    while (g_story.start_hour < 0) g_story.start_hour += 24.0f;
+    return 1;
+}
 /* testing: the seed the New Island page will use */
 extern "C" int rv_dev_seed(int seed)
 {

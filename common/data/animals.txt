@@ -8,6 +8,8 @@
 # most:   the most on one island
 # shy:    how near the player may come (metres) before they move off
 # sound:  their call (sfx.txt), and how often, seconds between, least and most
+# season: how many there are in a season, as a share of chance and most:
+#         "winter 0" for none (asleep, or gone), "summer 1.5" for more
 #
 # What is said of them, and by them:
 # look:   what the player sees on looking (every animal)
@@ -22,12 +24,15 @@ when: day dusk
 group: 3 7
 chance: 0.7
 most: 22
+season: winter 0.7
 shy: 6
 sound: crow 8 25
 look: A crow, black from beak to claw, with a sheen of oil-green on its wings. It watches you sidelong.
 look: The crow cocks its head. Its eye is bright and knowing, like a pawnbroker's.
 look: A big carrion crow, ragged at the tail. It looks as though it has been to a great many funerals.
 look: The crow walks rather than hops, with the air of a parson pacing his churchyard.
+look.winter: A crow black against the snow, like a blot on a clean page. It has found something under the white, and is not sharing.
+look.autumn: The crow struts among the fallen leaves, turning them over with its beak, looking for what the year has left.
 talk.greet: Caw. Well met, walker.
 talk.greet: You again. Warm thing. Walking thing.
 talk.greet: Hullo, hullo. Shiny? Got shiny?
@@ -147,6 +152,7 @@ when: night dusk
 group: 2 6
 chance: 0.6
 most: 16
+season: winter 0
 shy: 2
 sound: bat 6 20
 look: A bat, small and brown, jerking through the air like a scrap of burnt paper.
@@ -189,11 +195,13 @@ when: day dusk
 group: 2 6
 chance: 0.9
 most: 16
+season: summer 1.5 winter 0.6
 shy: 7
 sound: gull 6 20
 look: A herring gull, white and grey, with a red spot on its yellow beak and a mean, pale eye.
 look: The gull stands on one leg and screams at nothing in particular.
 look: A great black-backed gull, big as a goose. It looks at you as if measuring you for a meal.
+look.winter: A gull hunched against the cold on one leg, its feathers puffed out like a dowager's furs.
 
 @animal sheep
 where: field hill village windmill orchard
@@ -242,11 +250,14 @@ when: dusk day
 group: 1 2
 chance: 0.5
 most: 4
+season: spring 1.5
 shy: 10
 sound: - 0 0
 look: A brown hare, long-eared and long-legged, sitting bolt upright in the grass.
 look: The hare watches you with a wide amber eye. The old women say hares are witches out walking.
 look: A hare, very still. Then it is gone, in a zigzag, faster than seems natural.
+look.spring: A March hare, boxing the air with its forepaws at nothing you can see. Mad, they say. Or bewitched.
+look.winter: A hare in the snow, its coat gone pale at the edges. Its tracks run in a ring, and stop.
 
 @animal toad
 where: pond marsh well holy_well witch_hut water
@@ -254,6 +265,7 @@ when: dusk night
 group: 1 3
 chance: 0.6
 most: 8
+season: winter 0 spring 1.3
 shy: 1.5
 sound: frog 10 30
 look: A fat warty toad, the colour of mud and old pennies. Its eyes are gold.

@@ -527,6 +527,7 @@ bool game_load_blob(const u8 *data, int len)
     G.told = (u8)i.u8_();
     G.known = i.u32_();
     g_sky.weather = (int)i.u8_();
+    g_sky.doom_weather(G.doom_stage);       /* a blizzard or a storm come back with it */
     for (int k = 0; k < MAX_NOTES; ++k) G.note_read[k] = (u8)i.u8_();
     for (int k = 0; k < MAX_PLACES; ++k) G.visited[k] = (u8)i.u8_();
     S.nthing = nthing;

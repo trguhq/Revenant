@@ -485,6 +485,22 @@ layer: freq=620 freq2=420 glide=1500 ratio=1 index=0.8 a=100 d=200 s=0.85 len=14
 jitter: 150
 gain: 0.8
 
+# A cuckoo of a spring morning: "cuck-oo", a falling third, twice.
+@sfx cuckoo
+layer: freq=700 freq2=690 glide=100 ratio=1 index=0.25 a=15 d=60 s=0.8 len=150 r=90 vol=0.32
+layer: freq=575 freq2=560 glide=200 ratio=1 index=0.25 a=15 d=60 s=0.8 len=260 r=140 vol=0.3 delay=230
+repeat: 2
+every: 900
+jitter: 80
+
+# Wild geese going over in autumn: a far, ragged honking.
+@sfx geese
+layer: freq=420 freq2=380 glide=120 ratio=1 index=4 fb=3 noise=0.1 ncolor=0.4 a=10 d=80 s=0.6 len=140 r=60 vol=0.28 trem=0.4 tremhz=35
+repeat: 6
+every: 280
+jitter: 140
+vjitter: 0.35
+
 @sfx dog
 layer: freq=350 freq2=250 glide=80 ratio=1 index=5 fb=4 noise=0.3 ncolor=0.5 a=5 d=80 s=0.4 len=100 r=50 vol=0.45
 repeat: 2

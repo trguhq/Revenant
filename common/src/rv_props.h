@@ -59,6 +59,8 @@ struct PropInfo {
 
 const PropInfo &prop_info(int kind);
 int prop_by_name(const char *name);           /* -1 if none */
+/* a tree that sheds its leaves: russet in autumn, bare in winter */
+bool prop_deciduous(int kind);
 
 /* Build a prop. seed varies it (a tree's lean, a stone's tilt and shade,
  * the colours of a painting); scale is 1 for its usual size. The builder's

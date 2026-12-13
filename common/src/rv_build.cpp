@@ -77,6 +77,7 @@ void start(MB &b, const M4 &m)
     b.c = col(1, 1, 1, 1);
     b.expo = 255;
     b.detail = W->q.detail;
+    b.snow = 0;
 }
 
 V3 wpt(float x, float y, float z) { return BM.point(v3(x, y, z)); }
@@ -99,6 +100,7 @@ int begin_building(int kind, V3 pos, float yaw)
     BYAW = yaw;
     BPOS = pos;
     start(mo, BM);
+    mo.snow = g_snow;            /* on steps, sills, wall tops and the like */
     start(mg, BM);
     start(mi, BM);
     mi.exposure(IN_EXPO);
@@ -516,6 +518,7 @@ int build_section(const SecDesc &d)
     /* roof */
     M4 sm = BM * M4::translate(d.cx, 0, d.cz) * M4::rot_y(d.yaw);
     start(mw, sm);
+    mw.snow = B->area == AREA_ISLAND ? g_snow : 0.0f;   /* snow or frost on the roof */
     mw.hex(d.roof_col);
     mw.jitter = 0.05f;
     mw.jseed = (u32)(BI * 31 + si);

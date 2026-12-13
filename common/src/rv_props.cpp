@@ -602,7 +602,8 @@ void willow(MB &b, Rng &r)
     b.jitter = 0.1f;
     crown_colour(b, r, lf, &st);
     float cy = 5.6f * s, cr = 3.4f * s;
-    lump(b, r, v3(0, cy, 0), cr, 2.0f * s, cr, b.segs(6), 3, 0.15f, &st);
+    float bare = winter() ? 0.75f : 1.0f;      /* a smaller, twiggy head in winter */
+    lump(b, r, v3(0, cy, 0), cr * bare, 2.0f * s * bare, cr * bare, b.segs(6), 3, 0.15f, &st);
     /* the hanging curtain: cones point down from under the dome */
     int n = b.segs(7);
     float tw = r.f(0, RV_TAU);
@@ -614,7 +615,7 @@ void willow(MB &b, Rng &r)
         b.rotate_y(-a);
         b.rotate_z(-0.12f);
         b.rotate_x(PI);
-        float prof[4] = {r.f(1.0f, 1.4f) * s * (winter() ? 0.7f : 1.0f), 0, 0, l};
+        float prof[4] = {r.f(1.0f, 1.4f) * s * (winter() ? 0.45f : 1.0f), 0, 0, l};
         rlathe(b, r, prof, 2, 4, 1, 1, 0.15f, 0.1f, &st);
         b.pop();
     }
@@ -3935,6 +3936,11 @@ const PropInfo &prop_info(int kind)
     static const PropInfo none = {"none", 0.0f, 0.0f, 0};
     if (kind < 0 || kind >= P_COUNT) return none;
     return INFO[kind];
+}
+
+bool prop_deciduous(int kind)
+{
+    return kind == P_OAK || kind == P_BIRCH || kind == P_WILLOW || kind == P_HAWTHORN || kind == P_APPLE;
 }
 
 int prop_by_name(const char *name)

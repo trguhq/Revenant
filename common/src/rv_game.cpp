@@ -106,12 +106,12 @@ struct Amb {
 } amb = {-1, -1, -1, -1, -1, -1, -1, 0, 4, 0, 0, 0, false, 0x5eaf00du, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0.7f, 0.7f, 0, 0, 0, 0, 1.0f};
 const char *list_line(const char *id)
 {
-    const List *l = db_list(id);
-    if (!l || !l->n) return 0;
     chance_seed = rv_hash32(chance_seed + 0x9e37u);
+    const char *e = season_line(id, chance_seed);      /* the id.<season> lines among them */
+    if (!e) return 0;
     TextCtx c;
     ctx_clear(&c, chance_seed);
-    return text_frame(l->e[chance_seed % (u32)l->n], &c);
+    return text_frame(e, &c);
 }
 
 void say(const char *list, const char *fallback)
@@ -1091,8 +1091,9 @@ bool game_new_q(const NewGame &ng, const Quality &q)
     wr.seed(ng.seed, "weather");
     int wx = wr.below(10);
     g_sky.weather = wx < 4 ? WX_CLEAR : wx < 7 ? WX_OVERCAST : wx < 9 ? WX_MIST : WX_RAIN;
+    g_sky.set_season(S.season, S.snow, wx);
     g_sky.fog_scale = g_set.fog == 0 ? 0.6f : g_set.fog == 2 ? 1.5f : 1.0f;
-    static const char *const DS[] = {"none", "storm", "flood", "fog", "fire", "plague", "eclipse", "bloodmoon", "quake", "dead", "ship"};
+    static const char *const DS[] = {"none", "storm", "flood", "fog", "fire", "plague", "eclipse", "bloodmoon", "quake", "dead", "ship", "snow", "frost", "gale"};
     const char *dsk = S.doom ? S.doom->get_def("sky", "storm") : "storm";
     for (int i = 0; i < RV_COUNT(DS); ++i)
         if (rv_streq(dsk, DS[i])) g_sky.doom_sky = i;
@@ -3887,6 +3888,23 @@ void game_hush(float dt)
 
 namespace {
 
+/* the season among the island's voices: a cuckoo in spring, more gulls in
+ * summer, geese going over in autumn; in winter the birds are fewer */
+const char *season_voice(const char *id, bool night, bool shore, u32 h)
+{
+    float u = rv_hashf(h);
+    switch (S.season) {
+    case SEASON_SPRING: if (!night && !shore && u < 0.3f) return "cuckoo"; break;
+    case SEASON_SUMMER: if (!night && u < 0.25f) return "gull"; break;
+    case SEASON_AUTUMN: if (!night && u < 0.15f) return "geese"; break;
+    case SEASON_WINTER:
+        if (u < 0.4f && (rv_streq(id, "gull") || rv_streq(id, "crow") || rv_streq(id, "owl"))) return 0;
+        break;
+    default: break;
+    }
+    return id;
+}
+
 void update_sound(float dt, int pl)
 {
     /* back from the menu: the sounds come in again, smoothly */
@@ -3923,7 +3941,7 @@ void update_sound(float dt, int pl)
     }
     amb.wind_base = wind;
     amb_keep(&amb.wind, storm ? "wind_howl" : "wind", wind, wind * amb.wind_k);
-    bool wet = g_sky.weather == WX_RAIN || storm;
+    bool wet = (g_sky.weather == WX_RAIN || storm) && !g_sky.snowing;
     amb_set(&amb.rain, storm ? "rain_heavy" : "rain", wet && G.area == AREA_ISLAND ? (out ? (storm ? 0.45f : 0.34f) : 0.15f) : 0);
     amb_set(&amb.crickets, "crickets", night && out && !wet && (S.season == SEASON_SUMMER || S.season == SEASON_AUTUMN) ? 0.08f : 0);
     /* a fire near */
@@ -3941,7 +3959,8 @@ void update_sound(float dt, int pl)
         else if (night) id = r < 0.35f ? "owl" : r < 0.55f ? "wolf" : r < 0.75f ? "bell_buoy" : "raven";
         else if (surf > 0.25f) id = r < 0.6f ? "gull" : "seal";
         else id = r < 0.4f ? "crow" : r < 0.6f ? "raven" : r < 0.8f ? "dog" : "horse";
-        snd_play(id, 0.25f + rv_hashf(chance_seed ^ 9u) * 0.2f, rv_hashf(chance_seed ^ 3u) * 1.6f - 0.8f, 0.9f + r * 0.2f);
+        if (G.area == AREA_ISLAND) id = season_voice(id, night, surf > 0.25f, rv_hash32(chance_seed ^ 0x5ea5u));
+        if (id) snd_play(id, 0.25f + rv_hashf(chance_seed ^ 9u) * 0.2f, rv_hashf(chance_seed ^ 3u) * 1.6f - 0.8f, 0.9f + r * 0.2f);
     }
     /* the music of the place, or of the hour */
     const char *tag = G.doom_stage >= 2 ? "danger" : place_tag(pl);
@@ -3967,7 +3986,7 @@ void update_doom(float dt)
         const char *fx = S.doom ? S.doom->get("sfx") : 0;
         if (fx) sfx(fx);
         ++G.doom_stage;
-        if (G.doom_stage >= 2 && g_sky.weather < WX_STORM && g_sky.doom_sky == 1) g_sky.weather = G.doom_stage == 2 ? WX_RAIN : WX_STORM;
+        g_sky.doom_weather(G.doom_stage);
     }
     if (frac >= 1.0f && !G.over) end_game("catastrophe");
 }
@@ -4035,7 +4054,7 @@ void game_update(float dt)
     /* the sky */
     g_sky.hour = G.clock;
     g_sky.underground = G.area != AREA_ISLAND;
-    if (g_sky.weather == WX_STORM && ((int)(G.played * 7.0f) % 97) == 0 && g_sky.flash <= 0) {
+    if (g_sky.lightning() && ((int)(G.played * 7.0f) % 97) == 0 && g_sky.flash <= 0) {
         g_sky.flash = 1.0f;
         sfx("thunder");
     }
@@ -4617,6 +4636,11 @@ void draw_scene(V3 eye, V3 at, int mode, bool sky_depth)
     life_draw();
     if (mode == SCN_MAIN) draw_glints();
     draw_ghost_lights(look);
+    if (G.area == AREA_ISLAND && mode == SCN_MAIN && ib < 0 && g_sky.falling()) {
+        fx.dyn_begin(RV_UNLIT | RV_BLEND | RV_TWOSIDED);
+        g_sky.draw_fall(fx, eye, G.played, W.q.detail);
+        fx.dyn_end();
+    }
     G.cam_eye = keep_eye;
     G.cam_at = keep_at;
 }

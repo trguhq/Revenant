@@ -929,9 +929,10 @@ static bool beside(int n, float d)
     Game &G = g_game;
     World &W = g_world_data;
     const NpcRt &r = G.npc[n];
-    for (int k = 0; k < 12; ++k) {
+    /* d off, or nearer if that is all wall (someone in a small room) */
+    for (int k = 0; k < 36; ++k) {
         float a = (float)k * (RV_TAU / 12.0f);
-        V3 p = r.pos + v3(rv_sin(a), 0, rv_cos(a)) * d;
+        V3 p = r.pos + v3(rv_sin(a), 0, rv_cos(a)) * (d * (k < 12 ? 1.0f : k < 24 ? 0.6f : 0.375f));
         p.y = W.ground(p + v3(0, 1.0f, 0), r.area);
         if (W.blocked(p, 0.34f, r.area)) continue;
         if (W.inside(p + v3(0, 0.5f, 0), r.area) != W.inside(r.pos + v3(0, 0.5f, 0), r.area)) continue;

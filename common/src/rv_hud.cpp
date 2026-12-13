@@ -102,7 +102,7 @@ void draw_clock()
     }
     /* the sun or the moon, in its little window */
     float hr = G.clock;
-    bool day = hr >= 6.0f && hr < 18.5f;
+    bool day = hr >= g_sky.sunrise() && hr < g_sky.sunset() + 0.5f;
     float wy = cy - R * 0.42f;
     g_draw.circle(cx, wy, 9 * s, col(0.12f, 0.14f, 0.28f, 1), 20);
     if (day) g_draw.circle(cx, wy, 5 * s, col(0.95f, 0.75f, 0.25f, 1), 16);

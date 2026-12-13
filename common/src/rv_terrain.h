@@ -38,6 +38,7 @@ struct Terrain {
     float *h;              /* n*n heights */
     u8 *bio;
     u8 *flag;
+    u8 *litter;            /* n*n fallen leaves, 0..255; null if none fell */
     float hmax;
     float cliff_ang, cliff_w;
     int form;              /* the island's shape: TERRAIN_ROUND... */
@@ -64,6 +65,9 @@ struct Terrain {
     void flatten_rect(V3 c, float w, float d, float ang, float blend, float y, int bio);
     void paint(float x, float z, float r, int bio, int f);
     void carve_pond(float x, float z, float r);
+    /* leaves fallen in a ring about (x, z), r across, up to amount (0..1);
+     * the ground is coloured for them, and for g_season, by build_meshes */
+    void drop_leaves(float x, float z, float r, float amount);
     float shore_dist(float x, float z) const;      /* rough distance inland; < 0 at sea */
     void build_meshes(int step, int far_step);
     bool ray(V3 o, V3 d, float maxd, V3 *hit) const;

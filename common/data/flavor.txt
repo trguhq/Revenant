@@ -16,6 +16,21 @@ Near the rocks the water is as clear as gin, and the weed below sways all one wa
 A long swell rolls in from the west, out of some storm a thousand miles away that you will never see.
 The sea smells of salt and weed and cold iron, and beneath that, faintly, of something very old.
 
+@list look.sea.spring
+The sea is a cold bright blue, scoured clean by the March gales, and the gulls are quarrelling over the first of the mackerel.
+
+@list look.sea.summer
+The sea lies flat and shining in the heat, blue as a willow-pattern plate, and the horizon trembles as if it might dissolve.
+Out on the bright water a basking shark rolls lazily, showing its great fin, harmless, they say, as a cow.
+
+@list look.sea.autumn
+The equinoctial gales have stirred the sea to the bottom, and it is the colour of strong tea, and full of weed and wrack.
+The sea is grey and heavy, and the long autumn swells come in one after another like mourners at a door.
+
+@list look.sea.winter
+The sea is the colour of slate and the wind tears the tops off the waves; the spray freezes where it falls on the rocks.
+Snow falls into the sea and vanishes, and the sea takes no notice, as it takes no notice of anything.
+
 @list look.sky.day
 A low grey sky presses down upon the island like the lid of a pot.
 Clouds go over in a long procession from the west, hurrying, as if late for some appointment above the mainland.
@@ -208,14 +223,32 @@ The sand here is grey and coarse, more like crushed stone, and it holds the cold
 Something has been written in the sand with a stick, and the tide has taken all but the last word.
 Sand-hoppers leap from a heap of weed as you disturb it, a thousand tiny grey fleas of the sea.
 
+# A list named id.<season> (spring, summer, autumn, winter) adds its lines
+# to the list id in that season, and they count twice.
 @list look.pond
+The pond is very clear and you can see the bottom: leaves, stones, a broken bottle, and a small pale shape you would rather not examine.
+The pond is black as ink and gives back your face perfectly, though a little paler than you remember it.
+
+@list look.pond.spring
+Frogspawn lies in grey clots among the shallows, every black dot an eye that has not yet opened.
+A frog plops into the pond as you come near, and the rings spread to the farther side.
+Marsh marigolds blaze gold along the margin, and the new reeds stand up green through last year's brown.
+
+@list look.pond.summer
 The pond is dark and still, with a skin of green duckweed at its edges and a sky in its middle.
 Water-boatmen row across the surface on their long oars, and the reflections of the clouds pass beneath them.
-The pond smells of mud and green rot, and bubbles rise slowly from the bottom, one by one, like thoughts.
-A frog plops into the pond as you come near, and the rings spread to the farther side.
-The pond is very clear and you can see the bottom: leaves, stones, a broken bottle, and a small pale shape you would rather not examine.
 Dragonflies hang over the water, blue and green and glittering, like jewels on invisible wires.
-The pond is black as ink and gives back your face perfectly, though a little paler than you remember it.
+The pond smells of mud and green rot, and bubbles rise slowly from the bottom, one by one, like thoughts.
+
+@list look.pond.autumn
+Dead leaves float on the pond, brown and gold, turning slowly as if something below were stirring them.
+The pond smells of mud and rot, and bubbles rise slowly from the bottom, one by one, like thoughts.
+A mist lies on the water, and the far side of the pond is not there at all.
+
+@list look.pond.winter
+The pond is frozen over, grey and blind. Under the ice something pale lies against it, quite still, as if pressed to a window.
+Ice covers the pond, thick enough, perhaps, to bear a man. Perhaps. Bubbles are caught in it like breath held.
+Someone has broken the ice at the edge with a stone, and the black water in the hole is very still.
 
 @list look.reeds
 Reeds stand thick at the water's edge, their brown plumes nodding, and whisper together when the wind moves them.

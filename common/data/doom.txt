@@ -2,6 +2,9 @@
 # The catastrophe that ends the island when time runs out.
 # warn1 at three quarters of the time, warn2 at nine tenths, warn3 in the
 # last minutes; end is the final narration. sky and sfx set the scene.
+# season: how much likelier the doom is in a season ("season: winter 3");
+# a doom of the story's theme counts 2 besides. only: the seasons it can
+# happen in at all. Neither: as likely in any season, if the theme names it.
 
 @doom storm
 title: The Great Storm
@@ -16,6 +19,7 @@ warn3: The wind screams in every chimney. Whatever must be done must be done now
 warn3: Lightning stands on the hill like a white tree, and the sea is coming up the village street.
 end: The storm came over {island} in the last hour of the night, and it did not leave. The sea rose up the cliffs and over them, and took the quay and the boats and the houses one by one, as a child takes sweets from a dish. In the morning the fishermen of the mainland saw only white water where the island had been, and a single light burning, briefly, where no light should be.
 end: The wind took the roofs, and the sea took the walls, and what the wind and the sea left the lightning took. No boat could live in such water, and no boat tried. They found wreckage along {region} for a month afterward: a door, a hymn-book, a child's shoe, and a long box, unopened, which no one would open.
+season: spring 3 autumn 3 winter 1
 sky: storm
 sfx: thunder
 
@@ -32,6 +36,7 @@ warn3: The sea has come over the causeway and the marsh and the fields, and it i
 warn3: Water laps at the doors of the last houses on the hill, and from beneath it the bell of the drowned church is ringing.
 end: The tide came in and did not turn. It rose over the fields and the churchyard as quietly as a mother drawing a blanket over a sleeping child, and by noon only the church tower stood out of the sea. By evening that too was gone. On still nights, they say, you may hear the bells of {island} ringing under the water, and the fishermen take off their hats when they pass.
 end: The sea simply came up, as if the island had sighed and decided to lie down. The houses went under, and the church, and the high hill last of all, and with them everything that had been left undone. Some weeks later a boat out of {town} passed over the place, and the crew saw, far down in the green, a lamp still burning in a window.
+season: autumn 3 winter 2 spring 1
 sky: flood
 sfx: surf
 
@@ -48,6 +53,7 @@ warn3: The church roof has caught; the bells are falling through the tower one b
 warn3: Smoke fills every street; the very air is burning. Whatever you mean to do, do it now.
 end: The fire went through {island} from end to end in a single night, and the wind fed it, and the sea could not reach it. By morning nothing was left but black stone, white ash, and a few iron things the heat could not unmake: the church bells, a kettle, the gibbet chain. The mainland saw it all night as a red glow on the horizon, like a second sunset that would not end.
 end: Everything burned: the books, the letters, the portraits, the lies and the proofs of them, all together and impartially. The flames reached the sky, and for a moment the whole island stood up in fire like a soul leaving a body. When the smoke cleared there was nothing left to escape from. And there was no one left to escape.
+season: summer 4
 sky: fire
 sfx: fire
 
@@ -64,6 +70,7 @@ warn3: Every grave on the island is open. The night is full of the smell of eart
 warn3: They are at the church door now, and at the inn, and at every window. The dead have come home, and there is very little time.
 end: At midnight the dead of {island} rose, all of them, out of the churchyard and the vaults and the sea, and walked up through the village to the houses that had been theirs. They did not hurry, and they did not speak. By dawn the living were gone, and the dead had sat down in their places by the cold hearths, to wait for whatever it is the dead wait for.
 end: The ground gave up what it held. The living ran, and there was nowhere to run, for every road on the island led to a graveyard. When at last a boat came from the mainland, the boatmen found the village full of quiet figures standing in the street, and rowed away without landing, and never spoke of it again.
+season: autumn 3
 sky: dead
 sfx: ghost_wail
 
@@ -96,6 +103,7 @@ warn3: You cannot see your own hand. Something in the fog is breathing. There is
 warn3: The fog smells now of the sea-bottom and of old graves, and it is full of the sound of people being called away.
 end: The fog came in over {island} and did not lift. Those who went out into it did not come back, and those who stayed indoors heard their names called softly at the windows, one by one, in voices they had loved, until they too opened the door. When at last the fog drew back out to sea, the island was empty, every door open and every lamp still burning.
 end: The fog took the island quietly, as a tide takes a sandcastle. It filled the streets and the houses and the church, and the people in them simply walked away into it, smiling a little, as though they had been sent for. The keepers of the mainland light saw the fog bank go out to sea at dawn, very slowly, and said afterward that it seemed to be carrying something.
+season: autumn 2 winter 1
 sky: fog
 sfx: ship_horn
 
@@ -112,6 +120,7 @@ warn3: Darkness is falling at midday. The air grows cold, the birds are silent, 
 warn3: Only a thread of light remains around the black sun. When it closes, it will not open again.
 end: The moon passed over the sun, and the sun did not come back. The ring of fire narrowed to a thread, and the thread to nothing, and a long, cold, absolute night came down upon {island} like a lid closing on a box. The people lit their lamps and waited for the light, and their lamps went out one by one, and the island was never again seen in daylight by anyone living.
 end: At the moment of totality something stepped out of the black disc in the sky and came down over the island, and the darkness came with it. What happened then no one can say, for there was no one left to say it. When the sun returned to the rest of the world it did not return to {island}, and the place where it lay is still, to this day, a little darker than the sea around it.
+season: summer 1
 sky: eclipse
 sfx: heartbeat
 
@@ -128,6 +137,7 @@ warn3: In the red light every face looks like a stranger's, and the howling is c
 warn3: The moon is full and bleeding. Whatever it calls up is coming up now.
 end: The moon rose red over {island} and stood still, and in its light the islanders turned upon each other. Neighbour went against neighbour and lover against lover, and old grudges came up out of the ground like bones after rain. What was done that night is written nowhere; the few taken off by the mainland boat would say only that the moon had been watching, and had been pleased.
 end: When the blood moon reached the top of the sky the howling stopped all at once, and the silence was worse. In the morning the island was empty and the grass was red. On the church door someone had drawn with a finger a circle that was not quite the moon.
+season: autumn 2
 sky: bloodmoon
 sfx: wolf
 
@@ -160,6 +170,7 @@ warn3: Your own head aches, your skin burns, and the light hurts your eyes. Ther
 warn3: There is no one left to dig and no one left to pray, and the fever is in the very stones. Make haste.
 end: The pestilence went through {island} like a scythe through hay. The living buried the dead until there were too few living to bury them, and then the dead lay where they fell. When the quarantine was lifted the mainland sent a boat, and the men in it found the church full of the dead, laid in rows before the altar, and a single living child asleep in the pulpit, who could tell them nothing.
 end: The fever took them all, the just and the unjust, the beloved and the hated, without distinction or apology. The authorities burned the village and put up a notice on the quay forbidding anyone to land. The notice is there still, though the paint has long since washed away.
+season: summer 3
 sky: plague
 sfx: bell_toll
 
@@ -176,6 +187,7 @@ warn3: The drowned sailors are in the village now, dripping and silent, knocking
 warn3: The ship's bell is ringing, and every soul on the island can hear it calling them aboard.
 end: At the turn of the tide the ship of the dead weighed anchor and stood out to sea, and every soul on {island} stood at her rail among the drowned, looking back with mild, incurious faces. She went over the horizon with all sails set and no wind, her bell ringing long after she was gone. On the beach in the morning there was nothing but a line of wet footprints, all leading down into the sea.
 end: The drowned came for their own, and took them, and found that everyone on the island was their own in one way or another. The ship sailed at dawn, low in the water, her decks crowded. They say she sails still, and that in certain weathers, off certain coasts, she may be seen. They say she is looking for one more.
+season: autumn 2 winter 1
 sky: ship
 sfx: bell_toll
 
@@ -192,6 +204,7 @@ warn3: There is a sucking, gurgling sound from under the island, as of a great d
 warn3: The sea is closing over the island. Whatever must be done must be done now, while there is still ground beneath your feet.
 end: {Island} went down like a ship, with the sea coming in at all her seams. The church went last, its bell tolling as it sank, and then the sea closed over the tower with a sigh and was smooth. Fishermen say there is a reef there now that appears on no chart, and that their nets, when they cross it, come up full of slates and pewter and small white bones.
 end: The island sank as the old prophecy had said it would; those who had laughed at the prophecy went down laughing, and those who had believed it went down praying, and the sea made no distinction between them. Where it lay there is only open water now, and a bell-buoy that no one remembers putting there. The sea, having had what it wanted, has been very calm in that place ever since.
+season: winter 1 autumn 1
 sky: flood
 sfx: surf
 
@@ -208,6 +221,7 @@ warn3: Twelve strokes have sounded. The island holds its breath. There is almost
 warn3: The bell has begun to toll for the island, and every soul on it knows, in its marrow, that the bell is counting them.
 end: The bell struck thirteen, and at the thirteenth stroke the island stopped: the waves on the beach, the birds in the air, the people where they stood. So {island} remains, they say, held for ever in the moment after the last stroke, waiting for a fourteenth. Passing boats can see its people in the street and its chimney smoke straight as pillars; none has ever tried to land.
 end: At the thirteenth stroke the church tower split from top to bottom and the bell fell, and when it struck the ground every grave on the island answered it. What happened afterward is told in the old rhyme, the one whose last line no one will say. And since no one will say it, it shall not be said here.
+season: winter 2 autumn 1
 sky: dead
 sfx: bell_toll
 
@@ -224,5 +238,98 @@ warn3: The riders circle the island in the storm, lower with every pass. The Hun
 warn3: The thunder of hooves is overhead and all around. The Hunt has found the scent.
 end: The Wild Hunt came down on {island} in a storm of horns and hooves and baying, and took every soul that was out of doors, and some that were not. They were last seen running before the hounds among the riders, high in the sky, their faces turned back toward the island in terrible joy. The Hunt rode on east over the sea and did not come back, and neither did they.
 end: The Huntsman lifted his horn and blew, and the whole island answered: men and women left their beds and their prayers and their dead and went out to follow, and the hounds ran among them like a flood. In the morning the island was empty, and the turf was torn as if by a thousand hooves. On the church door hung a single antler, and a horn that no one dared to touch.
+season: winter 3 autumn 1
 sky: storm
 sfx: wolf
+
+# ---------------------------------------------------------------- the seasons' own
+
+@doom blizzard
+title: The White Death
+warn1: The sky to the north has gone the yellow-grey of old linen, and the sheep have come down off the hill of their own accord.
+warn1: The cold has deepened since noon until the breath freezes on your collar. The old men say there is snow behind it, and more than snow.
+warn1: Snow begins, fine and dry and slanting, and the fishermen are hauling the boats up past the drifts.
+warn2: The snow is coming thick now, and the wind with it; the path you walked an hour ago is gone, and the hedges with it.
+warn2: The drifts are up to the windows in the lower village. Somewhere a dog is howling, and somewhere a bell, and you cannot tell from which way either comes.
+warn2: A man came in from the hill with his beard frozen to his coat and said he had passed someone lying in the snow, smiling. He did not stop.
+warn3: The blizzard is upon the island: you cannot see your own hand, and the wind has a voice in it that calls you by name.
+warn3: The snow is to the eaves. The cold has got into the church, and the candles burn blue and small, and will not stay lit.
+warn3: There is no up or down in the white, only the cold, and the cold is very patient. Whatever you mean to do, do it now.
+end: The snow came down on {island} for three days and three nights, and on the fourth morning the sky was clear and very blue, and there was no island to be seen: only a long white mound in the grey sea, like a grave new-dug and not yet turfed. When the thaw came in the spring the boats went out to look. They found the chimneys first.
+end: It was the hardest winter in the memory of {region}. The mainland was cut off a fortnight, and when at last a boat reached {island} it found every door shut and every hearth cold, and the people sitting at their tables before their plates, white with rime, patient, as if waiting for a grace that nobody would say.
+season: winter 5
+only: winter
+sky: snow
+sfx: wind_howl
+
+@doom great_frost
+title: The Great Frost
+warn1: The pond froze in the night, and then the well, and this morning the sea itself has a skin of ice along the strand.
+warn1: The cold grows by the hour. Birds have dropped dead from the hedges, and lie with their feet in the air like little hands held up.
+warn1: Frost-flowers grow on the inside of every window on {island}, and in each of them, if you look close, is a face.
+warn2: The sea is freezing outward from the shore. The fishermen say no one living has seen it, and the parson says he has read of it, once, in a book he will not name.
+warn2: The ink froze in the vestry, and the wine in the chalice, and the vicar's breath, they say, in his mouth, in the middle of a prayer.
+warn2: The cold has a weight now; it presses on the roofs and the chests of the old. Two have gone in the night already.
+warn3: The cold has stopped the clocks. Your fingers will not close, and the frost on the stones is whispering.
+warn3: The ice has closed about the island like a fist. There will be no boat, ever, unless you find another way off before the last warmth goes.
+warn3: The very air is freezing; each breath is broken glass. There are only minutes left.
+end: The frost took {island} and kept it. A sealer, blown off his course in the spring, came upon it in the ice: the village whole and white and glittering, the people standing in the street like figures in sugar on a cake, and in the churchyard every grave thrown open, and every grave empty, as though the dead had gone in out of the cold.
+end: They say in {region} that the winter that year came from {island}, and went back there, and that on still nights in January you may hear it out on the sea: a creaking, like a great ship in the ice, or a door that will not quite close.
+season: winter 3
+only: winter
+sky: frost
+sfx: wind
+
+@doom gale
+title: The Equinoctial Gale
+warn1: The wind has backed into the south-west and freshened all day, and the gulls have come inland in hundreds to sit in the ploughed fields.
+warn1: The equinox is upon {island}, and the old men say that the gale that comes with it will bring the spring tide over the sea-wall, as it did in their fathers' time.
+warn1: Leaves are torn from every tree on {island} and go streaming out to sea in brown flocks, like birds that have forgotten how to fly.
+warn2: The gale has come. Slates are lifting along the street, and the spray is going clean over the lighthouse gallery.
+warn2: The tide will not go down. The wind holds it in, and every hour the next comes in on top of it.
+warn2: A tree has come down across the lane and the sea is in the churchyard, lifting the turf off the newer graves.
+warn3: The wind is screaming. The sea and the sky are one grey thing, and the island is shaking like a dog.
+warn3: The sea-wall has gone. The flood-tide is running up the village street faster than a man can walk.
+warn3: You can neither stand nor hear yourself think. Whatever must be done must be done now.
+end: The gale blew for two nights, and on the second the spring tide came in upon its back and did not go out. In the morning {island} was a reef with a church tower on it, and the gulls had it. The mainland papers called it the worst equinoctial gale since the Great Storm, and printed a list of the drowned, which was short, because there was no one left to tell them the names.
+end: The wind took the leaves first, then the roofs, then the boats, and then the sea came for the rest. Wreckage came ashore all along {region} for weeks: oars, doors, a cradle, a pulpit, and more coffins than the island had ever had dead.
+season: autumn 4 winter 2 spring 2
+only: autumn winter spring
+sky: gale
+sfx: wind_howl
+
+@doom thunderstorm
+title: The Thunderstorm
+warn1: The heat has not broken for a week. The air is thick and yellow, the milk has turned in every dairy, and the old women say there is thunder coming.
+warn1: Far off over the sea, thunder mutters, and goes on muttering, like a man in another room who will not stop talking about you.
+warn1: The flies are bad and the dogs are restless, and over the mainland the clouds stand up in towers, white and gold and bruised at the foot.
+warn2: The storm is walking across the sea toward {island} on legs of lightning. You can count the seconds between the flash and the crack, and there are fewer each time.
+warn2: Lightning has struck the church tower; the weathercock is molten, and the bells hum by themselves.
+warn2: Rain like warm lead, and the gutters roaring, and a ball of blue fire rolling down the lane, they say, that went in at one cottage door and out at the other.
+warn3: The storm is overhead. The lightning comes down every minute, and the hay-ricks are burning in the rain.
+warn3: The thunder is so near that it has no sound, only a blow. Whatever you mean to do, do it now.
+warn3: Every rod and spire and mast on the island is crowned with a pale blue fire. The air smells of pennies. There are only minutes left.
+end: The storm sat over {island} all night, and the lightning came down on it as if it were the only island in the sea. In the morning the people of {region} saw smoke going up from it in a dozen places, and the church tower split from top to bottom like a lightning-struck oak, and nothing else, ever again.
+end: The heat broke at last, and the island broke with it. They say the lightning went into the ground at the churchyard and came up in every grave, and that the dead sat up, one by one, by its light, and looked about them, and lay down again content, now that the living were coming down to join them.
+season: summer 4 spring 1
+only: summer spring
+sky: storm
+sfx: thunder
+
+@doom fever
+title: The Spring Fever
+warn1: A fever has come to {island} with the warm weather: a child at the inn, and then the child's mother.
+warn1: The doctor has stopped answering his door. He has a list on his table, and he adds to it at every bell.
+warn1: Something in the water, they say, or in the marsh mist, or in the new grass. The cows have it too.
+warn2: The fever is in every house. They are burning the bedding in the street, and the smoke hangs low and sweet over the village.
+warn2: The church bell tolls each hour for the newly dead, and then for want of a sexton it stops.
+warn2: The sick see things in their fever: their own dead, sitting at the bed's foot, waiting with great patience.
+warn3: The fever has you too: your head is burning, your hands are not your own, and the light is very bright and very far off.
+warn3: The living are too few now to bury the dead, and the dead are beginning to walk about to see why. There are only minutes left.
+warn3: Your blood is singing in your ears. Whatever you mean to do, do it now, while you can still stand.
+end: The fever went through {island} in the spring of that year and left it to the rooks. The mainland sent no boat; it put up a board on the quay instead, forbidding any to cross, and the board stood there until it fell, and the island was green and silent behind it, and the blossom came every year on the orchard trees with no one to see it.
+end: They found the doctor's list afterward, in his own hand to the last line, which was his own name, and under it, in another hand, very neat, a further name that was yours.
+season: spring 3 summer 2
+only: spring summer
+sky: plague
+sfx: cough

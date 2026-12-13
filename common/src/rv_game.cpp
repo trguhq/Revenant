@@ -10,6 +10,7 @@
 #include "rv_audio.h"
 #include "rv_life.h"
 #include "rv_karma.h"
+#include "rv_love.h"
 #include <stdarg.h>
 
 Game g_game;
@@ -356,6 +357,8 @@ void npc_dies(int n);
 
 /* ----------------------------------------------------------- endings */
 
+int ending_who = -1;   /* the one the ending is about, if anyone: a beloved taken away */
+
 void end_game(const char *ending)
 {
     if (G.over) return;
@@ -364,6 +367,7 @@ void end_game(const char *ending)
     const Rec *r = db_rec("ending", ending);
     TextCtx c;
     ctx_clear(&c, rv_hash2(S.ng.seed, rv_hash_str(ending)));
+    if (ending_who >= 0 && ending_who < S.nnpc) c.subject = &S.npc[ending_who].p;
     rv_strcpy(G.ending_title, r ? rec_text(r, "title", &c) : "The End", sizeof G.ending_title);
     char body[1400];
     body[0] = 0;
@@ -742,6 +746,7 @@ float npc_regard(int n)
     float a = np.base + r.regard;
     for (int m = 0; m < M_COUNT; ++m) a += np.like[m] * G.metric[m];
     if (np.role == R_LOVER) a += 15;
+    a += love_regard(n);
     /* what the player's kind of deeds has earned among their kind */
     int f = npc_fac(n);
     if (f >= 0) a += G.stand[f] * 0.8f;
@@ -902,7 +907,8 @@ bool step_is_done(int s) { return s >= 0 && s < S.nstep && (S.step[s].flags & SF
 int ending_points(const char *id)
 {
     static const char *const E[][2] = {{"escape", "100"}, {"escape_with", "300"}, {"reunion", "250"}, {"release", "250"},
-                                       {"rest", "250"}, {"bargain", "150"}, {"resurrection", "300"}, {"keeper", "200"}};
+                                       {"rest", "250"}, {"bargain", "150"}, {"resurrection", "300"}, {"keeper", "200"},
+                                       {"escape_beloved", "250"}, {"escape_beloved_secret", "250"}};
     for (int i = 0; i < RV_COUNT(E); ++i)
         if (rv_streq(E[i][0], id)) return rv_atoi(E[i][1]);
     return 0;
@@ -1142,6 +1148,8 @@ bool game_new_q(const NewGame &ng, const Quality &q)
     }
     G.clock = S.start_hour;
     life_new();
+    love_new();
+    ending_who = -1;
     G.cam_yaw = G.yaw + RV_PI;
     G.cam_pitch = 0.32f;
     G.cam_dist = 7.0f;
@@ -2653,7 +2661,8 @@ int soft_diff(int n, int topic)
 {
     const Npc &np = S.npc[n];
     switch (topic) {
-    case TP_FLIRT: return (np.role == R_LOVER ? 4 : 10) + (is_ghost(n) ? 4 : 0) + (G.npc[n].flags & NF_WARY ? 4 : 0);
+    case TP_FLIRT: return (np.role == R_LOVER ? 4 : 10) + (is_ghost(n) ? 4 : 0) + (G.npc[n].flags & NF_WARY ? 4 : 0) -
+                          (G.npc[n].love == LV_FOND ? 4 : 0);
     case TP_COMFORT: return npc_attitude(n) == ATT_HOSTILE ? 14 : 8;
     case TP_PRAY: return npc_attitude(n) == ATT_HOSTILE ? 14 : 8;
     default: return 10;
@@ -2723,8 +2732,9 @@ void build_choices(int n)
     }
     int ht = att >= ATT_FRIENDLY ? TN_KIND : ASK_TONES[cr.below(5)];
     if (help_worth(n)) dlg_add(CH_TOPIC, TP_HELP, ht, 0, player_line(TP_HELP, ht));
-    if ((np.role == R_LOVER || att >= ATT_FRIENDLY) && fresh(r, TP_FLIRT))
+    if (love_flirt_offered(n) && fresh(r, TP_FLIRT))
         dlg_add(CH_TOPIC, TP_FLIRT, TN_CHARM, 0, g_frame.fmt("%s%s", check_tag(M_CHARM, soft_diff(n, TP_FLIRT)), player_line(TP_FLIRT, TN_CHARM)));
+    love_choices(n);
     int ct = is_ghost(n) ? TP_PRAY : TP_COMFORT;
     int cm = is_ghost(n) ? M_PIETY : M_KINDNESS;
     if ((is_ghost(n) || rv_streq(np.arch->id, "widow") || att == ATT_HOSTILE) && fresh(r, ct))
@@ -3025,14 +3035,23 @@ void leave_island()
     bool with = lv >= 0 && (G.npc[lv].flags & NF_FOLLOW) && !(G.npc[lv].flags & NF_DEAD);
     int f = S.goal[goal_of(G_ESCAPE)].final_step;
     step_done(f);
+    /* a sweetheart met on the island, come away too */
+    int bel = with ? -1 : love_companion();
     if (with && G.resurrected) end_game("resurrection");
     else if (with) end_game("escape_with");
+    else if (bel >= 0) {
+        ending_who = bel;
+        end_game(love_secret(bel) ? "escape_beloved_secret" : "escape_beloved");
+    }
     else if (G.released) end_game("release");
     else if (G.rested) end_game("rest");
     else end_game("escape");
 }
 
 }  // namespace
+
+void game_dlg_add(int kind, int arg, const char *text) { dlg_add(kind, 0, kind == CH_LOVE ? TN_CHARM : TN_PLAIN, arg, text); }
+void game_dlg_line(const char *s) { dlg_line(s); }
 
 void game_dialog_choose(int i)
 {
@@ -3125,6 +3144,12 @@ void game_dialog_choose(int i)
     }
     if (n < 0) { D.open = false; return; }
     D.line[0] = 0;
+    if (ch.kind == CH_LOVE) {
+        love_chosen(n, ch.arg);
+        if (!D.line[0]) npc_say(n, "bark");
+        build_choices(n);
+        return;
+    }
     if (ch.kind == CH_CHECK) {
         react(n, ch.tone);
         check_chosen(n, ch.arg);
@@ -3166,14 +3191,7 @@ void game_dialog_choose(int i)
         }
         case TP_ABOUT: subject_npc = ch.arg; npc_say(n, "gossip"); break;
         case TP_HELP: ask_help(n); if (D.riddle >= 0) return; break;
-        case TP_FLIRT: {
-            rep(M_CHARM, 0.5f);
-            bool ok = trait_check(M_CHARM, soft_diff(n, TP_FLIRT), rv_hash2((u32)n * 31u + 5u, (u32)TP_FLIRT), true);
-            if (ok) { r.regard += 6; fame(npc_fac(n), 0.5f); }
-            else r.regard -= 2;
-            npc_say(n, ok ? "greet.affection" : "refuse");
-            break;
-        }
+        case TP_FLIRT: love_flirt(n); break;
         case TP_COMFORT: case TP_PRAY: {
             bool pray = ch.topic == TP_PRAY;
             int m = pray ? M_PIETY : M_KINDNESS;
@@ -3190,7 +3208,7 @@ void game_dialog_choose(int i)
             }
             break;
         }
-        case TP_INSULT: r.regard -= 8; npc_say(n, "attacked"); life_annoy(n, 1.5f); fame(npc_fac(n), -1.5f); break;
+        case TP_INSULT: r.regard -= 8; npc_say(n, "attacked"); life_annoy(n, 1.5f); fame(npc_fac(n), -1.5f); love_wronged(n, 0.5f); break;
         case TP_THREATEN: {
             const Npc &np = S.npc[n];
             r.regard -= 12;
@@ -3311,6 +3329,7 @@ void game_attack(int n)
     /* striking someone who thought well of you */
     if (npc_attitude(n) >= ATT_FRIENDLY && !(r.flags & NF_ANGRY)) rep(M_LOYALTY, -2.0f);
     life_deed(D_VIOLENCE, r.pos, n);
+    love_wronged(n, 2.0f);
     if (is_ghost(n)) {
         sfx("ghost_moan");
         if (r.flags & NF_STRUCK) {
@@ -4385,6 +4404,7 @@ void game_update(float dt)
     move_player(dt);
     camera_update(dt);
     life_update(dt);
+    love_update(dt);
     for (int n = 0; n < S.nnpc; ++n) update_npc(n, dt);
     karma_update(dt);
     W.update(dt);

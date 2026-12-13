@@ -90,10 +90,12 @@ struct NpcRt {
     s8 help_att;           /* their attitude when asked */
     u8 tried[8];           /* the trait checks tried on them: the trait's word plus one when it
                             * failed (tried again only once the word rises), 0xff once won */
+    u8 love;               /* a Love (rv_love.h) */
 };
 
 enum ChoiceKind { CH_TOPIC, CH_GIVE, CH_ANSWER, CH_ENDING, CH_FOLLOW, CH_LEAVE, CH_RELEASE, CH_BYE, CH_CODE_OK,
-                  CH_CHECK };  /* a trait check: arg is which (rv_game.cpp's CK_) */
+                  CH_CHECK,    /* a trait check: arg is which (rv_game.cpp's CK_) */
+                  CH_LOVE };   /* words of love: arg is which (rv_love.cpp) */
 
 struct Choice {
     u8 kind;
@@ -363,6 +365,9 @@ void game_export();
 void game_heard(const Person *p);
 /* the player has heard of them, or met them and been told their name */
 bool game_knows(int n);
+/* for rv_love.cpp: a choice in the open dialogue, and a line of the answer */
+void game_dlg_add(int kind, int arg, const char *text);
+void game_dlg_line(const char *s);
 void game_import(const u8 *data, u32 len);
 
 #endif

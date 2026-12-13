@@ -17,7 +17,9 @@
 /* what the player can be seen to do */
 enum Deed {
     D_THEFT, D_GRAVE, D_BREAK, D_VIOLENCE, D_MURDER, D_CRUELTY, D_WITCHCRAFT, D_TRESPASS, D_DESECRATE,
-    D_PIETY, D_KINDNESS, D_COUNT
+    D_PIETY, D_KINDNESS,
+    D_SCANDAL,      /* a love the age forbade, seen or spoken of */
+    D_COUNT
 };
 const char *deed_name(int d);   /* "theft": as in the dislike: lines */
 
@@ -42,6 +44,10 @@ bool life_talk_open(int n);
 /* lines for the start of a talk: what they have seen or heard, a lie found
  * out, a word in the player's ear or a lie */
 void life_talk_lines(int n);
+/* a line of theirs for key (their record, their kind's, the island's), or 0 */
+const char *life_line(int n, const char *key, TextCtx *c);
+/* how many people, but except, could see something done at at */
+int life_eyes(V3 at, int except);
 /* the player was rude to them, or pestered them */
 void life_annoy(int n, float amount);
 /* a code entered at a lock: a lie given by someone may be found out */

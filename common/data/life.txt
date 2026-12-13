@@ -256,6 +256,11 @@ saw.kindness: Well. There's a heart in you yet.
 saw.kindness: Bless you for that. There's not much kindness left on this island.
 saw.kindness: I saw that. It does you credit.
 saw.kindness: Good. Kindness is rarer here than gold.
+saw.scandal: I saw that. I saw the two of you. God help you if anyone else did.
+saw.scandal: That is not a thing to be done in the light, nor in the dark either.
+saw.scandal: I will pretend I did not see that. I would advise you both to make it true.
+saw.scandal: There are laws against such things, and men who would see them kept.
+saw.scandal: With {subject.name}? Have you taken leave of your senses?
 
 # ---------------------------------------------------------- heard
 heard.theft: {subject.name} says you've been helping yourself to what isn't yours.
@@ -313,6 +318,55 @@ heard.kindness: I hear you've a soft heart. {subject.name} told me what you did.
 heard.kindness: They say you were good to a poor creature. {subject.name} saw it.
 heard.kindness: {subject.name} speaks well of you. Not many get that.
 heard.kindness: Kindness travels on {island}, slower than gossip. {subject.name} told me yours.
+heard.scandal: {subject.name} has been saying things about you. Things I'll not repeat.
+heard.scandal: There is talk, and {subject.name} is doing the talking. About you and another. I'd sooner not believe it.
+heard.scandal: I hear from {subject.name} you've been keeping company you oughtn't. Have a care.
+heard.scandal: {subject.name} says you were seen with someone. Not that kind of someone. You understand me.
+heard.scandal: Word from {subject.name} is that you've an unnatural fondness. I only repeat it. I don't say I believe it.
+
+# ---------------------------------------------------------- love
+# court.*: the first word of courtship, answered. love.*: love declared,
+# a proposal, coming away. .secret and .seen are for a love between two men
+# or two women, which the age forbade.
+court.yes: Oh. Well. I should not mind if you said that again.
+court.yes: You are very forward. I find I do not mind it.
+court.yes: Is that how they speak where you come from? Then I like where you come from.
+court.yes: Careful. I might believe you.
+court.no: You are kind. But no -- it cannot be.
+court.no: I am flattered, truly. But my heart does not run that way.
+court.no: No. Be my friend, if you like. Only that.
+court.vowed: I am promised elsewhere, and long ago.
+court.vowed: I gave my heart to God, and He has not given it back.
+court.shocked: I -- no. I will forget you said that. I advise you to do the same.
+court.shocked: Have a care what you say. There are those on this island who would make a hanging matter of it.
+court.shocked: Good God. You had best not say that to anyone else. Not to anyone.
+court.later: Hush. You hardly know me.
+court.later: Pretty words. Come back when you mean them.
+court.later: Not so fast. I like to be asked, not told.
+love.yes: And I you. God help us both, I love you too.
+love.yes: I have waited for you to say it. Yes. Yes, I love you.
+love.yes: Then we are both fools, and I am glad of it.
+love.yes.ghost: I love you. I have no breath to say it with, and I say it anyway.
+love.yes.ghost: I have been cold so long. Say it again, and I may remember warmth.
+love.no: Do not say it. Not yet. Not here.
+love.no: You say it too easily. I am not sure you mean it.
+love.no: I wish you had not said it. I do not know what to answer.
+love.secret: No one must know. Do you understand me? No one.
+love.secret: Then it is ours, and nobody else's. Keep it close.
+love.secret: Say it again, quietly. The walls on this island have ears.
+love.seen: Not here -- not where we can be seen. Are you mad?
+love.seen: Hush! Somebody is looking. Somebody is always looking.
+love.seen: Not in the open. Do you want them to drive us both off the island?
+love.wed: Yes. Yes, with all my heart.
+love.wed: Yes, and I shall hold you to it before a parson.
+love.wed: I will. When we are away from here, I will.
+love.wed.ghost: I will be your bride, though no church on earth would marry us.
+love.wed.ghost: Yes. Death did us part once. Let it try again.
+love.vow: Then I vow it. Whatever they call it, wherever we go, I am yours.
+love.vow: No parson, no banns, no ring. And yet I am more married than any of them.
+love.come: Anywhere. Only do not leave me behind.
+love.come: I'll fetch my coat. No -- I'll leave it. Let us go.
+love.come: I have stayed here long enough. Take me with you.
 
 # ---------------------------------------------------------- nudges
 nudge.1: If I were you, I'd have a look about {place}.
@@ -720,6 +774,11 @@ heard.kindness: I heard what you did. {subject.name} told me. It was lovely.
 # ================================================================ states
 
 @life ghost
+court.yes: No one has spoken to me so in a hundred years. Say it again, so I know I did not dream it.
+court.yes: You would court a shade? Then court me. I have nothing but time.
+court.later: You court the dead? Go home, child of the living.
+court.no: Love is for the warm. Do not ask it of me.
+love.no: Love is for the warm. I am not sure I can bear it again.
 demand: Why do you walk where I walk? Answer me.
 demand: You can hear me. Do not pretend you cannot. What do you want of the dead?
 demand: Stay. You will not pass until you have told me why you came.
@@ -972,6 +1031,9 @@ heard.kindness: {subject.name} says you are kind. I am glad there is still kindn
 heard.kindness: I heard of your kindness. From {subject.name}. It warmed me a little.
 
 @life witch
+court.yes: Bold. I like bold. Mind it does not get you turned into something.
+court.later: You'd court a witch? Find yourself a sweeter fool.
+love.yes: Then love me, and be damned for it. I'll not let them burn you.
 demand: Now then, little wanderer. What is it you're after? And don't say nothing.
 demand: You've come a long way to stand on my doorstep. Say why.
 demand: Everyone who comes here wants something. Out with it.

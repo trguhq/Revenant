@@ -7,6 +7,7 @@
 #include "rv_version.h"
 #include "rv_life.h"
 #include "rv_karma.h"
+#include "rv_love.h"
 #include "rv_ui.h"
 #include "rv_model.h"
 #include "rv_audio.h"
@@ -862,6 +863,15 @@ extern "C" int rv_dev_examine(int k) { return game_dev_examine(k); }
 extern "C" int rv_dev_bkind(int b) { return game_dev_bkind(b); }
 extern "C" int rv_dev_stairs(int k) { return game_dev_stairs(k); }
 extern "C" int rv_dev_die(void) { return game_dev_die(); }
+/* testing: person n warm towards the player and at a given stage of love */
+extern "C" int rv_dev_love(int n, int lv)
+{
+    if (n < 0 || n >= g_story.nnpc) return 0;
+    g_game.npc[n].flags |= NF_MET;
+    g_game.npc[n].regard += 75.0f - npc_regard(n);
+    love_set(n, lv);
+    return 1;
+}
 extern "C" int rv_dev_near(int kind, int i) { return life_dev_near(kind, i) ? 1 : 0; }
 /* testing: every ghost in one form (a GhostForm), or -1 for each its own */
 extern "C" int rv_dev_ghost(int f) { g_dev_ghost_form = f; return 1; }

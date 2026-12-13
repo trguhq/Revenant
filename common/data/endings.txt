@@ -22,6 +22,22 @@ text: {Lover.first} sits in the bow with {lover.his} face to the mainland and wi
 text: {Helper.name} brings you across in the grey before dawn, with {lover.first} asleep against your shoulder.\nAt the {town} quay {helper.first} will not step ashore. 'Somebody has to keep the island,' {helper.he} says, and pushes off.\nYou and {lover.first} walk up into the town together, and do not speak of {island} again, except in your sleep.
 text: The sea is calm, which is the island's last courtesy or its last cruelty.\n{Lover.first} holds your hand the whole way, as though one of you might yet be taken back.\nYears later, when your children ask how you met, you say: on an island. They ask which. You find you cannot remember its name, and are glad.
 
+@ending escape_beloved
+title: Not Alone
+title: A Love From the Island
+title: Two for the Mainland
+text: {subject.first} has nothing with {subject.him} but the clothes {subject.he} stands in, and does not look back once. You look back for both of you.\nAt {town} you are married by a curate who asks no questions about the island, and gets no answers.\nOn winter nights {subject.first} still sets a third cup on the table, and will not say for whom.
+text: The island lets the two of you go, which is more than it does for most.\n{subject.first} is sick over the side twice and laughs about it both times.\nYou came to {island} for one thing and left with another. In the years after, you never once think you had the worse of the bargain.
+text: You row, and {subject.first} steers, and neither of you says a word until the island is a smudge astern.\nThen {subject.he} takes your hand and says, "Well. That is done." It is not done. It is only begun.\nThe banns are read three Sundays at {town}, and nobody stands up to say why not.
+
+@ending escape_beloved_secret
+title: Cousins
+title: A Quiet Life
+title: What the Landlady Was Told
+text: You take rooms together in {town}; the landlady is told you are cousins.\nShe does not believe it, and does not say so, and in time she leaves a second key under the mat without being asked.\nNo church blessed it and no register records it. It lasts longer than most of the marriages in the street.
+text: {subject.first} steps into the boat as though stepping off a gallows, and does not breathe out until {island} is gone.\nIn {town} you share a door and keep separate names, and are careful in company, and less careful at home.\nYears later, someone asks {subject.first} if {subject.he} never married. "No," {subject.he} says, and looks at you, and smiles.
+text: You leave the island together, and the world you come back to has no word for what you are to each other.\nSo you do without a word. Letters are burned, curtains are drawn, and the neighbours think you dull.\nYou are not dull. You are happy, which is a crime the law has never thought to name.
+
 @ending reunion
 title: Reunion
 title: The Wedding Under the Water

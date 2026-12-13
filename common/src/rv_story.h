@@ -94,6 +94,7 @@ struct Npc {
     short riddle;           /* riddle record index, or -1 */
     u32 voice;              /* seed for their lines */
     u16 init_flags;         /* NF_ flags at the start */
+    u8 drawn;               /* whom they could love: 0 the other sex, 1 their own (about one in ten) */
 };
 
 /* --------------------------------------------------------------- puzzles */

@@ -32,6 +32,7 @@
 #include "../common/src/rv_input.h"
 #include "../common/src/rv_life.h"
 #include "../common/src/rv_karma.h"
+#include "../common/src/rv_love.h"
 #include "../common/src/rv_audio.h"
 #include "../common/src/rv_sky.h"
 
@@ -1449,6 +1450,175 @@ static bool msg_has(const char *needle)
     return false;
 }
 
+/* love: one in ten grown people drawn to their own sex, children never
+ * courted; someone grows fond, is courted, loves the player back, is
+ * betrothed and comes away, and it survives a save; a love the age forbade
+ * is kept secret; and leaving with them ends the game as it should */
+static int lv_lost, lv_shy;
+static int lv_islands, lv_adults, lv_drawn, lv_fails, lv_tries, lv_fond, lv_courted, lv_sweet, lv_betrothed, lv_came, lv_ended,
+           lv_secret, lv_secret_said, lv_declined, lv_shocked;
+
+static int find_love(int what)
+{
+    for (int j = 0; j < g_game.dlg.nch; ++j)
+        if (g_game.dlg.ch[j].kind == CH_LOVE && g_game.dlg.ch[j].arg == what) return j;
+    return -1;
+}
+
+static bool love_ok(int n)
+{
+    const NpcRt &r = g_game.npc[n];
+    return !(r.flags & (NF_DEAD | NF_HIDDEN | NF_ANGRY)) && r.area == AREA_ISLAND;
+}
+
+/* court n from nothing to betrothal; false (and why) where it stuck */
+static bool court(int n, char *why, int cap)
+{
+    Game &G = g_game;
+    G.npc[n].flags |= NF_MET;
+    G.npc[n].regard += 75.0f - npc_regard(n);
+    tick(30);
+    if (love_of(n) != LV_FOND) { rv_fmt(why, cap, "warm regard, but never grew fond (love %d)", love_of(n)); return false; }
+    ++lv_fond;
+    act(V_TALK, -1, n, -1);
+    if (!G.dlg.open) { ++lv_shy; why[0] = 0; return false; }   /* pestered by the checks before: fair */
+    int fi = find_choice(CH_TOPIC, 7);
+    if (fi < 0) { rv_fmt(why, cap, "no word of courtship offered"); return false; }
+    game_dialog_choose(fi);
+    if (love_of(n) == LV_FOND && G.npc[n].tried[7]) {
+        /* the one roll in twenty that fails: it is not offered again until charm rises */
+        ++lv_lost;
+        why[0] = 0;
+        if (find_choice(CH_TOPIC, 7) >= 0) rv_fmt(why, cap, "a failed courtship offered again at once");
+        return false;
+    }
+    if (love_of(n) != LV_COURTING) { rv_fmt(why, cap, "courted with Charm 50, and not courting (love %d)", love_of(n)); return false; }
+    ++lv_courted;
+    int di = find_love(1);
+    if (di < 0) { rv_fmt(why, cap, "courting, and no word of love offered"); return false; }
+    game_dialog_choose(di);
+    if (love_of(n) == LV_COURTING && G.npc[n].tried[7]) {
+        ++lv_lost;
+        why[0] = 0;
+        if (find_love(1) >= 0) rv_fmt(why, cap, "a failed declaration offered again at once");
+        return false;
+    }
+    if (love_of(n) != LV_SWEETHEARTS) { rv_fmt(why, cap, "love declared with Charm 50, and not returned (love %d)", love_of(n)); return false; }
+    ++lv_sweet;
+    G.npc[n].regard += 75.0f - npc_regard(n);
+    int pi = find_love(2);
+    if (pi < 0) { rv_fmt(why, cap, "sweethearts, and no proposal offered"); return false; }
+    game_dialog_choose(pi);
+    if (love_of(n) != LV_BETROTHED) { rv_fmt(why, cap, "proposed, and not betrothed (love %d)", love_of(n)); return false; }
+    ++lv_betrothed;
+    return true;
+}
+
+static void love_check(u32 seed)
+{
+    Game &G = g_game;
+    Story &S = g_story;
+    ++lv_islands;
+    for (int n = 0; n < S.nnpc; ++n) {
+        if (npc_adult(n)) {
+            ++lv_adults;
+            if (S.npc[n].drawn) ++lv_drawn;
+            if (S.npc[n].role == R_LOVER && (S.npc[n].drawn || S.npc[n].p.sex == G.who.sex)) {
+                printf("  love: seed %u the story's beloved is not made for the player\n", seed);
+                ++lv_fails;
+            }
+        } else if (love_possible(n) || love_word(n)) {
+            printf("  love: seed %u a child (npc %d, %d years) could be courted\n", seed, n, S.npc[n].p.age);
+            ++lv_fails;
+        }
+    }
+    float wc = G.metric[M_CHARM];
+    G.metric[M_CHARM] = 50.0f;
+    /* someone who could love the player, of the other sex, living */
+    int who = -1, same = -1, cold = -1;
+    for (int n = 0; n < S.nnpc; ++n) {
+        const Npc &np = S.npc[n];
+        if (!love_ok(n) || np.role == R_LOVER || np.role == R_HELPER || np.state != NS_LIVING) continue;
+        if (love_possible(n) && np.p.sex != G.who.sex && who < 0) who = n;
+        else if (love_possible(n) && np.p.sex == G.who.sex && same < 0) same = n;
+        else if (!love_possible(n) && npc_adult(n) && np.p.sex == G.who.sex && cold < 0) cold = n;
+    }
+    char why[200];
+    if (who >= 0) {
+        ++lv_tries;
+        bool ok = court(who, why, sizeof why);
+        if (!ok && why[0]) { printf("  love: seed %u npc %d: %s\n", seed, who, why); ++lv_fails; }
+        if (ok) {
+            int ci = find_love(3);
+            if (ci < 0) { printf("  love: seed %u betrothed, and no asking them to come away\n", seed); ++lv_fails; }
+            else {
+                game_dialog_choose(ci);
+                if (love_companion() != who) { printf("  love: seed %u asked to come away, and not coming\n", seed); ++lv_fails; }
+                else ++lv_came;
+            }
+            G.dlg.open = false;
+            /* through a save */
+            static u8 blob[64 * 1024];
+            int nb = game_save_blob(blob, sizeof blob);
+            love_set(who, LV_NONE);
+            if (nb <= 0 || !game_load_blob(blob, nb) || love_of(who) != LV_BETROTHED) {
+                printf("  love: seed %u betrothal lost in a save\n", seed);
+                ++lv_fails;
+            }
+            if (!(G.npc[who].flags & NF_FOLLOW)) G.npc[who].flags |= NF_FOLLOW;
+        }
+        G.dlg.open = false;
+    }
+    /* a love that must be hidden */
+    if (same >= 0) {
+        ++lv_secret;
+        G.dlg.open = false;
+        bool ok = court(same, why, sizeof why);
+        if (!ok && why[0]) { printf("  love: seed %u (secret) npc %d: %s\n", seed, same, why); ++lv_fails; }
+        else if (!ok) {}
+        else if (!strstr(love_word(same), "in secret")) { printf("  love: seed %u a secret love not shown as one: %s\n", seed, love_word(same)); ++lv_fails; }
+        else ++lv_secret_said;
+        love_set(same, LV_NONE);
+        G.npc[same].flags &= (u16)~NF_FOLLOW;
+        G.dlg.open = false;
+    }
+    /* one not so made, asked all the same */
+    if (cold >= 0) {
+        G.npc[cold].flags |= NF_MET;
+        G.npc[cold].regard += 40.0f - npc_regard(cold);
+        act(V_TALK, -1, cold, -1);
+        int fi = G.dlg.open ? find_choice(CH_TOPIC, 7) : -1;
+        if (fi >= 0) {
+            ++lv_declined;
+            float before = npc_regard(cold);
+            game_dialog_choose(fi);
+            if (love_of(cold) != LV_DECLINED) { printf("  love: seed %u courted one not drawn so, and not declined (love %d)\n", seed, love_of(cold)); ++lv_fails; }
+            else if (npc_regard(cold) < before - 5.0f) ++lv_shocked;
+            G.dlg.open = false;
+            act(V_TALK, -1, cold, -1);
+            if (G.dlg.open && find_choice(CH_TOPIC, 7) >= 0) { printf("  love: seed %u courtship offered again after a refusal\n", seed); ++lv_fails; }
+        }
+        G.dlg.open = false;
+    }
+    G.metric[M_CHARM] = wc;
+    /* leave with the betrothed */
+    if (who >= 0 && love_companion() == who) {
+        int lv = S.role[R_LOVER];
+        if (lv >= 0) G.npc[lv].flags &= (u16)~NF_FOLLOW;
+        int nsteps = 0;
+        char pw[300];
+        if (play_escape(pw, sizeof pw, &nsteps)) {
+            bool right = rv_streq(G.ending, "escape_beloved") || rv_streq(G.ending, "escape_beloved_secret") ||
+                         rv_streq(G.ending, "murderer") || rv_streq(G.ending, "catastrophe");
+            if (!right) { printf("  love: seed %u left with the betrothed, and the ending was %s\n", seed, G.ending); ++lv_fails; }
+            else if (G.ending[0] == 'e') {
+                ++lv_ended;
+                if (!strstr(G.ending_text, S.npc[who].p.first)) { printf("  love: seed %u the ending does not name them: %.120s\n", seed, G.ending_text); ++lv_fails; }
+            }
+        } else if (verbose) printf("  love: seed %u the escape did not play out here: %s\n", seed, pw);
+    }
+}
+
 static void karma_check(u32 seed)
 {
     Game &G = g_game;
@@ -2067,6 +2237,7 @@ int main(int argc, char **argv)
             far_look_check(seed);
             key_check(seed);
             karma_check(seed);
+            love_check(seed);
             game_free();
         }
         if (amb_out && solved && k == 0) {
@@ -2159,7 +2330,11 @@ int main(int argc, char **argv)
                key_ok, key_tries);
         printf("      nature: %d island(s); talked round with charm %d of %d (%d lost); forced bare-handed %d of %d\n", kc_islands,
                kc_talk_won, kc_talk_offered, kc_talk_lost, kc_force_won, kc_force_tries);
-        failures += mir_fails + mir_mute + pet_fails + far_fails + key_fails + kc_fails;
+        printf("      love: %d island(s), %d of %d grown people drawn to their own sex; courted %d: fond %d, courting %d, sweethearts %d, "
+               "betrothed %d, came away %d, left together %d; secret loves %d (shown so %d); declined %d (shocked %d); %d roll(s) lost, "
+               "%d would not talk\n", lv_islands, lv_drawn, lv_adults, lv_tries, lv_fond, lv_courted, lv_sweet, lv_betrothed, lv_came,
+               lv_ended, lv_secret, lv_secret_said, lv_declined, lv_shocked, lv_lost, lv_shy);
+        failures += mir_fails + mir_mute + pet_fails + far_fails + key_fails + kc_fails + lv_fails;
         failures += life_ghost_missed;
         if (life_ghost_spoke < life_ghost_tries) { printf("  ghosts: an unseen ghost kept silent\n"); ++failures; }
         failures += life_fails;

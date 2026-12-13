@@ -46,7 +46,7 @@ enum Manner { MN_WARM, MN_RESERVED, MN_SUSPICIOUS, MN_SHY, MN_COUNT };
 const char *const MANNER[MN_COUNT] = {"warm", "reserved", "suspicious", "shy"};
 
 const char *const DEED[D_COUNT] = {"theft", "grave", "break", "violence", "murder", "cruelty", "witchcraft",
-                                    "trespass", "desecrate", "piety", "kindness"};
+                                    "trespass", "desecrate", "piety", "kindness", "scandal"};
 
 enum Activity {
     AC_PRAY, AC_MOURN, AC_TEND, AC_WORK, AC_FISH, AC_WATCH, AC_READ, AC_DRINK, AC_REST, AC_WANDER, AC_LAMP,
@@ -496,6 +496,9 @@ void make_mind(int n)
     /* everyone minds murder and violence, unless they say otherwise */
     if (!L.dis[D_MURDER]) L.dis[D_MURDER] = 3;
     if (!L.dis[D_VIOLENCE]) L.dis[D_VIOLENCE] = 2;
+    /* a love between two men or two women: most of the age minded it, the
+     * pious most of all; those so made themselves did not */
+    if (!L.dis[D_SCANDAL]) L.dis[D_SCANDAL] = (s8)(np.drawn ? 0 : np.like[M_PIETY] > 0.5f ? 2 : 1);
     if (any) return;
     const float *lk = np.like;
     L.dis[D_THEFT] = (s8)rv_clamp((int)(1 + lk[M_HONESTY] - lk[M_STEALTH] * 0.5f), -2, 3);
@@ -1154,6 +1157,7 @@ void deed_fame(int deed, int victim, bool seen)
     case D_GRAVE: fame(FA_DEAD, -3); break;
     case D_DESECRATE: fame(FA_DEAD, -2); fame(FA_MEN, -1); fame(FA_WOMEN, -1); break;
     case D_WITCHCRAFT: fame(FA_WITCHES, 3); fame(FA_DEAD, 1); break;
+    case D_SCANDAL: fame(FA_MEN, -1.5f); fame(FA_WOMEN, -1.5f); break;
     case D_THEFT: case D_BREAK: case D_TRESPASS:
         if (seen) { fame(FA_MEN, -0.8f); fame(FA_WOMEN, -0.8f); }
         break;
@@ -1223,7 +1227,7 @@ void life_deed(int deed, V3 at, int victim)
             else if (L.manner == MN_SHY || L.manner == MN_RESERVED) { L.flee_t = 4.0f; L.flee_from = G.pos; }
         }
     }
-    if (bad) {
+    if (bad && deed != D_SCANDAL) {
         if (!seen) rep(M_STEALTH, 0.4f);
         else if (deed == D_THEFT || deed == D_BREAK || deed == D_GRAVE) rep(M_HONESTY, -0.3f);
         if (deed == D_THEFT) rep(M_LARCENY, seen ? 0.2f : 0.6f);
@@ -3149,4 +3153,18 @@ bool life_dev_near(int kind, int i)
         return true;
     }
     return false;
+}
+
+const char *life_line(int n, const char *key, TextCtx *c)
+{
+    if (n < 0 || n >= S.nnpc) return 0;
+    return person_line(n, key, c);
+}
+
+int life_eyes(V3 at, int except)
+{
+    int eyes = 0;
+    for (int n = 0; n < S.nnpc; ++n)
+        if (n != except && !(G.npc[n].flags & NF_DEAD) && sees(n, at)) ++eyes;
+    return eyes;
 }

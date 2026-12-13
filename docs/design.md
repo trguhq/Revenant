@@ -500,3 +500,43 @@ fingers); hearing a lie for what it is (Intellect); calming a shy cat or dog
 **Words announced.** Whenever a shown trait, a kind's standing or a met
 person's regard crosses to a new word it is said in the message log ("Your
 Charm is now ample.", "The dead now regard you as cordial.").
+
+## Love
+
+`rv_love.cpp`. Any grown person (18 or over, not a child's ghost, not a nun's
+or monk's ghost) may come to love the player. `Npc::drawn` says whom they could
+love: 0 the other sex, 1 their own, set for about one grown person in ten by a
+hash of its own (so the rest of the island is unchanged); the story's beloved
+is always made for the player. Children are never offered courtship and show
+no love at all.
+
+**Stages** (`NpcRt::love`, saved): none, fond (they are taken with the
+player: reached on its own at the warmest regard, and lost again if it cools),
+courting, sweethearts, betrothed; estranged (it was, and is no more) and
+declined (the player's suit was turned away). Love adds to regard: courting
++8, sweethearts +22, betrothed +32, estranged -15.
+
+**Talk.** The first word of courtship is offered to the friendly and to the
+fond, as a Charm check (a ghost and a wary person are harder; the story's
+beloved and the fond are easier). Won, they are courting; lost, it is not
+offered again until the player's Charm rises to its next word. Then come a
+declaration of love (a Charm check, easy at the warmest regard), a proposal
+(or, for two of a sex, a vow made without a church), and, from a living
+sweetheart, asking them to come away. Insults cost a sweetheart's regard; a
+blow, or regard turned hostile, ends it. A new love declared estranges any
+other sweetheart. Leaving the island with a sweetheart or betrothed who
+follows is the ending "escape_beloved" ("escape_beloved_secret" for a love
+the age forbade), worth 250, unless the story's own beloved comes too.
+
+**Shame.** A love between two men or two women is shown as "in secret". Said
+where anyone else can see (`life_eyes`), the person begs the player to hush,
+thinks a little less of them, and it is a deed, "scandal", that witnesses
+remark on and gossip carries: most people mind it (the pious twice over),
+those so made themselves do not, and it costs the player standing with men
+and women. Courting someone of one's own sex who is not so made is turned
+aside with shock, and is talked of the same way.
+
+**Shown.** The dialogue panel names the person's regard and any love at its
+top right; the journal's People tab gives a Love line for every grown person;
+the character sheet's Nature tab names the player's sweetheart or betrothed.
+

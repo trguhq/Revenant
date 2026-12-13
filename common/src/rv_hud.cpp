@@ -10,6 +10,7 @@
 #include "rv_audio.h"
 #include "rv_life.h"
 #include "rv_karma.h"
+#include "rv_love.h"
 
 namespace {
 
@@ -445,6 +446,8 @@ void char_slot(int slot, float x, float y, float sl)
 Col trait_col(int lv) { return lv == 0 ? fade(UI_DIM, 0.85f) : lv >= 3 ? UI_GOLD : UI_INK; }
 Col stand_col(int lv) { return lv <= 1 ? UI_RED : lv == 2 ? col(0.85f, 0.62f, 0.45f, 1) : lv == 3 ? UI_DIM : lv == 6 ? UI_GOLD : UI_GREEN; }
 
+Col love_col(int lv) { return lv == LV_ESTRANGED ? UI_RED : lv >= LV_FOND && lv <= LV_BETROTHED ? UI_GOLD : UI_DIM; }
+
 /* a row of pips: how far along a scale a word is */
 void pips(float x, float y, float s, int n, int on, Col c)
 {
@@ -496,6 +499,23 @@ void char_nature(float x, float y, float cw, float ch)
         g_draw.text(FONT_ITALIC, rx, ly, 13 * s, stand_col(lv), w, ALIGN_RIGHT);
         ly += 17 * s;
     }
+    /* the player's heart, if it is given */
+    int beloved = -1;
+    for (int n = 0; n < S.nnpc; ++n) {
+        int l = love_of(n);
+        if (l < LV_COURTING || l > LV_BETROTHED || (G.npc[n].flags & NF_DEAD)) continue;
+        if (beloved < 0 || l > love_of(beloved)) beloved = n;
+    }
+    if (beloved >= 0) {
+        char nm[80];
+        game_npc_label(beloved, nm, sizeof nm);
+        text_cap(nm);
+        ly += 4 * s;
+        g_draw.text_fit(FONT_ITALIC, lx, ly, 13 * s, rx - lx, UI_GOLD, love_word(beloved));
+        ly += 16 * s;
+        g_draw.text_fit(FONT_ROMAN, lx + 10 * s, ly, 13 * s, rx - lx - 10 * s, UI_INK, nm);
+        ly += 17 * s;
+    }
     ly += 6 * s;
     if (ly < y + ch - 30 * s)
         g_draw.text_wrap(FONT_ITALIC, lx, ly, 10.5f * s, rx - lx, UI_DIM,
@@ -507,7 +527,7 @@ void draw_charwin()
 {
     if (!H.win_char) return;
     float s = SC();
-    float cw = CHARWIN_W * s, ch = 470 * s;
+    float cw = CHARWIN_W * s, ch = 500 * s;
     float x = 16 * s, y = rv_max(64 * s, (g_app.h - ch) * 0.5f - 24 * s);
     if (y + ch > g_app.h - 80 * s) y = rv_max(8 * s, g_app.h - 80 * s - ch);
     ui_panel(x, y, cw, ch);
@@ -1118,6 +1138,16 @@ void draw_dialog()
     }
     ui_panel(x, y, w, ph);
     ui_heading(x + 30 * s, y + 16 * s, 20 * s, D.who);
+    /* how they stand towards the player, and any love between them */
+    if (D.npc >= 0 && D.npc < S.nnpc && !(G.npc[D.npc].flags & NF_DEAD)) {
+        int lv = npc_stand_level(D.npc);
+        char aw[24];
+        rv_strcpy(aw, stand_word(lv), sizeof aw);
+        text_cap(aw);
+        g_draw.text(FONT_ITALIC, x + w - 46 * s, y + 12 * s, 13 * s, stand_col(lv), aw, ALIGN_RIGHT);
+        const char *lw = love_word(D.npc);
+        if (lw && love_of(D.npc) != LV_NONE) g_draw.text(FONT_ITALIC, x + w - 46 * s, y + 29 * s, 13 * s, love_col(love_of(D.npc)), lw, ALIGN_RIGHT);
+    }
     if (ui_button(UI_ID(0) + (3 << 24), x + w - 34 * s, y + 12 * s, 20 * s, 20 * s, "x", BTN_SMALL)) { D.open = false; return; }
     g_draw.text_wrap(FONT_ITALIC, x + 30 * s, y + 52 * s, 16 * s, tw, UI_INK, D.line, 1.45f);
     float cy = y + 52 * s + lh + 14 * s;
@@ -1958,7 +1988,9 @@ void journal_person_detail(int n)
         rv_strcpy(w, stand_word(lv), sizeof w);
         text_cap(w);
         jpf(FONT_ROMAN, 13, stand_col(lv), 6, "Standing: %s. %s", w, HOW[lv]);
-        if (lv >= 5 && npc_attitude(n) == ATT_AFFECTION && !(r.flags & NF_ANGRY)) jp(FONT_ITALIC, 13, UI_GOLD, "Fond of you.", 2);
+        const char *lw = love_word(n);
+        if (lw) jpf(FONT_ROMAN, 13, love_col(love_of(n)), 2, "Love: %s.", lw);
+        if (lv >= 5 && npc_attitude(n) == ATT_AFFECTION && !(r.flags & NF_ANGRY) && love_of(n) < LV_FOND) jp(FONT_ITALIC, 13, UI_GOLD, "Fond of you.", 2);
         if (r.flags & NF_WARY) jp(FONT_ITALIC, 13, UI_DIM, "They have you down for a trickster.", 2);
         int f = npc_fac(n);
         if (f >= 0) {

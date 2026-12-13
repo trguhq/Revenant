@@ -22,8 +22,9 @@ const u32 SET_MAGIC = 0x52565331u;   /* RVS1 */
 const u32 CHAR_MAGIC = 0x52564332u;  /* RVC2: the points spent on traits after the look */
 const u32 CHAR_MAGIC1 = 0x52564331u; /* RVC1: before there were points to spend */
 const u32 SAVE_MAGIC = 0x52564731u;  /* RVG1 */
-const u32 SAVE_VERSION = 8;   /* 5: people's days, deeds and lies, the animals; 6: what is worn and wielded; 7: who the player has heard of;
-                               * 8: traits on the 0..50 scale, the points spent, standings, trait checks tried */
+const u32 SAVE_VERSION = 9;   /* 5: people's days, deeds and lies, the animals; 6: what is worn and wielded; 7: who the player has heard of;
+                               * 8: traits on the 0..50 scale, the points spent, standings, trait checks tried;
+                               * 9: love, and the scandal deed */
 
 enum { LIFE_CAP = 12 * 1024 };
 
@@ -452,6 +453,7 @@ void put_game(Out &o)
         o.v3_(r.pos); o.f32(r.yaw); o.u8_(r.area); o.f32(r.hp); o.u16_(r.flags); o.f32(r.regard);
         o.u16_(r.asked); o.u16_(r.asked_about); o.i16(r.help_step); o.u8_((u8)r.help_att);
         for (int k = 0; k < 8; ++k) o.u8_(r.tried[k]);
+        o.u8_(r.love);
     }
     /* the world's changes */
     for (int h = 0; h < W.nhs; ++h) {
@@ -574,6 +576,7 @@ bool game_load_blob(const u8 *data, int len)
         r.pos = i.v3_(); r.yaw = i.f32(); r.area = (u8)i.u8_(); r.hp = i.f32(); r.flags = (u16)i.u16_(); r.regard = i.f32();
         r.asked = (u16)i.u16_(); r.asked_about = (u16)i.u16_(); r.help_step = (short)i.i16(); r.help_att = (s8)i.u8_();
         for (int k = 0; k < 8; ++k) r.tried[k] = (u8)i.u8_();
+        r.love = (u8)i.u8_();
         if (r.flags & NF_DEAD) { r.pose.act = ACT_DEAD; }
     }
     for (int h = 0; h < nhs; ++h) {

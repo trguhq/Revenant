@@ -255,6 +255,10 @@ int add_npc(const Rec *a, int role, int sex_want)
     n.p.died = (short)(back ? S.year - back : 0);
     n.p.born = (short)((back ? S.year - back : S.year) - n.p.age);
     n.p.job = a->get_def("job", "islander");
+    /* about one grown person in ten is drawn to their own sex (a hash of
+     * its own, so the rest of the island is as it was); the story's
+     * beloved is made for the player */
+    n.drawn = (u8)(role != R_LOVER && n.p.age >= 18 && rv_hashf(rv_hash3(S.ng.seed, (u32)S.nnpc, 0x6c6f7665u)) < 0.1f);
     n.p.eyes = EYES[r.below(RV_COUNT(EYES))];
     n.p.hair = HAIR[r.below(RV_COUNT(HAIR))];
     /* how they are addressed */

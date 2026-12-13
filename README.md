@@ -59,7 +59,14 @@ workflow in `.github/workflows/pages.yml`).
   trickster is trusted less. Men, women, the dead, witches, the fair folk,
   beasts and the wild each come to regard you somewhere from enemy to ally;
   so does every person, and the journal says where you stand with each. A
-  change of word is announced as it happens. Dialogue opens in pop-up panels
+  change of word is announced as it happens.
+- **Love:** any grown man or woman on the island, living or dead, may grow
+  fond of you, be courted, love you back, be betrothed and come away with you
+  when you leave, which is an ending of its own. Most are drawn to the other
+  sex; about one in ten to their own, and such a love must be kept secret, as
+  the age demanded: seen, it is talked of. Children are never courted. The
+  dialogue panel, the journal and the character sheet show each person's
+  regard and any love between you. Dialogue opens in pop-up panels
   with numbered choices, beneath a 3D portrait of whoever is speaking.
   Fighting is possible but rarely wise; striking a ghost is usually the last
   thing you do.

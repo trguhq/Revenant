@@ -95,7 +95,8 @@ struct NpcRt {
 
 enum ChoiceKind { CH_TOPIC, CH_GIVE, CH_ANSWER, CH_ENDING, CH_FOLLOW, CH_LEAVE, CH_RELEASE, CH_BYE, CH_CODE_OK,
                   CH_CHECK,    /* a trait check: arg is which (rv_game.cpp's CK_) */
-                  CH_LOVE };   /* words of love: arg is which (rv_love.cpp) */
+                  CH_LOVE,     /* words of love: arg is which (rv_love.cpp) */
+                  CH_VISIT };  /* to the visitor from the mainland: arg is which (rv_visit.cpp) */
 
 struct Choice {
     u8 kind;
@@ -126,6 +127,17 @@ struct Msg {
 };
 
 enum { MAX_INV = 64, MAX_MSG = 6 };
+
+/* the visitor from the mainland (rv_visit.cpp) */
+struct VisitRt {
+    u8 stage;              /* a VisitStage */
+    u8 flags;              /* VF_ */
+    u8 verdict;            /* what they made of the player when they met */
+    u8 victim;             /* whom it was done to, for the words, or 0xff */
+    float t;               /* seconds on the island */
+    float ask_t;           /* until they next ask about */
+    float chase_t;         /* seconds spent after a fugitive */
+};
 
 struct Game {
     bool active;           /* a game is going */
@@ -207,6 +219,7 @@ struct Game {
     Quality quality;
     Character who;
     int base_nhs;          /* hotspots the world was made with; later ones are things put down */
+    VisitRt visit;
 };
 extern Game g_game;
 extern Sky g_sky;
@@ -367,6 +380,10 @@ void game_heard(const Person *p);
 bool game_knows(int n);
 /* for rv_love.cpp: a choice in the open dialogue, and a line of the answer */
 void game_dlg_add(int kind, int arg, const char *text);
+/* for rv_visit.cpp: end the game, the ending about person who (or -1);
+ * and open the dialogue with person n, as if the player had spoken first */
+void game_end(const char *ending, int who);
+void game_dialog_open(int n);
 void game_dlg_line(const char *s);
 void game_import(const u8 *data, u32 len);
 

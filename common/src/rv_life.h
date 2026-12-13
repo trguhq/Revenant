@@ -48,6 +48,18 @@ void life_talk_lines(int n);
 const char *life_line(int n, const char *key, TextCtx *c);
 /* how many people, but except, could see something done at at */
 int life_eyes(V3 at, int except);
+/* n asks about: learns what anyone within radius of them knows of the
+ * player's deeds; returns how many deeds were new to them */
+int life_inquire(int n, float radius);
+/* the worst of the player's deeds that n knows of (a Deed), or -1; victim
+ * gets whom it was done to (-1 for none) */
+int life_worst_known(int n, int *victim);
+/* n comes over to the player for a while */
+void life_seek(int n, float secs);
+/* n is put at pos, ready to go about their day from there */
+void life_put(int n, V3 pos, int area);
+/* run the player down for secs: faster than a walk, slower than a run */
+void life_chase(int n, float secs);
 /* the player was rude to them, or pestered them */
 void life_annoy(int n, float amount);
 /* a code entered at a lock: a lie given by someone may be found out */

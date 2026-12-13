@@ -66,7 +66,15 @@ workflow in `.github/workflows/pages.yml`).
   sex; about one in ten to their own, and such a love must be kept secret, as
   the age demanded: seen, it is talked of. Children are never courted. The
   dialogue panel, the journal and the character sheet show each person's
-  regard and any love between you. Dialogue opens in pop-up panels
+  regard and any love between you.
+- **Visitors:** on about a third of islands someone comes over from the
+  mainland partway through your stay: a police constable, an inspector of
+  the detective branch, a private inquiry agent, the coroner or an officer of
+  the revenue. They land at the docks, ask about, and come looking for you.
+  If the island has seen you kill, you may go quietly, talk your way clear,
+  or run (they are faster than your walk, slower than your run); lesser
+  wrongs earn a caution, and a clean name a word of help, or a passage back
+  to the mainland, which is an ending of its own. Dialogue opens in pop-up panels
   with numbered choices, beneath a 3D portrait of whoever is speaking.
   Fighting is possible but rarely wise; striking a ghost is usually the last
   thing you do.

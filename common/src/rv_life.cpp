@@ -101,6 +101,8 @@ struct PLife {
     bool met;           /* the player is about: an encounter */
     float remark_t, nudge_t, lie_t;
     float approach_t;   /* coming over to hail or challenge */
+    float chase_t;      /* running the player down (the law, after a fugitive) */
+    float chase_path_t; /* until the way to the player is worked out again */
     bool demand;        /* coming over to demand an answer */
     float demand_t;     /* until they will demand one again */
     float flee_t;
@@ -977,6 +979,7 @@ void life_person(int n, float dt)
     L.remark_t -= dt;
     L.nudge_t -= dt;
     L.approach_t -= dt;
+    L.chase_t -= dt;
     L.flee_t -= dt;
     L.gossip_t -= dt;
     L.talk_t += dt;
@@ -1038,11 +1041,27 @@ void life_person(int n, float dt)
         return;
     }
     bool flee = L.flee_t > 0 && same;
+    bool chase = L.chase_t > 0 && same && !in_dlg;
+    if (chase) { approach = false; flee = false; }
+    if (chase) {
+        /* round what is in the way, the way worked out afresh as the player moves */
+        goal = G.pos - norm(flat(to_p) + v3(0.001f, 0, 0)) * 0.6f;
+        speed = 3.6f;
+        L.chase_path_t -= dt;
+        if (L.chase_path_t <= 0 && path_budget > 0) {
+            path_budget -= 1;
+            L.chase_path_t = 0.8f;
+            L.ipath = 0;
+            L.npath = dist2d(r.pos, goal) > 2.0f ? W.find_path(r.pos, goal, r.area, L.path, 40) : 0;
+            if (L.npath <= 0) { L.path[0] = goal; L.npath = 1; }
+            L.want_path = false;
+        }
+    }
     if (approach) { goal = G.pos - norm(flat(to_p) + v3(0.001f, 0, 0)) * 2.4f; speed = 1.5f; }
     if (flee) { goal = r.pos + norm(flat(r.pos - L.flee_from) + v3(0.001f, 0, 0)) * 3.0f; speed = 2.6f; }
     if (in_dlg) goal = r.pos;
     /* a way there */
-    if (L.want_path && !approach && !flee && path_budget > 0 && goal_area == r.area) {
+    if (L.want_path && !approach && !flee && !chase && path_budget > 0 && goal_area == r.area) {
         path_budget -= 1;
         L.want_path = false;
         L.npath = 0;
@@ -1056,14 +1075,16 @@ void life_person(int n, float dt)
             step_to = L.path[L.ipath];
             if (dist2d(r.pos, step_to) < 0.4f && L.ipath < L.npath - 1) step_to = L.path[++L.ipath];
         } else step_to = L.goal;
+        /* the last stretch of a chase is to where the player is now */
+        if (chase && L.ipath >= L.npath - 1) step_to = goal;
     }
     V3 d = flat(step_to - r.pos);
     float l = len(d);
     bool moving = false;
-    bool waiting = L.want_path && !approach && !flee;
+    bool waiting = L.want_path && !approach && !flee && !chase;
     float stop = approach ? 0.3f : 0.25f;
     if (l > stop && !in_dlg && !waiting) {
-        bool last = approach || flee || L.ipath >= L.npath - 1;
+        bool last = approach || flee || chase || L.ipath >= L.npath - 1;
         V3 np2 = r.pos + d * (rv_min(speed * dt, l) / l);
         bool seat_in = last && L.goal_seat && dist2d(np2, L.goal) < 1.1f;
         /* others are solid: walk round them, and stop short of a spot
@@ -1077,17 +1098,17 @@ void life_person(int n, float dt)
         r.pose.phase += moved / 1.3f;
         if (r.pose.phase > 1) r.pose.phase -= (float)(int)r.pose.phase;
         moving = moved > 0.002f;
-        if (bumped && !approach && !flee && last && dist2d(r.pos, L.goal) < 1.6f) {
+        if (bumped && !approach && !flee && !chase && last && dist2d(r.pos, L.goal) < 1.6f) {
             L.arrived = true;
             L.act_t = 0;
             L.vary_t = 6.0f + rv_hashf(np.voice ^ (u32)G.played) * 8.0f;
             moving = false;
-        } else if (!moving && !approach && !flee) {
+        } else if (!moving && !approach && !flee && !chase) {
             /* stuck: skip on, or give up on this spot */
             if (L.ipath < L.npath - 1) ++L.ipath;
             else { L.arrived = true; }
         }
-    } else if (!approach && !flee && !in_dlg && !waiting && !L.arrived) {
+    } else if (!approach && !flee && !chase && !in_dlg && !waiting && !L.arrived) {
         L.arrived = true;
         L.act_t = 0;
         L.vary_t = 6.0f + rv_hashf(np.voice ^ (u32)G.played) * 8.0f;
@@ -3168,3 +3189,56 @@ int life_eyes(V3 at, int except)
         if (n != except && !(G.npc[n].flags & NF_DEAD) && sees(n, at)) ++eyes;
     return eyes;
 }
+
+int life_inquire(int n, float radius)
+{
+    if (n < 0 || n >= S.nnpc || !present(n)) return 0;
+    int got = 0;
+    const NpcRt &r = G.npc[n];
+    for (int k = 0; k < S.nnpc; ++k) {
+        if (k == n || !present(k) || G.npc[k].area != r.area || dist(G.npc[k].pos, r.pos) > radius) continue;
+        for (int d = 0; d < ndeeds; ++d)
+            if ((deeds[d].know & (1u << k)) && !(deeds[d].know & (1u << n))) { learn(n, d, k); ++got; }
+    }
+    return got;
+}
+
+int life_worst_known(int n, int *victim)
+{
+    /* how grave each deed is, to the law */
+    static const int GRAVE[D_COUNT] = {3, 4, 3, 5, 6, 1, 2, 1, 4, 0, 0, 2};
+    int best = -1, bg = 0, bv = -1;
+    for (int d = 0; d < ndeeds; ++d) {
+        if (!(deeds[d].know & (1u << n))) continue;
+        int k = deeds[d].kind, g = k < D_COUNT ? GRAVE[k] : 0;
+        if (g > bg) { bg = g; best = k; bv = deeds[d].victim; }
+    }
+    if (victim) *victim = bv;
+    return best;
+}
+
+void life_seek(int n, float secs)
+{
+    if (n < 0 || n >= S.nnpc) return;
+    P[n].approach_t = rv_max(P[n].approach_t, secs);
+}
+
+void life_chase(int n, float secs)
+{
+    if (n < 0 || n >= S.nnpc) return;
+    P[n].chase_t = rv_max(P[n].chase_t, secs);
+}
+
+void life_put(int n, V3 pos, int area)
+{
+    if (n < 0 || n >= S.nnpc) return;
+    NpcRt &r = G.npc[n];
+    r.pos = r.dest = pos;
+    r.area = area;
+    PLife &L = P[n];
+    L.npath = L.ipath = 0;
+    L.want_path = true;
+    L.arrived = false;
+    L.goal = pos;
+}
+

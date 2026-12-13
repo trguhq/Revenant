@@ -279,9 +279,12 @@ int add_npc(const Rec *a, int role, int sex_want)
     if (rv_streq(id, "creature")) { rv_strcpy(n.p.first, "the", sizeof n.p.first); rv_strcpy(n.p.last, "Creature", sizeof n.p.last); }
     rv_strcpy(n.p.title, t, sizeof n.p.title);
     /* how they look */
-    int dress = dress_by_name(a->get_def("dress", ""));
-    int nh = a->count("hat");
-    int hat = nh ? hat_by_name(a->get("hat", r.below(nh))) : -1;
+    /* a part either sex may play can dress each its own way (dress.f, hat.f) */
+    bool fdress = sex && a->count("dress.f");
+    int dress = dress_by_name(a->get_def(fdress ? "dress.f" : "dress", ""));
+    const char *hk = sex && a->count("hat.f") ? "hat.f" : "hat";
+    int nh = a->count(hk);
+    int hat = nh ? hat_by_name(a->get(hk, r.below(nh))) : -1;
     look_random(&n.look, r, sex, n.p.age, dress, hat < 0 ? HAT_NONE : hat);
     /* colours the part demands: a bride's ivory, a groom's black and white */
     const char *cols = a->get_def("colors", "");
@@ -433,6 +436,25 @@ void plan_cast()
             if (!a || arch_used(a) || rv_streq(a->id, vill)) continue;
             add_npc(a, -1, -1);
             --np;
+        }
+    }
+    /* someone from the mainland, partway through the stay, on about a third
+     * of islands: the law, or one sent to fetch the player home (rv_visit).
+     * A roll of its own, so islands without one are as they were. */
+    S.visitor = -1;
+    S.visit_at = -1;
+    S.visit_stay = 0;
+    Rng V;
+    V.seed(S.ng.seed, "visitor");
+    if (S.nnpc < MAX_NPCS && V.chance(0.35f)) {
+        static const char *const VIS[] = {"constable", "constable", "inspector", "inquiry_agent", "coroner", "excise_officer"};
+        const Rec *a = arch(VIS[V.below(RV_COUNT(VIS))]);
+        int i = a && !arch_used(a) ? add_npc(a, -1, -1) : -1;
+        if (i >= 0) {
+            S.npc[i].visitor = 1;
+            S.visitor = (short)i;
+            S.visit_at = 0.25f + 0.3f * V.f();
+            S.visit_stay = (float)(25 + V.below(16)) * 60.0f;
         }
     }
 }
@@ -1287,7 +1309,7 @@ int free_npc(bool ghost, bool living)
     for (int i = 0; i < S.nnpc; ++i) {
         const Npc &np = S.npc[i];
         if (np.gives >= 0 || np.want >= 0 || np.step >= 0) continue;
-        if (np.role == R_LOVER || np.role == R_HELPER) continue;
+        if (np.role == R_LOVER || np.role == R_HELPER || np.visitor) continue;
         if (np.place < 0) continue;
         bool g = np.state == NS_GHOST;
         if ((g && !ghost) || (!g && !living)) continue;
@@ -2416,7 +2438,7 @@ void make_paintings()
     }
     if (nsit > first_dead + 4) nsit = first_dead + 4;
     for (int i = 0; i < S.nnpc && nsit < 40; ++i)
-        if (i != lover && S.npc[i].state != NS_GHOST && S.npc[i].p.age >= 30) sit[nsit++] = i;
+        if (i != lover && S.npc[i].state != NS_GHOST && !S.npc[i].visitor && S.npc[i].p.age >= 30) sit[nsit++] = i;
     int next_sit = 0;
     u8 taken[MAX_NPCS + MAX_PERSONS];
     rv_memset(taken, 0, sizeof taken);

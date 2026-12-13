@@ -22,9 +22,9 @@ const u32 SET_MAGIC = 0x52565331u;   /* RVS1 */
 const u32 CHAR_MAGIC = 0x52564332u;  /* RVC2: the points spent on traits after the look */
 const u32 CHAR_MAGIC1 = 0x52564331u; /* RVC1: before there were points to spend */
 const u32 SAVE_MAGIC = 0x52564731u;  /* RVG1 */
-const u32 SAVE_VERSION = 9;   /* 5: people's days, deeds and lies, the animals; 6: what is worn and wielded; 7: who the player has heard of;
+const u32 SAVE_VERSION = 10;   /* 5: people's days, deeds and lies, the animals; 6: what is worn and wielded; 7: who the player has heard of;
                                * 8: traits on the 0..50 scale, the points spent, standings, trait checks tried;
-                               * 9: love, and the scandal deed */
+                               * 9: love, and the scandal deed; 10: the visitor from the mainland */
 
 enum { LIFE_CAP = 12 * 1024 };
 
@@ -455,6 +455,9 @@ void put_game(Out &o)
         for (int k = 0; k < 8; ++k) o.u8_(r.tried[k]);
         o.u8_(r.love);
     }
+    /* the visitor from the mainland, if one comes */
+    o.u8_(G.visit.stage); o.u8_(G.visit.flags); o.u8_(G.visit.verdict); o.u8_(G.visit.victim);
+    o.f32(G.visit.t); o.f32(G.visit.ask_t); o.f32(G.visit.chase_t);
     /* the world's changes */
     for (int h = 0; h < W.nhs; ++h) {
         const Hotspot &e = W.hs[h];
@@ -579,6 +582,8 @@ bool game_load_blob(const u8 *data, int len)
         r.love = (u8)i.u8_();
         if (r.flags & NF_DEAD) { r.pose.act = ACT_DEAD; }
     }
+    G.visit.stage = (u8)i.u8_(); G.visit.flags = (u8)i.u8_(); G.visit.verdict = (u8)i.u8_(); G.visit.victim = (u8)i.u8_();
+    G.visit.t = i.f32(); G.visit.ask_t = i.f32(); G.visit.chase_t = i.f32();
     for (int h = 0; h < nhs; ++h) {
         if (h >= base) {
             int kind = (int)i.u8_(), area = (int)i.u8_(), place = i.i16();

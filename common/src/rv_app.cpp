@@ -8,6 +8,7 @@
 #include "rv_life.h"
 #include "rv_karma.h"
 #include "rv_love.h"
+#include "rv_visit.h"
 #include "rv_ui.h"
 #include "rv_model.h"
 #include "rv_audio.h"
@@ -871,6 +872,24 @@ extern "C" int rv_dev_love(int n, int lv)
     g_game.npc[n].regard += 75.0f - npc_regard(n);
     love_set(n, lv);
     return 1;
+}
+/* testing: the visitor from the mainland lands now, with the player close
+ * by; murder=1 has them see the player do murder first. The visitor, or -1 */
+extern "C" int rv_dev_arrive(int murder)
+{
+    int v = g_story.visitor;
+    if (v < 0 || !g_game.active) return -1;
+    visit_arrive_now();
+    g_game.npc[v].flags |= NF_MET;
+    g_game.pos = g_game.npc[v].pos + v3(1.6f, 0, 0.6f);
+    g_game.area = g_game.npc[v].area;
+    if (murder) {
+        int victim = -1;
+        for (int n = 0; n < g_story.nnpc && victim < 0; ++n)
+            if (n != v && g_story.npc[n].state == NS_LIVING) victim = n;
+        life_deed(D_MURDER, g_game.pos, victim);
+    }
+    return v;
 }
 extern "C" int rv_dev_near(int kind, int i) { return life_dev_near(kind, i) ? 1 : 0; }
 /* testing: every ghost in one form (a GhostForm), or -1 for each its own */

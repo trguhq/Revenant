@@ -4,9 +4,12 @@
 # the years a story there may fall in, what grows there, and what swims
 # in the water around it. Saints come from @list saint.<region id> in
 # names.txt; island name lists are there too.
+# law: whose law the police speak in: crown (the Queen's name, or the King's
+# before Victoria), king, or republic (the name of the law).
 
 @region cornwall
 name: Cornwall
+law: crown
 coast: the Cornish coast
 sea: the Celtic Sea
 town: Penzance
@@ -31,6 +34,7 @@ menace: sirens
 
 @region devon
 name: Devon and the Bristol Channel
+law: crown
 coast: the Bristol Channel
 sea: the Bristol Channel
 town: Bideford
@@ -57,6 +61,7 @@ menace: sharks
 
 @region pembroke
 name: Pembrokeshire
+law: crown
 coast: the Pembrokeshire coast
 sea: St. George's Channel
 town: Milford Haven
@@ -81,6 +86,7 @@ menace: eels
 
 @region hebrides
 name: the Hebrides
+law: crown
 coast: the Hebridean coast
 sea: the Minch
 town: Stornoway
@@ -106,6 +112,7 @@ menace: orca
 
 @region orkney
 name: Orkney and Shetland
+law: crown
 coast: the Northern Isles
 sea: the North Sea
 town: Kirkwall
@@ -129,6 +136,7 @@ menace: drowned
 
 @region connemara
 name: the West of Ireland
+law: crown
 coast: the coast of Connemara
 sea: the Atlantic
 town: Galway
@@ -153,6 +161,7 @@ menace: sharks
 
 @region mann
 name: the Isle of Man
+law: crown
 coast: the Manx coast
 sea: the Irish Sea
 town: Douglas
@@ -176,6 +185,7 @@ menace: sirens
 
 @region channel
 name: the Channel Islands
+law: crown
 coast: the coast of the Channel Islands
 sea: the English Channel
 town: St. Peter Port
@@ -199,6 +209,7 @@ menace: sharks
 
 @region brittany
 name: Brittany
+law: republic
 coast: the Breton coast
 sea: the Iroise Sea
 town: Brest
@@ -223,6 +234,7 @@ menace: eels
 
 @region normandy
 name: Normandy
+law: republic
 coast: the Norman coast
 sea: the English Channel
 town: Cherbourg
@@ -245,6 +257,7 @@ menace: sharks
 
 @region frisia
 name: the Frisian coast
+law: king
 coast: the Frisian shore
 sea: the Wadden Sea
 town: Harlingen
@@ -267,6 +280,7 @@ menace: sirens
 
 @region heligoland
 name: Heligoland and the German Bight
+law: crown
 coast: the coast of the German Bight
 sea: the German Ocean
 town: Cuxhaven
@@ -289,6 +303,7 @@ menace: sharks
 
 @region denmark
 name: the Danish islands
+law: king
 coast: the Danish coast
 sea: the Kattegat
 town: Copenhagen
@@ -312,6 +327,7 @@ menace: eels
 
 @region norway
 name: the Norwegian fjords
+law: king
 coast: the Norwegian coast
 sea: the Norwegian Sea
 town: Bergen
@@ -336,6 +352,7 @@ menace: kelpie
 
 @region sweden
 name: the Swedish archipelago
+law: king
 coast: the Swedish skerries
 sea: the Baltic
 town: Stockholm
@@ -360,6 +377,7 @@ menace: eels
 
 @region maine
 name: Maine
+law: republic
 coast: the coast of Maine
 sea: the Gulf of Maine
 town: Portland
@@ -385,6 +403,7 @@ menace: orca
 
 @region nantucket
 name: Nantucket and the Massachusetts shore
+law: republic
 coast: the Massachusetts shore
 sea: Nantucket Sound
 town: New Bedford
@@ -411,6 +430,7 @@ menace: serpent
 
 @region novascotia
 name: Nova Scotia and Newfoundland
+law: crown
 coast: the Maritime coast
 sea: the North Atlantic
 town: Halifax
@@ -437,6 +457,7 @@ menace: orca
 
 @region greatlakes
 name: the Great Lakes
+law: republic
 coast: the shore of Lake Michigan
 sea: Lake Michigan
 town: Mackinac

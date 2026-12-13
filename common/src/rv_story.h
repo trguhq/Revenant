@@ -95,6 +95,7 @@ struct Npc {
     u32 voice;              /* seed for their lines */
     u16 init_flags;         /* NF_ flags at the start */
     u8 drawn;               /* whom they could love: 0 the other sex, 1 their own (about one in ten) */
+    u8 visitor;             /* come over from the mainland partway through (rv_visit.cpp) */
 };
 
 /* --------------------------------------------------------------- puzzles */
@@ -210,6 +211,9 @@ struct Story {
 
     Npc npc[MAX_NPCS];
     int nnpc;
+    short visitor;          /* the npc who comes over during the stay, or -1 */
+    float visit_at;         /* when they come: a share of the time allowed */
+    float visit_stay;       /* and how long they stay, in seconds */
     int carry;              /* the most quest things a greedy player carries at once */
     short role[R_COUNT];    /* the npc in each role, or -1 (the founder is a person: role_person) */
     short role_person[R_COUNT];

@@ -262,6 +262,46 @@ saw.scandal: I will pretend I did not see that. I would advise you both to make 
 saw.scandal: There are laws against such things, and men who would see them kept.
 saw.scandal: With {subject.name}? Have you taken leave of your senses?
 
+# ---------------------------------------------------------- the visitor
+# Someone come over from the mainland (rv_visit.cpp): what they say on
+# meeting the player, for the worst deed of the player's they have heard
+# of, and their answers. Each visitor's own record has its own.
+visit.meet.clean: A word, if you please. You'll be the stranger they speak of. They speak well enough of you, as strangers go.
+visit.meet.clean: I've been asking about you. Nobody has a word to say against you, which on this island is nearly a character reference.
+visit.meet.murder: I know about {subject.name}. You'll come with me to {town}, and answer for it there.
+visit.meet.murder: There's a body, and there's you, and there's half the island ready to swear to it. You are under arrest.
+visit.meet.violence: They tell me you struck {subject.name}. I've written it down. I'd not do it again, while I'm here.
+visit.meet.violence: A stranger comes ashore, and the next thing, {subject.name} has a split lip. I've a long memory for faces.
+visit.meet.grave: They tell me you've been at the graves. Whatever you were after, it wasn't yours to take.
+visit.meet.desecrate: Holy things, broken, and your name on it. I'm no parson, but I know what the law says, and the bench.
+visit.meet.theft: Things have gone missing since you came ashore. I'd put them back, if I were you, and quickly.
+visit.meet.break: Doors forced, and locks broken. The island says it was you. The island may be right.
+visit.meet.trespass: You've been where you'd no business being, I'm told. It's a small thing. Small things grow.
+visit.meet.cruelty: They say you've been cruel to dumb beasts. There's no law against it that I could hang you by. More's the pity.
+visit.meet.witchcraft: They're saying you've been at witchcraft. I don't believe in it. But I believe in what people do to those they think do.
+visit.meet.scandal: There's talk about you, of a kind I'll not repeat. Mind it stays talk.
+visit.again: There you are. You'll come with me now, and no more nonsense.
+visit.again: Back again? Good. It saves me the trouble of fetching you.
+visit.run: Stop! Stop, {law}!
+visit.run: After them! Stop that one!
+visit.lost: You can run, but there's only so much island. I'll be back with men.
+visit.lost: Gone to ground. Well. There's always the tide, and the boats, and I've a list of both.
+visit.doubt: Perhaps I've been misled. Island talk. But I'll be watching you.
+visit.doubt: I can't take you in on what you've told me, and I can't let you be on what they've told me. Go on. For now.
+visit.pity: God help me, I believe you. Don't make a fool of me.
+visit.pity: You've an honest face, or a clever one. I'll give you the benefit. Once.
+visit.not_fooled: Save your breath for the magistrate.
+visit.not_fooled: I've heard better from worse. Come along.
+visit.accept: Well. That's more than most say. See that it doesn't happen again.
+visit.accept: Honesty, at least. I'll make a note of that too.
+visit.believed: Is that so? Island talk, then. I've heard worse of better.
+visit.believed: Hm. They do seem a spiteful lot, here.
+visit.not_believed: I've been lied to by professionals. You're not one.
+visit.not_believed: That's a lie, and not even a good one. I'll remember it.
+visit.help: I've been asking about. I'll tell you what I heard, for what it's worth.
+visit.help: You want off? Here's what the island told me, when it thought I wasn't listening.
+visit.help.none: I know no more of this place than you do. Less, I dare say.
+
 # ---------------------------------------------------------- heard
 heard.theft: {subject.name} says you've been helping yourself to what isn't yours.
 heard.theft: I hear from {subject.name} you've light fingers. I'll keep an eye on my things.

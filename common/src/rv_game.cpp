@@ -11,6 +11,7 @@
 #include "rv_life.h"
 #include "rv_karma.h"
 #include "rv_love.h"
+#include "rv_visit.h"
 #include <stdarg.h>
 
 Game g_game;
@@ -890,6 +891,7 @@ void game_npc_demands(int n, const char *line)
 {
     if (n < 0 || n >= S.nnpc || G.dlg.open || G.over) return;
     talk_to(n);
+    if (visit_is(n)) return;   /* they have their own say */
     if (!G.dlg.open || !line || !line[0]) return;
     rv_fmt(G.dlg.line, sizeof G.dlg.line, "\"%s\"", line);
     sfx("ui_open");
@@ -908,7 +910,8 @@ int ending_points(const char *id)
 {
     static const char *const E[][2] = {{"escape", "100"}, {"escape_with", "300"}, {"reunion", "250"}, {"release", "250"},
                                        {"rest", "250"}, {"bargain", "150"}, {"resurrection", "300"}, {"keeper", "200"},
-                                       {"escape_beloved", "250"}, {"escape_beloved_secret", "250"}};
+                                       {"escape_beloved", "250"}, {"escape_beloved_secret", "250"},
+                                       {"taken_off", "60"}, {"fetched_home", "50"}};
     for (int i = 0; i < RV_COUNT(E); ++i)
         if (rv_streq(E[i][0], id)) return rv_atoi(E[i][1]);
     return 0;
@@ -1149,6 +1152,7 @@ bool game_new_q(const NewGame &ng, const Quality &q)
     G.clock = S.start_hour;
     life_new();
     love_new();
+    visit_new();
     ending_who = -1;
     G.cam_yaw = G.yaw + RV_PI;
     G.cam_pitch = 0.32f;
@@ -2679,6 +2683,11 @@ void build_choices(int n)
     Rng cr;
     cr.seed(rv_hash3(np.voice, (u32)(G.played * 3.0f), (u32)D.nch), "tones");
     static const int ASK_TONES[] = {TN_PLAIN, TN_KIND, TN_CHARM, TN_WIT, TN_HONEST, TN_RUDE};
+    /* under arrest: nothing else is talked of */
+    if (visit_arresting(n)) {
+        visit_choices(n);
+        return;
+    }
     /* the special words first */
     if (np.role == R_LOVER && (r.flags & NF_FREED) == 0) {
         int lg = goal_of(G_LOVER);
@@ -2735,6 +2744,7 @@ void build_choices(int n)
     if (love_flirt_offered(n) && fresh(r, TP_FLIRT))
         dlg_add(CH_TOPIC, TP_FLIRT, TN_CHARM, 0, g_frame.fmt("%s%s", check_tag(M_CHARM, soft_diff(n, TP_FLIRT)), player_line(TP_FLIRT, TN_CHARM)));
     love_choices(n);
+    visit_choices(n);
     int ct = is_ghost(n) ? TP_PRAY : TP_COMFORT;
     int cm = is_ghost(n) ? M_PIETY : M_KINDNESS;
     if ((is_ghost(n) || rv_streq(np.arch->id, "widow") || att == ATT_HOSTILE) && fresh(r, ct))
@@ -2927,7 +2937,7 @@ void talk_to(int n)
     if (r.flags & NF_DEAD) { rv_strcpy(D.line, "They will never speak again.", sizeof D.line); D.nch = 0; dlg_add(CH_BYE, TP_BYE, 0, 0, "[Leave]"); return; }
     int att = npc_attitude(n);
     bool opening = n == S.open_npc && !G.opened && S.opening;
-    if (!opening && !life_talk_open(n)) {
+    if (!opening && !visit_pressing(n) && !life_talk_open(n)) {
         /* out of patience with the player, for now */
         D.nch = 0;
         dlg_add(CH_BYE, TP_BYE, 0, 0, "[Leave]");
@@ -2966,6 +2976,7 @@ void talk_to(int n)
         if (l[0]) dlg_line(g_frame.fmt("\"%s\"", l));
     }
     if (!opening) life_talk_lines(n);
+    visit_talk(n);
     build_choices(n);
     sfx("ui_open");
 }
@@ -2973,6 +2984,12 @@ void talk_to(int n)
 }  // namespace
 
 void game_dialog_open(int n) { talk_to(n); }
+
+void game_end(const char *ending, int who)
+{
+    ending_who = who;
+    end_game(ending);
+}
 
 void open_riddle(int riddle, int npc, int h)
 {
@@ -3146,6 +3163,13 @@ void game_dialog_choose(int i)
     D.line[0] = 0;
     if (ch.kind == CH_LOVE) {
         love_chosen(n, ch.arg);
+        if (!D.line[0]) npc_say(n, "bark");
+        build_choices(n);
+        return;
+    }
+    if (ch.kind == CH_VISIT) {
+        visit_chosen(n, ch.arg);
+        if (!D.open || G.over) return;
         if (!D.line[0]) npc_say(n, "bark");
         build_choices(n);
         return;
@@ -4405,6 +4429,8 @@ void game_update(float dt)
     camera_update(dt);
     life_update(dt);
     love_update(dt);
+    visit_update(dt);
+    if (G.over) return;
     for (int n = 0; n < S.nnpc; ++n) update_npc(n, dt);
     karma_update(dt);
     W.update(dt);

@@ -33,6 +33,7 @@
 #include "../common/src/rv_life.h"
 #include "../common/src/rv_karma.h"
 #include "../common/src/rv_love.h"
+#include "../common/src/rv_visit.h"
 #include "../common/src/rv_audio.h"
 #include "../common/src/rv_sky.h"
 
@@ -1098,7 +1099,15 @@ static void life_check(u32 seed)
         life_deed(D_THEFT, G.pos, -1);
         life_stats(&st);
         int k1 = st.known;
-        if (k1 <= k0) { printf("  life: a theft done in front of %d went unseen\n", a); ++life_fails; }
+        /* a theft can slip by unnoticed (light fingers; 1 in 20 for a clumsy
+         * thief): a second try, a while later, before calling it a fault */
+        if (k1 <= k0) {
+            G.played += 120.0f;
+            life_deed(D_THEFT, G.pos, -1);
+            life_stats(&st);
+            k1 = st.known;
+        }
+        if (k1 <= k0) { printf("  life: a theft done in front of %d went unseen, twice\n", a); ++life_fails; }
         G.pos = S.spawn_pos;
         G.area = AREA_ISLAND;
         life_ticks(900.0f);
@@ -1617,6 +1626,240 @@ static void love_check(u32 seed)
             }
         } else if (verbose) printf("  love: seed %u the escape did not play out here: %s\n", seed, pw);
     }
+}
+
+/* ------------------------------------------------ the visitor from the mainland */
+
+static int vs_islands, vs_with, vs_fails, vs_arrived, vs_met, vs_helped, vs_passage, vs_arrested, vs_cleared, vs_caught,
+           vs_ran_lost, vs_unseen, vs_thief;
+static int vs_kind[6];
+
+static int find_visit(int what)
+{
+    for (int j = 0; j < g_game.dlg.nch; ++j)
+        if (g_game.dlg.ch[j].kind == CH_VISIT && g_game.dlg.ch[j].arg == what) return j;
+    return -1;
+}
+
+/* a fresh game, the visitor brought ashore and the player at their side */
+static int visit_begin(const NewGame &ng)
+{
+    Game &G = g_game;
+    Story &S = g_story;
+    if (!game_new(ng)) return -1;
+    G.popup = POP_NONE;
+    int v = S.visitor;
+    visit_arrive_now();
+    G.npc[v].flags |= NF_MET;
+    tick(5);
+    G.dlg.open = false;
+    return v;
+}
+
+static void visit_fail(u32 seed, const char *what)
+{
+    printf("  visitor: seed %u (%s) %s\n", seed, visit_kind() ? visit_kind() : "?", what);
+    ++vs_fails;
+}
+
+/* the player has done murder, and the visitor has heard */
+static void visit_blood(int v)
+{
+    Game &G = g_game;
+    Story &S = g_story;
+    int victim = -1;
+    for (int n = 0; n < S.nnpc && victim < 0; ++n)
+        if (n != v && S.npc[n].state == NS_LIVING && !(G.npc[n].flags & NF_HIDDEN)) victim = n;
+    /* the deed done before their eyes */
+    G.pos = G.npc[v].pos + v3(1.2f, 0, 0);
+    G.area = G.npc[v].area;
+    life_deed(D_MURDER, G.pos, victim);
+}
+
+static void visit_check(u32 seed, const NewGame &ng)
+{
+    Game &G = g_game;
+    Story &S = g_story;
+    ++vs_islands;
+    if (!game_new(ng)) { visit_fail(seed, "game_new failed"); return; }
+    G.popup = POP_NONE;
+    int v = S.visitor;
+    for (int n = 0; n < S.nnpc; ++n)
+        if (S.npc[n].visitor && n != v) visit_fail(seed, "a visitor who is not the visitor");
+    if (v < 0) { game_free(); return; }
+    ++vs_with;
+    static const char *const KINDS[6] = {"constable", "inspector", "inquiry_agent", "coroner", "excise_officer", "?"};
+    int ki = 5;
+    for (int k = 0; k < 5; ++k) if (rv_streq(visit_kind(), KINDS[k])) ki = k;
+    ++vs_kind[ki];
+    const Npc &vn = S.npc[v];
+    if (vn.want >= 0 || vn.gives >= 0 || vn.step >= 0 || vn.riddle >= 0) visit_fail(seed, "is given a part in the story before landing");
+    if (S.visit_at < 0.2f || S.visit_at > 0.6f || S.visit_stay < 20 * 60.0f) visit_fail(seed, "comes at an odd time, or stays too short a while");
+    /* not there until their hour */
+    if (!(G.npc[v].flags & NF_HIDDEN)) visit_fail(seed, "is on the island from the start");
+    G.played = S.visit_at * S.limit - 2.0f;
+    tick(30);
+    if (!(G.npc[v].flags & NF_HIDDEN)) visit_fail(seed, "came early");
+    G.played = S.visit_at * S.limit + 0.5f;
+    tick(3);
+    if (G.npc[v].flags & NF_HIDDEN) { visit_fail(seed, "never came"); game_free(); return; }
+    ++vs_arrived;
+    int dk = -1;
+    for (int p = 0; p < g_world_data.nplace; ++p) if (rv_streq(g_world_data.place[p].type, "docks")) dk = p;
+    if (dk >= 0 && dist(G.npc[v].pos, g_world_data.place[dk].entry) > 15.0f) visit_fail(seed, "landed away from the docks");
+    /* they seek out a stranger with a clean name, and talk */
+    G.pos = G.npc[v].pos + v3(6.0f, 0, 0);
+    G.area = G.npc[v].area;
+    for (int i = 0; i < 30 * 90 && !(G.dlg.open && G.dlg.npc == v) && !G.over; ++i) game_update(1.0f / 30.0f);
+    if (!(G.dlg.open && G.dlg.npc == v)) {
+        ++vs_unseen;
+        if (verbose) printf("  visitor: seed %u did not come up to the player; spoken to instead\n", seed);
+        G.dlg.open = false;
+        act(V_TALK, -1, v, -1);
+    }
+    if (!G.dlg.open || G.dlg.npc != v) { visit_fail(seed, "would not talk"); game_free(); return; }
+    ++vs_met;
+    if (!G.dlg.line[0]) visit_fail(seed, "had nothing to say on meeting");
+    if (verbose) printf("  visitor: seed %u %s: %.140s\n", seed, visit_kind(), G.dlg.line);
+    int hi = find_visit(VA_HELP);
+    if (hi >= 0) {
+        int sc = G.score;
+        game_dialog_choose(hi);
+        if (G.score != sc) visit_fail(seed, "charged for a word of help");
+        else ++vs_helped;
+        if (find_visit(VA_HELP) >= 0) visit_fail(seed, "offered help twice");
+    } else if (npc_attitude(v) != ATT_HOSTILE) visit_fail(seed, "offered no help to an honest stranger");
+    /* through a save */
+    {
+        static u8 blob[64 * 1024];
+        VisitRt was = G.visit;
+        int nb = game_save_blob(blob, sizeof blob);
+        G.visit.stage = VS_GONE;
+        if (nb <= 0 || !game_load_blob(blob, nb) || G.visit.stage != was.stage || G.visit.flags != was.flags ||
+            (G.npc[v].flags & NF_HIDDEN))
+            visit_fail(seed, "lost in a save");
+    }
+    bool want_passage = rv_streq(visit_kind(), "inquiry_agent") || rv_streq(visit_kind(), "excise_officer");
+    G.dlg.open = false;
+    act(V_TALK, -1, v, -1);
+    int pi = G.dlg.open ? find_visit(VA_PASSAGE) : -1;
+    if (want_passage && pi < 0) visit_fail(seed, "offered no passage to a clean name");
+    if (pi >= 0) {
+        game_dialog_choose(pi);
+        bool right = G.over && (rv_streq(G.ending, "taken_off") || rv_streq(G.ending, "fetched_home"));
+        if (!right) visit_fail(seed, "passage taken, and no ending to it");
+        else ++vs_passage;
+    }
+    game_free();
+
+    /* a thief: a caution, and a lie to try */
+    v = visit_begin(ng);
+    if (v < 0) { visit_fail(seed, "game_new failed"); return; }
+    {
+        int victim = -1;
+        for (int n = 0; n < S.nnpc && victim < 0; ++n) if (n != v && S.npc[n].state == NS_LIVING) victim = n;
+        G.pos = G.npc[v].pos + v3(1.2f, 0, 0);
+        G.area = G.npc[v].area;
+        life_deed(D_THEFT, G.pos, victim);
+        act(V_TALK, -1, v, -1);
+        if (G.dlg.open && find_visit(VA_SORRY) >= 0) {
+            if (find_visit(VA_QUIET) >= 0 || find_visit(VA_RUN) >= 0) visit_fail(seed, "would arrest a thief");
+            if (find_visit(VA_LIE) < 0) visit_fail(seed, "no lying to them about a theft");
+            float wit = G.metric[M_WIT];
+            G.metric[M_WIT] = 50.0f;
+            game_dialog_choose(find_visit(VA_LIE));
+            G.metric[M_WIT] = wit;
+            if (G.over) visit_fail(seed, "lied about a theft, and the game ended");
+            if (find_visit(VA_SORRY) >= 0) visit_fail(seed, "answered, and asked again");
+            ++vs_thief;
+        } else if (verbose) printf("  visitor: seed %u did not see the theft; skipped\n", seed);
+    }
+    game_free();
+
+    /* a murderer, going quietly */
+    v = visit_begin(ng);
+    if (v < 0) { visit_fail(seed, "game_new failed"); return; }
+    visit_blood(v);
+    G.dlg.open = false;
+    act(V_TALK, -1, v, -1);
+    if (!G.dlg.open || G.dlg.npc != v) { visit_fail(seed, "a murderer, and they would not talk"); game_free(); return; }
+    if (find_visit(VA_QUIET) < 0) {
+        printf("  visitor: seed %u (%s) did not see the murder; skipped\n", seed, visit_kind());
+        game_free();
+        return;
+    }
+    for (int j = 0; j < G.dlg.nch; ++j)
+        if (G.dlg.ch[j].kind != CH_VISIT) { visit_fail(seed, "talk of other things while making an arrest"); break; }
+    game_dialog_choose(find_visit(VA_QUIET));
+    if (!G.over || !rv_streq(G.ending, "arrested")) visit_fail(seed, "went quietly, and was not arrested");
+    else ++vs_arrested;
+    game_free();
+
+    /* a murderer with a ready tongue */
+    v = visit_begin(ng);
+    if (v < 0) return;
+    visit_blood(v);
+    float wit = G.metric[M_WIT];
+    G.metric[M_WIT] = 50.0f;
+    act(V_TALK, -1, v, -1);
+    int di = G.dlg.open ? find_visit(VA_DENY) : -1;
+    if (di < 0) visit_fail(seed, "no denying it");
+    else {
+        game_dialog_choose(di);
+        if (G.over) visit_fail(seed, "denied it, and the game ended");
+        else if (find_visit(VA_QUIET) >= 0) { if (verbose) printf("  visitor: seed %u the denial was not believed (5%%)\n", seed); }
+        else {
+            ++vs_cleared;
+            G.dlg.open = false;
+            tick(30 * 10);
+            if (G.over) visit_fail(seed, "cleared, and arrested all the same");
+        }
+    }
+    G.metric[M_WIT] = wit;
+    game_free();
+
+    /* a murderer who runs, and stands still */
+    v = visit_begin(ng);
+    if (v < 0) return;
+    visit_blood(v);
+    act(V_TALK, -1, v, -1);
+    int ri = G.dlg.open ? find_visit(VA_RUN) : -1;
+    if (ri < 0) visit_fail(seed, "no running for it");
+    else {
+        game_dialog_choose(ri);
+        if (G.dlg.open) visit_fail(seed, "ran, and the talk went on");
+        /* a few strides off, inland, then standing: they must close the gap */
+        V3 off = G.npc[v].pos - norm(flat(G.npc[v].pos) + v3(0.001f, 0, 0)) * 6.0f;
+        off.y = g_world_data.ground(off + v3(0, 0.6f, 0), G.area);
+        if (!g_world_data.blocked(off, 0.3f, G.area)) G.pos = off;
+        for (int i = 0; i < 30 * 60 && !G.over; ++i) game_update(1.0f / 30.0f);
+        if (G.over && rv_streq(G.ending, "arrested")) ++vs_caught;
+        else visit_fail(seed, "ran, stood still, and was never caught");
+    }
+    game_free();
+
+    /* a murderer who runs, and keeps running: sent far off at once */
+    v = visit_begin(ng);
+    if (v < 0) return;
+    visit_blood(v);
+    act(V_TALK, -1, v, -1);
+    ri = G.dlg.open ? find_visit(VA_RUN) : -1;
+    if (ri >= 0) {
+        game_dialog_choose(ri);
+        V3 far = G.npc[v].pos;
+        float best = 0;
+        for (int p = 0; p < g_world_data.nplace; ++p) {
+            float d = dist(g_world_data.place[p].pos, G.npc[v].pos);
+            if (g_world_data.place[p].placed && g_world_data.place[p].area <= 0 && d > best) { best = d; far = g_world_data.place[p].entry; }
+        }
+        G.pos = far;
+        G.area = AREA_ISLAND;
+        for (int i = 0; i < 30 * 30 && !G.over; ++i) game_update(1.0f / 30.0f);
+        if (G.over) visit_fail(seed, "caught from the far side of the island");
+        else if (G.visit.flags & VF_FLED) visit_fail(seed, "chased forever");
+        else ++vs_ran_lost;
+    }
+    game_free();
 }
 
 static void karma_check(u32 seed)
@@ -2239,6 +2482,7 @@ int main(int argc, char **argv)
             karma_check(seed);
             love_check(seed);
             game_free();
+            visit_check(seed, ng);
         }
         if (amb_out && solved && k == 0) {
             if (game_new(ng)) {
@@ -2334,7 +2578,11 @@ int main(int argc, char **argv)
                "betrothed %d, came away %d, left together %d; secret loves %d (shown so %d); declined %d (shocked %d); %d roll(s) lost, "
                "%d would not talk\n", lv_islands, lv_drawn, lv_adults, lv_tries, lv_fond, lv_courted, lv_sweet, lv_betrothed, lv_came,
                lv_ended, lv_secret, lv_secret_said, lv_declined, lv_shocked, lv_lost, lv_shy);
-        failures += mir_fails + mir_mute + pet_fails + far_fails + key_fails + kc_fails + lv_fails;
+        printf("      visitors: %d of %d island(s) (constable %d, inspector %d, inquiry agent %d, coroner %d, revenue %d); landed %d, "
+               "met %d (%d sought out by the test), helped %d, passage %d; murderers: arrested %d, talked clear %d, caught running %d, "
+               "got away %d; thieves cautioned %d\n", vs_with, vs_islands, vs_kind[0], vs_kind[1], vs_kind[2], vs_kind[3], vs_kind[4], vs_arrived, vs_met,
+               vs_unseen, vs_helped, vs_passage, vs_arrested, vs_cleared, vs_caught, vs_ran_lost, vs_thief);
+        failures += mir_fails + mir_mute + pet_fails + far_fails + key_fails + kc_fails + lv_fails + vs_fails;
         failures += life_ghost_missed;
         if (life_ghost_spoke < life_ghost_tries) { printf("  ghosts: an unseen ghost kept silent\n"); ++failures; }
         failures += life_fails;

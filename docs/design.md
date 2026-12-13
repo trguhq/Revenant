@@ -540,3 +540,42 @@ aside with shock, and is talked of the same way.
 top right; the journal's People tab gives a Love line for every grown person;
 the character sheet's Nature tab names the player's sweetheart or betrothed.
 
+## Visitors
+
+`rv_visit.cpp`. On about a third of islands (a roll of its own, salt
+"visitor", so islands without one are unchanged) the cast gets one more
+person who is not there at the start: a constable (twice as likely), an
+inspector, a private inquiry agent, the coroner, or a revenue officer
+(`archetypes.txt`, "visitors"). `Npc::visitor` keeps them out of every part
+in the story (trades, gifts, riddles, portraits), and `Story::visit_at` (a
+share of the time limit, 0.25 to 0.55) and `visit_stay` (25 to 40 minutes)
+say when they come and how long they stay.
+
+**Landing.** At their hour they appear at the docks, with a message and the
+ship's bell, and learn what the people near the landing know of the player
+(`life_inquire`); every few seconds after, they ask whoever is within 10 m.
+After 40 seconds, or at once if they know of murder, they come looking for
+the player and open the talk when close.
+
+**The meeting** (`visit.meet.<deed>` lines; defaults in `life.txt`, and each
+visitor has their own). What they have heard is the worst deed known to them
+(`life_worst_known`), and the verdict follows the law of the day:
+
+- *murder*: arrest. The talk is then only of that: go quietly (the ending
+  "arrested"), deny it (Guile, hard; an inspector harder still), plead
+  (Charm, hard), or run. Walking away from an arrest is running.
+- *violence, the graves, holy things, theft, broken locks*: a caution, to be
+  owned up to (honesty, and their regard) or lied about (Guile).
+- *trespass, cruelty, witchcraft, scandal, or nothing*: a word of help with
+  the next step the tracker shows (a hint without its cost; an inspector gives
+  two), and from some a passage back to the mainland (the endings
+  "taken_off", 60, and "fetched_home", 50, for the inquiry agent sent by the
+  player's family). Worse news heard later brings them back to have it out.
+
+**Running.** A fugitive is chased (`life_chase`: 3.6 m/s, between the
+player's walk of 2.7 and run of 5.2) and caught within 1.5 m on level ground.
+They give up after two minutes, at 70 m, or 40 seconds after the player has
+gone indoors or below, and leave soon after; seen again within 8 m, the chase
+is on again. When their stay is up they go as they came. All of it is saved
+(save version 10).
+

@@ -202,6 +202,13 @@ const char *global(const char *k, char *buf, int cap, const TextCtx *c)
     if (rv_streq(k, "season")) return S.season;
     if (rv_streq(k, "month")) return S.month;
     if (rv_streq(k, "church")) return S.church;
+    if (rv_streq(k, "law")) {
+        /* the words the police speak in: "Stop, in the Queen's name!" */
+        const char *l = S.region ? S.region->get_def("law", "republic") : "republic";
+        if (rv_streq(l, "crown")) return S.year >= 1837 && S.year <= 1901 ? "in the Queen's name" : "in the King's name";
+        if (rv_streq(l, "king")) return "in the King's name";
+        return "in the name of the law";
+    }
     if (rv_streq(k, "village")) return S.village;
     if (rv_streq(k, "saint")) return S.saint;
     if (rv_streq(k, "menace")) return S.menace;

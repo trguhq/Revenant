@@ -86,6 +86,28 @@ text: The boat waits at the jetty, and you watch it go without you.\nSomeone mus
 text: You take up the keys, the lamp and the log.\nThe dead of {island} come to know your step, and the living your face, and after some years nobody remembers you were ever a stranger.\nOn clear nights you can see the lights of {town} across the water. You do not wish yourself there. Most nights.
 text: You stay.\nIt is not defeat; you are quite sure of that. It is only that the island needed someone, and you were the one who would not run away.\nThe {island} light has never once failed since. The fishermen say the keeper talks to someone on the stair. They do not say who answers.
 
+@ending arrested
+title: {Law}
+title: Taken Off in Irons
+title: The Trial
+text: They take you over to {town} in the bottom of a boat, with your hands tied before you and the island shrinking behind.\nAt the trial the island's people give their evidence one by one, and they do not look at you while they give it.\nThe jury is out for less than an hour. Of what you went to {island} to find, the court hears nothing, and would not have believed it.
+text: You go with them, in the end, because there is nowhere on {island} that is not the island.\nIn {town} gaol the walls sweat, and at night you hear the sea, though the sea is miles off.\nThey say there will be a trial. You find that you are waiting for something else, and that it is waiting for you.
+text: The cell door closes on you in {town}, and the key turns, and the island is behind you at last.\nYou wanted to leave {island}. You have left it.\nThe chaplain asks if there is anything you would like to confess. There is a great deal, and none of it is the thing they charged you with.
+
+@ending taken_off
+title: A Passage Home
+title: Off by the Mainland Boat
+title: The Long Way Round
+text: You leave {island} the dull way, in the stern of a boat with a man from the mainland, and nobody stops you.\nThe island grows small, and then it is a smudge, and then it is a story you will tell badly at dinners for the rest of your life.\nWhat you came for is still there. You find you do not mind as much as you thought you would.
+text: The boat that brought them takes you away, with the tide.\nBehind you {island} keeps its secrets, all but the few you prised out of it, and you count those on the long pull to {town} like coins.\nIt is not the ending you meant to have. It is an ending, and you are alive at the end of it.
+
+@ending fetched_home
+title: Sent For
+title: Brought Home
+title: The Family Is Informed
+text: You are fetched home like a parcel that went astray, and the agent is paid, and your people weep and scold in equal measure.\nThey ask about {island}. You find you cannot tell it so that it sounds like anything at all.\nYou dream of it for years. In the dreams, you are still looking for something.
+text: The inquiry agent's boat takes you back to {town}, and a hired carriage takes you on from there, and nobody asks what you were doing on {island}, because nobody wants to know.\nIt is very comfortable, being found.\nSometimes, at the window, you think you see someone standing in the street, looking up, waiting for you to come back.
+
 @ending catastrophe
 title: Too Late
 title: The End of {Island}

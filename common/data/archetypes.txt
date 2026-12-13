@@ -4380,3 +4380,278 @@ bark: Holloway's Ointment!
 bye: Come back when you're buying!
 bye: Good day, friend.
 bye: Ribbons, remember. Tuppence.
+
+# ============================================================ visitors
+# Someone from the mainland who comes over partway through the stay, on
+# about a third of islands (rv_visit.cpp): hidden until they land at the
+# docks, then asking about, and seeking the player out. noun: is how the
+# island speaks of them. visit.meet.<deed> is what they say on meeting,
+# for the worst of the player's deeds they have heard of (clean for none);
+# the rest of visit.* are answers. Defaults are in life.txt.
+
+@npc constable
+title: the constable
+job: police constable
+noun: a police constable
+sex: m
+age: 24 50
+state: living
+era: victorian
+dress: keeper
+hat: cap
+home: docks
+like: honesty 2 courage 2 strength 1 kindness 1 wit -2 larceny -3
+aggressive: 0
+hp: 6
+manner: suspicious
+patience: 4
+haunt: 0-6 drink inn
+haunt: 6-11 wander village
+haunt: 11-15 wander church
+haunt: 15-20 wander island
+haunt: 20-24 drink inn
+dislike: theft 3 break 3 violence 3 murder 3 grave 2 desecrate 2 trespass 1 scandal 2
+approve: kindness 1 piety 1
+doing.wander: Mind the step, sir. Madam. Whoever you are.
+doing.wander: Now then. Now then.
+doing.drink: One, while I write up my notes. On duty, mind.
+hail.suspicious: You there! A word!
+observe: Taking an interest, are we?
+greet.hostile: I've had my eye on you since I came ashore.
+greet.neutral: Constable, from {town}. Don't mind me. Unless you've cause to.
+greet.friendly: Ah, it's you. A civil face on an uncivil island.
+greet.affection: Always glad to see an honest face. Rarer than you'd think, in my trade.
+intro: Police Constable {speaker.last}, of the {town} division.
+intro: {speaker.last}, constable. I go where the sergeant sends me, and he sent me here.
+island: I've been on {island} three hours, and I've been lied to eleven times. I keep count.
+island: Nobody here has seen anything. Nobody ever has. That's how I know something's wrong.
+gossip: {subject.name}? I've a note of {subject.him} in my book. That's all I'll say.
+gossip: {subject.name} answered every question before I'd asked it. I don't like that in a witness.
+thanks: Much obliged.
+thanks: That's helpful. I'll make a note.
+refuse: That's evidence, that is. It stays with me.
+refuse: Not while I'm on duty.
+attacked: Assaulting an officer! You'll swing for that, or near enough!
+attacked: Help! Police!
+theft: Stealing under a policeman's nose? You've a nerve.
+bark: Now then...
+bark: Move along, there.
+bark: Evening all.
+bye: Mind how you go.
+bye: Keep out of trouble, now.
+visit.meet.clean: Constable {speaker.last}, from {town}. They tell me you came ashore from the sea, and that you've kept yourself to yourself since. Good. Keep it that way.
+visit.meet.murder: I am arresting you for the murder of {subject.name}. You are not obliged to say anything, but whatever you say will be taken down and may be given in evidence.
+visit.meet.violence: They tell me you struck {subject.name}. I can't take you in on island talk alone. But I've written your name in my book, and I don't rub out.
+visit.meet.theft: Things have been going missing since you came ashore, I'm told. Funny, that. You'll put them back, or you'll answer for them.
+visit.meet.break: Doors forced, locks broken, and your name on every tongue. I'll not have it while I'm here.
+visit.meet.grave: Grave-robbing is a felony, whatever they do in the cities. If I find a spade on you, you'll come back with me.
+visit.meet.scandal: There's talk about you, of a kind I'll not repeat. If it's true, mind you're never caught at it. If it's not, mind it isn't said.
+visit.run: Stop! Stop, {law}! Stop that one!
+visit.help: The sergeant says, when in doubt, follow the boats. So I asked the boatmen.
+visit.help.none: I'm a policeman, not a guide. You'll find your own way, I dare say.
+
+@npc inspector
+title: the inspector
+job: police inspector
+noun: an inspector of the detective branch
+sex: m
+age: 35 58
+state: living
+era: victorian
+dress: frock_coat
+dress: gentleman
+hat: bowler
+hat: top
+home: docks
+like: intellect 3 honesty 2 wit -1 courage 1 larceny -3
+aggressive: 0
+hp: 5
+manner: reserved
+patience: 6
+haunt: 0-7 read inn
+haunt: 7-11 wander island
+haunt: 11-14 wander cemetery
+haunt: 14-18 wander village
+haunt: 18-24 read inn
+dislike: murder 3 violence 2 theft 2 break 2 grave 2 desecrate 2
+approve: piety 1
+doing.read: Interesting. Most interesting. No, don't let me keep you.
+doing.read: Two candles, one match. Somebody here is careful with matches.
+doing.wander: Mud from the cliff path, sand from the cove. One of them was lying.
+doing.wander: Hm.
+observe: Don't let me disturb you. I'm only looking.
+greet.hostile: You again. You do turn up, don't you?
+greet.neutral: Inspector {speaker.last}. You may have heard of me; I would rather you hadn't.
+greet.friendly: Ah. The one person on this island who tells me the truth. Or the best liar. I haven't decided.
+greet.affection: Sit down, sit down. I find I think better with you about.
+intro: Inspector {speaker.last}, of the detective branch. I am here about a matter.
+intro: {speaker.last}. Inspector. I'll ask the questions, if it's all the same to you.
+island: Every island is a locked room, if you think about it. The sea is the door, and somebody always has the key.
+island: The people here are very helpful. That is the most suspicious thing about them.
+gossip: {subject.name} has an alibi for everything. Nobody has an alibi for everything.
+gossip: I've spoken with {subject.name}. Very frank. Very forthcoming. I shall speak with {subject.him} again.
+thanks: Thank you. That is very suggestive.
+thanks: Ah. Yes. That fits.
+refuse: That is material to an inquiry.
+refuse: No.
+attacked: That will look very bad at your trial.
+attacked: I would not, if I were you. Others have.
+theft: In front of a detective? You do surprise me.
+bark: Hm.
+bark: Curious.
+bark: Now, I wonder.
+bye: We shall speak again.
+bye: Don't leave the island. That was a joke. Mostly.
+visit.meet.clean: Inspector {speaker.last}. I have asked everyone on this island about you, and they all say the same thing: nothing. Either you are innocent, or you are very good. Shall we talk?
+visit.meet.murder: I know about {subject.name}. I have three witnesses and a coat with blood on its cuff. You will come with me, and we shall see what a jury makes of it.
+visit.meet.violence: {subject.name} has a bruise and a very long memory. I am not here for bruises. But I notice them.
+visit.meet.theft: You have been taking things that are not yours. I mention it only so you know that I know.
+visit.meet.grave: Someone has been at the graves. The soil was fresh, and the mud on your boots is the same colour. I merely observe.
+visit.not_fooled: Very good. Very nearly good enough. Come along.
+visit.doubt: You have an answer for everything. So did the last three. But I cannot hang a man on talk. Not yet.
+visit.help: You want to leave? Then think like a smuggler. I have been doing so all day, and it is most instructive.
+
+@npc inquiry_agent
+title: the inquiry agent
+job: private inquiry agent
+noun: a private inquiry agent
+sex: any
+age: 28 55
+state: living
+era: victorian
+dress: gentleman
+dress.f: lady
+hat: bowler
+hat.f: bonnet
+home: docks
+like: wit 2 intellect 1 charm 1 honesty -1
+aggressive: 0
+hp: 4
+manner: warm
+patience: 5
+haunt: 0-8 drink inn
+haunt: 8-13 wander village
+haunt: 13-18 wander island
+haunt: 18-24 drink inn
+dislike: murder 3 violence 2
+approve: wit 1 charm 1
+doing.drink: Expenses. My client is generous, and very far away.
+doing.wander: Lovely spot. Terrible sea. I was sick four times.
+observe: Don't mind me. I'm paid to look.
+greet.hostile: I'm paid to find you, not to like you.
+greet.neutral: There you are! Do you know how many islands I have tried?
+greet.friendly: My favourite missing person.
+greet.affection: I shall put you in my memoirs. In the kind chapter.
+intro: {speaker.name}, inquiry agent, of Holborn. Discreet inquiries undertaken; lost persons found.
+intro: {speaker.first} {speaker.last}. Your people sent me. They are very anxious, and very rich.
+island: Twelve islands I've searched for you. This is the only one where they asked me to leave before I'd landed.
+island: The ferryman wouldn't wait. Said nobody stays on {island} past dark who isn't meant to.
+gossip: {subject.name} offered me a guinea to forget I'd seen {subject.him}. I took it, and I haven't.
+thanks: Most obliging.
+refuse: Professional secret, I'm afraid.
+attacked: I've been struck by better! Not recently, but I have!
+theft: Oh, very good. I'll put that in my report.
+bark: Discreet inquiries...
+bye: I'll be at the inn. Or the docks. Or wherever the gin is.
+visit.meet.clean: There you are, at last! Your family engaged me to find you, and here you are, alive and, if you'll forgive me, rather damp. I've a boat at the docks.
+visit.meet.murder: I came to fetch you home, and I find they're saying you killed {subject.name}. I'm an inquiry agent, not a magistrate. But I'll not be party to this.
+visit.meet.violence: I was sent to bring you home. They didn't say you'd be brawling. I'll leave that out of my report, if you like. For a consideration.
+visit.meet.grave: Your family sent me to find you, not to find you with a spade. Well. I've seen stranger. Not much stranger.
+visit.help: I can do better than tell you. I can take you. But if you'd rather do it yourself, here's what I've heard.
+
+@npc coroner
+title: the coroner
+job: coroner
+noun: the coroner
+sex: m
+age: 40 70
+state: living
+era: victorian
+dress: frock_coat
+dress: doctor
+hat: top
+home: docks
+like: intellect 2 piety 2 honesty 1 curiosity 1
+aggressive: 0
+hp: 3
+manner: reserved
+patience: 4
+haunt: 0-8 read inn
+haunt: 8-12 wander cemetery
+haunt: 12-16 wander church
+haunt: 16-20 wander village
+haunt: 20-24 read inn
+dislike: murder 3 violence 2 grave 3 desecrate 3
+approve: piety 2
+doing.wander: Thirty-one stones, and the register says thirty. One of them is lying, and it is not the stone.
+doing.read: The parish register. Births, marriages, deaths. Mostly deaths.
+observe: You have the look of someone who has seen a body. Have you?
+greet.hostile: I deal with the dead. I find them better company than you.
+greet.neutral: Good day. I am the coroner. I am here about the dead, not about you. Unless you are about to be one.
+greet.friendly: You have kind eyes. In my line of work one notices eyes.
+greet.affection: Sit with me a while. The living are such a rest after the dead.
+intro: {speaker.name}, coroner for the district. I sit on the dead, as the saying is. Figuratively.
+intro: {speaker.last}. Coroner. A body was reported. Bodies usually are.
+island: There are more dead on {island} than living, and the dead are better documented.
+island: I was sent about one death, and I have found seven. Nobody here thinks this odd.
+gossip: {subject.name} asked me whether the dead can feel the cold. I said I had never asked one.
+thanks: Thank you. It all goes in the record.
+refuse: That is for the inquest.
+attacked: Have you no respect? I am the coroner!
+bark: Ashes to ashes...
+bark: Cause of death: undetermined.
+bye: We shall meet again, I expect. Professionally, I hope not.
+visit.meet.clean: I am the coroner. A death was reported on this island, though nobody will say whose. You are a stranger here: you may have seen what they have trained themselves not to.
+visit.meet.murder: There will be an inquest into the death of {subject.name}, and a verdict of wilful murder, and your name in it. I am bound to hold you for the magistrate.
+visit.meet.grave: The graves here have been disturbed. I am told by several people that it was you. That is an indictable offence, and an unchristian one.
+visit.meet.desecrate: You laid hands on holy things, they tell me. I am not a priest. But I keep the record, and it is all in the record.
+visit.help: The dead tell me more than the living, as a rule. Here is what they told me.
+
+@npc excise_officer
+title: the revenue officer
+job: officer of the revenue
+noun: an officer of the revenue
+sex: m
+age: 25 55
+state: living
+era: victorian
+dress: sailor
+dress: keeper
+hat: cap
+hat: tricorn
+home: docks
+like: honesty 2 courage 2 strength 1 wit -1 larceny -2
+aggressive: 0
+hp: 5
+manner: suspicious
+patience: 3
+haunt: 0-6 drink inn
+haunt: 6-12 watch shore
+haunt: 12-16 wander docks
+haunt: 16-20 wander island
+haunt: 20-24 drink inn
+dislike: theft 3 break 2 violence 2 murder 3
+approve: courage 1 honesty 1
+doing.watch: There's a lugger off the point that's been there two days. Fishing, they say. Fishing for what?
+doing.wander: Brandy, lace, tea and tobacco. I can smell a hidden cask at forty yards.
+hail.suspicious: Hold there! What's in the bag?
+observe: Don't mind me. Carry on. Carry on exactly as you were.
+greet.hostile: I know a smuggler when I see one.
+greet.neutral: Revenue. Don't trouble yourself; I'm looking for casks, not castaways.
+greet.friendly: You've an honest look. Not many here have.
+greet.affection: If you were a cask of French brandy, I'd seize you and never declare it.
+intro: {speaker.name}, of the revenue service. Customs and excise, and the coast.
+intro: {speaker.last}, of the revenue cutter. We put in for water, and for a look round.
+island: Every cellar on {island} has a false wall. Every one. And not one of them holds anything, when I come. Somebody warns them.
+gossip: {subject.name} keeps very good brandy for someone who's never been to France.
+thanks: Obliged to you.
+refuse: That's seized, that is. Duty unpaid.
+attacked: Striking a revenue officer! You'll hang for that, or near enough!
+theft: That'll be duty unpaid, and then some.
+bark: Casks and kegs...
+bark: Smell that? Tobacco. Somebody's careless.
+bye: Fair winds.
+visit.meet.clean: Revenue service. We put in for water, and I'm told you're no islander. If you want off this rock, the cutter sails when the tide turns, and I'll not ask what's in your pockets.
+visit.meet.theft: You've been helping yourself, they tell me. I'm not a constable, but I know a thief's hands. Keep them where I can see them.
+visit.meet.murder: There's a body, and your name, and I've a cutter with a lock on the hold. You'll come aboard, and the magistrate can sort it out.
+visit.help: I've been round this coast thirty years. I'll tell you what I'd tell a smuggler, if I liked him.

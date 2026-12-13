@@ -789,10 +789,58 @@ static void door_walk(u32 seed)
             printf("    stairs %d path from (%.2f %.2f) inside %d:", h, G.pos.x - e.pos.x, G.pos.z - e.pos.z, W.inside(G.pos + v3(0, 0.5f, 0), G.area, 0));
             for (int q = 0; q < G.npath; ++q) printf(" (%.2f %.2f in %d)", G.path[q].x - e.pos.x, G.path[q].z - e.pos.z, W.inside(G.path[q] + v3(0, 0.5f, 0), G.area, 0));
             printf("\n");
+            if (e.building >= 0) {
+                /* the same in the building's own space */
+                const Building &bb = W.bld[e.building];
+                float c = rv_cos(bb.yaw), sn = rv_sin(bb.yaw);
+                V3 pts[66];
+                int np = 0;
+                pts[np++] = e.pos;
+                pts[np++] = G.pos;
+                for (int q = 0; q < G.npath && np < 66; ++q) pts[np++] = G.path[q];
+                if (getenv("RV_NAVMAP")) {
+                    /* the path grid round the building, north up, with the walker's start (S) and the hotspot (H) */
+                    int ci = (int)(bb.pos.x + W.nav_half), cj = (int)(bb.pos.z + W.nav_half);
+                    int si2 = (int)(G.pos.x + W.nav_half), sj2 = (int)(G.pos.z + W.nav_half);
+                    int hi2 = (int)(e.pos.x + W.nav_half), hj2 = (int)(e.pos.z + W.nav_half);
+                    for (int j = cj - 13; j <= cj + 13; ++j) {
+                        printf("      ");
+                        for (int i = ci - 13; i <= ci + 13; ++i) {
+                            char ch = W.nav[j * W.nav_n + i] ? '#' : '.';
+                            if (i == si2 && j == sj2) ch = 'S';
+                            if (i == hi2 && j == hj2) ch = 'H';
+                            printf("%c", ch);
+                        }
+                        printf("\n");
+                    }
+                }
+                if (getenv("RV_NAVMAP")) {
+                    for (int k = 0; k < W.ncol; ++k) {
+                        const Collider &cl = W.col[k];
+                        if (cl.area != e.area || dist2d(v3(cl.x, 0, cl.z), bb.pos) > 9.0f) continue;
+                        float dx = cl.x - bb.pos.x, dz = cl.z - bb.pos.z;
+                        printf("      col at (%.2f %.2f) %.2f x %.2f, y0 %.2f over the ground (terrain %.2f, floor %.2f)%s\n", dx * c - dz * sn, dx * sn + dz * c, cl.hx, cl.hz,
+                               cl.y0 - W.T.height(cl.x, cl.z), W.T.height(cl.x, cl.z), bb.floor_y, cl.door >= 0 ? " door" : "");
+                    }
+                }
+                printf("    in the building (%d): hotspot, start, path:", bb.kind);
+                for (int q = 0; q < np; ++q) {
+                    float dx = pts[q].x - bb.pos.x, dz = pts[q].z - bb.pos.z;
+                    printf(" (%.2f %.2f %.2f)", dx * c - dz * sn, pts[q].y - bb.floor_y, dx * sn + dz * c);
+                }
+                printf("\n");
+            }
         }
         for (int i = 0; i < 30 * 30 && (G.go_hs >= 0) && G.area == from_area && dist2d(G.pos, before) < 1e3f; ++i) tick(1);
         const Hotspot &to = W.hs[e.target];
-        bool arrived = G.area == to.area && dist2d(G.pos, to.pos) < to.r + 3.0f;
+        /* at the far end, and at its height: not on the ground below a
+         * gallery, nor up on one */
+        bool to_floor = false;
+        float to_y = W.ground(to.pos + v3(0, 0.3f, 0), to.area, &to_floor);
+        /* (a cave mouth in a hillside leaves the walker on the slope below
+         * it: only a floor's height is held to) */
+        bool arrived = G.area == to.area && dist2d(G.pos, to.pos) < to.r + 3.0f && (!to_floor || rv_fabs(G.pos.y - to_y) < 2.0f);
+        if (getenv("RV_DOORS")) printf("    stairs %d arrived at height %.2f, the far end stands at %.2f\n", h, G.pos.y, W.ground(to.pos + v3(0, 0.3f, 0), to.area));
         if (!arrived && getenv("RV_DOORS")) {
             V3 r = G.pos - e.pos;
             printf("    stairs %d at (%.1f %.1f %.1f) r %.2f facing (%.2f %.2f): walker ended at offset (%.2f %.2f %.2f), dist %.2f; started at offset (%.2f %.2f)\n",
@@ -804,6 +852,28 @@ static void door_walk(u32 seed)
             }
         }
         bool clear = !W.blocked(G.pos, 0.3f, G.area);
+        /* and back again from where the stairs left the player, as a player
+         * standing there would: walk to the far end's own stairs and take them */
+        bool back = true;
+        if (arrived && clear && W.hs[e.target].target == h) {
+            Hotspot &te = W.hs[e.target];
+            u8 tl = te.lock;
+            te.lock = LK_NONE;
+            G.npath = 0;
+            rv_memset(&g_in, 0, sizeof g_in);
+            int a2 = G.area;
+            V3 b2 = G.pos;
+            game_act(V_GO, e.target, -1, -1);
+            for (int i = 0; i < 30 * 30 && (G.go_hs >= 0) && G.area == a2 && dist2d(G.pos, b2) < 1e3f; ++i) tick(1);
+            bool e_floor = false;
+            float e_y = W.ground(e.pos + v3(0, 0.3f, 0), e.area, &e_floor);
+            back = G.area == e.area && dist2d(G.pos, e.pos) < e.r + 3.0f && (!e_floor || rv_fabs(G.pos.y - e_y) < 2.0f);
+            te.lock = tl;
+            if (!back && verbose)
+                printf("  stairs %d \"%s\": could not come back by \"%s\" from where they left the player (now area %d, %.1f m away, height %.1f; last: %s)\n", h, e.name ? e.name : "",
+                       te.name ? te.name : "", G.area, dist2d(G.pos, e.pos), G.pos.y, G.nmsg > 0 ? G.msg[G.nmsg - 1].text : "-");
+        }
+        if (!back) ++stair_fails;
         if (!arrived || !clear) {
             ++stair_fails;
             if (verbose) printf("  stairs %d \"%s\" (area %d -> %d): %s (now area %d, %.1f m from the far end, %.1f from the start; last: %s)\n", h, e.name ? e.name : "", e.area, to.area,
@@ -1482,6 +1552,24 @@ int main(int argc, char **argv)
                         printf("    paper outdoors: %s at %s, step tmpl %d, raised %d\n", item_def(d).id, e.place >= 0 ? W.place[e.place].name : "?",
                                st >= 0 ? g_story.step[st].tmpl : -1, raised);
                     }
+                }
+                /* the ground poking up through a building's floor */
+                {
+                    int bad = 0, tot = 0;
+                    float worst = 0;
+                    for (int f = 0; f < W.nfloor; ++f) {
+                        const Floor &fl = W.floor[f];
+                        if (fl.area != AREA_ISLAND || fl.building < 0 || fl.section < 0) continue;
+                        for (float u = -0.9f; u <= 0.91f; u += 0.3f)
+                            for (float v = -0.9f; v <= 0.91f; v += 0.3f) {
+                                float lx = u * fl.hx, lz = v * fl.hz;
+                                float x = fl.x + lx * fl.c + lz * fl.s, z = fl.z - lx * fl.s + lz * fl.c;
+                                float over = W.T.height(x, z) - fl.y;
+                                ++tot;
+                                if (over > -0.02f) { ++bad; if (over > worst) worst = over; }
+                            }
+                    }
+                    printf("  floors: %d of %d points have the ground at or above the floor (worst %.2f m)\n", bad, tot, worst);
                 }
                 printf("  things: %d on furniture indoors, %d on furniture outdoors, %d on the ground outdoors, %d on a floor indoors; "
                        "papers: %d indoors, %d in drawers, %d outdoors; %d surfaces\n",

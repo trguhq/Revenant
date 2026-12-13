@@ -28,7 +28,8 @@ workflow in `.github/workflows/pages.yml`).
   ruined church, an abbey, a cemetery, a crypt, a sea cave, a fairy ring, a stone circle, a
   witch's hut, a mansion, a village and inn, docks, a lighthouse, a shipwreck,
   castle ruins, a windmill, and a fisher's hut by a pond (39 kinds in all).
-  Buildings are put together from basic shapes.
+  Buildings are put together from basic shapes; the mansion and the inn have
+  an upper storey, reached by their stairs.
 - **Stories:** 23 themes, among them the drowned bride, the resurrectionist,
   the witch of the hollow, the seance, the ghost ship and the unfading
   portrait. A theme casts the island's living, dead and undead in roles, then
@@ -85,7 +86,7 @@ workflow in `.github/workflows/pages.yml`).
 | --- | --- |
 | Click | walk there, or do the obvious thing with what you point at |
 | Right-click | everything you could do with it |
-| W S / A D | walk forward and back / step sideways; Shift runs, Z creeps |
+| W S / A D | walk forward and back / step sideways; Shift runs, Z creeps, Space jumps |
 | Q E, right-drag | turn the view (drag up and down to tilt it); the wheel zooms |
 | F | the obvious thing with whatever or whoever is nearest |
 | 1-9 | choose in a conversation |

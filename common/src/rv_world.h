@@ -11,7 +11,7 @@
 #include "rv_sky.h"
 
 enum { AREA_ISLAND = 0, MAX_AREAS = 10, MAX_PLACES = 48, MAX_BUILDINGS = 64, MAX_DOORS = 96,
-       MAX_HOTSPOTS = 1200, MAX_COLLIDERS = 12000, MAX_FLOORS = 160, MAX_LIGHTS = 160, MAX_WAYS = 192 };
+       MAX_HOTSPOTS = 1200, MAX_COLLIDERS = 12000, MAX_FLOORS = 320, MAX_LIGHTS = 160, MAX_WAYS = 192 };
 
 enum { COL_BOX, COL_CIRCLE };
 
@@ -23,6 +23,7 @@ struct Collider {
     u8 kind, area;
     short door;            /* the door this is the leaf of, or -1 */
     bool off;
+    bool wall;             /* one of a building's outer walls */
 };
 
 /* a flat walkable surface above the ground: a floor, a pier, a bridge */
@@ -89,9 +90,23 @@ struct Door {
 struct Section {
     V3 c;
     float yaw, w, d, wall_h;
-    Group wall[4];         /* outward toward +z, +x, -z, -x in the section's own space */
+    float t;               /* the walls' thickness */
+    float storey;          /* the upper floor's height, or 0 for a single storey */
+    Group wall[4];         /* outward toward +z, +x, -z, -x in the section's own space;
+                            * with an upper storey, the ground storey's part */
+    Group wall_up[4];      /* the upper storey's part of each wall */
     Group roof;
     bool roofless;
+};
+
+/* A wall inside a building, between rooms, on one storey */
+struct Screen {
+    Group g;
+    V3 c;                  /* world, its middle at the foot */
+    float yaw, hx, hz;     /* half its length (x) and thickness (z), turned by yaw */
+    float h;               /* its height */
+    u8 level;              /* 0 the ground storey, 1 the upper */
+    float gap_t, gap_w;    /* its doorway, along it from one end, and how wide (0: none) */
 };
 
 enum BuildKind {
@@ -111,9 +126,16 @@ struct Building {
     float radius;          /* for culling */
     Group outer;           /* towers, spires, porches, chimneys, steps: always drawn */
     Group glass;           /* window panes, blended */
+    Group glass_up;        /* the upper storey's panes */
     Group inner;           /* floors and furniture */
     Section sec[6];
     int nsec;
+    Group inner_up;        /* the upper storey: its floor, banisters and furniture */
+    float storey;          /* the upper floor's height over floor_y, 0 if none */
+    V3 stair_foot, stair_top;   /* world: before the first step, and off the last */
+    Screen scr[10];
+    int nscr;
+    u8 lvl;                /* the storey the player is on, while inside (worked out each frame) */
     bool inside;           /* the player is in it (worked out each frame) */
     float fade;            /* how far its near walls are faded */
     int col0, col1;        /* its colliders: col[col0] up to col[col1] */
@@ -244,12 +266,22 @@ struct World {
     bool blocked(V3 p, float radius, int ar) const;
     /* find a way; returns points written to out (at most cap) */
     int find_path(V3 from, V3 to, int ar, V3 *out, int cap) const;
+    /* a way across the upper storey of building b, through its doorways */
+    int upper_path(int b, V3 from, V3 to, V3 *out, int cap) const;
+    /* the nearest floor (a gallery, a deck, a storey) a ray meets, or -1 */
+    int ray_floor(V3 o, V3 d, int ar, float maxt, float *tout) const;
     void nav_update_door(int d);
     int through_doorways(V3 from, V3 *pts, int m, int cap) const;
     int grid_path(V3 from, V3 to, int ar, V3 *out, int cap) const;
     bool outer_doorway(int b, V3 a, V3 c, V3 *in, V3 *outp) const;
     /* the building and section p is in, or -1 */
     int inside(V3 p, int ar, int *section = 0) const;
+    /* which storey of building b a height is on: 0 the ground, 1 the upper */
+    int level(int b, float y) const
+    {
+        if (b < 0 || b >= nbld || bld[b].storey <= 0) return 0;
+        return y - bld[b].floor_y > bld[b].storey - 0.7f ? 1 : 0;
+    }
     /* the nearest hotspot hit by a ray from the eye, or -1; *t gets the distance */
     int pick(V3 o, V3 d, int ar, float maxd, float *t) const;
 

@@ -56,6 +56,13 @@ int side_of(V3 tp, int h, int ar)
     return -1;
 }
 
+/* the player and tp on the same storey of building b (always so in a
+ * building of one storey, or out of doors) */
+bool same_storey(int b, V3 tp)
+{
+    return W.level(b, tp.y) == W.level(b, G.pos.y);
+}
+
 /* Somewhere a walker can stand near tp (from `near` down to 0.6 m away),
  * clear of everything, on the same side of the walls as tp (in the same
  * building or out of doors), and as near `pref` as may be. */
@@ -1007,6 +1014,7 @@ void game_free()
 
 namespace {
 float cam_in_k;          /* 0 outdoors .. 1 in a roofed room, eased */
+float cam_high_k;        /* 0 .. 1 out on a high gallery, under a cap or a roof, eased */
 bool cam_was_in;
 float cam_settle;        /* after stepping indoors, the view tilts down once */
 }
@@ -1030,6 +1038,19 @@ void camera_update(float dt)
     }
     /* indoors, not so low as to look through the floor */
     if (roofed && G.cam_pitch < 0.15f) G.cam_pitch = 0.15f;
+    /* out on a gallery high up a building (a lighthouse's, a windmill's):
+     * the camera keeps low and near, under whatever caps the building */
+    bool high = false;
+    for (int i = 0; i < W.nfloor && !high; ++i) {
+        const Floor &f = W.floor[i];
+        if (f.area != G.area || f.building < 0 || rv_fabs(G.pos.y - f.y) > 0.35f) continue;
+        /* (an upper storey is a room, and the cut-away shows it) */
+        if (f.y < W.bld[f.building].floor_y + 3.0f || W.bld[f.building].storey > 0) continue;
+        float dx = G.pos.x - f.x, dz = G.pos.z - f.z;
+        float lx = dx * f.c - dz * f.s, lz = dx * f.s + dz * f.c;
+        if (rv_fabs(lx) <= f.hx + 0.2f && rv_fabs(lz) <= f.hz + 0.2f) high = true;
+    }
+    cam_high_k += ((high ? 1.0f : 0.0f) - cam_high_k) * clampf(dt * 3.0f, 0, 1);
 }
 
 void game_camera(M4 *view, M4 *proj, int w, int h)
@@ -1039,6 +1060,8 @@ void game_camera(M4 *view, M4 *proj, int w, int h)
     if (G.area != AREA_ISLAND) dist = rv_min(dist, 5.0f);
     dist = dist + (rv_min(dist, 7.0f) - dist) * cam_in_k;
     float pitch = G.cam_pitch;
+    dist = dist + (rv_min(dist, 5.0f) - dist) * cam_high_k;
+    pitch = pitch + (rv_min(pitch, 0.2f) - pitch) * cam_high_k;
     V3 dir = v3(rv_sin(G.cam_yaw) * rv_cos(pitch), rv_sin(pitch), rv_cos(G.cam_yaw) * rv_cos(pitch));
     /* looking up: aim a little above the head, toward the sky */
     V3 at = head + v3(0, rv_max(0.0f, -pitch) * 1.1f, 0);
@@ -1095,6 +1118,9 @@ Pick game_pick(float mx, float my, int w, int h)
     if (G.area == AREA_ISLAND && W.inside(G.pos + v3(0, 0.5f, 0), G.area) < 0) {
         V3 hit;
         if (W.T.ray(o, d, 600.0f, &hit)) { tg = len(hit - o); p.ground = hit; p.has_ground = true; }
+        /* a gallery, a deck or a pier before the ground */
+        float tf;
+        if (W.ray_floor(o, d, G.area, p.has_ground ? tg : 600.0f, &tf) >= 0) { tg = tf; p.ground = o + d * tf; p.has_ground = true; }
     }
     if (!p.has_ground && rv_fabs(d.y) > 1e-4f) {
         float t = (G.pos.y - o.y) / d.y;
@@ -2534,6 +2560,39 @@ int game_dev_thing(int k)
     return -1;
 }
 
+/* For testing: the kind of building b, or -1 */
+int game_dev_bkind(int b)
+{
+    if (!G.active || b < 0 || b >= W.nbld) return -1;
+    return W.bld[b].kind;
+}
+
+/* For testing: take the k-th nearest flight of stairs that leads
+ * somewhere, as if the player had walked to it. Returns its hotspot. */
+int game_dev_stairs(int k)
+{
+    if (!G.active) return -1;
+    float last = -1.0f;
+    for (int pass = 0; pass <= k; ++pass) {
+        int best = -1;
+        float bd = 1e30f;
+        for (int h = 0; h < W.nhs; ++h) {
+            const Hotspot &e = W.hs[h];
+            if (e.kind != HS_STAIRS || e.target < 0 || e.area != G.area) continue;
+            float d = dist(e.pos, G.pos);
+            if (d > last && d < bd) { bd = d; best = h; }
+        }
+        if (best < 0) return -1;
+        last = bd;
+        if (pass == k) {
+            go_stairs(best);
+            G.popup = POP_NONE;
+            return best;
+        }
+    }
+    return -1;
+}
+
 /* For testing: put the player a step inside the n-th building with rooms,
  * by its first outer doorway, the camera outside behind them. Returns the
  * building, or -1. */
@@ -2642,7 +2701,7 @@ void game_act(int verb, int h, int n, int thing)
     float d = dist2d(G.pos, tp);
     bool doorlike = h >= 0 && (W.hs[h].kind == HS_DOOR || W.hs[h].kind == HS_BOAT);
     int tb = n >= 0 ? W.inside(tp + v3(0, 0.3f, 0), G.area, 0) : side_of(tp, h, G.area);
-    bool same_side = doorlike || tb == W.inside(G.pos + v3(0, 0.5f, 0), G.area, 0);
+    bool same_side = doorlike || (tb == W.inside(G.pos + v3(0, 0.5f, 0), G.area, 0) && same_storey(tb, tp));
     if (d <= reach && same_side && rv_fabs(tp.y - G.pos.y) < 4.5f + (h >= 0 && W.hs[h].kind == HS_BOAT ? 3 : 0)) {
         perform(verb, h, n, thing);
         return;
@@ -2688,6 +2747,21 @@ void move_player(float dt)
         if (g_in.down['Q']) G.cam_yaw += dt * 1.8f;
         if (g_in.down['E']) G.cam_yaw -= dt * 1.8f;
         if (g_in.pressed['Z']) { G.sneak = !G.sneak; game_message(G.sneak ? "You go carefully, keeping to the shadows." : "You walk openly.", UI_DIM); }
+        /* a jump, over a fallen stone or a low wall */
+        if (g_in.pressed[KEY_SPACE] && G.jump_y <= 0 && G.jump_v == 0 && G.pose.act != ACT_DEAD) {
+            G.jump_v = 4.7f;
+            G.jump_y = 0.001f;
+            snd_play("step_grass", 0.35f, 0, 1);
+        }
+    }
+    if (G.jump_y > 0) {
+        G.jump_y += G.jump_v * dt;
+        G.jump_v -= 12.0f * dt;
+        if (G.jump_y <= 0) {
+            G.jump_y = 0;
+            G.jump_v = 0;
+            snd_play("step_grass", 0.45f, 0, 1);
+        }
     }
     G.run = g_in.down[KEY_SHIFT] && !G.sneak;
     float speed = G.sneak ? SNEAK : G.run ? RUN : WALK;
@@ -2730,7 +2804,7 @@ void move_player(float dt)
         float d = dist2d(G.pos, tp);
         bool doorlike = h >= 0 && (W.hs[h].kind == HS_DOOR || W.hs[h].kind == HS_BOAT);
         int tb = n >= 0 ? W.inside(tp + v3(0, 0.3f, 0), G.area, 0) : side_of(tp, h, G.area);
-        bool same_side = doorlike || tb == W.inside(G.pos + v3(0, 0.5f, 0), G.area, 0);
+        bool same_side = doorlike || (tb == W.inside(G.pos + v3(0, 0.5f, 0), G.area, 0) && same_storey(tb, tp));
         if (d <= reach_of(h, n) + 0.8f && same_side) perform(G.go_verb, h, n, G.go_thing);
         else if (is_animal_id(n)) {
             if (d < 14.0f && life_animal_live(n)) perform(G.go_verb, h, n, G.go_thing);
@@ -2750,11 +2824,16 @@ void move_player(float dt)
         for (int k = 0; k < 3 && !ok; ++k) {
             if (k > 0 && rv_fabs(k == 1 ? move.x : move.z) < 0.05f) continue;
             V3 q = old + tries[k] * dt;
+            /* in the air, what is lower than the feet does not stop them */
+            q.y += G.jump_y;
             W.collide(&q, 0.32f, G.area);
+            q.y = old.y;
             bool of;
-            float g = W.ground(q + v3(0, 0.6f, 0), G.area, &of);
-            bool steep = G.area == AREA_ISLAND && !of && g - g0 > 0.0f && W.T.slope(q.x, q.z) > 0.6f;
-            if (g - g0 > 0.65f || steep) continue;
+            float g = W.ground(q + v3(0, 0.6f + G.jump_y, 0), G.area, &of);
+            bool steep = G.area == AREA_ISLAND && !of && g - g0 > 0.0f && W.T.slope(q.x, q.z) > 0.6f && G.jump_y <= 0;
+            if (g - g0 > 0.65f + G.jump_y || steep) continue;
+            /* landing on something higher ends the jump there */
+            if (G.jump_y > 0 && g > g0 + 0.05f) { G.jump_y = rv_max(0.001f, G.jump_y - (g - g0)); }
             q.y = g;
             np = q;
             on_floor = of;
@@ -3588,7 +3667,7 @@ void game_draw(int w, int h)
         if (!r.model_ok) { char_build(&r.model, S.npc[n].look); r.model_ok = true; }
         draw_person(&r.model, r.pos, r.yaw, r.pose, r.alpha, n);
     }
-    if (G.model_ok) draw_person(&G.model, G.pos, G.yaw, G.pose, 1, -1);
+    if (G.model_ok) draw_person(&G.model, G.pos + v3(0, G.jump_y, 0), G.yaw, G.pose, 1, -1);
     life_draw();
     draw_glints();
     draw_ghost_lights(look);

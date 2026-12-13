@@ -20,7 +20,12 @@ M4 BM;
 float BYAW;
 V3 BPOS;
 Rng *R;
-MB mo, mg, mi, mw;
+MB mo, mg, mi, mw, mu, mgu;   /* outer, glass, inner, walls, the upper storey, its glass */
+/* the building's windows so far, so furniture can keep out of them */
+struct Win { V3 c, n, ax; float hw, y0, y1; };
+Win WIN[48];
+int NWIN = 0;
+MB *GLASS = &mg;               /* where window panes go */
 bool ready;
 
 const float IN_EXPO = 0.30f;
@@ -57,6 +62,8 @@ void mbs()
     mg.init(&g_perm, 12000, 36000);
     mi.init(&g_perm, 50000, 150000);
     mw.init(&g_perm, 20000, 60000);
+    mu.init(&g_perm, 30000, 90000);
+    mgu.init(&g_perm, 6000, 18000);
 }
 
 void start(MB &b, const M4 &m)
@@ -92,6 +99,11 @@ int begin_building(int kind, V3 pos, float yaw)
     start(mg, BM);
     start(mi, BM);
     mi.exposure(IN_EXPO);
+    start(mu, BM);
+    mu.exposure(IN_EXPO);
+    start(mgu, BM);
+    GLASS = &mg;
+    NWIN = 0;
     if (PL >= 0 && W->place[PL].building < 0) W->place[PL].building = (short)BI;
     return BI;
 }
@@ -101,6 +113,8 @@ void end_building(float radius)
     mo.finish(&B->outer);
     mg.finish(&B->glass);
     mi.finish(&B->inner);
+    mu.finish(&B->inner_up);
+    mgu.finish(&B->glass_up);
     B->radius = radius;
     B->col1 = W->ncol;
 }
@@ -117,6 +131,9 @@ struct Opening {
 
 /* A box in wall space (x along, y up, z outward; outer face at z = 0) with
  * the inner face dimmed as indoors. */
+bool WALL_IN = false;   /* building an inner wall: both faces indoors */
+
+
 void wall_box(MB &b, float x0, float x1, float y0, float y1, float t, bool ends)
 {
     if (x1 - x0 < 0.001f || y1 - y0 < 0.001f) return;
@@ -125,7 +142,8 @@ void wall_box(MB &b, float x0, float x1, float y0, float y1, float t, bool ends)
     p[0] = v3(x0, y0, z0); p[1] = v3(x1, y0, z0); p[2] = v3(x1, y1, z0); p[3] = v3(x0, y1, z0);
     p[4] = v3(x0, y0, z1); p[5] = v3(x1, y0, z1); p[6] = v3(x1, y1, z1); p[7] = v3(x0, y1, z1);
     u8 e = b.expo;
-    b.expo = 255;
+    if (WALL_IN) b.exposure(IN_EXPO);
+    else b.expo = 255;
     b.fquad(p[4], p[5], p[6], p[7]);                 /* outer */
     b.fquad(p[3], p[7], p[6], p[2]);                 /* top */
     b.exposure(IN_EXPO);
@@ -202,7 +220,8 @@ void wall_run(MB &b, const M4 &m, float len, float h, float t, const Opening *op
             float rx1 = blocks ? x1 : x0;
             if (rx1 - run0 > 0.01f) {
                 V3 c = m.point(v3((run0 + rx1) * 0.5f, 0, -t * 0.5f));
-                W->add_box(c, (rx1 - run0) * 0.5f, t * 0.5f + 0.05f, wyaw, c.y - 1, c.y + h, area);
+                int ci = W->add_box(c, (rx1 - run0) * 0.5f, t * 0.5f + 0.05f, wyaw, c.y - 1, c.y + h, area);
+                if (ci >= 0 && !WALL_IN) W->col[ci].wall = true;
             }
             run0 = -1;
         }
@@ -228,7 +247,7 @@ void wall_run(MB &b, const M4 &m, float len, float h, float t, const Opening *op
             b.expo = e0;
         }
         if (q.kind == OP_WINDOW && ragged <= 0) {
-            MB &g = mg;
+            MB &g = *GLASS;
             M4 keep = g.m;
             g.m = m;
             Col gc = q.glass ? hexcol(q.glass, 0.55f) : col(0.55f, 0.62f, 0.66f, 0.38f);
@@ -270,6 +289,7 @@ struct SecDesc {
     bool no_floor;
     bool jitter;
     bool no_wall[4];
+    float storey;          /* > 0: an upper floor at this height, walls split there */
 };
 
 void sec_init(SecDesc &s, float cx, float cz, float w, float d, float h, float t)
@@ -296,17 +316,6 @@ void sec_open(SecDesc &s, int side, float t, float w, float y0, float y1, int ki
 float side_len(const SecDesc &s, int side) { return (side & 1) ? s.d - 2 * s.t : s.w; }
 float mid(const SecDesc &s, int side, float off) { return side_len(s, side) * 0.5f + off; }
 
-/* regular windows along a side */
-void sec_windows(SecDesc &s, int side, int n, float w, float y0, float y1, u32 glass = 0, float skip_mid = 0)
-{
-    float L = side_len(s, side);
-    for (int i = 0; i < n; ++i) {
-        float t = L * (i + 0.5f) / n;
-        if (skip_mid > 0 && rv_fabs(t - L * 0.5f) < skip_mid) continue;
-        sec_open(s, side, t, w, y0, y1, OP_WINDOW, glass);
-    }
-}
-
 int build_section(const SecDesc &d)
 {
     if (B->nsec >= RV_COUNT(B->sec)) return -1;
@@ -315,6 +324,8 @@ int build_section(const SecDesc &d)
     s.c = v3(d.cx, 0, d.cz);
     s.yaw = d.yaw;
     s.w = d.w; s.d = d.d; s.wall_h = d.h;
+    s.t = d.t;
+    s.storey = d.ragged > 0 ? 0.0f : d.storey;
     s.roofless = d.roof == RF_NONE;
     bool gx = d.roof == RF_GABLE_X || d.roof == RF_THATCH_X;
     bool gz = d.roof == RF_GABLE_Z || d.roof == RF_THATCH_Z;
@@ -322,26 +333,76 @@ int build_section(const SecDesc &d)
         float len;
         M4 m = side_matrix(s, i, d.t, &len);
         start(mw, m);
-        if (d.no_wall[i]) { mw.finish(&s.wall[i]); continue; }
+        if (d.no_wall[i]) {
+            mw.finish(&s.wall[i]);
+            if (s.storey > 0) { start(mw, m); mw.finish(&s.wall_up[i]); }
+            continue;
+        }
         mw.hex(d.wall_col);
-        mw.jitter = d.jitter ? 0.06f : 0.0f;
+        /* one even colour along a wall: shading face by face made bars of
+         * the strips beside doors and windows */
+        mw.jitter = 0.0f;
         mw.jseed = (u32)(BI * 17 + si * 5 + i);
-        wall_run(mw, m, len, d.h, d.t, d.op[i], d.nop[i], d.ragged, true, B->area);
+        /* with an upper storey, the wall in two bands, each with the
+         * openings (or the parts of them) that fall in it */
+        Opening up[12];
+        int nup = 0;
+        if (s.storey > 0) {
+            Opening lo[12];
+            int nlo = 0;
+            for (int k = 0; k < d.nop[i]; ++k) {
+                const Opening &q = d.op[i][k];
+                if (q.y0 < s.storey - 0.01f) { lo[nlo] = q; lo[nlo].y1 = rv_min(q.y1, s.storey); ++nlo; }
+                if (q.y1 > s.storey + 0.01f) {
+                    up[nup] = q;
+                    up[nup].y0 = rv_max(q.y0, s.storey) - s.storey;
+                    up[nup].y1 = q.y1 - s.storey;
+                    ++nup;
+                }
+            }
+            wall_run(mw, m, len, s.storey, d.t, lo, nlo, 0, true, B->area);
+        } else {
+            wall_run(mw, m, len, d.h, d.t, d.op[i], d.nop[i], d.ragged, true, B->area);
+        }
+        for (int k = 0; k < d.nop[i] && d.ragged <= 0; ++k) {
+            const Opening &q = d.op[i][k];
+            if (q.kind != OP_WINDOW || NWIN >= RV_COUNT(WIN)) continue;
+            Win &wn = WIN[NWIN++];
+            wn.c = m.point(v3(q.t, 0, -d.t));
+            wn.n = m.dir(v3(0, 0, 1));
+            wn.ax = m.dir(v3(1, 0, 0));
+            wn.hw = q.w * 0.5f;
+            wn.y0 = wn.c.y + q.y0;
+            wn.y1 = wn.c.y + q.y1;
+        }
         for (int k = 0; k < d.nop[i]; ++k) {
             const Opening &q = d.op[i][k];
             if (q.kind == OP_WINDOW || q.y0 > 0.01f) continue;
             add_clear(m.point(v3(q.t, 0, -d.t * 0.5f)), m.dir(v3(0, 0, 1)), m.dir(v3(1, 0, 0)), q.w * 0.5f, B->area);
+        }
+        float gh = d.h;
+        if (s.storey > 0) {
+            /* the upper band, standing on the lower */
+            mw.finish(&s.wall[i]);
+            M4 m2 = m * M4::translate(0, s.storey, 0);
+            start(mw, m2);
+            mw.hex(d.wall_col);
+            mw.jitter = 0.0f;
+            GLASS = &mgu;
+            wall_run(mw, m2, len, d.h - s.storey, d.t, up, nup, 0, true, B->area);
+            GLASS = &mg;
+            gh = d.h - s.storey;
         }
         if (d.ragged <= 0) {
             if ((gx && (i == 1 || i == 3)) || (gz && (i == 0 || i == 2))) {
                 /* the gable end spans the full side: widen it over the corners */
                 mw.push();
                 if (i & 1) mw.translate(-d.t, 0, 0);
-                gable_end(mw, (i & 1) ? len + 2 * d.t : len, d.h, d.roof_h, d.t);
+                gable_end(mw, (i & 1) ? len + 2 * d.t : len, gh, d.roof_h, d.t);
                 mw.pop();
             }
         }
-        mw.finish(&s.wall[i]);
+        mw.finish(s.storey > 0 ? &s.wall_up[i] : &s.wall[i]);
     }
     /* roof */
     M4 sm = BM * M4::translate(d.cx, 0, d.cz) * M4::rot_y(d.yaw);
@@ -397,11 +458,157 @@ int build_section(const SecDesc &d)
     mo.push();
     mo.m = sm;
     mo.hex(0x6a675f);
-    mo.box(-d.w / 2 - 0.12f, -1.2f, -d.d / 2 - 0.12f, d.w / 2 + 0.12f, 0.25f, d.d / 2 + 0.12f, 1 + 2 + 8 + 16 + 32);
+    {
+        /* its sides, and a ledge round the walls: never a lid over the
+         * floor inside, which would hide it */
+        float x0 = -d.w / 2 - 0.12f, x1 = d.w / 2 + 0.12f, z0 = -d.d / 2 - 0.12f, z1 = d.d / 2 + 0.12f, y1 = 0.25f;
+        mo.box(x0, -1.2f, z0, x1, y1, z1, 1 + 2 + 16 + 32);
+        float ix0 = -d.w / 2, ix1 = d.w / 2, iz0 = -d.d / 2, iz1 = d.d / 2;
+        mo.fquad(v3(x0, y1, z1), v3(x1, y1, z1), v3(ix1, y1, iz1), v3(ix0, y1, iz1));
+        mo.fquad(v3(x1, y1, z0), v3(x0, y1, z0), v3(ix0, y1, iz0), v3(ix1, y1, iz0));
+        mo.fquad(v3(x1, y1, z1), v3(x1, y1, z0), v3(ix1, y1, iz0), v3(ix1, y1, iz1));
+        mo.fquad(v3(x0, y1, z0), v3(x0, y1, z1), v3(ix0, y1, iz1), v3(ix0, y1, iz0));
+    }
     mo.pop();
     V3 fc = wpt(d.cx, 0, d.cz);
     W->add_floor(v3(fc.x, B->floor_y + 0.05f, fc.z), d.w * 0.5f - d.t, d.d * 0.5f - d.t, BYAW + d.yaw, B->area, BI, si);
     return si;
+}
+
+/* ---- storeys ---- */
+
+/* An inner wall between rooms, in the building's own space, from a to b
+ * (heights ignored) on storey `level`, h high and th thick, with a doorway
+ * gap_w wide and gap_h high centred gap_t along it (gap_w 0: none). */
+void screen(V3 a, V3 b, float th, float h, int level, float gap_t, float gap_w, float gap_h, u32 colour)
+{
+    float base = level ? B->storey : 0.0f;
+    float dx = b.x - a.x, dz = b.z - a.z, L = rv_sqrt(dx * dx + dz * dz);
+    if (L < 0.05f) return;
+    float yl = rv_atan2(-dz, dx);
+    M4 m = BM * M4::translate(a.x, base, a.z) * M4::rot_y(yl) * M4::translate(0, 0, th * 0.5f);
+    Opening op[1];
+    int nop = 0;
+    if (gap_w > 0) {
+        op[0].t = gap_t; op[0].w = gap_w; op[0].y0 = 0; op[0].y1 = gap_h; op[0].kind = OP_DOOR; op[0].glass = 0;
+        nop = 1;
+        add_clear(m.point(v3(gap_t, 0, -th * 0.5f)), m.dir(v3(0, 0, 1)), m.dir(v3(1, 0, 0)), gap_w * 0.5f, B->area);
+    }
+    MB &g = B->nscr < RV_COUNT(B->scr) ? mw : (level ? mu : mi);
+    if (&g == &mw) start(mw, m);
+    else { g.push(); g.m = m; }
+    g.hex(colour);
+    WALL_IN = true;
+    wall_run(g, m, L, h, th, op, nop, 0, true, B->area);
+    WALL_IN = false;
+    if (&g != &mw) { g.pop(); return; }
+    Screen &sc = B->scr[B->nscr++];
+    mw.finish(&sc.g);
+    sc.c = wpt((a.x + b.x) * 0.5f, base, (a.z + b.z) * 0.5f);
+    sc.yaw = BYAW + yl;
+    sc.hx = L * 0.5f;
+    sc.hz = th * 0.5f;
+    sc.h = h;
+    sc.level = (u8)level;
+    sc.gap_t = gap_t;
+    sc.gap_w = gap_w;
+}
+
+/* A straight flight of stairs up to the upper storey, in the building's own
+ * space: its foot at (x, z), climbing toward local yaw, w wide. The first
+ * step can be taken from the sides too; after it, the flight is walled by
+ * rails. open_l, open_r: banisters on that side (left and right going up). */
+void stair_flight(float x, float z, float yaw, float w, bool open_l, bool open_r, u32 colour)
+{
+    float H = B->storey;
+    int n = (int)(H / 0.33f + 0.999f);
+    float rise = H / n, tread = 0.31f, run = n * tread;
+    M4 fm = M4::translate(x, 0, z) * M4::rot_y(yaw);     /* flight space in building space */
+    mi.push();
+    mi.translate(x, 0, z);
+    mi.rotate_y(yaw);
+    mi.hex(colour);
+    for (int k = 0; k < n; ++k) {
+        mi.box(-w * 0.5f, 0, k * tread, w * 0.5f, (k + 1) * rise, (k + 1) * tread, 1 + 2 + 8 + 16);
+        V3 c = fm.point(v3(0, (k + 1) * rise, (k + 0.5f) * tread));
+        W->add_floor(wpt(c), w * 0.5f, tread * 0.5f, BYAW + yaw, B->area, BI, -2);
+    }
+    /* banisters on the open sides */
+    mi.hex(0x3a2a1c);
+    for (int side = -1; side <= 1; side += 2) {
+        if ((side < 0 && !open_l) || (side > 0 && !open_r)) continue;
+        float sx = side < 0 ? w * 0.5f - 0.05f : -w * 0.5f + 0.05f;
+        for (int k = 1; k < n; k += 2) {
+            float y = (k + 1) * rise, zz = (k + 0.5f) * tread;
+            mi.box(sx - 0.03f, y, zz - 0.03f, sx + 0.03f, y + 0.9f, zz + 0.03f);
+        }
+        /* the handrail, in short level pieces up the slope */
+        for (int k = 1; k < n; ++k) {
+            float y = (k + 1) * rise + 0.9f;
+            mi.box(sx - 0.04f, y - 0.03f, k * tread, sx + 0.04f, y + 0.03f, (k + 1) * tread);
+        }
+    }
+    mi.pop();
+    /* the flight's bulk keeps anyone on the ground out of it but by its
+     * first step; rails keep those on it from stepping off the sides */
+    {
+        V3 c = fm.point(v3(0, 0, (tread + run) * 0.5f));
+        W->add_box(wpt(c), w * 0.5f, (run - tread) * 0.5f, BYAW + yaw, B->floor_y - 1, B->floor_y + 0.3f + rise * 0.5f, B->area);
+        for (int side = -1; side <= 1; side += 2) {
+            V3 r = fm.point(v3(side * (w * 0.5f + 0.06f), 0, (tread + run) * 0.5f));
+            W->add_box(wpt(r), 0.06f, (run - tread) * 0.5f, BYAW + yaw, B->floor_y - 1, B->floor_y + H + 1.0f, B->area);
+        }
+    }
+    B->stair_foot = wpt(fm.point(v3(0, 0, tread * 0.5f)));   /* on the first step, which is open at the sides */
+    B->stair_top = wpt(fm.point(v3(0, H, run + 0.7f)));
+    /* a click on the stairs climbs them, or comes down */
+    int lo = W->add_hotspot(HS_STAIRS, wpt(fm.point(v3(0, 0.9f, 0.5f))), 0.55f, 1.8f, "the stairs", PL, B->area);
+    int hi = W->add_hotspot(HS_STAIRS, wpt(fm.point(v3(0, H + 0.9f, run - 0.35f))), 0.55f, 1.8f, "the stairs", PL, B->area);
+    if (lo >= 0 && hi >= 0) {
+        W->hs[lo].target = (short)hi;
+        W->hs[hi].target = (short)lo;
+        W->hs[lo].sub = "up";
+        W->hs[hi].sub = "down";
+        W->hs[lo].yaw = BYAW + yaw + RV_PI;
+        W->hs[hi].yaw = BYAW + yaw;
+        W->hs[lo].building = (short)BI;
+        W->hs[hi].building = (short)BI;
+    }
+}
+
+/* The floor of the upper storey over a section (given by its description),
+ * with a hole for the stairs from (hx0, hz0) to (hx1, hz1) in the building's
+ * space; rails round the hole on the sides in rail_mask (1 -x, 2 +x, 4 -z,
+ * 8 +z), leaving open the side the stairs come up at. */
+void upper_floor(const SecDesc &d, float hx0, float hz0, float hx1, float hz1, int rail_mask, u32 colour)
+{
+    float H = B->storey;
+    float X0 = d.cx - d.w * 0.5f + d.t, X1 = d.cx + d.w * 0.5f - d.t, Z0 = d.cz - d.d * 0.5f + d.t, Z1 = d.cz + d.d * 0.5f - d.t;
+    float r[4][4] = {{X0, Z0, X1, hz0}, {X0, hz1, X1, Z1}, {X0, hz0, hx0, hz1}, {hx1, hz0, X1, hz1}};
+    mu.hex(colour);
+    for (int i = 0; i < 4; ++i) {
+        float x0 = rv_max(r[i][0], X0), z0 = rv_max(r[i][1], Z0), x1 = rv_min(r[i][2], X1), z1 = rv_min(r[i][3], Z1);
+        if (x1 - x0 < 0.05f || z1 - z0 < 0.05f) continue;
+        mu.box(x0, H - 0.16f, z0, x1, H + 0.03f, z1);
+        W->add_floor(wpt((x0 + x1) * 0.5f, H + 0.03f, (z0 + z1) * 0.5f), (x1 - x0) * 0.5f, (z1 - z0) * 0.5f, BYAW, B->area, BI, -2);
+    }
+    /* rails */
+    mu.hex(0x3a2a1c);
+    for (int k = 0; k < 4; ++k) {
+        if (!(rail_mask & (1 << k))) continue;
+        V3 a = k == 0 ? v3(hx0, 0, hz0) : k == 1 ? v3(hx1, 0, hz0) : k == 2 ? v3(hx0, 0, hz0) : v3(hx0, 0, hz1);
+        V3 b = k == 0 ? v3(hx0, 0, hz1) : k == 1 ? v3(hx1, 0, hz1) : k == 2 ? v3(hx1, 0, hz0) : v3(hx1, 0, hz1);
+        float L = len(b - a);
+        V3 dirn = (b - a) * (1.0f / rv_max(L, 0.01f));
+        for (float u = 0; u <= L + 0.01f; u += 0.5f) {
+            V3 p = a + dirn * u;
+            mu.box(p.x - 0.03f, H, p.z - 0.03f, p.x + 0.03f, H + 0.95f, p.z + 0.03f);
+        }
+        mu.box(rv_min(a.x, b.x) - 0.04f, H + 0.92f, rv_min(a.z, b.z) - 0.04f, rv_max(a.x, b.x) + 0.04f, H + 1.0f, rv_max(a.z, b.z) + 0.04f);
+        V3 c = wpt((a.x + b.x) * 0.5f, 0, (a.z + b.z) * 0.5f);
+        float yl = rv_atan2(-(b.z - a.z), b.x - a.x);
+        W->add_box(c, L * 0.5f, 0.08f, BYAW + yl, B->floor_y + H - 0.3f, B->floor_y + H + 1.0f, B->area);
+    }
 }
 
 /* ---- doors ---- */
@@ -493,6 +700,42 @@ float reach_along(int kind, float scale, float wy, V3 u)
     return hx * rv_fabs(c * u.x - s * u.z) + hz * rv_fabs(s * u.x + c * u.z);
 }
 
+/* Slides a tall piece of furniture, or a picture on the wall, along the
+ * wall out of the way of any window it would stand or hang across. A
+ * telescope, a harp, a globe may stand in a window: they are meant to. */
+void keep_windows(int kind, float *x, float *z, float y, float yaw, float scale)
+{
+    const PropInfo &pi = prop_info(kind);
+    if (kind == P_TELESCOPE || kind == P_HARP || kind == P_GLOBE || kind == P_CANDELABRA || kind == P_BIRDCAGE) return;
+    if (!(pi.flags & (PF_BLOCK | PF_WALL))) return;
+    float wy = BYAW + yaw;
+    for (int pass = 0; pass < 3; ++pass) {
+        bool moved = false;
+        for (int i = 0; i < NWIN; ++i) {
+            const Win &k = WIN[i];
+            V3 wp = wpt(*x, y, *z);
+            float bot = wp.y, top = wp.y + pi.height * scale;
+            if (pi.flags & PF_WALL) { bot = wp.y - pi.height * scale * 0.5f; top = wp.y + pi.height * scale * 0.5f; }
+            if (top < k.y0 + 0.15f || bot > k.y1 - 0.1f) continue;
+            float dx = wp.x - k.c.x, dz = wp.z - k.c.z;
+            float dn = dx * k.n.x + dz * k.n.z, da = dx * k.ax.x + dz * k.ax.z;
+            float deep = (pi.flags & PF_WALL) ? 0.3f : reach_along(kind, scale, wy, k.n);
+            if (dn > 0.3f || dn < -(deep + 0.5f)) continue;
+            float half = (pi.flags & PF_WALL) ? rv_max(0.55f * scale, pi.radius * scale) : reach_along(kind, scale, wy, k.ax);
+            float lim = k.hw + half + 0.12f;
+            if (rv_fabs(da) >= lim) continue;
+            float to = da >= 0 ? lim : -lim;
+            V3 shift = k.ax * (to - da);
+            /* back to building space */
+            float c = rv_cos(BYAW), sn = rv_sin(BYAW);
+            *x += shift.x * c - shift.z * sn;
+            *z += shift.x * sn + shift.z * c;
+            moved = true;
+        }
+        if (!moved) break;
+    }
+}
+
 /* the collider for a blocking prop at world point wp */
 void prop_collider(int kind, V3 wp, float wy, float scale, int area)
 {
@@ -501,6 +744,7 @@ void prop_collider(int kind, V3 wp, float wy, float scale, int area)
     float hx, hz;
     float top = wp.y + rv_max(0.5f, pi.height * scale);
     if (footprint(kind, scale, &hx, &hz)) W->add_box(wp, hx, hz, wy, wp.y - 1, top, area);
+    else if (kind == P_BOULDER || kind == P_ROCK) W->add_circle(wp, hx * 0.7f, wp.y - 1, wp.y + pi.height * scale * 0.8f, area);
     else W->add_circle(wp, hx, wp.y - 1, top, area);
 }
 
@@ -604,6 +848,7 @@ int furn(MB &b, int kind, float x, float z, float yaw, float scale, int hk, cons
     if (kind < 0 || kind >= P_COUNT) return -1;
     const PropInfo &pi = prop_info(kind);
     keep_clear(kind, &x, &z, y, yaw, scale, B ? (int)B->area : CUR_AREA);
+    if (B) keep_windows(kind, &x, &z, y, yaw, scale);
     u32 seed = rv_hash3((u32)BI, (u32)(int)(x * 10), (u32)(int)(z * 10)) ^ W->seed;
     b.push();
     b.translate(x, y, z);
@@ -919,55 +1164,81 @@ void build_cottage(int kind, V3 pos, float yaw)
 void build_inn(V3 pos, float yaw)
 {
     if (begin_building(BK_INN, pos, yaw) < 0) return;
-    float w = 11.0f, d = 7.6f, h = 5.4f;
+    float w = 11.0f, d = 7.6f, h = 5.4f, t = 0.5f, H = 2.7f;
+    B->storey = H;
     SecDesc s;
-    sec_init(s, 0, 0, w, d, h, 0.5f);
+    sec_init(s, 0, 0, w, d, h, t);
     s.wall_col = R->chance(0.5f) ? PICK(WHITEWASH) : PICK(STONE_WARM);
     s.roof = RF_GABLE_X;
     s.roof_h = 3.0f;
     s.roof_col = R->chance(0.4f) ? PICK(TILE_RED) : PICK(SLATE);
+    s.floor_col = 0x5a4232;
+    s.storey = H;
+    float zb = -d * 0.5f + t, zf = d * 0.5f - t;
+    /* The taproom below; above, a bedroom on the west and a landing on the
+     * east, where the stairs come up along the east wall. Windows keep
+     * clear of the stairs, the inner wall and the chimney. */
     float door_t = mid(s, 0, 0);
     sec_open(s, 0, door_t, 1.2f, 0, 2.2f, OP_DOOR);
     sec_open(s, 0, mid(s, 0, -3.2f), 1.1f, 0.9f, 2.1f, OP_WINDOW);
-    sec_open(s, 0, mid(s, 0, 3.2f), 1.1f, 0.9f, 2.1f, OP_WINDOW);
-    sec_windows(s, 0, 3, 0.9f, 3.3f, 4.5f, 0, 0);
-    sec_windows(s, 1, 2, 0.9f, 1.0f, 2.0f);
-    sec_windows(s, 2, 3, 0.9f, 1.0f, 2.0f, 0, 0.8f);
-    sec_windows(s, 3, 1, 0.9f, 3.3f, 4.5f);
-    /* upper side and back windows share a wall run, so they go on as a second set */
+    sec_open(s, 0, mid(s, 0, 3.0f), 1.1f, 0.9f, 2.1f, OP_WINDOW);
+    sec_open(s, 0, mid(s, 0, -3.4f), 0.9f, 3.3f, 4.5f, OP_WINDOW);
+    sec_open(s, 0, mid(s, 0, -1.0f), 0.9f, 3.3f, 4.5f, OP_WINDOW);
+    sec_open(s, 0, mid(s, 0, 3.0f), 0.9f, 3.3f, 4.5f, OP_WINDOW);
+    /* the east end: past the top of the stairs, both storeys */
+    sec_open(s, 1, mid(s, 1, 1.9f), 0.9f, 1.0f, 2.0f, OP_WINDOW);
+    sec_open(s, 1, mid(s, 1, 1.9f), 0.9f, 3.3f, 4.5f, OP_WINDOW);
+    /* the back (side 2 runs from east to west) */
+    sec_open(s, 2, mid(s, 2, -3.67f), 0.9f, 1.0f, 2.0f, OP_WINDOW);
+    sec_open(s, 2, mid(s, 2, 3.67f), 0.9f, 1.0f, 2.0f, OP_WINDOW);
+    sec_open(s, 2, mid(s, 2, 2.6f), 0.9f, 3.3f, 4.5f, OP_WINDOW);
+    sec_open(s, 2, mid(s, 2, -3.0f), 0.9f, 3.3f, 4.5f, OP_WINDOW);
+    /* the west end: the chimney stack in the middle, a window either side above */
+    sec_open(s, 3, mid(s, 3, -1.8f), 0.9f, 3.3f, 4.5f, OP_WINDOW);
+    sec_open(s, 3, mid(s, 3, 1.8f), 0.9f, 3.3f, 4.5f, OP_WINDOW);
     int si = build_section(s);
     add_door(s, si, 0, door_t, 1.2f, 2.2f, PICK(TIMBER));
     set_entry(side_point(s, si, 0, door_t, 0), BYAW);
-    chimney(mo, -w * 0.5f, 0, h + s.roof_h + 0.5f, 0x7d7a72);
-    chimney(mo, w * 0.5f, 0, h + s.roof_h + 0.5f, 0x7d7a72);
+    chimney(mo, -w * 0.5f - 0.3f, 0, h + s.roof_h + 0.5f, 0x7d7a72);
     /* the sign on a bracket */
     mo.hex(0x2a2622);
     mo.box(1.0f, 3.0f, d * 0.5f, 1.08f, 3.08f, d * 0.5f + 1.1f);
     mo.hex(0x6a3a22);
     mo.box(1.0f, 2.15f, d * 0.5f + 0.35f, 1.06f, 2.95f, d * 0.5f + 1.05f);
     W->add_hotspot(HS_SIGN, wpt(1.0f, 2.5f, d * 0.5f + 0.7f), 0.6f, 1.0f, "the inn sign", PL, AREA_ISLAND);
-    /* the bar along the back, a fire on the left */
+    /* the bar along the back, a fire on the west */
     mi.hex(0x4a3424);
-    mi.box(-1.5f, 0, -d * 0.5f + 1.6f, 3.5f, 1.1f, -d * 0.5f + 2.1f);
-    W->add_box(wpt(1.0f, 0, -d * 0.5f + 1.85f), 2.5f, 0.3f, BYAW, pos.y - 1, pos.y + 1.1f, AREA_ISLAND);
-    W->add_hotspot(HS_FEATURE, wpt(1.0f, 0.6f, -d * 0.5f + 1.85f), 1.2f, 1.2f, "the bar", PL, AREA_ISLAND);
+    mi.box(-1.5f, 0, -d * 0.5f + 1.6f, 3.3f, 1.1f, -d * 0.5f + 2.1f);
+    W->add_box(wpt(0.9f, 0, -d * 0.5f + 1.85f), 2.4f, 0.3f, BYAW, pos.y - 1, pos.y + 1.1f, AREA_ISLAND);
+    W->add_hotspot(HS_FEATURE, wpt(0.9f, 0.6f, -d * 0.5f + 1.85f), 1.2f, 1.2f, "the bar", PL, AREA_ISLAND);
     furn(mi, P_BARREL_RACK, 1.0f, -d * 0.5f + 0.9f, 0, 1, HS_CONTAINER, "barrels");
     furn(mi, P_FIREPLACE, -w * 0.5f + 0.85f, 0.0f, RV_PI * 0.5f, 1.0f, HS_FIRE, "hearth");
     for (int i = 0; i < 3; ++i) {
-        float tx = -2.6f + i * 2.6f, tz = 1.3f + (i & 1) * 0.6f;
+        float tx = i == 2 ? 2.1f : -2.6f + i * 2.6f, tz = 1.3f + (i & 1) * 0.6f;
         furn(mi, P_TABLE, tx, tz, 0, 0.9f, HS_NONE);
         furn(mi, P_CHAIR, tx - 0.8f, tz, RV_PI * 0.5f, 1, HS_NONE);
         furn(mi, P_CHAIR, tx + 0.8f, tz, -RV_PI * 0.5f, 1, HS_NONE);
     }
-    furn(mi, P_BARREL, w * 0.5f - 0.9f, d * 0.5f - 0.9f, 0, 1, HS_NONE);
-    furn(mi, P_BARREL, w * 0.5f - 1.6f, d * 0.5f - 0.9f, 0.5f, 1, HS_NONE);
-    /* stairs up into the dark, for show */
-    mi.hex(0x4a3424);
-    for (int i = 0; i < 8; ++i) mi.box(w * 0.5f - 1.6f, 0, -d * 0.5f + 0.5f + i * 0.3f, w * 0.5f - 0.5f, 0.25f * (8 - i), -d * 0.5f + 0.8f + i * 0.3f);
-    W->add_box(wpt(w * 0.5f - 1.05f, 0, -d * 0.5f + 1.7f), 0.55f, 1.25f, BYAW, pos.y - 1, pos.y + 2, AREA_ISLAND);
-    W->add_hotspot(HS_FEATURE, wpt(w * 0.5f - 1.05f, 1.0f, -d * 0.5f + 1.7f), 0.8f, 2.0f, "the stairs", PL, AREA_ISLAND);
+    furn(mi, P_BARREL, -w * 0.5f + 0.9f, zf - 0.45f, 0, 1, HS_NONE);
+    furn(mi, P_BARREL, -w * 0.5f + 1.6f, zf - 0.45f, 0.5f, 1, HS_NONE);
     W->add_light(wpt(0, 2.2f, 1.0f), 0xffb060, 8.0f, AREA_ISLAND, true);
     crypt_stairs(-2.5f, -1.8f, 0);
+    /* the stairs up the east wall, climbing toward the back */
+    stair_flight(w * 0.5f - t - 0.7f, 2.0f, RV_PI, 1.1f, true, false, 0x4a3424);
+    upper_floor(s, w * 0.5f - t - 1.3f, 2.0f - 9 * 0.31f, w * 0.5f - t, 2.3f, 1 | 8, 0x5a4232);
+    /* the bedroom's wall, its doorway near the back */
+    screen(v3(1.0f, 0, zb), v3(1.0f, 0, zf), 0.24f, h - H, 1, 1.3f, 1.1f, 2.1f, 0x8a7a62);
+    /* the bedroom */
+    furn(mu, P_BED, -3.0f, zb + 1.1f, 0, 1.0f, HS_SPOT, "mattress", H);
+    furn(mu, P_CHEST, -3.0f, zb + 2.5f, 0, 0.9f, HS_CONTAINER, "chest", H);
+    furn(mu, P_WASHSTAND, -w * 0.5f + t + 0.4f, 2.4f, RV_PI * 0.5f, 1, HS_NONE, 0, H);
+    furn(mu, P_WARDROBE, 0.45f, zf - 0.8f, -RV_PI * 0.5f, 1, HS_CONTAINER, "wardrobe", H);
+    furn(mu, P_CHAIR, -1.2f, zb + 0.5f, 0, 1, HS_NONE, 0, H);
+    furn(mu, P_RUG, -2.4f, 0.6f, 0, 1.0f, HS_NONE, 0, H);
+    /* the landing */
+    furn(mu, P_CHEST, 2.2f, zf - 0.4f, RV_PI, 0.9f, HS_CONTAINER, "linen_chest", H);
+    furn(mu, P_CHAIR, 1.6f, zb + 0.5f, 0.4f, 1, HS_NONE, 0, H);
+    W->add_light(wpt(-2.2f, H + 2.0f, 0.4f), 0xffb060, 6.0f, AREA_ISLAND, true);
     end_building(9);
 }
 
@@ -1008,7 +1279,26 @@ void build_church(int kind, V3 pos, float yaw)
     else sec_open(s, 2, mid(s, 2, 0), nw * 0.55f, 0, nh - 1.2f, OP_ARCH);
     int si = build_section(s);
     int door = -1;
-    if (!ruin) door = add_door(s, si, 0, door_t, door_w, door_h - door_w * 0.55f, 0x4a3424);
+    if (!ruin) {
+        float lh = door_h - door_w * 0.55f;
+        door = add_door(s, si, 0, door_t, door_w, lh, 0x4a3424);
+        /* the tympanum over the door: a stone panel filling the opening,
+         * a lintel under it and a cross cut in relief */
+        float len;
+        M4 m = side_matrix(B->sec[si], 0, s.t, &len);
+        float x0 = door_t - door_w * 0.5f, x1 = door_t + door_w * 0.5f, zc = -s.t * 0.5f;
+        mo.push();
+        mo.m = m;
+        u32 r = (stone >> 16) & 255, g = (stone >> 8) & 255, bl = stone & 255;
+        mo.hex(((r * 7 / 8) << 16) | ((g * 7 / 8) << 8) | (bl * 7 / 8));
+        mo.box(x0, lh, zc - 0.12f, x1, door_h + 0.02f, zc + 0.12f);
+        mo.hex(stone);
+        mo.box(x0 - 0.12f, lh - 0.02f, zc + 0.12f, x1 + 0.12f, lh + 0.16f, zc + 0.2f);
+        float cy = lh + (door_h - lh) * 0.55f;
+        mo.box(door_t - 0.05f, lh + 0.24f, zc + 0.12f, door_t + 0.05f, door_h - 0.1f, zc + 0.17f);
+        mo.box(door_t - 0.22f, cy - 0.05f, zc + 0.12f, door_t + 0.22f, cy + 0.05f, zc + 0.17f);
+        mo.pop();
+    }
     (void)door;
     set_entry(side_point(s, si, 0, door_t, 0), BYAW);
     float altar_z;
@@ -1092,8 +1382,13 @@ void build_church(int kind, V3 pos, float yaw)
     }
     if (ruin) {
         /* fallen masonry */
-        for (int i = 0; i < (abbey ? 9 : 5); ++i)
-            outdoor(P_BOULDER, R->f(-nw * 0.4f, nw * 0.4f), R->f(-nd * 0.45f, nd * 0.45f), R->f(0, 6.28f), R->f(0.4f, 0.8f));
+        /* fallen from the walls and lying against them, never across the
+         * way down the middle */
+        for (int i = 0; i < (abbey ? 4 : 3); ++i) {
+            float sc = R->f(0.25f, 0.45f);
+            float side = R->chance(0.5f) ? -1.0f : 1.0f;
+            outdoor(P_BOULDER, side * (nw * 0.5f - t - 0.35f - sc), R->f(-nd * 0.4f, nd * 0.4f), R->f(0, 6.28f), sc);
+        }
         spot(-nw * 0.5f + t + 0.1f, 1.0f, R->f(-nd * 0.3f, nd * 0.3f), 0.5f, "loose_stone", "a loose stone in the wall");
         if (abbey) {
             /* the arcades */
@@ -1192,8 +1487,9 @@ void build_mansion(V3 pos, float yaw)
 {
     if (begin_building(BK_MANSION, pos, yaw) < 0) return;
     bool gothic = R->chance(0.45f);
-    float w = R->f(17.0f, 20.0f), d = R->f(11.0f, 12.5f), h = 7.4f, t = 0.55f;
+    float w = R->f(17.0f, 20.0f), d = R->f(11.0f, 12.5f), h = 7.4f, t = 0.55f, H = 3.6f;
     u32 wall = gothic ? PICK(STONE_GREY) : (R->chance(0.5f) ? PICK(BRICK) : 0xcfc6b0);
+    B->storey = H;
     SecDesc s;
     sec_init(s, 0, 0, w, d, h, t);
     s.wall_col = wall;
@@ -1201,17 +1497,43 @@ void build_mansion(V3 pos, float yaw)
     s.roof_h = gothic ? 4.2f : 3.2f;
     s.roof_col = PICK(SLATE);
     s.floor_col = 0x5a4232;
+    s.storey = H;
+    /* three rooms a storey: the hall between inner walls at x = +-px, the
+     * library and the drawing room below, two bedrooms above. Every window
+     * keeps clear of those walls: two to a room, centred in it. */
+    float px = 3.0f;
+    float lx0 = -w * 0.5f + t, rx1 = w * 0.5f - t, zb = -d * 0.5f + t, zf = d * 0.5f - t;
+    float room_c = (lx0 - px) * 0.5f, room_w = -px - lx0;      /* the west rooms' middle (east mirrors it) */
+    float off = rv_min(1.4f, room_w * 0.25f);
     float door_t = mid(s, 0, 0);
     sec_open(s, 0, door_t, 1.5f, 0, 2.7f, OP_DOOR);
     u32 glass = gothic ? 0x8a9aa0 : 0;
-    for (int i = 0; i < 4; ++i) {
-        float tt = mid(s, 0, (i < 2 ? -1 : 1) * (2.6f + (i & 1) * 3.2f));
-        sec_open(s, 0, tt, 1.1f, 0.8f, 2.9f, OP_WINDOW, gothic ? glass : 0);
+    /* the front: by the door in the hall, and in each room */
+    sec_open(s, 0, mid(s, 0, -1.85f), 0.9f, 0.8f, 2.9f, OP_WINDOW, glass);
+    sec_open(s, 0, mid(s, 0, 1.85f), 0.9f, 0.8f, 2.9f, OP_WINDOW, glass);
+    for (int k = -1; k <= 1; k += 2) {
+        sec_open(s, 0, mid(s, 0, room_c - off * k), 1.1f, 0.8f, 2.9f, OP_WINDOW, glass);
+        sec_open(s, 0, mid(s, 0, -room_c - off * k), 1.1f, 0.8f, 2.9f, OP_WINDOW, glass);
+        sec_open(s, 0, mid(s, 0, room_c - off * k), 1.0f, H + 0.6f, H + 2.4f, OP_WINDOW, glass);
+        sec_open(s, 0, mid(s, 0, -room_c - off * k), 1.0f, H + 0.6f, H + 2.4f, OP_WINDOW, glass);
     }
-    sec_windows(s, 0, 5, 1.0f, 4.2f, 6.0f, gothic ? glass : 0);
-    sec_windows(s, 1, 2, 1.1f, 0.8f, 2.9f, gothic ? glass : 0);
-    sec_windows(s, 3, 2, 1.1f, 0.8f, 2.9f, gothic ? glass : 0);
-    sec_windows(s, 2, 4, 1.1f, 0.8f, 2.9f, gothic ? glass : 0);
+    sec_open(s, 0, door_t, 1.2f, H + 0.6f, H + 2.4f, OP_WINDOW, glass);
+    /* the back: the rooms only below (the stairs climb the hall's back
+     * wall); above, the rooms and the landing */
+    for (int k = -1; k <= 1; k += 2) {
+        sec_open(s, 2, mid(s, 2, room_c - off * k), 1.1f, 0.8f, 2.9f, OP_WINDOW, glass);
+        sec_open(s, 2, mid(s, 2, -room_c - off * k), 1.1f, 0.8f, 2.9f, OP_WINDOW, glass);
+        sec_open(s, 2, mid(s, 2, room_c - off * k), 1.0f, H + 0.6f, H + 2.4f, OP_WINDOW, glass);
+        sec_open(s, 2, mid(s, 2, -room_c - off * k), 1.0f, H + 0.6f, H + 2.4f, OP_WINDOW, glass);
+    }
+    sec_open(s, 2, mid(s, 2, 2.0f), 1.0f, H + 0.6f, H + 2.4f, OP_WINDOW, glass);
+    /* the ends: either side of the chimney breast */
+    for (int k = -1; k <= 1; k += 2) {
+        sec_open(s, 1, mid(s, 1, 2.6f * k), 1.1f, 0.8f, 2.9f, OP_WINDOW, glass);
+        sec_open(s, 3, mid(s, 3, 2.6f * k), 1.1f, 0.8f, 2.9f, OP_WINDOW, glass);
+        sec_open(s, 1, mid(s, 1, 2.6f * k), 1.0f, H + 0.6f, H + 2.4f, OP_WINDOW, glass);
+        sec_open(s, 3, mid(s, 3, 2.6f * k), 1.0f, H + 0.6f, H + 2.4f, OP_WINDOW, glass);
+    }
     int si = build_section(s);
     add_door(s, si, 0, door_t, 1.5f, 2.7f, gothic ? 0x3a2a1e : 0x1e2a22);
     set_entry(side_point(s, si, 0, door_t, 0) + v3(rv_sin(BYAW), 0, rv_cos(BYAW)) * 2.2f, BYAW);
@@ -1239,78 +1561,65 @@ void build_mansion(V3 pos, float yaw)
         mo.ftri(v3(-1.6f, 3.6f, d * 0.5f + 2.0f), v3(1.6f, 3.6f, d * 0.5f + 2.0f), v3(0, 5.2f, d * 0.5f + 2.0f));
     }
     steps(mo, 0, d * 0.5f + 3.2f, 3.0f, 1, 0.12f, 0.6f, 0x9a958a);
-    /* chimneys */
-    for (int i = 0; i < 4; ++i) chimney(mo, (i < 2 ? -1 : 1) * w * 0.3f, (i & 1 ? -1 : 1) * d * 0.22f, h + s.roof_h * 0.6f + 1.2f, wall);
-    /* rooms: partitions with doorways at x = +-3 */
-    float px = 3.0f;
-    mi.hex(0x8a7a62);
+    /* chimney stacks up the end walls, over the fireplaces, between the
+     * windows */
+    chimney(mo, -w * 0.5f - 0.3f, -0.4f, h + s.roof_h * 0.6f + 1.2f, wall);
+    chimney(mo, w * 0.5f + 0.3f, 0.4f, h + s.roof_h * 0.6f + 1.2f, wall);
+    /* inner walls, both storeys, doorways near the middle */
+    u32 inner = 0x8a7a62;
     for (int side = -1; side <= 1; side += 2) {
         float x = side * px;
-        float z0 = -d * 0.5f + t, z1 = d * 0.5f - t, gap0 = -0.2f, gap1 = 1.1f;
-        mi.box(x - 0.12f, 0, z0, x + 0.12f, h, gap0);
-        mi.box(x - 0.12f, 0, gap1, x + 0.12f, h, z1);
-        mi.box(x - 0.12f, 2.4f, gap0, x + 0.12f, h, gap1);
-        W->add_box(wpt(x, 0, (z0 + gap0) * 0.5f), 0.15f, (gap0 - z0) * 0.5f, BYAW, pos.y - 1, pos.y + h, AREA_ISLAND);
-        W->add_box(wpt(x, 0, (gap1 + z1) * 0.5f), 0.15f, (z1 - gap1) * 0.5f, BYAW, pos.y - 1, pos.y + h, AREA_ISLAND);
+        screen(v3(x, 0, zb), v3(x, 0, zf), 0.24f, H, 0, 0.45f - zb, 1.3f, 2.4f, inner);
+        screen(v3(x, 0, zb), v3(x, 0, zf), 0.24f, h - H, 1, 0.6f - zb, 1.2f, 2.3f, inner);
     }
-    float lx0 = -w * 0.5f + t, rx1 = w * 0.5f - t, zb = -d * 0.5f + t;
+    /* the great staircase up the hall's back wall, to a landing on the west */
+    stair_flight(px - 0.9f, zb + 0.6f, -RV_PI * 0.5f, 1.1f, true, false, 0x4a3020);
+    upper_floor(s, px - 0.9f - 3.45f, zb - 0.02f, px - 0.12f, zb + 1.2f, 8, 0x5a4232);
     /* the library */
-    for (int i = 0; i < 3; ++i) furn(mi, P_BOOKSHELF, lx0 + 1.0f + i * 1.3f, zb + 0.25f, 0, 1, i == 1 ? HS_SPOT : HS_NONE, i == 1 ? "bookshelf" : 0);
-    furn(mi, P_DESK, (lx0 - px) * 0.5f, 0.5f, 0, 1, HS_CONTAINER, "desk");
-    furn(mi, P_CHAIR, (lx0 - px) * 0.5f, -0.2f, 0, 1, HS_NONE);
-    furn(mi, P_GLOBE, lx0 + 1.0f, d * 0.5f - t - 1.0f, 0.3f, 1, HS_FEATURE, "globe");
-    furn(mi, P_FIREPLACE, lx0 + 0.4f, -0.5f, RV_PI * 0.5f, 1, HS_FIRE, "hearth");
-    furn(mi, P_RUG, (lx0 - px) * 0.5f, 0.6f, 0, 1.2f, HS_NONE);
+    for (int i = 0; i < 3; ++i) furn(mi, P_BOOKSHELF, room_c - 1.3f + i * 1.3f, zb + 0.25f, 0, 1, i == 1 ? HS_SPOT : HS_NONE, i == 1 ? "bookshelf" : 0);
+    furn(mi, P_DESK, room_c, 0.5f, 0, 1, HS_CONTAINER, "desk");
+    furn(mi, P_CHAIR, room_c, -0.2f, 0, 1, HS_NONE);
+    furn(mi, P_GLOBE, lx0 + 1.0f, zf - 1.0f, 0.3f, 1, HS_FEATURE, "globe");
+    furn(mi, P_FIREPLACE, lx0 + 0.4f, -0.4f, RV_PI * 0.5f, 1, HS_FIRE, "hearth");
+    furn(mi, P_RUG, room_c, 0.6f, 0, 1.2f, HS_NONE);
     /* the hall */
-    furn(mi, P_CLOCK, -px + 0.6f, zb + 0.4f, 0, 1, HS_MECH, "clock");
-    furn(mi, P_PAINTING, 0.0f, zb, 0, 1.2f, HS_SPOT, "behind_painting", 1.6f);
-    furn(mi, P_MIRROR, px - 0.15f, 1.8f, -RV_PI * 0.5f, 1, HS_FEATURE, "mirror", 1.1f);
-    furn(mi, P_TABLE, 0.0f, 1.4f, 0, 0.8f, HS_NONE);
-    furn(mi, P_CANDELABRA, 0.0f, 1.4f, 0, 0.8f, HS_NONE, 0, 0.75f);
-    furn(mi, P_RUG, 0.0f, 0.8f, RV_PI * 0.5f, 1.4f, HS_NONE);
-    mi.hex(0x4a3020);
-    for (int i = 0; i < 9; ++i) mi.box(px - 1.4f, 0, zb + 0.2f + i * 0.3f, px - 0.2f, 0.28f * (9 - i), zb + 0.5f + i * 0.3f);
-    W->add_box(wpt(px - 0.8f, 0, zb + 1.5f), 0.6f, 1.4f, BYAW, pos.y - 1, pos.y + 2.5f, AREA_ISLAND);
-    W->add_hotspot(HS_FEATURE, wpt(px - 0.8f, 1.2f, zb + 1.5f), 0.8f, 2.4f, "the great staircase", PL, AREA_ISLAND);
+    furn(mi, P_CLOCK, -px + 0.45f, zf - 0.6f, RV_PI * 0.5f, 1, HS_MECH, "clock");
+    furn(mi, P_PAINTING, -px + 0.15f, 2.6f, RV_PI * 0.5f, 1.2f, HS_SPOT, "behind_painting", 1.6f);
+    furn(mi, P_MIRROR, px - 0.15f, 2.4f, -RV_PI * 0.5f, 1, HS_FEATURE, "mirror", 1.1f);
+    furn(mi, P_TABLE, -1.0f, 2.2f, 0, 0.8f, HS_NONE);
+    furn(mi, P_CANDELABRA, -1.0f, 2.2f, 0, 0.8f, HS_NONE, 0, 0.75f);
+    furn(mi, P_RUG, 0.0f, 2.0f, RV_PI * 0.5f, 1.3f, HS_NONE);
     /* the drawing room */
     furn(mi, P_PIANO, rx1 - 1.3f, zb + 1.0f, -RV_PI * 0.75f, 1, HS_MECH, "piano");
     furn(mi, P_HARP, px + 1.0f, zb + 0.7f, 0.3f, 1, HS_FEATURE, "harp");
-    furn(mi, P_FIREPLACE, rx1 - 0.4f, 0.6f, -RV_PI * 0.5f, 1, HS_FIRE, "chimney");
-    furn(mi, P_PAINTING, (px + rx1) * 0.5f, zb, 0, 1.1f, HS_FEATURE, "portrait", 1.7f);
-    furn(mi, P_CUPBOARD, px + 0.6f, d * 0.5f - t - 0.4f, RV_PI, 1, HS_CONTAINER, "cabinet");
-    furn(mi, P_BENCH, (px + rx1) * 0.5f, 1.4f, RV_PI, 1, HS_NONE);
-    furn(mi, P_RUG, (px + rx1) * 0.5f, 0.6f, 0, 1.2f, HS_NONE);
+    furn(mi, P_FIREPLACE, rx1 - 0.4f, 0.4f, -RV_PI * 0.5f, 1, HS_FIRE, "chimney");
+    furn(mi, P_PAINTING, -room_c, zb, 0, 1.1f, HS_FEATURE, "portrait", 1.7f);
+    furn(mi, P_CUPBOARD, px + 0.6f, zf - 0.4f, RV_PI, 1, HS_CONTAINER, "cabinet");
+    furn(mi, P_BENCH, -room_c, 1.4f, RV_PI, 1, HS_NONE);
+    furn(mi, P_RUG, -room_c, 0.6f, 0, 1.2f, HS_NONE);
     W->add_light(wpt(0, 2.4f, 1.4f), 0xffc070, 8.0f, AREA_ISLAND, true);
-    /* a wing with the bedchamber */
-    if (R->chance(0.7f)) {
-        SecDesc wg;
-        float ww = 8.5f, wd = 8.0f;
-        sec_init(wg, w * 0.5f + ww * 0.5f, -d * 0.5f + wd * 0.5f, ww, wd, 4.6f, t);
-        wg.wall_col = wall;
-        wg.roof = gothic ? RF_GABLE_X : RF_HIP;
-        wg.roof_h = 2.6f;
-        wg.roof_col = s.roof_col;
-        wg.floor_col = 0x5a4232;
-        wg.no_wall[3] = true;
-        sec_windows(wg, 0, 2, 1.0f, 0.9f, 2.7f, gothic ? glass : 0);
-        sec_windows(wg, 1, 2, 1.0f, 0.9f, 2.7f, gothic ? glass : 0);
-        sec_windows(wg, 2, 2, 1.0f, 0.9f, 2.7f, gothic ? glass : 0);
-        build_section(wg);
-        float cx = w * 0.5f + ww * 0.5f, cz = -d * 0.5f + wd * 0.5f;
-        /* the wing's own wall against the house, with a doorway */
-        mi.hex(wall);
-        float wx = w * 0.5f + 0.1f;
-        mi.box(wx - 0.12f, 0, -d * 0.5f, wx + 0.12f, 4.6f, cz - 0.7f);
-        mi.box(wx - 0.12f, 0, cz + 0.7f, wx + 0.12f, 4.6f, cz + wd * 0.5f);
-        W->add_box(wpt(wx, 0, (-d * 0.5f + cz - 0.7f) * 0.5f), 0.15f, (cz - 0.7f + d * 0.5f) * 0.5f, BYAW, pos.y - 1, pos.y + 4.6f, AREA_ISLAND);
-        W->add_box(wpt(wx, 0, (cz + 0.7f + cz + wd * 0.5f) * 0.5f), 0.15f, wd * 0.25f - 0.35f, BYAW, pos.y - 1, pos.y + 4.6f, AREA_ISLAND);
-        furn(mi, P_BED, cx + 1.6f, cz - wd * 0.5f + t + 1.1f, 0, 1.1f, HS_SPOT, "mattress");
-        furn(mi, P_WARDROBE, cx - 2.6f, cz - wd * 0.5f + t + 0.35f, 0, 1, HS_CONTAINER, "wardrobe");
-        furn(mi, P_DRESSER, cx + ww * 0.5f - t - 0.3f, cz + 1.4f, -RV_PI * 0.5f, 1, HS_CONTAINER, "dresser");
-        furn(mi, P_WASHSTAND, cx - ww * 0.5f + 1.2f, cz + wd * 0.5f - t - 0.35f, RV_PI, 1, HS_NONE);
-        furn(mi, P_CRADLE, cx - 0.4f, cz + 0.6f, 0.5f, 1, HS_FEATURE, "cradle");
-        furn(mi, P_RUG, cx, cz, 0, 1.1f, HS_NONE);
+    /* upstairs: the landing and the gallery over the hall */
+    furn(mu, P_PAINTING, 0.0f, zf, RV_PI, 1.1f, HS_FEATURE, "ancestor", H + 1.7f);
+    furn(mu, P_CHEST, -px + 0.7f, zf - 0.5f, RV_PI, 0.9f, HS_CONTAINER, "linen_chest", H);
+    furn(mu, P_TELESCOPE, 0.0f, zf - 0.9f, 0, 0.9f, HS_FEATURE, "telescope", H);
+    /* the west bedroom */
+    furn(mu, P_BED, room_c, zb + 1.2f, 0, 1.1f, HS_SPOT, "mattress", H);
+    furn(mu, P_WARDROBE, lx0 + 0.45f, zf - 1.2f, RV_PI * 0.5f, 1, HS_CONTAINER, "wardrobe", H);
+    furn(mu, P_DRESSER, room_c + 1.2f, zf - 0.35f, RV_PI, 1, HS_CONTAINER, "dresser", H);
+    furn(mu, P_WASHSTAND, lx0 + 0.4f, 0.0f, RV_PI * 0.5f, 1, HS_NONE, 0, H);
+    furn(mu, P_RUG, room_c, 0.3f, 0, 1.1f, HS_NONE, 0, H);
+    /* the east room: a nursery, or a study */
+    if (R->chance(0.5f)) {
+        furn(mu, P_CRADLE, -room_c, 0.0f, 0.4f, 1, HS_FEATURE, "cradle", H);
+        furn(mu, P_ROCKING_CHAIR, -room_c + 1.2f, 1.2f, -0.6f, 1, HS_FEATURE, "rocking_chair", H);
+        furn(mu, P_BED, -room_c, zb + 1.0f, 0, 0.8f, HS_SPOT, "mattress", H);
+    } else {
+        furn(mu, P_DESK, -room_c, zb + 0.6f, 0, 1, HS_CONTAINER, "desk", H);
+        furn(mu, P_CHAIR, -room_c, zb + 1.3f, RV_PI, 1, HS_NONE, 0, H);
+        furn(mu, P_BOOKSHELF, rx1 - 0.3f, 0.0f, -RV_PI * 0.5f, 1, HS_SPOT, "bookshelf", H);
     }
+    furn(mu, P_RUG, -room_c, 0.3f, 0, 1.1f, HS_NONE, 0, H);
+    W->add_light(wpt(0, H + 2.2f, 0.8f), 0xffc070, 7.0f, AREA_ISLAND, true);
     /* the gardens' edge: urns at the porch */
     outdoor(P_URN, -3.6f, d * 0.5f + 2.6f, 0, 1.0f);
     outdoor(P_URN, 3.6f, d * 0.5f + 2.6f, 0, 1.0f);
@@ -1618,9 +1927,23 @@ void build_lighthouse(V3 pos, float yaw)
         W->hs[down].sub = "up";
         W->hs[up].sub = "down";
         W->hs[down].yaw = BYAW;
-        W->hs[up].yaw = BYAW;
+        /* out onto the gallery beside the door, facing round it, so the
+         * lamp room is not between the player and the camera */
+        W->hs[up].yaw = BYAW + RV_PI * 0.5f;
     }
-    int lamp = W->add_hotspot(HS_FIRE, wpt(0, H + 1.3f, 0), 1.6f, 2.4f, "the great lamp", PL, AREA_ISLAND);
+    /* the iron door out of the lamp room onto the stair, where the gallery
+     * meets it: plain to see from up there, and drawn with the things
+     * inside, so it stays solid while the tower about it fades */
+    mi.push();
+    mi.hex(0x22262a);
+    mi.box(-0.5f, H + 0.25f, 1.5f, 0.5f, H + 2.35f, 1.72f);
+    mi.hex(0x4a4f55);
+    mi.box(-0.42f, H + 0.3f, 1.72f, 0.42f, H + 2.2f, 1.76f);
+    mi.hex(0xb09040);
+    mi.box(0.26f, H + 1.15f, 1.76f, 0.34f, H + 1.25f, 1.82f);
+    mi.pop();
+    /* small enough to leave the stair door to itself */
+    int lamp = W->add_hotspot(HS_FIRE, wpt(0, H + 1.3f, 0), 1.0f, 2.4f, "the great lamp", PL, AREA_ISLAND);
     if (lamp >= 0) {
         W->hs[lamp].sub = "lamp";
         int li = W->add_light(wpt(0, H + 1.3f, 0), 0xfff0c0, 60.0f, AREA_ISLAND, false);
@@ -1715,7 +2038,12 @@ void build_castle(V3 pos, float yaw)
     spot(-3.6f, 1.0f, -S * 0.25f - 5.0f + 1.4f + 0.05f, 0.5f, "loose_stone", "a loose stone");
     furn(mo, P_ALTAR_STONE, -2.0f, -S * 0.25f + 2.0f, 0.3f, 0.8f, HS_FEATURE, "throne");
     W->hs[W->nhs - 1].name = "a stone seat";
-    for (int i = 0; i < 6; ++i) outdoor(P_BOULDER, R->f(-S * 0.4f, S * 0.4f), R->f(0, S * 0.4f), R->f(0, 6), R->f(0.5f, 1.0f));
+    /* tumbled masonry along the curtain walls, leaving the yard open */
+    for (int i = 0; i < 3; ++i) {
+        float sc = R->f(0.3f, 0.5f);
+        float side = R->chance(0.5f) ? -1.0f : 1.0f;
+        outdoor(P_BOULDER, side * (S * 0.5f - 1.4f - sc), R->f(0, S * 0.4f), R->f(0, 6), sc);
+    }
     crypt_stairs(-2.5f, -S * 0.25f - 2.5f, 0);
     end_building(S * 0.75f);
 }

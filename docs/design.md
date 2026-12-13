@@ -130,12 +130,26 @@ WebAssembly build needs.
 
 Walking to something stops once it is in reach from the side it is on; a
 thing set into a wall belongs to the room it faces, and nothing is reached
-through a wall. Indoors the camera comes closer and looks down more steeply.
-Walls between the camera and the player, and the roofs of buildings the
-player is in or behind, fade to a faint outline so the player stays in view.
-A building's outer parts (a wreck's hull, a pier, a tower, a porch) fade only
-when one of its solid parts truly stands between the camera and the player,
-never just because the player stands beside it.
+through a wall or a ceiling. Indoors the camera comes closer and looks down
+more steeply. Walls between the camera and the player, and the roofs of
+buildings the player is in or behind, fade to a faint outline so the player
+stays in view. A building's outer parts (a wreck's hull, a pier, a tower, a
+porch) fade only when one of its solid parts truly stands between the camera
+and the player, never just because the player stands beside it, and never
+while the player stands on the building itself (a lighthouse's gallery, a
+deck). Out on a high gallery the camera keeps low and near, under the cap.
+
+The mansion and the inn have two storeys (`Building::storey`). Each wall is
+built in two bands, one a storey; the upper band, the upper floor and what
+stands on it are their own groups (`inner_up`, `glass_up`), hidden while the
+player is downstairs, so the rooms below are seen from above. Inner walls
+(`Building::scr`) have doorways and fade on their own when they stand in the
+way. A flight of stairs (`stair_flight`) climbs to a landing through a hole
+in the upper floor, railed on its open sides; the path finder goes up and
+down by it (`World::upper_path`), and only what is on the player's storey
+can be picked or used. The church's door has a carved stone panel above it.
+Space jumps, over a fallen stone or a low wall; the boulders in ruins are
+small and stand against the walls.
 Things lying in the open glint with a few small winking stars, seen from up
 to 48 m away and fading in from 32 m. They lie still; the glint is what
 draws the eye.

@@ -133,6 +133,7 @@ struct Game {
     float hp, hp_max;
     Pose pose;
     bool sneak, run;
+    float jump_y, jump_v;    /* a jump: height over the ground, and rising speed (not saved) */
     CharModel model;
     bool model_ok;
     V3 path[64];
@@ -230,6 +231,8 @@ const char *game_npc_label(int npc, char *buf, int cap);
 /* doing things */
 void game_walk_to(V3 p);
 int game_dev_visit(int n);    /* testing: into the n-th building */
+int game_dev_bkind(int b);    /* testing: the kind of building b */
+int game_dev_stairs(int k);   /* testing: take the k-th stairs here */
 int game_dev_thing(int k);    /* testing: beside the k-th thing laid on furniture */
 int game_dev_give(int n);
 int game_dev_die();     /* testing: n things into the bag */

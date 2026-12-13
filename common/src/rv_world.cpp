@@ -44,6 +44,7 @@ int World::add_box(V3 c, float hx, float hz, float yaw, float y0, float y1, int 
     k.area = (u8)ar;
     k.door = -1;
     k.off = false;
+    k.wall = false;
     return ncol++;
 }
 
@@ -59,6 +60,7 @@ int World::add_circle(V3 c, float r, float y0, float y1, int ar)
     k.area = (u8)ar;
     k.door = -1;
     k.off = false;
+    k.wall = false;
     return ncol++;
 }
 
@@ -821,6 +823,8 @@ void World::generate(u32 sd, float radius, float hmax, const char *const *types,
             const Collider &k = col[c];
             if (k.area != AREA_ISLAND || k.door >= 0) continue;
             if (k.y1 - k.y0 < 0.3f) continue;
+            /* an upper storey's walls and rails stand over the ground's way */
+            if (k.y0 > T.height(k.x, k.z) + 1.0f) continue;
             float ext = (k.kind == COL_CIRCLE ? k.hx : rv_sqrt(k.hx * k.hx + k.hz * k.hz)) + wr + 1;
             int i0 = rv_max(0, (int)(k.x - ext + nav_half)), i1 = rv_min(nav_n - 1, (int)(k.x + ext + nav_half));
             int j0 = rv_max(0, (int)(k.z - ext + nav_half)), j1 = rv_min(nav_n - 1, (int)(k.z + ext + nav_half));
@@ -831,8 +835,10 @@ void World::generate(u32 sd, float radius, float hmax, const char *const *types,
                     bool hit;
                     if (k.kind == COL_CIRCLE) hit = dx * dx + dz * dz < (k.hx + wr) * (k.hx + wr);
                     else {
+                        /* a thin wall (an inner wall, a rail) still blocks a
+                         * whole row of cells: the cells are a metre apart */
                         float lx = dx * k.c - dz * k.s, lz = dx * k.s + dz * k.c;
-                        hit = rv_fabs(lx) < k.hx + wr && rv_fabs(lz) < k.hz + wr;
+                        hit = rv_fabs(lx) < rv_max(k.hx + wr, 0.6f) && rv_fabs(lz) < rv_max(k.hz + wr, 0.6f);
                     }
                     if (hit) nav[j * nav_n + i] = 1;
                 }
@@ -843,6 +849,7 @@ void World::generate(u32 sd, float radius, float hmax, const char *const *types,
         for (int w2 = 0; w2 < nway; ++w2) {
             const Doorway &dw = way[w2];
             if (dw.area != AREA_ISLAND) continue;
+            if (dw.c.y > T.height(dw.c.x, dw.c.z) + 1.5f) continue;
             int pi = -1, pj = -1;
             for (float t = -2.2f; t <= 2.2f; t += 0.1f) {
                 float x = dw.c.x + dw.n.x * t, z = dw.c.z + dw.n.z * t;
@@ -963,11 +970,117 @@ bool World::blocked(V3 p, float radius, int ar) const
  * walking grid finds the way between them out of doors. (Rooms are small
  * and furnished, so the grid is no use within them: a walker crosses a room
  * straight.) */
+int World::ray_floor(V3 o, V3 d, int ar, float maxt, float *tout) const
+{
+    int best = -1;
+    float bt = maxt;
+    if (d.y > -1e-4f) return -1;
+    for (int i = 0; i < nfloor; ++i) {
+        const Floor &f = floor[i];
+        if (f.area != ar || f.y > o.y) continue;
+        float t = (f.y - o.y) / d.y;
+        if (t <= 0 || t >= bt) continue;
+        V3 p = o + d * t;
+        float dx = p.x - f.x, dz = p.z - f.z;
+        float lx = dx * f.c - dz * f.s, lz = dx * f.s + dz * f.c;
+        if (rv_fabs(lx) > f.hx || rv_fabs(lz) > f.hz) continue;
+        bt = t;
+        best = i;
+    }
+    if (best >= 0 && tout) *tout = bt;
+    return best;
+}
+
+namespace {
+bool seg_box(V3 a, V3 b, float hx, float y0, float y1, float hz);
+}
+
+int World::upper_path(int b, V3 from, V3 to, V3 *out, int cap) const
+{
+    int m = 0;
+    V3 cur = from;
+    const Building &B = bld[b];
+    bool used[10];
+    rv_memset(used, 0, sizeof used);
+    for (int it = 0; it < 6; ++it) {
+        /* the nearest inner wall of the upper storey the straight way meets */
+        int hit = -1;
+        float best = 1e9f;
+        for (int k = 0; k < B.nscr && k < 10; ++k) {
+            const Screen &sc = B.scr[k];
+            if (sc.level != 1 || used[k] || sc.gap_w <= 0) continue;
+            float cs = rv_cos(sc.yaw), sn = rv_sin(sc.yaw);
+            V3 a = cur - sc.c, e = to - sc.c;
+            V3 la = v3(a.x * cs - a.z * sn, 0, a.x * sn + a.z * cs);
+            V3 lb = v3(e.x * cs - e.z * sn, 0, e.x * sn + e.z * cs);
+            if (!seg_box(la, lb, sc.hx, -1, 1, sc.hz + 0.3f)) continue;
+            float dd = dist2d(cur, sc.c);
+            if (dd < best) { best = dd; hit = k; }
+        }
+        if (hit < 0) break;
+        used[hit] = true;
+        const Screen &sc = B.scr[hit];
+        V3 ax = v3(rv_cos(sc.yaw), 0, -rv_sin(sc.yaw)), n = v3(rv_sin(sc.yaw), 0, rv_cos(sc.yaw));
+        V3 g = sc.c + ax * (sc.gap_t - sc.hx);
+        float sd = dot(cur - g, n) >= 0 ? 1.0f : -1.0f;
+        if (m < cap) out[m++] = g + n * (0.7f * sd);
+        if (m < cap) out[m++] = g - n * (0.7f * sd);
+        cur = g - n * (0.7f * sd);
+    }
+    if (m < cap) out[m++] = to;
+    for (int i = 0; i < m; ++i) out[i].y = B.floor_y + B.storey + 0.03f;
+    return m;
+}
+
 int World::find_path(V3 from, V3 to, int ar, V3 *out, int cap) const
 {
     if (ar != AREA_ISLAND || !nav) {
         if (cap > 0) { out[0] = to; return 1; }
         return 0;
+    }
+    /* an upper storey: by its stairs */
+    {
+        int fb = inside(from + v3(0, 0.5f, 0), ar, 0), tb = inside(to + v3(0, 0.5f, 0), ar, 0);
+        int lf = level(fb, from.y), lt = level(tb, to.y);
+        if ((fb >= 0 && lf == 1) || (tb >= 0 && lt == 1)) {
+            if (fb == tb && lf == lt) return upper_path(fb, from, to, out, cap);
+            int m = 0;
+            V3 cur = from;
+            if (fb >= 0 && lf == 1) {
+                m += upper_path(fb, from, bld[fb].stair_top, out, cap);
+                if (m < cap) out[m++] = bld[fb].stair_foot;
+                cur = bld[fb].stair_foot;
+            }
+            if (tb >= 0 && lt == 1) {
+                if (!(fb == tb && lf == 0 && dist2d(cur, bld[tb].stair_foot) < 0.5f))
+                    m += find_path(cur, bld[tb].stair_foot, ar, out + m, cap - m);
+                if (m < cap) out[m++] = bld[tb].stair_top;
+                m += upper_path(tb, bld[tb].stair_top, to, out + m, cap - m);
+            } else {
+                m += find_path(cur, to, ar, out + m, cap - m);
+            }
+            return m;
+        }
+    }
+    /* both on the same raised floor (a gallery, a deck, a storey): across it */
+    {
+        int fa = -1, fb = -1;
+        for (int i = 0; i < nfloor; ++i) {
+            const Floor &f = floor[i];
+            if (f.area != ar || f.y < T.height(f.x, f.z) + 1.5f) continue;
+            for (int k = 0; k < 2; ++k) {
+                V3 p = k ? to : from;
+                if (rv_fabs(p.y - f.y) > 0.7f) continue;
+                float dx = p.x - f.x, dz = p.z - f.z;
+                float lx = dx * f.c - dz * f.s, lz = dx * f.s + dz * f.c;
+                if (rv_fabs(lx) > f.hx + 0.1f || rv_fabs(lz) > f.hz + 0.1f) continue;
+                if (k) fb = i; else fa = i;
+            }
+        }
+        if (fa >= 0 && fa == fb) {
+            if (cap > 0) { out[0] = to; return 1; }
+            return 0;
+        }
     }
     int sb = inside(from + v3(0, 0.5f, 0), ar, 0), gb = inside(to + v3(0, 0.5f, 0), ar, 0);
     if (sb == gb && sb >= 0 && bld[sb].radius < 8) {
@@ -1085,19 +1198,30 @@ int World::through_doorways(V3 from, V3 *pts, int m, int cap) const
     V3 a = from;
     for (int i = 0; i < m; ++i) {
         V3 b = pts[i];
-        /* a grid corner in a doorway's frame goes: the doorway's own points
-         * replace it */
+        /* a grid corner in a doorway's frame, where the way goes on through
+         * it: the doorway's own points replace it (only doorways on the
+         * ground: an upper storey's are upper_path's) */
         bool in_frame = false;
         for (int w2 = 0; w2 < nway && i + 1 < m; ++w2) {
             const Doorway &dw = way[w2];
-            if (dw.area != AREA_ISLAND) continue;
+            if (dw.area != AREA_ISLAND || dw.c.y > T.height(dw.c.x, dw.c.z) + 1.5f) continue;
             float dx = b.x - dw.c.x, dz = b.z - dw.c.z;
-            if (rv_fabs(dx * dw.n.x + dz * dw.n.z) < 0.9f && rv_fabs(dx * dw.ax.x + dz * dw.ax.z) < dw.hw + 1.0f) in_frame = true;
+            if (rv_fabs(dx * dw.n.x + dz * dw.n.z) >= 0.9f || rv_fabs(dx * dw.ax.x + dz * dw.ax.z) >= dw.hw + 1.0f) continue;
+            V3 c = pts[i + 1];
+            float da = (a.x - dw.c.x) * dw.n.x + (a.z - dw.c.z) * dw.n.z;
+            float dc = (c.x - dw.c.x) * dw.n.x + (c.z - dw.c.z) * dw.n.z;
+            if (da * dc >= 0) continue;
+            float sa = da > 0 ? 1.0f : -1.0f;
+            if (n < 64) tmp[n++] = dw.c + dw.n * (0.9f * sa);
+            if (n < 64) tmp[n++] = dw.c - dw.n * (0.9f * sa);
+            a = tmp[n - 1];
+            in_frame = true;
+            break;
         }
         if (in_frame) continue;
         for (int w2 = 0; w2 < nway; ++w2) {
             const Doorway &dw = way[w2];
-            if (dw.area != AREA_ISLAND) continue;
+            if (dw.area != AREA_ISLAND || dw.c.y > T.height(dw.c.x, dw.c.z) + 1.5f) continue;
             float da = (a.x - dw.c.x) * dw.n.x + (a.z - dw.c.z) * dw.n.z;
             float db = (b.x - dw.c.x) * dw.n.x + (b.z - dw.c.z) * dw.n.z;
             if (da * db >= 0) continue;
@@ -1158,11 +1282,13 @@ int World::pick(V3 o, V3 d, int ar, float maxd, float *tout) const
         const Hotspot &e = hs[i];
         if (e.area != ar || (e.flags & (HF_HIDDEN | HF_TAKEN))) continue;
         if (e.kind == HS_NONE) continue;
-        if (e.building >= 0 && e.kind != HS_DOOR && e.kind != HS_STAIRS) {
+        if (e.building >= 0 && e.kind != HS_DOOR) {
             const Building &B = bld[e.building];
             bool roofed = false;
             for (int s = 0; s < B.nsec; ++s) if (!B.sec[s].roofless) roofed = true;
-            if (roofed && !B.inside && e.pos.y < B.floor_y + 4.0f) continue;
+            if (roofed && !B.inside && e.pos.y < B.floor_y + B.storey + 4.0f) continue;
+            /* inside, only what is on the player's own storey */
+            if (B.inside && B.storey > 0 && level(e.building, e.pos.y - e.h * 0.5f) != B.lvl) continue;
         }
         /* ray against an upright cylinder */
         float ox = o.x - e.pos.x, oz = o.z - e.pos.z;
@@ -1282,10 +1408,31 @@ void World::draw(V3 eye, V3 look, int ar, const Sky &sky, float time, int player
     } else {
         area[ar].mesh.draw(0, 0);
     }
-    /* buildings. The one the player is in loses its roofs, and its walls on
-     * the camera's side go see-through. Any other that stands between the
-     * camera and the player has its walls, roof and outer parts there made
-     * see-through too, so the player is never lost behind a building. */
+    /* buildings. Only what stands between the camera and the player goes
+     * see-through. The building the player is in loses its roofs, and
+     * everything above the storey they are on; walls of their own room the
+     * camera looks at from outside fade, and any other wall, inner or outer,
+     * that hides them. A building they stand on top of (a gallery, a deck)
+     * stays solid: the camera comes in front of it instead. */
+    V3 feet = focus - v3(0, 1.2f, 0);
+    V3 pts[4];
+    {
+        V3 fw = flat(focus - eye);
+        float fl = len(fw);
+        V3 side = fl > 0.01f ? v3(fw.z, 0, -fw.x) * (0.4f / fl) : v3(0.4f, 0, 0);
+        pts[0] = focus;
+        pts[1] = focus + v3(0, 0.45f, 0);
+        pts[2] = focus + side;
+        pts[3] = focus - side;
+        /* stop short of the player, so what they stand in or lean on is not
+         * counted */
+        for (int k = 0; k < 4; ++k) {
+            float l = dist(eye, pts[k]);
+            if (l > 0.5f) pts[k] = eye + (pts[k] - eye) * ((l - 0.3f) / l);
+        }
+    }
+    int psec = -1;
+    if (player_bld >= 0) inside(feet + v3(0, 0.5f, 0), ar, &psec);
     float seg_len = dist2d(eye, focus);
     for (int b = 0; b < nbld; ++b) {
         Building &B = bld[b];
@@ -1293,6 +1440,9 @@ void World::draw(V3 eye, V3 look, int ar, const Sky &sky, float time, int player
         if (!visible(eye, look, B.pos, B.radius + 6, q.view + 150)) continue;
         bool in = b == player_bld;
         B.inside = in;
+        int lv = in ? level(b, feet.y) : 0;
+        B.lvl = (u8)lv;
+        bool two = B.storey > 0;
         M4 *none = 0;
         /* near the line from the camera to the player? */
         bool near_line = false;
@@ -1301,70 +1451,138 @@ void World::draw(V3 eye, V3 look, int ar, const Sky &sky, float time, int player
             float t = seg_len > 0.01f ? rv_clampf(dot(ap, ab) / (seg_len * seg_len), 0, 1) : 0;
             near_line = dist2d(eye + ab * t, B.pos) < B.radius + 1.0f;
         }
-        bool outer_fade = false;
-        if (near_line && !in) {
-            /* the outer parts (a wreck, a pier, towers, porches, the things
-             * built about the walls) only when something solid of the
-             * building truly stands between the camera and the player, and
-             * not at the player's own end of the line, where they stand
-             * beside it */
-            V3 a = eye, e = eye + (focus - eye) * 0.85f;
-            for (int k = B.col0; k < B.col1 && k < ncol && !outer_fade; ++k) {
-                const Collider &c = col[k];
-                if (c.off || c.area != ar) continue;
-                float ax = a.x - c.x, az = a.z - c.z, ex = e.x - c.x, ez = e.z - c.z;
-                V3 la = v3(ax * c.c - az * c.s, a.y, ax * c.s + az * c.c);
-                V3 le = v3(ex * c.c - ez * c.s, e.y, ex * c.s + ez * c.c);
-                outer_fade = seg_box(la, le, c.hx + 0.2f, c.y0, c.y1 + 0.5f, c.hz + 0.2f);
+        /* standing on it, above the ground: a gallery, a deck */
+        bool on_it = false;
+        if (!in) {
+            for (int f = 0; f < nfloor && !on_it; ++f) {
+                const Floor &fl = floor[f];
+                if (fl.building != b || fl.area != ar || rv_fabs(fl.y - feet.y) > 0.6f) continue;
+                float dx = feet.x - fl.x, dz = feet.z - fl.z;
+                float lx = dx * fl.c - dz * fl.s, lz = dx * fl.s + dz * fl.c;
+                on_it = rv_fabs(lx) < fl.hx + 0.3f && rv_fabs(lz) < fl.hz + 0.3f;
             }
         }
-        if (in && player_bld >= 0 && inside(eye, ar, 0) != b) outer_fade = B.nsec > 0 && near_line;
+        /* the outer parts (towers, porches, a wreck's hull): only when their
+         * solid parts truly hide both the player's chest and head */
+        bool outer_fade = false;
+        if (near_line && !on_it) {
+            bool hid[2] = {false, false};
+            for (int k = B.col0; k < B.col1 && k < ncol; ++k) {
+                const Collider &c = col[k];
+                if (c.off || c.area != ar || c.wall) continue;
+                for (int pi2 = 0; pi2 < 2; ++pi2) {
+                    if (hid[pi2]) continue;
+                    V3 a = eye, e = pts[pi2];
+                    float ax = a.x - c.x, az = a.z - c.z, ex = e.x - c.x, ez = e.z - c.z;
+                    V3 la = v3(ax * c.c - az * c.s, a.y, ax * c.s + az * c.c);
+                    V3 le = v3(ex * c.c - ez * c.s, e.y, ex * c.s + ez * c.c);
+                    if (c.kind == COL_CIRCLE) {
+                        hid[pi2] = seg_box(la, le, c.hx * 0.75f, c.y0, c.y1 + 0.3f, c.hx * 0.75f);
+                    } else {
+                        hid[pi2] = seg_box(la, le, c.hx + 0.1f, c.y0, c.y1 + 0.3f, c.hz + 0.1f);
+                    }
+                }
+            }
+            outer_fade = hid[0] && hid[1];
+        }
         if (outer_fade) {
             if (nbl < 256) { bl[nbl].kind = 3; bl[nbl].idx = b; bl[nbl].sub = 0; bl[nbl].d = dist(eye, B.pos); ++nbl; }
         } else {
             B.outer.draw(none, 0);
         }
         float d = dist(eye, B.pos) - B.radius;
-        if (in || d < 90) B.inner.draw(none, 0);
+        bool close = in || d < 90;
+        if (close) {
+            B.inner.draw(none, 0);
+            if (two && !(in && lv == 0)) B.inner_up.draw(none, 0);
+        }
         M4 bm = M4::translate(B.pos.x, B.pos.y, B.pos.z) * M4::rot_y(B.yaw);
+        /* inner walls */
+        if (close) {
+            for (int k = 0; k < B.nscr; ++k) {
+                Screen &sc = B.scr[k];
+                if (in && two && sc.level > lv) continue;
+                bool fade = false;
+                if (in && sc.level == lv) {
+                    float cs = rv_cos(sc.yaw), sn = rv_sin(sc.yaw);
+                    for (int pi2 = 0; pi2 < 4 && !fade; ++pi2) {
+                        V3 a = eye - sc.c, e = pts[pi2] - sc.c;
+                        V3 la = v3(a.x * cs - a.z * sn, a.y, a.x * sn + a.z * cs);
+                        V3 le = v3(e.x * cs - e.z * sn, e.y, e.x * sn + e.z * cs);
+                        fade = seg_box(la, le, sc.hx + 0.05f, -0.3f, sc.h, sc.hz + 0.15f);
+                        if (!fade && pi2 == 0) fade = rv_fabs(la.x) < sc.hx + 0.3f && rv_fabs(la.z) < sc.hz + 0.4f && la.y > -0.3f && la.y < sc.h + 0.3f;
+                    }
+                }
+                if (fade) {
+                    if (nbl < 256) { bl[nbl].kind = 4; bl[nbl].idx = b; bl[nbl].sub = k; bl[nbl].d = dist(eye, sc.c); ++nbl; }
+                } else {
+                    sc.g.draw(none, 0);
+                }
+            }
+        }
         for (int s = 0; s < B.nsec; ++s) {
             Section &sc = B.sec[s];
             M4 sm = bm * M4::translate(sc.c.x, sc.c.y, sc.c.z) * M4::rot_y(sc.yaw);
-            /* does this room stand between the camera and the player? */
-            bool between = in;
-            if (!in && near_line) {
-                M4 inv;
-                if (sm.invert(inv)) {
-                    V3 la = inv.point(eye), lf = inv.point(eye + (focus - eye) * 0.95f);
-                    between = seg_box(la, lf, sc.w * 0.5f + 0.4f, -0.5f, sc.wall_h + 4.0f, sc.d * 0.5f + 0.4f);
-                }
+            M4 inv;
+            bool have_inv = sm.invert(inv);
+            V3 le = have_inv ? inv.point(eye) : v3(0, 0, 0);
+            V3 lp[4];
+            for (int k = 0; k < 4; ++k) lp[k] = have_inv ? inv.point(pts[k]) : v3(0, 0, 0);
+            float hw = sc.w * 0.5f, hd = sc.d * 0.5f, t = sc.t > 0.05f ? sc.t : 0.4f;
+            /* does this room stand between the camera and the player? (for
+             * a building the player is not in) */
+            bool between = false;
+            if (!in && near_line && have_inv) {
+                V3 lf = inv.point(eye + (focus - eye) * 0.95f);
+                between = seg_box(le, lf, hw + 0.4f, -0.5f, sc.wall_h + 4.0f, hd + 0.4f);
             }
-            for (int w = 0; w < 4; ++w) {
-                if (!sc.wall[w].n) continue;
-                bool fade = false;
-                if (between) {
-                    float hw = sc.w * 0.5f, hd = sc.d * 0.5f;
-                    V3 lc = w == 0 ? v3(0, 0, hd) : w == 1 ? v3(hw, 0, 0) : w == 2 ? v3(0, 0, -hd) : v3(-hw, 0, 0);
+            int bands = two && sc.storey > 0 ? 2 : 1;
+            for (int band = 0; band < bands; ++band) {
+                float y0 = band == 0 ? -0.5f : sc.storey;
+                float y1 = bands == 1 ? sc.wall_h + 3.0f : band == 0 ? sc.storey : sc.wall_h + 3.0f;
+                for (int w = 0; w < 4; ++w) {
+                    Group &g = band == 0 ? sc.wall[w] : sc.wall_up[w];
+                    if (!g.n) continue;
+                    /* above the player's storey: gone */
+                    if (in && band > lv) continue;
+                    bool fade = false;
                     V3 ln = w == 0 ? v3(0, 0, 1) : w == 1 ? v3(1, 0, 0) : w == 2 ? v3(0, 0, -1) : v3(-1, 0, 0);
-                    V3 wc = sm.point(lc), wn = sm.dir(ln);
-                    /* walls the camera looks at from outside; for a building in
-                     * the way, the far walls too (the player is beyond them) */
-                    fade = dot(eye - wc, wn) > 0 || (!in && dot(focus - wc, wn) > 0);
-                }
-                if (fade) {
-                    if (nbl < 256) { bl[nbl].kind = 1; bl[nbl].idx = b; bl[nbl].sub = s * 4 + w; bl[nbl].d = dist(eye, B.pos); ++nbl; }
-                } else {
-                    sc.wall[w].draw(none, 0);
+                    V3 lc = w == 0 ? v3(0, 0, hd) : w == 1 ? v3(hw, 0, 0) : w == 2 ? v3(0, 0, -hd) : v3(-hw, 0, 0);
+                    if (in && band == lv && have_inv) {
+                        /* the player's own room: its walls the camera is
+                         * outside of */
+                        if (s == psec) fade = dot(le - lc, ln) > 0;
+                        /* any wall that hides the player, or that the camera
+                         * is in */
+                        V3 bc = lc - ln * (t * 0.5f);
+                        float bx = (w & 1) ? t * 0.5f + 0.12f : hw + 0.05f, bz = (w & 1) ? hd + 0.05f : t * 0.5f + 0.12f;
+                        for (int k = 0; k < 4 && !fade; ++k) fade = seg_box(le - bc, lp[k] - bc, bx, y0, y1, bz);
+                        if (!fade) {
+                            V3 q2 = le - bc;
+                            fade = rv_fabs(q2.x) < bx + 0.35f && rv_fabs(q2.z) < bz + 0.35f && q2.y > y0 - 0.3f && q2.y < y1 + 0.3f;
+                        }
+                    } else if (between) {
+                        /* walls the camera looks at from outside, and the
+                         * far ones (the player is beyond them) */
+                        V3 wc = sm.point(lc), wn = sm.dir(ln);
+                        fade = dot(eye - wc, wn) > 0 || dot(focus - wc, wn) > 0;
+                    }
+                    if (fade) {
+                        if (nbl < 256) { bl[nbl].kind = 1; bl[nbl].idx = b; bl[nbl].sub = (s * 4 + w) * 2 + band; bl[nbl].d = dist(eye, B.pos); ++nbl; }
+                    } else {
+                        g.draw(none, 0);
+                    }
                 }
             }
             if (in && !sc.roofless) continue;
-            if (between && !in) {
+            if (between) {
                 if (nbl < 256) { bl[nbl].kind = 2; bl[nbl].idx = b; bl[nbl].sub = s; bl[nbl].d = dist(eye, B.pos); ++nbl; }
             } else {
                 sc.roof.draw(none, 0);
             }
         }
         if (B.glass.n && nbl < 256) { bl[nbl].kind = 0; bl[nbl].idx = b; bl[nbl].sub = 0; bl[nbl].d = dist(eye, B.pos); ++nbl; }
+        if (B.glass_up.n && !(in && lv == 0) && nbl < 256) { bl[nbl].kind = 5; bl[nbl].idx = b; bl[nbl].sub = 0; bl[nbl].d = dist(eye, B.pos); ++nbl; }
     }
     /* doors */
     for (int i = 0; i < ndoor; ++i) {
@@ -1386,8 +1604,14 @@ void World::draw(V3 eye, V3 look, int ar, const Sky &sky, float time, int player
     for (int i = 0; i < nbl; ++i) {
         Building &B = bld[bl[i].idx];
         if (bl[i].kind == 0) B.glass.draw(0, RV_BLEND | RV_TWOSIDED);
-        else if (bl[i].kind == 1) B.sec[bl[i].sub / 4].wall[bl[i].sub % 4].draw(0, RV_BLEND, fade_tint);
+        else if (bl[i].kind == 5) B.glass_up.draw(0, RV_BLEND | RV_TWOSIDED);
+        else if (bl[i].kind == 1) {
+            int sw = bl[i].sub >> 1, band = bl[i].sub & 1;
+            Section &sc = B.sec[sw / 4];
+            (band ? sc.wall_up[sw % 4] : sc.wall[sw % 4]).draw(0, RV_BLEND, fade_tint);
+        }
         else if (bl[i].kind == 2) B.sec[bl[i].sub].roof.draw(0, RV_BLEND, roof_tint);
+        else if (bl[i].kind == 4) B.scr[bl[i].sub].g.draw(0, RV_BLEND, fade_tint);
         else B.outer.draw(0, RV_BLEND, fade_tint);
     }
 }
@@ -1398,8 +1622,10 @@ void World::free_all()
     for (int b = 0; b < nbld; ++b) {
         Building &B = bld[b];
         B.outer.free(); B.glass.free(); B.inner.free();
+        B.glass_up.free(); B.inner_up.free();
+        for (int k = 0; k < B.nscr; ++k) B.scr[k].g.free();
         for (int s = 0; s < B.nsec; ++s) {
-            for (int w = 0; w < 4; ++w) B.sec[s].wall[w].free();
+            for (int w = 0; w < 4; ++w) { B.sec[s].wall[w].free(); B.sec[s].wall_up[w].free(); }
             B.sec[s].roof.free();
         }
     }

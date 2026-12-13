@@ -94,6 +94,8 @@ WebAssembly build needs.
    every prop that should stop the player has a collider. The path finder
    walks the 1 m grid outdoors and within a building, and goes in and out of
    buildings through their doorways, square through the middle.
+   The inn's tables run from front to back with chairs along their sides,
+   leaving an aisle from the door to the bar and room to walk round each.
    Windows stand in rows and columns: each upper window is over a lower one
    (over the door, above), and a column goes without only where something is
    in the way, such as the inn's stairs up its east end. A wall's faces are
@@ -210,6 +212,36 @@ thing and clicking its place puts it there; clicking a place takes it off
 or puts it away. The inventory window (I) is a grid of everything carried,
 with the same clicks as the bar. Both can be open at once, and the message
 log moves aside for them. Every island has a weapon or two lying about.
+
+## The journal
+
+The journal (J, or its button) has four tabs, each a list on the left and
+the chosen entry on the right:
+
+- **Quests:** the first task from the shore and every quest learned of,
+  marked done when done; for each, the steps done so far (with their points)
+  and what is still to do along each of its needs, as the tracker has it.
+- **Places:** every place visited, with a still 3D likeness of it, its
+  description and who keeps to it. The likeness is the world drawn again
+  into the panel (`game_draw_place`) by a fixed fair afternoon, from a
+  vantage chosen once per place: around the side its entrance faces, the
+  view least hidden by trees, the ground and other buildings. A place below
+  ground is seen from where one comes in, by lamplight.
+- **Lore:** why the player came, the island's past (the part everyone knows
+  and each piece the islanders have told since, with a reminder when there
+  is more to hear), and every note read, in its own hand.
+- **People:** everyone spoken with (a still portrait, the same as the
+  dialogue's but holding one pose), then everyone only heard named (no
+  portrait). For each: their name if known, their calling, their age, a
+  ghost or the dead as such (a ghost that passes for one of the living only
+  once found out), how they stand towards the player, and where they keep.
+
+It holds nothing of its own: everything comes from what the game already
+keeps and saves. Windows do not overlap: the journal sits between the
+character and inventory windows when there is room, and when there is not,
+whichever was opened last stays. The map and the journal close each other.
+Lists and long entries scroll, cut off at the panel's edge by drawing them
+in a viewport of their own (`Draw2D::clip`), which XGL can do as well.
 
 ## People's lives and the animals
 

@@ -1315,11 +1315,20 @@ void build_inn(V3 pos, float yaw)
     W->add_hotspot(HS_FEATURE, wpt(0.9f, 0.6f, -d * 0.5f + 1.85f), 1.2f, 1.2f, "the bar", PL, AREA_ISLAND);
     furn(mi, P_BARREL_RACK, 1.0f, -d * 0.5f + 0.9f, 0, 1, HS_CONTAINER, "barrels");
     furn(mi, P_FIREPLACE, -w * 0.5f + 0.85f, 0.0f, RV_PI * 0.5f, 1.0f, HS_FIRE, "hearth");
+    /* The tables run from front to back, chairs along their sides, with a
+     * clear aisle from the door to the bar down the middle and room to walk
+     * all round each: one either side of the aisle, and a small one under
+     * the west window past the cellar steps. */
+    static const float TBL[3][3] = {{-2.6f, 1.3f, 2}, {2.3f, 0.6f, 2}, {-4.3f, -2.3f, 1}};
     for (int i = 0; i < 3; ++i) {
-        float tx = i == 2 ? 2.1f : -2.6f + i * 2.6f, tz = 1.3f + (i & 1) * 0.6f;
-        furn(mi, P_TABLE, tx, tz, 0, 0.9f, HS_NONE);
-        furn(mi, P_CHAIR, tx - 0.8f, tz, RV_PI * 0.5f, 1, HS_NONE);
-        furn(mi, P_CHAIR, tx + 0.8f, tz, -RV_PI * 0.5f, 1, HS_NONE);
+        float tx = TBL[i][0], tz = TBL[i][1];
+        int per_side = (int)TBL[i][2];
+        furn(mi, P_TABLE, tx, tz, RV_PI * 0.5f, i == 2 ? 0.75f : 0.9f, HS_NONE);
+        for (int k = 0; k < per_side; ++k) {
+            float cz = per_side == 2 ? tz + (k ? 0.36f : -0.36f) : tz;
+            furn(mi, P_CHAIR, tx + 0.7f, cz, -RV_PI * 0.5f, 1, HS_NONE);
+            if (i != 2) furn(mi, P_CHAIR, tx - 0.7f, cz, RV_PI * 0.5f, 1, HS_NONE);
+        }
     }
     furn(mi, P_BARREL, -w * 0.5f + 0.9f, zf - 0.45f, 0, 1, HS_NONE);
     furn(mi, P_BARREL, -w * 0.5f + 1.6f, zf - 0.45f, 0.5f, 1, HS_NONE);

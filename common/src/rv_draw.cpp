@@ -138,6 +138,25 @@ void Draw2D::begin(int width, int height)
 
 void Draw2D::flush() { b.flush(); }
 
+void Draw2D::clip(float x, float y, float cw, float ch)
+{
+    flush();
+    int x0 = (int)rv_max(0.0f, x), y0 = (int)rv_max(0.0f, y);
+    int x1 = (int)rv_min((float)w, x + cw + 0.999f), y1 = (int)rv_min((float)h, y + ch + 0.999f);
+    if (x1 <= x0) x1 = x0 + 1;
+    if (y1 <= y0) y1 = y0 + 1;
+    plat_viewport(x0, h - y1, x1 - x0, y1 - y0);
+    M4 p = M4::ortho((float)x0, (float)x1, (float)y1, (float)y0, -1, 1);
+    plat_camera(M4::identity().m, p.m);
+}
+
+void Draw2D::unclip()
+{
+    flush();
+    plat_viewport(0, 0, w, h);
+    plat_camera(M4::identity().m, proj.m);
+}
+
 namespace {
 
 inline u8 pc(float f) { int k = (int)(f * 255.0f + 0.5f); return (u8)(k < 0 ? 0 : k > 255 ? 255 : k); }

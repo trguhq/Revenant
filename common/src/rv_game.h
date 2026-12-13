@@ -300,6 +300,12 @@ bool game_dark_here();
 
 /* places on the map */
 int game_place_at(V3 p);
+/* the journal's likeness of a place: drawn into the box x, y (from the top
+ * left), w by h pixels of a screen sw by sh, from a vantage chosen once to
+ * see it clear of trees and hills, by a fixed soft daylight (a place below
+ * ground by lamplight). The caller clears the depth first and puts back
+ * its own viewport and camera after. */
+void game_draw_place(int place, int x, int y, int w, int h, int sw, int sh);
 
 /* the ending's score bonus */
 int ending_points(const char *id);

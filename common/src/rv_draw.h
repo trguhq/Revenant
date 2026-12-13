@@ -27,6 +27,10 @@ struct Draw2D {
     void begin(int width, int height);   /* sets camera and starts drawing */
     void flush();                        /* draw what has been queued */
     void end() { flush(); }
+    /* draw only inside a box until unclip (the viewport does the cutting,
+     * so it works wherever a viewport does) */
+    void clip(float x, float y, float cw, float ch);
+    void unclip();
 
     void rect(float x, float y, float rw, float rh, Col c);
     void rect_grad(float x, float y, float rw, float rh, Col top, Col bottom);

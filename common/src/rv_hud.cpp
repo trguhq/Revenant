@@ -33,8 +33,13 @@ struct Hud {
     bool hover_ok;
     float spin;
     float trk_scroll;
-    /* the character (C) and inventory (I) windows */
-    bool win_char, win_inv;
+    /* the character (C), inventory (I) and journal (J) windows */
+    bool win_char, win_inv, win_journal;
+    int jtab;              /* Quests, Places, Lore, People */
+    int jsel[4];           /* the entry chosen on each tab, by its id */
+    float jlist_scroll[4], jlist_h;
+    float jtext_scroll, jtext_h;
+    int jtext_for;         /* the entry the text is scrolled for */
     int inv2_first;
     float inv2_wheel;
     /* the map's colours, made once per island */
@@ -184,9 +189,14 @@ void draw_tracker()
 
 const float SLOT = 52;
 const float TB_GAP = 6;
-const int TB_N = 5;
-const float TB_W[TB_N] = {92, 92, 60, 60, 60};
-float toolbar_w() { return (92 + 92 + 60 + 60 + 60 + TB_N * TB_GAP + 10) * SC(); }
+const int TB_N = 6;
+const float TB_W[TB_N] = {92, 92, 76, 60, 60, 60};
+float toolbar_w()
+{
+    float w = 0;
+    for (int i = 0; i < TB_N; ++i) w += TB_W[i] + TB_GAP;
+    return (w + 10) * SC();
+}
 const float CHARWIN_W = 330, INVWIN_COLS = 6;
 float invwin_w() { return (INVWIN_COLS * (SLOT + 6) - 6 + 36) * SC(); }
 
@@ -882,12 +892,11 @@ void portrait_halo(V3 c, float r, const float *rgb, float a)
 
 /* a ghost with no body to show: its light, bright or faint, brighter as it
  * speaks */
-void portrait_bodiless(int n, int gf, float cy, float speak)
+void portrait_bodiless(int n, int gf, float cy, float speak, float t)
 {
     if (!pmb_ok) { pmb.init(&g_perm, 256, 768); pmb_ok = true; }
     float rgb[3];
     ghost_colour(n, rgb);
-    float t = g_app.t;
     float voice = speak > 0 ? 0.75f + 0.25f * rv_sin(t * 13.0f) * rv_sin(t * 5.3f + 0.7f) : 0.6f;
     pmb.dyn_begin(RV_UNLIT | RV_ADDITIVE | RV_TWOSIDED | RV_NOFOG);
     /* a light with no body; dimmer and smaller for one that is barely
@@ -901,7 +910,10 @@ void portrait_bodiless(int n, int gf, float cy, float speak)
     pmb.dyn_end();
 }
 
-void draw_portrait(int n, float x, float y, float w, float h)
+/* still: a likeness for the journal, not someone talking now. It holds
+ * one pose, and shows a ghost who passes for the living as one of the
+ * living until it has been found out. */
+void draw_portrait(int n, float x, float y, float w, float h, bool still = false)
 {
     NpcRt &r = G.npc[n];
     const Npc &np = S.npc[n];
@@ -916,6 +928,11 @@ void draw_portrait(int n, float x, float y, float w, float h)
     int gf = ghost_form(n);
     bool ghost = gf >= 0 && !((gf == GF_SEEMING || gf == GF_FITFUL) && G.npc[n].alpha > 0.9f);
     bool bodiless = gf == GF_LIGHT || ghost_hidden(n);
+    if (still) {
+        ghost = gf >= 0 && (gf != GF_SEEMING || (G.npc[n].flags & NF_INTRO));
+        bodiless = gf == GF_LIGHT || gf == GF_UNSEEN;
+    }
+    bool dead = (G.npc[n].flags & NF_DEAD) != 0;
     Col ctop = ghost ? col(0.10f, 0.13f, 0.17f, 1) : col(0.22f, 0.16f, 0.11f, 1);
     Col cbot = ghost ? col(0.03f, 0.04f, 0.06f, 1) : col(0.07f, 0.05f, 0.04f, 1);
     for (int k = 0; k < 8; ++k) {
@@ -924,17 +941,25 @@ void draw_portrait(int n, float x, float y, float w, float h)
         g_draw.rect(ix, iy + ih * f, iw, ih / 8.0f + 1, c);
     }
     /* their talking: begun when the line changes, as long as it takes to say */
-    u32 lh = rv_hash_str(G.dlg.line);
-    float now = g_app.t, dt = rv_clampf(now - PT.last_t, 0, 0.1f);
-    PT.last_t = now;
-    if (PT.npc != n || PT.line != lh) {
-        PT.npc = n;
-        PT.line = lh;
-        PT.speak = rv_clampf(0.045f * (float)rv_strlen(G.dlg.line), 1.2f, 7.0f);
+    float now = g_app.t, turn = 0.0f, speak = 0.0f;
+    bool talking = false;
+    if (still) {
+        now = 0.0f;
+    } else {
+        u32 lh = rv_hash_str(G.dlg.line);
+        float dt = rv_clampf(now - PT.last_t, 0, 0.1f);
+        PT.last_t = now;
+        if (PT.npc != n || PT.line != lh) {
+            PT.npc = n;
+            PT.line = lh;
+            PT.speak = rv_clampf(0.045f * (float)rv_strlen(G.dlg.line), 1.2f, 7.0f);
+        }
+        PT.speak -= dt;
+        talking = PT.speak > 0;
+        PT.turn += ((talking ? 0.05f * rv_sin(now * 0.9f) : 0.12f * rv_sin(now * 0.35f)) - PT.turn) * rv_clampf(dt * 2.0f, 0, 1);
+        turn = PT.turn;
+        speak = PT.speak;
     }
-    PT.speak -= dt;
-    bool talking = PT.speak > 0;
-    PT.turn += ((talking ? 0.05f * rv_sin(now * 0.9f) : 0.12f * rv_sin(now * 0.35f)) - PT.turn) * rv_clampf(dt * 2.0f, 0, 1);
     g_draw.flush();
     int sw = g_app.w, sh = g_app.h;
     plat_clear(0, 0, 0, 0, 1);
@@ -974,15 +999,17 @@ void draw_portrait(int n, float x, float y, float w, float h)
     p.t = now;
     p.phase = 0;
     if (bodiless) {
-        portrait_bodiless(n, gf, neck + 0.1f, PT.speak);
+        portrait_bodiless(n, gf, neck + 0.1f, speak, now);
     } else {
         float rgb[3];
         ghost_colour(n, rgb);
         float tint[4] = {0.75f + 0.35f * rgb[0], 0.75f + 0.35f * rgb[1], 0.75f + 0.35f * rgb[2], 0.85f};
         if (gf == GF_FAINT) tint[3] = 0.4f;
-        else if (gf == GF_SEEMING || gf == GF_FITFUL) { tint[0] = tint[1] = tint[2] = 1.0f; tint[3] = rv_max(0.3f, G.npc[n].alpha); }
-        M4 world = M4::rot_y(0.32f + PT.turn);
-        char_draw(&cm, world, p, ghost ? RV_BLEND : 0, ghost ? tint : 0);
+        else if (gf == GF_SEEMING || gf == GF_FITFUL) { tint[0] = tint[1] = tint[2] = 1.0f; tint[3] = still ? 0.8f : rv_max(0.3f, G.npc[n].alpha); }
+        /* the dead are remembered greyer */
+        float grey[4] = {0.62f, 0.62f, 0.68f, 1.0f};
+        M4 world = M4::rot_y(0.32f + turn);
+        char_draw(&cm, world, p, ghost ? RV_BLEND : 0, ghost ? tint : dead ? grey : 0);
         draw_mouth(cm, world, p, talking, ghost);
     }
     plat_viewport(0, 0, sw, sh);
@@ -1331,6 +1358,490 @@ void draw_map()
     g_draw.text(FONT_ITALIC, x + side * 0.5f, y + side + 4 * s, 11 * s, colscale(UI_PAPER_INK, 1.4f), "M closes the map", ALIGN_CENTER);
 }
 
+/* ------------------------------------------------------------ the journal */
+
+/* J: what the player has done (the quests and the steps of them), the
+ * places they have been (with a still likeness of each), what they have
+ * learned (the island's past as told, and every note read), and the people
+ * they have met or heard named (a still portrait of each they have met).
+ * Everything in it comes from what the game already keeps and saves. */
+
+enum { JT_QUESTS, JT_PLACES, JT_LORE, JT_PEOPLE, JT_COUNT };
+const float JOURNAL_MIN_W = 540;
+const int JL_WHY = 1000, JL_PAST = 1001, JL_NOTE = 2000;
+
+/* between the character and inventory windows when they leave room for
+ * it; across the middle when they do not */
+bool journal_box(float *x, float *y, float *w, float *h)
+{
+    float s = SC();
+    float x0 = H.win_char ? (16 + CHARWIN_W + 12) * s : 16 * s;
+    /* clear of the clock in the top right corner, too */
+    float x1 = rv_min(g_app.w - 140 * s, H.win_inv ? g_app.w - invwin_w() - 28 * s : g_app.w - 16 * s);
+    bool fits = x1 - x0 >= JOURNAL_MIN_W * s;
+    if (!fits) { x0 = 16 * s; x1 = g_app.w - 140 * s; }
+    float jw = rv_min(780 * s, x1 - x0);
+    float jh = rv_min(520 * s, g_app.h - 150 * s);
+    *w = jw;
+    *h = jh;
+    *x = x0 + (x1 - x0 - jw) * 0.5f;
+    *y = rv_max(12 * s, (g_app.h - jh) * 0.5f - 24 * s);
+    return fits;
+}
+
+/* windows do not overlap: when the journal will not fit beside the others,
+ * the one opened last stays */
+void journal_toggle()
+{
+    H.win_journal = !H.win_journal;
+    snd_play(H.win_journal ? "page" : "ui_close", 0.5f, 0, 1);
+    if (!H.win_journal) return;
+    H.map = false;
+    float x, y, w, h;
+    if (!journal_box(&x, &y, &w, &h)) H.win_inv = false;
+    if (!journal_box(&x, &y, &w, &h)) H.win_char = false;
+}
+
+void journal_make_room()
+{
+    float x, y, w, h;
+    if (H.win_journal && !journal_box(&x, &y, &w, &h)) H.win_journal = false;
+}
+
+struct JEntry {
+    int id;
+    const char *label, *tag;
+    bool dim;
+};
+const int JMAX = 128;
+JEntry jent[JMAX];
+int njent;
+
+void jadd(int id, const char *label, const char *tag, bool dim)
+{
+    if (njent >= JMAX) return;
+    JEntry &e = jent[njent++];
+    e.id = id;
+    e.label = g_frame.dup(label);
+    e.tag = tag;
+    e.dim = dim;
+}
+
+/* the detail: paragraphs, measured and drawn in a scrolled, clipped box */
+struct JPara {
+    int font;
+    float size, before;
+    Col c;
+    const char *text;
+};
+const int JPMAX = 96;
+JPara jpar[JPMAX];
+int njpar;
+
+void jp(int font, float size, Col c, const char *text, float before = 6)
+{
+    if (njpar >= JPMAX || !text || !text[0]) return;
+    JPara &p = jpar[njpar++];
+    p.font = font;
+    p.size = size;
+    p.c = c;
+    p.text = g_frame.dup(text);
+    p.before = before;
+}
+
+void jpf(int font, float size, Col c, float before, const char *fmt, ...)
+{
+    char buf[600];
+    va_list ap;
+    va_start(ap, fmt);
+    rv_vfmt(buf, sizeof buf, fmt, ap);
+    va_end(ap);
+    jp(font, size, c, buf, before);
+}
+
+int note_font(const Note &nt)
+{
+    const char *fn = nt.rec->get_def("font", "roman");
+    return rv_streq(fn, "script") ? FONT_SCRIPT : rv_streq(fn, "italic") ? FONT_ITALIC : rv_streq(fn, "gothic") ? FONT_GOTHIC : FONT_ROMAN;
+}
+
+const char *journal_who(int n, char *buf, int cap)
+{
+    if (game_knows(n)) {
+        person_name(&S.npc[n].p, buf, cap);
+        text_cap(buf);
+        return buf;
+    }
+    return game_npc_label(n, buf, cap);
+}
+
+const char *opening_title(char *buf, int cap)
+{
+    TextCtx c;
+    ctx_clear(&c, rv_hash2(S.ng.seed, 0x0be7u));
+    if (S.open_thing >= 0) c.item = thing_name(S.open_thing);
+    text_expand(buf, cap, "{Ashore|Come ashore|Cast up} on {island}", &c);
+    text_cap(buf);
+    return buf;
+}
+
+/* a ghost who passes for one of the living is not called a ghost here
+ * until it has been found out */
+bool journal_ghost(int n)
+{
+    int gf = ghost_form(n);
+    return gf >= 0 && (gf != GF_SEEMING || (G.npc[n].flags & NF_INTRO));
+}
+
+void journal_list(int tab)
+{
+    njent = 0;
+    char buf[240];
+    switch (tab) {
+    case JT_QUESTS:
+        if (S.opening && S.open_goal >= 0) jadd(-1, opening_title(buf, sizeof buf), G.opened ? "done" : 0, false);
+        for (int g = 0; g < S.ngoal; ++g) {
+            const Goal &gl = S.goal[g];
+            if (!gl.known) continue;
+            jadd(g, goal_title(gl, buf, sizeof buf), gl.done ? "done" : 0, false);
+        }
+        break;
+    case JT_PLACES:
+        for (int i = 0; i < W.nplace && i < MAX_PLACES; ++i) {
+            if (!G.visited[i]) continue;
+            const Place &pl = W.place[i];
+            rv_strcpy(buf, pl.name[0] ? pl.name : pl.type, sizeof buf);
+            text_cap(buf);
+            jadd(i, buf, pl.area > AREA_ISLAND ? "below" : 0, false);
+        }
+        break;
+    case JT_LORE: {
+        if (S.intro || S.motive) jadd(JL_WHY, "Why you came", 0, false);
+        if (S.backstory[0] && S.backstory[0][0]) {
+            int more = 0;
+            for (int b = 1 + G.told; b < 3; ++b) more += S.backstory[b] && S.backstory[b][0];
+            jadd(JL_PAST, "The island's past", more ? "more to learn" : 0, false);
+        }
+        for (int i = 0; i < S.nnote && i < MAX_NOTES; ++i) {
+            if (!G.note_read[i]) continue;
+            TextCtx c;
+            note_ctx(i, &c);
+            text_expand(buf, sizeof buf, S.note[i].rec->get_def("title", "A note"), &c);
+            text_cap(buf);
+            jadd(JL_NOTE + i, buf, 0, false);
+        }
+        break;
+    }
+    case JT_PEOPLE:
+        for (int pass = 0; pass < 2; ++pass)
+            for (int n = 0; n < S.nnpc; ++n) {
+                bool met = (G.npc[n].flags & NF_MET) != 0;
+                if (pass == 0 ? !met : (met || !game_knows(n))) continue;
+                bool dead = (G.npc[n].flags & NF_DEAD) != 0;
+                if (game_knows(n)) person_name(&S.npc[n].p, buf, sizeof buf);
+                else rv_strcpy(buf, S.npc[n].arch->get_def("title", "a stranger"), sizeof buf);
+                if (!game_knows(n) && ghost_hidden(n)) rv_strcpy(buf, "a faint light", sizeof buf);
+                text_cap(buf);
+                jadd(n, buf, dead ? "dead" : !met ? "not met" : 0, !met);
+            }
+        break;
+    }
+}
+
+void journal_quest_detail(int id)
+{
+    char buf[240];
+    if (id < 0) {
+        jp(FONT_GOTHIC, 20, UI_GOLD, opening_title(buf, sizeof buf), 0);
+        TextCtx c;
+        ctx_clear(&c, rv_hash2(S.ng.seed, 0x0be7u));
+        if (S.open_thing >= 0) c.item = thing_name(S.open_thing);
+        if (S.opening) {
+            text_expand(buf, sizeof buf, S.opening->get_def("task", "Look about you."), &c);
+            text_cap(buf);
+            jp(FONT_ROMAN, 14, UI_INK, buf, 10);
+        }
+        jp(FONT_ITALIC, 13, G.opened ? UI_GOLD : UI_DIM, G.opened ? "Done: it set you on your way." : "Under way.", 8);
+        return;
+    }
+    if (id >= S.ngoal) return;
+    const Goal &gl = S.goal[id];
+    jp(FONT_GOTHIC, 20, UI_GOLD, goal_title(gl, buf, sizeof buf), 0);
+    if (gl.done) {
+        const char *t = gl.kind == G_LOVER ? "Speak with {lover.first}." :
+                        gl.kind == G_BARGAIN ? "Go back and close the bargain." :
+                        gl.kind == G_KEEPER ? "Go to the boat, and choose to stay." :
+                        gl.kind == G_RESURRECT ? "Take {lover.first} with you, off the island." :
+                        gl.kind == G_REST ? "Leave the island in peace." : 0;
+        jp(FONT_ITALIC, 13, UI_GOLD, "Done.", 6);
+        if (t) {
+            TextCtx c;
+            ctx_clear(&c, 1);
+            text_expand(buf, sizeof buf, t, &c);
+            jpf(FONT_ROMAN, 13, UI_INK, 4, "All that is left: %s", buf);
+        }
+    } else {
+        jp(FONT_ITALIC, 13, UI_DIM, "Under way.", 6);
+    }
+    /* the steps done, the first done first (they lie deepest in the story) */
+    int done[64], nd = 0;
+    for (int d = 15; d >= 0; --d)
+        for (int i = 0; i < S.nstep && nd < 64; ++i)
+            if (S.step[i].goal == id && S.step[i].depth == d && step_is_done(i)) done[nd++] = i;
+    jp(FONT_BOLD, 14, UI_INK, "What you have done", 14);
+    if (!nd) jp(FONT_ITALIC, 13, UI_DIM, "Nothing yet.", 4);
+    for (int k = 0; k < nd; ++k) {
+        step_task(done[k], buf, sizeof buf);
+        text_cap(buf);
+        int pts = S.step[done[k]].points;
+        if (pts > 0) jpf(FONT_ROMAN, 13, UI_INK, 4, "%s  (+%d)", buf, pts);
+        else jp(FONT_ROMAN, 13, UI_INK, buf, 4);
+    }
+    if (gl.done) return;
+    /* and what is next along each of its needs, as the tracker has it */
+    int roots[9], nr = 0, shown[9], ns = 0;
+    for (int i = 0; i < gl.nroot && nr < 8; ++i) roots[nr++] = gl.root[i];
+    if (gl.final_step >= 0) {
+        bool in = false;
+        for (int i = 0; i < nr; ++i) in = in || roots[i] == gl.final_step;
+        if (!in) roots[nr++] = gl.final_step;
+    }
+    for (int i = 0; i < nr; ++i) {
+        int f = step_frontier(roots[i]);
+        if (f < 0) continue;
+        bool dup = false;
+        for (int k = 0; k < ns; ++k) dup = dup || shown[k] == f;
+        if (dup || (f == gl.final_step && ns > 0)) continue;
+        if (!ns) jp(FONT_BOLD, 14, UI_INK, "What is still to do", 14);
+        shown[ns++] = f;
+        step_task(f, buf, sizeof buf);
+        text_cap(buf);
+        jp(FONT_ROMAN, 13, UI_DIM, buf, 4);
+    }
+}
+
+void journal_place_detail(int i)
+{
+    if (i < 0 || i >= W.nplace) return;
+    const Place &pl = W.place[i];
+    char buf[240];
+    rv_strcpy(buf, pl.name[0] ? pl.name : pl.type, sizeof buf);
+    text_cap(buf);
+    jp(FONT_GOTHIC, 20, UI_GOLD, buf, 0);
+    if (pl.rec) {
+        TextCtx c;
+        ctx_clear(&c, rv_hash2(S.ng.seed, (u32)i * 13u));
+        if (pl.rec->has("look")) jp(FONT_ROMAN, 14, UI_INK, rec_text(pl.rec, "look", &c), 8);
+    }
+    int k = 0;
+    for (int n = 0; n < S.nnpc; ++n) {
+        if (S.npc[n].place != i || !(G.npc[n].flags & NF_MET)) continue;
+        if (!k++) jp(FONT_BOLD, 14, UI_INK, "Who keeps to it", 14);
+        journal_who(n, buf, sizeof buf);
+        jp(FONT_ROMAN, 13, UI_INK, buf, 4);
+    }
+}
+
+void journal_lore_detail(int id)
+{
+    TextCtx c;
+    if (id == JL_WHY) {
+        jp(FONT_GOTHIC, 20, UI_GOLD, "Why you came", 0);
+        char sub[160];
+        rv_fmt(sub, sizeof sub, "%s, %s %d", S.island, S.month, S.year);
+        text_cap(sub);
+        jp(FONT_ITALIC, 13, UI_DIM, sub, 4);
+        ctx_clear(&c, rv_hash2(S.ng.seed, 0x1a7u));
+        if (S.open_thing >= 0) c.item = thing_name(S.open_thing);
+        if (S.intro) jp(FONT_ROMAN, 14, UI_INK, text_frame(S.intro, &c), 10);
+        if (S.motive) jp(FONT_ROMAN, 14, UI_INK, text_frame(S.motive, &c), 10);
+        return;
+    }
+    if (id == JL_PAST) {
+        jp(FONT_GOTHIC, 20, UI_GOLD, "The island's past", 0);
+        ctx_clear(&c, rv_hash2(S.ng.seed, 0x1a7u));
+        if (S.backstory[0]) jp(FONT_ROMAN, 14, UI_INK, text_frame(S.backstory[0], &c), 10);
+        for (int b = 1; b <= G.told && b < 3; ++b)
+            if (S.backstory[b] && S.backstory[b][0]) jp(FONT_ROMAN, 14, UI_INK, text_frame(S.backstory[b], &c), 10);
+        if (G.told < 2 && S.backstory[1 + G.told] && S.backstory[1 + G.told][0])
+            jp(FONT_ITALIC, 13, UI_DIM, "The islanders know more of it, if you ask them about the island.", 12);
+        return;
+    }
+    int ni = id - JL_NOTE;
+    if (ni < 0 || ni >= S.nnote) return;
+    const Note &nt = S.note[ni];
+    note_ctx(ni, &c);
+    char title[200];
+    text_expand(title, sizeof title, nt.rec->get_def("title", ""), &c);
+    jp(FONT_ITALIC, 17, UI_GOLD, title, 0);
+    int font = note_font(nt);
+    int nl = nt.rec->count("text");
+    for (int i = 0; i < nl; ++i) {
+        char p[800];
+        text_expand(p, sizeof p, nt.rec->get("text", i), &c);
+        jp(font, font == FONT_SCRIPT ? 16 : 14, UI_INK, p, i ? 10 : 12);
+    }
+}
+
+void journal_person_detail(int n)
+{
+    if (n < 0 || n >= S.nnpc) return;
+    const Npc &np = S.npc[n];
+    const NpcRt &r = G.npc[n];
+    bool met = (r.flags & NF_MET) != 0, dead = (r.flags & NF_DEAD) != 0;
+    char buf[240];
+    journal_who(n, buf, sizeof buf);
+    char *paren = 0;
+    for (char *q = buf; *q; ++q) if (q[0] == ' ' && q[1] == '(') paren = q;
+    if (paren) *paren = 0;      /* "(dead)" is said below */
+    jp(FONT_GOTHIC, 18, UI_GOLD, buf, 0);
+    if (game_knows(n) && met) {
+        rv_strcpy(buf, np.arch->get_def("title", ""), sizeof buf);
+        text_cap(buf);
+        jp(FONT_ITALIC, 13, UI_DIM, buf, 4);
+    }
+    if (!met) {
+        jp(FONT_ITALIC, 13, UI_DIM, "You have heard the name, but not met them.", 10);
+    }
+    bool ghost = journal_ghost(n);
+    if (dead) jp(FONT_ROMAN, 13, UI_RED, "Dead.", 10);
+    else if (met && ghost) {
+        if (np.p.died > 0 && game_knows(n)) jpf(FONT_ROMAN, 13, UI_INK, 10, "A ghost: in life, %d to %d.", np.p.born, np.p.died);
+        else jp(FONT_ROMAN, 13, UI_INK, "A ghost.", 10);
+    } else if (met && np.state == NS_UNDEAD) jp(FONT_ROMAN, 13, UI_INK, "Neither living nor dead.", 10);
+    else if (met && np.p.age > 0 && np.state == NS_LIVING) jpf(FONT_ROMAN, 13, UI_INK, 10, "About %d years old.", ((np.p.age + 2) / 5) * 5);
+    if (met && !dead) {
+        int a = npc_attitude(n);
+        const char *how = a == ATT_HOSTILE ? "They bear you ill will." : a == ATT_NEUTRAL ? "Civil to you, and no more." :
+                          a == ATT_FRIENDLY ? "Well disposed towards you." : "Fond of you.";
+        jp(FONT_ROMAN, 13, a == ATT_HOSTILE ? UI_RED : UI_INK, how, 6);
+    }
+    int home = np.place;
+    if (home >= 0 && home < W.nplace && home < MAX_PLACES && G.visited[home] && met) {
+        const Place &pl = W.place[home];
+        jpf(FONT_ROMAN, 13, UI_INK, 6, "%s %s.", ghost ? "Haunts" : dead ? "Was to be found at" : "Keeps to", pl.name[0] ? pl.name : pl.type);
+    }
+}
+
+/* the still likeness of a place, framed */
+void journal_place_view(int i, float x, float y, float w, float h)
+{
+    bool below = W.place[i].area > AREA_ISLAND;
+    if (below) g_draw.rect(x, y, w, h, col(0.02f, 0.02f, 0.02f, 1));
+    else g_draw.rect_grad(x, y, w, h, col(0.50f, 0.58f, 0.70f, 1), col(0.72f, 0.71f, 0.66f, 1));
+    g_draw.flush();
+    plat_clear(0, 0, 0, 0, 1);
+    game_draw_place(i, (int)x, (int)y, (int)w, (int)h, g_app.w, g_app.h);
+    plat_viewport(0, 0, g_app.w, g_app.h);
+    plat_camera(M4::identity().m, g_draw.proj.m);
+    g_draw.frame(x, y, w, h, 1, UI_EDGE);
+}
+
+void draw_journal()
+{
+    if (!H.win_journal) return;
+    float s = SC();
+    float x, y, jw, jh;
+    journal_box(&x, &y, &jw, &jh);
+    ui_panel(x, y, jw, jh);
+    ui_heading(x + jw * 0.5f, y + 12 * s, 22 * s, "Journal", ALIGN_CENTER);
+    if (ui_button(UI_ID(0) + (11 << 24), x + jw - 30 * s, y + 8 * s, 20 * s, 20 * s, "x", BTN_SMALL)) {
+        H.win_journal = false;
+        return;
+    }
+    static const char *const TABS[JT_COUNT] = {"Quests", "Places", "Lore", "People"};
+    int tab = ui_tabs(UI_ID(1) + (11 << 24), x + 16 * s, y + 44 * s, jw - 32 * s, TABS, JT_COUNT, H.jtab);
+    if (tab != H.jtab) { H.jtab = tab; snd_play("page", 0.4f, 0, 1); }
+    tab = H.jtab < 0 || H.jtab >= JT_COUNT ? 0 : H.jtab;
+    journal_list(tab);
+    /* the chosen entry, kept by its id; the first when it is gone */
+    int sel = -1;
+    for (int i = 0; i < njent; ++i)
+        if (jent[i].id == H.jsel[tab]) sel = i;
+    if (sel < 0 && njent) { sel = 0; H.jsel[tab] = jent[0].id; }
+    float top = y + 82 * s, bottom = y + jh - 16 * s;
+    float lx = x + 16 * s, lw = rv_clampf(jw * 0.36f, 180 * s, 280 * s);
+    float dx = lx + lw + 14 * s, dw = x + jw - 16 * s - dx;
+    g_draw.rect(dx - 8 * s, top, 1, bottom - top, col(UI_EDGE.r, UI_EDGE.g, UI_EDGE.b, 0.6f));
+    /* the list */
+    float row = 24 * s, lh = bottom - top;
+    if (!njent) {
+        static const char *const NONE[JT_COUNT] = {"No quests yet.", "Nowhere yet.", "Nothing learned yet.", "No one yet."};
+        g_draw.text(FONT_ITALIC, lx + 4 * s, top + 4 * s, 13 * s, UI_DIM, NONE[tab]);
+        return;
+    }
+    float *ls = &H.jlist_scroll[tab];
+    float ly = ui_scroll_begin(UI_ID(2) + (11 << 24), lx, top, lw, lh, njent * row, ls);
+    g_draw.clip(lx, top, lw - 8 * s, lh);
+    for (int i = 0; i < njent; ++i) {
+        float ry = ly + i * row;
+        if (ry + row < top || ry > bottom) continue;
+        const JEntry &e = jent[i];
+        bool over = ui_hover(lx, rv_max(ry, top), lw - 8 * s, rv_min(ry + row, bottom) - rv_max(ry, top));
+        if (i == sel) g_draw.rect(lx, ry + 1 * s, lw - 8 * s, row - 2 * s, col(0.40f, 0.30f, 0.16f, 0.75f));
+        else if (over) g_draw.rect(lx, ry + 1 * s, lw - 8 * s, row - 2 * s, col(0.25f, 0.20f, 0.14f, 0.6f));
+        float tagw = 0;
+        if (e.tag) {
+            tagw = g_draw.text_width(FONT_ITALIC, 10 * s, e.tag) + 8 * s;
+            g_draw.text(FONT_ITALIC, lx + lw - 14 * s, ry + 7 * s, 10 * s, rv_streq(e.tag, "dead") ? UI_RED : UI_GOLD, e.tag, ALIGN_RIGHT);
+        }
+        Col c = e.dim ? UI_DIM : i == sel ? UI_GOLD : UI_INK;
+        g_draw.text_fit(FONT_ROMAN, lx + 6 * s, ry + 5 * s, 13 * s, lw - 24 * s - tagw, c, e.label);
+        if (over && i != sel && ui_clicked(lx, rv_max(ry, top), lw - 8 * s, rv_min(ry + row, bottom) - rv_max(ry, top))) {
+            H.jsel[tab] = e.id;
+            sel = i;
+            g_ui.took_click = true;
+            snd_play("ui_click", 0.4f, 0, 1);
+        }
+    }
+    g_draw.unclip();
+    ui_scroll_end();
+    if (sel < 0) return;
+    int id = jent[sel].id;
+    int key = tab * 100000 + id;
+    if (H.jtext_for != key) { H.jtext_for = key; H.jtext_scroll = 0; }
+    /* the likeness above the text, for a place or a person */
+    njpar = 0;
+    float tx = dx, ty = top, tw = dw, th = bottom - top;
+    if (tab == JT_PLACES) {
+        float ph = rv_min(th * 0.5f, dw * 0.56f);
+        journal_place_view(id, dx, top, dw, ph);
+        ty = top + ph + 10 * s;
+        th = bottom - ty;
+        journal_place_detail(id);
+    } else if (tab == JT_PEOPLE) {
+        float pw = rv_min(150 * s, dw * 0.42f), ph = pw * 1.2f;
+        if (G.npc[id].flags & NF_MET) draw_portrait(id, dx, top, pw, ph, true);
+        else {
+            g_draw.rect(dx, top, pw, ph, col(0.04f, 0.035f, 0.03f, 0.9f));
+            g_draw.frame(dx, top, pw, ph, 1, UI_EDGE);
+            g_draw.text(FONT_GOTHIC, dx + pw * 0.5f, top + ph * 0.5f - 16 * s, 32 * s, UI_DIM, "?", ALIGN_CENTER);
+        }
+        tx = dx + pw + 14 * s;
+        tw = dx + dw - tx;
+        journal_person_detail(id);
+    } else if (tab == JT_QUESTS) {
+        journal_quest_detail(id);
+    } else {
+        journal_lore_detail(id);
+    }
+    /* the text, scrolled when it runs long */
+    float tot = 0;
+    for (int i = 0; i < njpar; ++i)
+        tot += (i ? jpar[i].before * s : 0) + g_draw.wrap_height(jpar[i].font, jpar[i].size * s, tw - 12 * s, jpar[i].text, 1.45f);
+    float yy = ui_scroll_begin(UI_ID(3) + (11 << 24), tx, ty, tw, th, tot + 6 * s, &H.jtext_scroll);
+    g_draw.clip(tx, ty, tw - 8 * s, th);
+    for (int i = 0; i < njpar; ++i) {
+        const JPara &p = jpar[i];
+        if (i) yy += p.before * s;
+        float hh = g_draw.wrap_height(p.font, p.size * s, tw - 12 * s, p.text, 1.45f);
+        if (yy + hh >= ty && yy <= ty + th) g_draw.text_wrap(p.font, tx, yy, p.size * s, tw - 12 * s, p.c, p.text, 1.45f);
+        yy += hh;
+    }
+    g_draw.unclip();
+    ui_scroll_end();
+}
+
 /* ---------------------------------------------------------- the world */
 
 void world_input(float dt)
@@ -1427,13 +1938,14 @@ void draw_toolbar(float bottom)
     float s = SC();
     float tw = toolbar_w();
     float near = (g_in.mx > g_app.w - tw - 20 * s && g_in.my > g_app.h - 120 * s) ? 1.0f : 0.0f;
-    if (g_set.autohide && H.idle > 5.0f && near < 0.5f && !H.win_char && !H.win_inv) return;
+    if (g_set.autohide && H.idle > 5.0f && near < 0.5f && !H.win_char && !H.win_inv && !H.win_journal) return;
     float bh = 24 * s, x = g_app.w - tw, y = g_app.h - bh - 10 * s;
     (void)bottom;
-    static const char *const LABEL[TB_N] = {"Character", "Inventory", "Map", "Tasks", "Menu"};
-    static const char *const TIP[TB_N] = {"C: who you are, and what you wear and carry ready", "I: everything you carry", "M",
-                                          "T: show or hide what must be done", "Escape"};
-    bool on[TB_N] = {H.win_char, H.win_inv, H.map, g_set.tracker, false};
+    static const char *const LABEL[TB_N] = {"Character", "Inventory", "Journal", "Map", "Tasks", "Menu"};
+    static const char *const TIP[TB_N] = {"C: who you are, and what you wear and carry ready", "I: everything you carry",
+                                          "J: what you have done, the places you have been, what you have learned, and whom you have met",
+                                          "M", "T: show or hide what must be done", "Escape"};
+    bool on[TB_N] = {H.win_char, H.win_inv, H.win_journal, H.map, g_set.tracker, false};
     float bx = x;
     for (int i = 0; i < TB_N; ++i) {
         u32 id = UI_ID(i) + (7 << 24);
@@ -1441,10 +1953,11 @@ void draw_toolbar(float bottom)
         if (on[i]) g_draw.rect(bx - 1 * s, y + bh + 1 * s, bw + 2 * s, 2 * s, col(0.85f, 0.7f, 0.35f, 0.85f));
         if (ui_button(id, bx, y, bw, bh, LABEL[i], BTN_SMALL)) {
             switch (i) {
-            case 0: H.win_char = !H.win_char; break;
-            case 1: H.win_inv = !H.win_inv; break;
-            case 2: H.map = !H.map; break;
-            case 3: g_set.tracker = !g_set.tracker; break;
+            case 0: H.win_char = !H.win_char; journal_make_room(); break;
+            case 1: H.win_inv = !H.win_inv; journal_make_room(); break;
+            case 2: journal_toggle(); break;
+            case 3: H.map = !H.map; if (H.map) H.win_journal = false; break;
+            case 4: g_set.tracker = !g_set.tracker; break;
             default: app_open_menu(MP_MAIN); break;
             }
             snd_play("ui_click", 0.5f, 0, 1);
@@ -1515,6 +2028,7 @@ void hud_frame(float dt)
         if (g_in.pressed[KEY_ESC]) {
             if (H.ctx != CTX_NONE) H.ctx = CTX_NONE;
             else if (H.map) H.map = false;
+            else if (H.win_journal) H.win_journal = false;
             else if (H.win_char || H.win_inv) H.win_char = H.win_inv = false;
             else if (G.held >= 0) G.held = -1;
             else if (G.dlg.open) G.dlg.open = false;
@@ -1524,9 +2038,10 @@ void hud_frame(float dt)
         }
         if (G.popup == POP_NONE && !G.dlg.open) {
             if (g_in.pressed['T']) g_set.tracker = !g_set.tracker;
-            if (g_in.pressed['M']) H.map = !H.map;
-            if (g_in.pressed['C']) H.win_char = !H.win_char;
-            if (g_in.pressed['I']) H.win_inv = !H.win_inv;
+            if (g_in.pressed['M']) { H.map = !H.map; if (H.map) H.win_journal = false; }
+            if (g_in.pressed['C']) { H.win_char = !H.win_char; journal_make_room(); }
+            if (g_in.pressed['I']) { H.win_inv = !H.win_inv; journal_make_room(); }
+            if (g_in.pressed['J']) journal_toggle();
             if (g_in.pressed['F']) {
                 /* the nearest thing in reach */
                 int best = -1;
@@ -1566,6 +2081,7 @@ void hud_frame(float dt)
     draw_clock();
     draw_charwin();
     draw_invwin();
+    draw_journal();
     draw_toolbar(inv_top);
     draw_map();
     draw_dialog();

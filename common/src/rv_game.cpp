@@ -3619,6 +3619,139 @@ void draw_ghost_lights(V3 look)
 
 }  // namespace
 
+/* ------------------------------------------------------ a place's likeness */
+
+namespace {
+
+struct PlaceView {
+    bool ok;
+    int ar;
+    V3 eye, at;
+};
+PlaceView pview[MAX_PLACES];
+u32 pview_seed;
+
+/* how badly trees, the ground and other buildings hide c from eye */
+float view_blocked(V3 eye, V3 at, int self_bld)
+{
+    float score = 0;
+    V3 d = at - eye;
+    float l2 = d.x * d.x + d.z * d.z;
+    if (l2 < 1.0f) return 1e6f;
+    for (int i = 0; i < W.props.n; ++i) {
+        const PropInst &pi = W.props[i];
+        if (pi.area != AREA_ISLAND) continue;
+        const PropInfo &inf = prop_info(pi.kind);
+        if (!(inf.flags & PF_TREE)) continue;
+        float t = ((pi.pos.x - eye.x) * d.x + (pi.pos.z - eye.z) * d.z) / l2;
+        if (t < 0.0f || t > 0.92f) continue;
+        float px = eye.x + d.x * t - pi.pos.x, pz = eye.z + d.z * t - pi.pos.z;
+        float canopy = rv_max(1.0f, inf.height * pi.scale * 0.32f);
+        float sight_y = eye.y + d.y * t;
+        if (sight_y > pi.pos.y + inf.height * pi.scale + 0.5f) continue;     /* seen over it */
+        if (px * px + pz * pz < canopy * canopy) score += t < 0.3f ? 6.0f : 3.0f;
+    }
+    for (int k = 1; k < 10; ++k) {
+        float t = k / 10.0f;
+        V3 q = eye + d * t;
+        if (W.T.height(q.x, q.z) > q.y - 0.3f) score += 5.0f;
+    }
+    for (int b = 0; b < W.nbld; ++b) {
+        if (b == self_bld) continue;
+        const Building &B = W.bld[b];
+        if (B.area != AREA_ISLAND) continue;
+        float t = ((B.pos.x - eye.x) * d.x + (B.pos.z - eye.z) * d.z) / l2;
+        if (t < 0.0f || t > 0.95f) continue;
+        float px = eye.x + d.x * t - B.pos.x, pz = eye.z + d.z * t - B.pos.z;
+        float r = B.radius * 0.8f;
+        if (px * px + pz * pz < r * r) score += 8.0f;
+    }
+    return score;
+}
+
+void place_vantage(int pi, PlaceView *v)
+{
+    const Place &pl = W.place[pi];
+    v->ok = true;
+    if (pl.area > AREA_ISLAND && pl.area < W.narea) {
+        /* below ground: from where one comes in, looking in */
+        const Area &a = W.area[pl.area];
+        V3 f = v3(rv_sin(a.spawn_yaw), 0, rv_cos(a.spawn_yaw));
+        v->ar = pl.area;
+        v->eye = a.spawn + v3(0, 1.75f, 0) - f * 0.6f;
+        v->at = a.spawn + f * 5.0f + v3(0, 0.9f, 0);
+        return;
+    }
+    v->ar = AREA_ISLAND;
+    V3 c = pl.pos;
+    float r = pl.r;
+    float yaw = pl.yaw;
+    if (pl.building >= 0 && pl.building < W.nbld) {
+        const Building &B = W.bld[pl.building];
+        c = B.pos;
+        r = rv_max(r * 0.6f, B.radius);
+        yaw = B.yaw;
+    }
+    r = rv_clampf(r, 4.0f, 30.0f);
+    V3 front = flat(pl.entry - c);
+    if (len(front) > 0.5f) front = norm(front);
+    else front = v3(rv_sin(yaw), 0, rv_cos(yaw));
+    float base = W.T.height(c.x, c.z);
+    if (c.y > base) base = c.y;
+    V3 at = v3(c.x, base + 1.0f + r * 0.22f, c.z);
+    static const float ANG[] = {0.55f, -0.55f, 0.9f, -0.9f, 0.2f, -0.2f, 1.35f, -1.35f, 1.9f, -1.9f, 2.6f, -2.6f, 3.14f};
+    float best = 1e9f;
+    for (int k = 0; k < (int)(sizeof ANG / sizeof ANG[0]); ++k) {
+        float ca = rv_cos(ANG[k]), sa = rv_sin(ANG[k]);
+        V3 dir = v3(front.x * ca + front.z * sa, 0, -front.x * sa + front.z * ca);
+        float dd = r * 1.45f + 7.0f;
+        V3 e = c + dir * dd;
+        float g = rv_max(W.T.height(e.x, e.z), W.sea_y);
+        e.y = rv_max(g + 2.0f, base + 2.5f) + dd * 0.22f;
+        float sc = view_blocked(e, at, pl.building) + rv_fabs(ANG[k]) * 0.9f;
+        if (sc < best) { best = sc; v->eye = e; v->at = at; }
+    }
+}
+
+}  // namespace
+
+void game_draw_place(int pi, int x, int y, int w, int h, int sw, int sh)
+{
+    if (pi < 0 || pi >= W.nplace || w < 4 || h < 4) return;
+    if (pview_seed != S.ng.seed) { rv_memset(pview, 0, sizeof pview); pview_seed = S.ng.seed; }
+    PlaceView &v = pview[pi];
+    if (!v.ok) place_vantage(pi, &v);
+    plat_viewport(x, sh - (y + h), w, h);
+    M4 view = M4::lookat(v.eye, v.at, v3(0, 1, 0));
+    M4 proj = M4::perspective(42.0f * RV_DEG, (float)w / (float)h, 0.3f, 700.0f);
+    plat_camera(view.m, proj.m);
+    RvLights L;
+    rv_memset(&L, 0, sizeof L);
+    V3 look = norm(v.at - v.eye);
+    if (v.ar != AREA_ISLAND) {
+        const Area &a = W.area[v.ar];
+        for (int i = 0; i < 3; ++i) { L.sky[i] = a.ambient[i] + 0.16f; L.ground[i] = a.ambient[i] * 0.5f + 0.05f; }
+        L.npoint = 1;
+        L.ppos[0][0] = v.eye.x; L.ppos[0][1] = v.eye.y + 0.4f; L.ppos[0][2] = v.eye.z;
+        L.pcol[0][0] = 1.0f; L.pcol[0][1] = 0.80f; L.pcol[0][2] = 0.50f;
+        L.prange[0] = 16.0f;
+        L.fog_near = 6.0f; L.fog_far = 34.0f;
+    } else {
+        /* a fair afternoon, the sun over the viewer's shoulder */
+        L.sky[0] = 0.50f; L.sky[1] = 0.52f; L.sky[2] = 0.57f;
+        L.ground[0] = 0.25f; L.ground[1] = 0.22f; L.ground[2] = 0.18f;
+        L.sun[0] = 0.92f; L.sun[1] = 0.84f; L.sun[2] = 0.68f;
+        V3 sd = norm(v3(-look.x * 0.6f + look.z * 0.45f, 0.75f, -look.z * 0.6f - look.x * 0.45f));
+        L.sun_dir[0] = sd.x; L.sun_dir[1] = sd.y; L.sun_dir[2] = sd.z;
+        L.fog[0] = 0.72f; L.fog[1] = 0.71f; L.fog[2] = 0.66f;
+        L.fog_near = 70.0f; L.fog_far = 190.0f;
+    }
+    plat_lights(&L);
+    Sky sk = g_sky;
+    sk.L = L;
+    W.draw(v.eye, look, v.ar, sk, G.played, -1, v.eye);
+}
+
 void game_draw(int w, int h)
 {
     if (!G.active) return;

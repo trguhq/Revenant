@@ -91,6 +91,7 @@ workflow in `.github/workflows/pages.yml`).
 | F | the obvious thing with whatever or whoever is nearest |
 | 1-9 | choose in a conversation |
 | C / I | your character (what you wear and have ready) / everything you carry |
+| J | your journal: quests, places you have been, what you have learned, people you have met |
 | T / M / Esc | tracker / map / menu |
 
 ## Building

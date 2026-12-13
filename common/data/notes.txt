@@ -67,6 +67,7 @@ text: SET VP BY THE BRETHREN OF ST. {saint}. ORATE PRO NOBIS.
 @note lore.chronicle
 kind: log
 use: lore
+continent: europe
 font: gothic
 title: From the Chronicle of the Abbey
 text: In this yeare came the sea over the low lands of the isle, and drowned the parish beyond the point, with the church and all the bells thereof; and the bells were heard to ring under the water for a month after.
@@ -508,6 +509,7 @@ text: I put a curse on it, so if you are not me you will get warts.
 @note spot.monks
 kind: log
 use: clue_spot
+continent: europe
 font: gothic
 title: From the Chronicle of the Abbey (a later leaf)
 author: ghost

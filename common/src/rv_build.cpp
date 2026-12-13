@@ -22,6 +22,10 @@ V3 BPOS;
 Rng *R;
 MB mo, mg, mi, mw, mu, mgu;   /* outer, glass, inner, walls, the upper storey, its glass */
 MB msh, mshu;                 /* soft shadows under the furniture: the ground storey (or a vault), the upper */
+MB mwt, mrt, mot;             /* ornament: on the wall in hand, on its roof, on the outer parts */
+int TIER = 2;                 /* the detail level in hand, 0 a bare shell .. 4 the finest */
+BuildStyle ST;                /* how this island builds */
+Rng TR;                       /* the ornament's own draws, so that every level makes the same island */
 /* the building's windows so far, so furniture can keep out of them */
 struct Win { V3 c, n, ax; float hw, y0, y1; };
 Win WIN[48];
@@ -55,6 +59,40 @@ const u32 STAINED[] = {0x7a1e2a, 0x1e3a7a, 0xa8862a, 0x2a6a3a, 0x5a2a7a, 0xa8402
 u32 pick(const u32 *a, int n) { return a[R->below(n)]; }
 #define PICK(a) pick(a, RV_COUNT(a))
 
+/* a colour made darker or lighter */
+u32 shade(u32 c, float k)
+{
+    int r = rv_clamp((int)(((c >> 16) & 255) * k), 0, 255), g = rv_clamp((int)(((c >> 8) & 255) * k), 0, 255),
+        b = rv_clamp((int)((c & 255) * k), 0, 255);
+    return ((u32)r << 16) | ((u32)g << 8) | (u32)b;
+}
+
+/* What a wall is made of, how its windows are glazed, what its roof is
+ * laid with, the shape of an opening's head, and what stands over a door.
+ * These decide the dressings and the ornament, never the shell. */
+enum { WM_PLAIN, WM_ASHLAR, WM_RUBBLE, WM_PLASTER, WM_BRICK, WM_BOARD, WM_SHINGLE, WM_PLANK, WM_HALF, WM_LOG };
+enum { WS_PLAIN, WS_SASH, WS_CASEMENT, WS_LANCET, WS_ROUND, WS_SLIT };
+enum { RT_PLAIN, RT_SLATE, RT_TILE, RT_THATCH, RT_SHINGLE, RT_TURF };
+enum { HD_FLAT, HD_POINT, HD_ROUND, HD_SEG };
+enum { DH_NONE, DH_CASE, DH_PEDIMENT, DH_HOOD, DH_FAN };
+
+struct Dress {
+    u8 mat, win, roof;
+    u32 trim;              /* stone or painted dressings: surrounds, quoins, cornices (0: none) */
+    u32 frame;             /* window frames and glazing bars (0: white) */
+    u32 shutter;           /* shutters (0: none) */
+    u32 beam;              /* the timbers of a half-timbered wall */
+    bool quoins, cornice, string, barge, brackets, crow, cresting;
+    u8 hood;               /* over the doors: DH_* */
+    float dorm[6];         /* dormers on the front slope, by x from the middle */
+    int ndorm;
+    bool dorm_back;        /* and the same on the back slope */
+    float dorm_w, dorm_h;  /* their size (0: the usual) */
+    float gable_x, gable_w;/* a cross gable on the front slope, flush with the wall (gable_w 0: none) */
+};
+
+const int FRONT = 1 + 2 + 4 + 8 + 32;    /* a box's faces, all but the one against the wall */
+
 void mbs()
 {
     if (ready) return;
@@ -67,6 +105,9 @@ void mbs()
     mgu.init(&g_perm, 6000, 18000);
     msh.init(&g_perm, 8000, 30000);
     mshu.init(&g_perm, 4000, 15000);
+    mwt.init(&g_perm, 30000, 90000);
+    mrt.init(&g_perm, 20000, 60000);
+    mot.init(&g_perm, 40000, 120000);
 }
 
 void start(MB &b, const M4 &m)
@@ -109,6 +150,9 @@ int begin_building(int kind, V3 pos, float yaw)
     start(mgu, BM);
     start(msh, BM);
     start(mshu, BM);
+    start(mot, BM);
+    mot.snow = g_snow;
+    TR.seed(rv_hash2(W->seed, (u32)(BI * 977 + 13)), "ornament");
     GLASS = &mg;
     NWIN = 0;
     if (PL >= 0 && W->place[PL].building < 0) W->place[PL].building = (short)BI;
@@ -118,6 +162,7 @@ int begin_building(int kind, V3 pos, float yaw)
 void end_building(float radius)
 {
     mo.finish(&B->outer);
+    mot.finish(&B->outer_trim);
     mg.finish(&B->glass);
     mi.finish(&B->inner);
     mu.finish(&B->inner_up);
@@ -136,7 +181,42 @@ struct Opening {
     float t, w, y0, y1;
     int kind;
     u32 glass;
+    u8 head;               /* HD_*: flat, pointed, round or segmental */
+    bool bare;             /* no dressings: a plain hole */
 };
+
+/* The left half of an opening's head, from its springing up to its apex:
+ * n + 1 points in wall space (the right half mirrors it about q.t).
+ * Returns n, or 0 for a flat head. Finer levels give the curve more
+ * pieces; the coarsest makes it of two straight lines. */
+int head_curve(const Opening &q, float *px, float *py)
+{
+    if (q.head == HD_FLAT) return 0;
+    static const int SEG[5] = {1, 2, 3, 4, 6};
+    int n = SEG[rv_clamp(TIER, 0, 4)];
+    float hw = q.w * 0.5f, a = q.t - hw, top = q.y1 - 0.05f, room = (q.y1 - q.y0) * 0.5f;
+    float ah = q.head == HD_POINT ? rv_min(q.w * 0.8f, room) : q.head == HD_ROUND ? rv_min(hw, room) : rv_min(q.w * 0.16f, room);
+    float lo = top - ah;
+    for (int k = 0; k <= n; ++k) {
+        float u = (float)k / (float)n;
+        if (q.head == HD_POINT && ah > hw * 1.02f) {
+            float r = (hw * hw + ah * ah) / (2 * hw), th = rv_atan2(ah, r - hw) * u;
+            px[k] = a + r - r * rv_cos(th);
+            py[k] = lo + r * rv_sin(th);
+        } else if (q.head == HD_SEG) {
+            float r = (hw * hw + ah * ah) / (2 * ah), ph = rv_atan2(hw, r - ah) * (1 - u);
+            px[k] = q.t - r * rv_sin(ph);
+            py[k] = lo + ah - r + r * rv_cos(ph);
+        } else {
+            float th = RV_PI * 0.5f * u;
+            px[k] = q.t - hw * rv_cos(th);
+            py[k] = lo + ah * rv_sin(th);
+        }
+    }
+    px[0] = a; py[0] = lo;
+    px[n] = q.t; py[n] = top;
+    return n;
+}
 
 /* A box in wall space (x along, y up, z outward; outer face at z = 0) with
  * the inner face dimmed as indoors. */
@@ -261,6 +341,8 @@ void wall_grid(MB &b, float h, float t, const Opening *op, int nop, const float 
     b.expo = e;
 }
 
+u32 FRAME_COL = 0, SILL_COL = 0;   /* the colours of the wall in hand's window frames and sills (0: the usual) */
+
 void wall_run(MB &b, const M4 &m, float len, float h, float t, const Opening *op, int nop, float ragged, bool collide, int area)
 {
     float xs[72];
@@ -319,19 +401,33 @@ void wall_run(MB &b, const M4 &m, float len, float h, float t, const Opening *op
     for (int i = 0; i < nop; ++i) {
         const Opening &q = op[i];
         float a = q.t - q.w * 0.5f, bb = q.t + q.w * 0.5f, top = q.y1;
-        if (q.kind == OP_ARCH || (q.kind == OP_WINDOW && q.glass) || (q.kind == OP_DOOR && q.glass)) {
-            float ah = rv_min(q.w * 0.55f, (top - q.y0) * 0.5f);
-            float mx = (a + bb) * 0.5f, lo = top - ah;
+        float hx[8], hy[8];
+        int hn = head_curve(q, hx, hy);
+        if (hn > 0) {
+            /* the wall between the head's curve and the square of the
+             * opening: a fan from each top corner, and a sliver over the
+             * apex so no corner of a piece lies along another's edge */
+            float mx = q.t;
             u8 e0 = b.expo;
-            b.expo = 255;
-            b.ftri(v3(a, lo, 0), v3(mx, top, 0), v3(a, top, 0));
-            b.ftri(v3(bb, lo, 0), v3(bb, top, 0), v3(mx, top, 0));
-            b.exposure(IN_EXPO);
-            b.ftri(v3(a, lo, -t), v3(a, top, -t), v3(mx, top, -t));
-            b.ftri(v3(bb, lo, -t), v3(mx, top, -t), v3(bb, top, -t));
+            for (int pass = 0; pass < 2; ++pass) {
+                float z = pass ? -t : 0.0f;
+                if (pass || WALL_IN) b.exposure(IN_EXPO);
+                else b.expo = 255;
+                for (int k = 0; k < hn; ++k) {
+                    V3 l0 = v3(hx[k], hy[k], z), l1 = v3(hx[k + 1], hy[k + 1], z);
+                    V3 r0 = v3(2 * mx - hx[k], hy[k], z), r1 = v3(2 * mx - hx[k + 1], hy[k + 1], z);
+                    if (!pass) { b.ftri(l0, l1, v3(a, top, z)); b.ftri(r0, v3(bb, top, z), r1); }
+                    else { b.ftri(l1, l0, v3(a, top, z)); b.ftri(r1, v3(bb, top, z), r0); }
+                }
+                if (!pass) b.ftri(v3(a, top, z), v3(mx, hy[hn], z), v3(bb, top, z));
+                else b.ftri(v3(a, top, z), v3(bb, top, z), v3(mx, hy[hn], z));
+            }
             b.exposure(MID_EXPO);
-            b.fquad(v3(a, lo, 0), v3(a, lo, -t), v3(mx, top, -t), v3(mx, top, 0));
-            b.fquad(v3(bb, lo, 0), v3(mx, top, 0), v3(mx, top, -t), v3(bb, lo, -t));
+            for (int k = 0; k < hn; ++k) {
+                float x0 = hx[k], y0 = hy[k], x1 = hx[k + 1], y1 = hy[k + 1];
+                b.fquad(v3(x0, y0, 0), v3(x0, y0, -t), v3(x1, y1, -t), v3(x1, y1, 0));
+                b.fquad(v3(2 * mx - x0, y0, 0), v3(2 * mx - x1, y1, 0), v3(2 * mx - x1, y1, -t), v3(2 * mx - x0, y0, -t));
+            }
             b.expo = e0;
         }
         if (q.kind == OP_WINDOW && ragged <= 0) {
@@ -343,36 +439,24 @@ void wall_run(MB &b, const M4 &m, float len, float h, float t, const Opening *op
             g.fquad2(v3(a, q.y0, -t * 0.5f), v3(bb, q.y0, -t * 0.5f), v3(bb, q.y1, -t * 0.5f), v3(a, q.y1, -t * 0.5f));
             g.m = keep;
             Col kc = b.c;
-            b.hex(q.glass ? 0x3a3530 : 0xd8d0c0);
-            b.box(q.t - 0.025f, q.y0, -t * 0.5f - 0.02f, q.t + 0.025f, q.y1, -t * 0.5f + 0.02f);
-            b.box(a, (q.y0 + q.y1) * 0.5f - 0.025f, -t * 0.5f - 0.02f, bb, (q.y0 + q.y1) * 0.5f + 0.025f, -t * 0.5f + 0.02f);
-            b.hex(0x9a958a);
-            b.box(a - 0.05f, q.y0 - 0.06f, -0.02f, bb + 0.05f, q.y0, 0.1f);
+            /* the glazing's cross and the sill; the finer levels glaze the
+             * window in its own manner instead (opening_dress) */
+            if (TIER >= 1 && (TIER <= 2 || q.bare)) {
+                b.hex(q.glass ? 0x3a3530 : FRAME_COL ? FRAME_COL : 0xd8d0c0);
+                b.box(q.t - 0.025f, q.y0, -t * 0.5f - 0.02f, q.t + 0.025f, q.y1, -t * 0.5f + 0.02f);
+                b.box(a, (q.y0 + q.y1) * 0.5f - 0.025f, -t * 0.5f - 0.02f, bb, (q.y0 + q.y1) * 0.5f + 0.025f, -t * 0.5f + 0.02f);
+            }
+            if (TIER >= 1) {
+                b.hex(SILL_COL ? SILL_COL : 0x9a958a);
+                b.box(a - 0.05f, q.y0 - 0.06f, -0.02f, bb + 0.05f, q.y0, 0.1f);
+            }
             b.c = kc;
         }
     }
 }
 
-/* the triangle of wall under a gable end, in wall space */
-/* (its foot meets the wall below vertex to vertex: a fan from the apex to
- * the side's breaks, moved by shift into the gable's own space) */
-void gable_end(MB &b, float len, float h, float rh, float t, float shift)
-{
-    float bx[80];
-    int n = 0;
-    bx[n++] = 0;
-    bx[n++] = len;
-    for (int i = 0; i < NXB && n < 78; ++i) bx[n++] = XB[i] + shift;
-    n = sort_breaks(bx, n, 0, len);
-    V3 ao = v3(len * 0.5f, h + rh, 0), ai = v3(len * 0.5f, h + rh, -t);
-    b.expo = 255;
-    for (int k = 0; k + 1 < n; ++k) b.ftri(v3(bx[k], h, 0), v3(bx[k + 1], h, 0), ao);
-    b.exposure(IN_EXPO);
-    for (int k = 0; k + 1 < n; ++k) b.ftri(v3(bx[k + 1], h, -t), v3(bx[k], h, -t), ai);
-    b.expo = 255;
-}
-
-enum RoofKind { RF_NONE, RF_GABLE_X, RF_GABLE_Z, RF_HIP, RF_FLAT, RF_PYRAMID, RF_THATCH_X, RF_THATCH_Z, RF_LEAN };
+enum RoofKind { RF_NONE, RF_GABLE_X, RF_GABLE_Z, RF_HIP, RF_FLAT, RF_PYRAMID, RF_THATCH_X, RF_THATCH_Z, RF_LEAN,
+                RF_GAMBREL_X, RF_GAMBREL_Z, RF_MANSARD };
 
 struct SecDesc {
     float cx, cz, yaw, w, d, h, t;
@@ -387,6 +471,7 @@ struct SecDesc {
     bool jitter;
     bool no_wall[4];
     float storey;          /* > 0: an upper floor at this height, walls split there */
+    Dress dr;              /* its dressings and ornament */
 };
 
 void sec_init(SecDesc &s, float cx, float cz, float w, float d, float h, float t)
@@ -401,17 +486,1018 @@ void sec_init(SecDesc &s, float cx, float cz, float w, float d, float h, float t
     s.jitter = true;
 }
 
-void sec_open(SecDesc &s, int side, float t, float w, float y0, float y1, int kind, u32 glass = 0)
+Opening *sec_open(SecDesc &s, int side, float t, float w, float y0, float y1, int kind, u32 glass = 0)
 {
-    if (s.nop[side] >= 16) return;
+    static Opening spare;
+    if (s.nop[side] >= 16) return &spare;
     Opening &o = s.op[side][s.nop[side]++];
     o.t = t; o.w = w; o.y0 = y0; o.y1 = y1; o.kind = kind; o.glass = glass;
+    /* an arch, and stained or leaded glass, come to a point */
+    o.head = (kind == OP_ARCH || ((kind == OP_WINDOW || kind == OP_DOOR) && glass)) ? HD_POINT : HD_FLAT;
+    o.bare = false;
+    return &o;
 }
 
 /* side length as wall_run sees it, and the position along it of a point
  * given from the side's middle */
 float side_len(const SecDesc &s, int side) { return (side & 1) ? s.d - 2 * s.t : s.w; }
 float mid(const SecDesc &s, int side, float off) { return side_len(s, side) * 0.5f + off; }
+
+/* the outline of a gabled roof's end, from the front eave over the ridge to
+ * the back: np points (z from the middle, y above the wall top) */
+int roof_prof(int roof, float hd, float rh, float *pz, float *py)
+{
+    if (roof == RF_GAMBREL_X || roof == RF_GAMBREL_Z) {
+        pz[0] = hd; py[0] = 0;
+        pz[1] = hd * 0.6f; py[1] = rh * 0.62f;
+        pz[2] = 0; py[2] = rh;
+        pz[3] = -hd * 0.6f; py[3] = rh * 0.62f;
+        pz[4] = -hd; py[4] = 0;
+        return 5;
+    }
+    pz[0] = hd; py[0] = 0;
+    pz[1] = 0; py[1] = rh;
+    pz[2] = -hd; py[2] = 0;
+    return 3;
+}
+
+/* half the width of a gable end at a height above the wall top */
+float prof_half(const float *pz, const float *py, int np, float y)
+{
+    int mid = np / 2;
+    for (int i = 0; i < mid; ++i)
+        if (y <= py[i + 1]) {
+            float f = py[i + 1] - py[i] > 1e-4f ? (y - py[i]) / (py[i + 1] - py[i]) : 0;
+            return rv_lerp(pz[i], pz[i + 1], f);
+        }
+    return 0;
+}
+
+/* The wall under a gable end, in wall space: its foot meets the wall below
+ * vertex to vertex (a fan from the apex to the side's breaks, moved by shift
+ * into the gable's own space), with the shoulders of a gambrel beside it. */
+void gable_end(MB &b, float len, float h, float t, float shift, const float *pz, const float *py, int np)
+{
+    float bx[80];
+    int n = 0;
+    bx[n++] = 0;
+    bx[n++] = len;
+    for (int i = 0; i < NXB && n < 78; ++i) bx[n++] = XB[i] + shift;
+    n = sort_breaks(bx, n, 0, len);
+    int mid = np / 2;
+    float ax = len * 0.5f, ay = h + py[mid];
+    for (int pass = 0; pass < 2; ++pass) {
+        float z = pass ? -t : 0.0f;
+        if (pass) b.exposure(IN_EXPO);
+        else b.expo = 255;
+        V3 ap = v3(ax, ay, z);
+        for (int k = 0; k + 1 < n; ++k) {
+            if (!pass) b.ftri(v3(bx[k], h, z), v3(bx[k + 1], h, z), ap);
+            else b.ftri(v3(bx[k + 1], h, z), v3(bx[k], h, z), ap);
+        }
+        for (int i = 1; i < mid; ++i) {
+            V3 l0 = v3(ax - pz[i - 1], h + py[i - 1], z), lk = v3(ax - pz[i], h + py[i], z);
+            V3 r0 = v3(ax + pz[i - 1], h + py[i - 1], z), rk = v3(ax + pz[i], h + py[i], z);
+            if (!pass) { b.ftri(l0, ap, lk); b.ftri(r0, rk, ap); }
+            else { b.ftri(l0, lk, ap); b.ftri(r0, ap, rk); }
+        }
+    }
+    b.expo = 255;
+}
+
+/* One slope of a roof: e0 to e1 along its eaves, left to right as seen from
+ * outside, r0 and r1 over them at its head (the same point, for a triangle). */
+struct Slope { V3 e0, e1, r0, r1; };
+
+/* the slopes of a roof with gable ends, its ridge along x: w long, the eaves
+ * o beyond the walls and the verges oe beyond the gables */
+int profile_slopes(float w, float o, float oe0, float oe1, const float *pz, const float *py, int np, Slope *sl)
+{
+    int n = 0, mid = np / 2;
+    float x0 = -w * 0.5f - oe0, x1 = w * 0.5f + oe1;
+    for (int i = 0; i + 1 < np; ++i) {
+        bool front = i < mid;
+        float zl = front ? pz[i] : pz[i + 1], yl = front ? py[i] : py[i + 1];
+        float zh = front ? pz[i + 1] : pz[i], yh = front ? py[i + 1] : py[i];
+        if ((front && i == 0) || (!front && i == np - 2)) {
+            float run = rv_fabs(zl - zh), pitch = run > 1e-4f ? (yh - yl) / run : 0;
+            zl += front ? o : -o;
+            yl -= o * pitch;
+        }
+        Slope &q = sl[n++];
+        if (front) { q.e0 = v3(x0, yl, zl); q.e1 = v3(x1, yl, zl); q.r0 = v3(x0, yh, zh); q.r1 = v3(x1, yh, zh); }
+        else { q.e0 = v3(x1, yl, zl); q.e1 = v3(x0, yl, zl); q.r0 = v3(x1, yh, zh); q.r1 = v3(x0, yh, zh); }
+    }
+    return n;
+}
+
+/* the four slopes of a hipped roof over w by dd, rising rh from yb; its
+ * planes pass through the wall tops when in is the walls' inset (0) */
+int hip_slopes(float w, float dd, float rh, float o, float yb, Slope *sl)
+{
+    float hw = w * 0.5f, hd = dd * 0.5f, inset = rv_min(hw, hd);
+    float rx = hw - inset, rz = hd - inset, drop = inset > 1e-4f ? o * rh / inset : 0;
+    float ye = yb - drop, yr = yb + rh, X = hw + o, Z = hd + o;
+    sl[0].e0 = v3(-X, ye, Z); sl[0].e1 = v3(X, ye, Z); sl[0].r0 = v3(-rx, yr, rz); sl[0].r1 = v3(rx, yr, rz);
+    sl[1].e0 = v3(X, ye, Z); sl[1].e1 = v3(X, ye, -Z); sl[1].r0 = v3(rx, yr, rz); sl[1].r1 = v3(rx, yr, -rz);
+    sl[2].e0 = v3(X, ye, -Z); sl[2].e1 = v3(-X, ye, -Z); sl[2].r0 = v3(rx, yr, -rz); sl[2].r1 = v3(-rx, yr, -rz);
+    sl[3].e0 = v3(-X, ye, -Z); sl[3].e1 = v3(-X, ye, Z); sl[3].r0 = v3(-rx, yr, -rz); sl[3].r1 = v3(-rx, yr, rz);
+    return 4;
+}
+
+/* a mansard: four steep slopes up to a deck, and a low hipped roof on it */
+int mansard_slopes(float w, float dd, float rh, float o, Slope *sl)
+{
+    float hw = w * 0.5f, hd = dd * 0.5f;
+    float rl = rh * 0.8f, m = rv_min(rl * 0.36f, rv_min(hw, hd) * 0.45f), drop = o * rl / m;
+    float X = hw + o, Z = hd + o, x = hw - m, z = hd - m;
+    sl[0].e0 = v3(-X, -drop, Z); sl[0].e1 = v3(X, -drop, Z); sl[0].r0 = v3(-x, rl, z); sl[0].r1 = v3(x, rl, z);
+    sl[1].e0 = v3(X, -drop, Z); sl[1].e1 = v3(X, -drop, -Z); sl[1].r0 = v3(x, rl, z); sl[1].r1 = v3(x, rl, -z);
+    sl[2].e0 = v3(X, -drop, -Z); sl[2].e1 = v3(-X, -drop, -Z); sl[2].r0 = v3(x, rl, -z); sl[2].r1 = v3(-x, rl, -z);
+    sl[3].e0 = v3(-X, -drop, -Z); sl[3].e1 = v3(-X, -drop, Z); sl[3].r0 = v3(-x, rl, -z); sl[3].r1 = v3(-x, rl, z);
+    return 4 + hip_slopes(2 * x, 2 * z, rh - rl, 0, rl, sl + 4);
+}
+
+void slope_faces(MB &b, const Slope *sl, int n)
+{
+    for (int i = 0; i < n; ++i) {
+        const Slope &q = sl[i];
+        if (dist(q.r0, q.r1) < 1e-3f) { b.ftri(q.e0, q.e1, q.r0); b.ftri(q.e1, q.e0, q.r0); }
+        else { b.fquad(q.e0, q.e1, q.r1, q.r0); b.fquad(q.e1, q.e0, q.r0, q.r1); }
+    }
+}
+
+/* A gabled dormer standing on a slope: x along the eaves from the slope's
+ * middle, its face `in` up the slope from the eaves (measured level). */
+void dormer(MB &b, const Slope &q, float x, float dw, float dh, float rise, float in, u32 wall, u32 roof, u32 frame)
+{
+    V3 along = norm(q.e1 - q.e0), us = q.r0 - q.e0;
+    us = us - along * dot(us, along);                 /* straight up the slope */
+    V3 fl = flat(us);
+    float run = len(fl);
+    if (run < 1e-3f) return;
+    float pitch = us.y / run;
+    if (pitch < 0.25f) return;
+    /* its sill a little above the wall top (in: that height), however the roof leaves it */
+    in = (in - q.e0.y) / pitch;
+    V3 hin = fl * (1.0f / run), up = v3(0, 1, 0);
+    V3 p0 = (q.e0 + q.e1) * 0.5f + along * x + hin * in + up * (in * pitch);
+    V3 fbl = p0 - along * (dw * 0.5f), fbr = p0 + along * (dw * 0.5f);
+    V3 ftl = fbl + up * dh, ftr = fbr + up * dh, fa = p0 + up * (dh + rise);
+    V3 btl = ftl + hin * (dh / pitch), btr = ftr + hin * (dh / pitch), ba = fa + hin * ((dh + rise) / pitch);
+    Col kc = b.c;
+    float js = b.jitter, sn = b.snow;
+    b.jitter = 0;
+    b.hex(wall);
+    b.snow = 0;
+    b.fquad(fbl, fbr, ftr, ftl);
+    b.ftri(ftl, ftr, fa);
+    b.ftri(fbr, btr, ftr);
+    b.ftri(fbl, ftl, btl);
+    b.snow = sn;
+    b.hex(roof);
+    /* its roof oversails the face and the cheeks a little */
+    V3 ov = hin * -0.12f, sd = along * 0.1f, dn = up * (-0.1f * rise / rv_max(dw * 0.5f, 0.1f));
+    b.fquad(ftr + ov + sd + dn, btr + sd + dn, ba, fa + ov);
+    b.fquad(btl - sd + dn, ftl + ov - sd + dn, fa + ov, ba);
+    b.fquad(btr + sd + dn, ftr + ov + sd + dn, fa + ov, ba);
+    b.fquad(ftl + ov - sd + dn, btl - sd + dn, ba, fa + ov);
+    b.snow = 0;
+    /* the window: dark glass, and from the middle level a frame and a bar
+     * (a wide gable has it up in the gable itself) */
+    V3 out = hin * -0.012f;
+    float mx = dw * 0.5f - 0.14f, y0 = 0.16f, y1 = dh - 0.1f;
+    if (dh < 0.7f) { mx = rv_min(0.5f, dw * 0.14f); y0 = dh + rise * 0.16f; y1 = dh + rise * 0.56f; }
+    V3 g0 = p0 + out;
+    b.hex(0x2a3238);
+    b.fquad(g0 - along * mx + up * y0, g0 + along * mx + up * y0, g0 + along * mx + up * y1, g0 - along * mx + up * y1);
+    if (TIER >= 2) {
+        V3 o2 = hin * -0.03f;
+        V3 c = p0 + o2;
+        b.hex(frame ? frame : 0xd8d0c0);
+        float fw = 0.05f;
+        b.fquad(c - along * (mx + fw) + up * (y0 - fw), c + along * (mx + fw) + up * (y0 - fw), c + along * (mx + fw) + up * y0, c - along * (mx + fw) + up * y0);
+        b.fquad(c - along * (mx + fw) + up * y1, c + along * (mx + fw) + up * y1, c + along * (mx + fw) + up * (y1 + fw), c - along * (mx + fw) + up * (y1 + fw));
+        b.fquad(c - along * (mx + fw) + up * y0, c - along * mx + up * y0, c - along * mx + up * y1, c - along * (mx + fw) + up * y1);
+        b.fquad(c + along * mx + up * y0, c + along * (mx + fw) + up * y0, c + along * (mx + fw) + up * y1, c + along * mx + up * y1);
+        b.fquad(c - along * 0.02f + up * y0, c + along * 0.02f + up * y0, c + along * 0.02f + up * y1, c - along * 0.02f + up * y1);
+        if (TIER >= 3) {
+            float ym = (y0 + y1) * 0.5f;
+            b.fquad(c - along * mx + up * (ym - 0.02f), c + along * mx + up * (ym - 0.02f), c + along * mx + up * (ym + 0.02f), c - along * mx + up * (ym + 0.02f));
+        }
+    }
+    b.snow = sn;
+    b.jitter = js;
+    b.c = kc;
+}
+
+/* ---- dressings and ornament ---- */
+
+/* The stretches of a wall between lo and hi that are solid over the heights
+ * y0..y1: pairs written to out, their number returned. */
+int solid_spans(const Opening *op, int nop, float lo, float hi, float y0, float y1, float *out, int cap)
+{
+    float a[20], b[20];
+    int n = 0;
+    for (int i = 0; i < nop && n < 20; ++i) {
+        const Opening &q = op[i];
+        if (q.y0 >= y1) continue;
+        if (q.kind != OP_GAP && q.y1 <= y0) continue;
+        a[n] = q.t - q.w * 0.5f;
+        b[n] = q.t + q.w * 0.5f;
+        ++n;
+    }
+    for (int i = 1; i < n; ++i)
+        for (int j = i; j > 0 && a[j] < a[j - 1]; --j) { rv_swap(a[j], a[j - 1]); rv_swap(b[j], b[j - 1]); }
+    int m = 0;
+    float x = lo;
+    for (int i = 0; i < n; ++i) {
+        if (a[i] > x + 0.02f && m < cap) { out[m * 2] = x; out[m * 2 + 1] = rv_min(a[i], hi); ++m; }
+        x = rv_max(x, b[i]);
+        if (x >= hi) break;
+    }
+    if (x < hi - 0.02f && m < cap) { out[m * 2] = x; out[m * 2 + 1] = hi; ++m; }
+    return m;
+}
+
+/* is the wall solid over the whole of a rectangle? */
+bool solid_rect(const Opening *op, int nop, float x0, float x1, float y0, float y1)
+{
+    for (int i = 0; i < nop; ++i) {
+        const Opening &q = op[i];
+        if (x1 <= q.t - q.w * 0.5f || x0 >= q.t + q.w * 0.5f || q.y0 >= y1) continue;
+        if (q.kind == OP_GAP || q.y1 > y0) return false;
+    }
+    return true;
+}
+
+/* a thin dark line along a wall: the lip of a board, a joint between courses */
+void hline(MB &b, float x0, float x1, float y, float th, float z)
+{
+    b.fquad(v3(x0, y, z), v3(x1, y, z), v3(x1, y + th, z * 0.3f), v3(x0, y + th, z * 0.3f));
+}
+void vline(MB &b, float x, float y0, float y1, float th, float z)
+{
+    b.fquad(v3(x, y0, z), v3(x + th, y0, z), v3(x + th, y1, z), v3(x, y1, z));
+}
+
+/* a flat bar lying on a wall from (x0, y0) to (x1, y1), wd wide, its face at z */
+void bar(MB &b, float x0, float y0, float x1, float y1, float wd, float z)
+{
+    float dx = x1 - x0, dy = y1 - y0, l = rv_sqrt(dx * dx + dy * dy);
+    if (l < 1e-3f) return;
+    float nx = -dy / l * wd * 0.5f, ny = dx / l * wd * 0.5f;
+    b.fquad(v3(x0 - nx, y0 - ny, z), v3(x1 - nx, y1 - ny, z), v3(x1 + nx, y1 + ny, z), v3(x0 + nx, y0 + ny, z));
+}
+
+/* The make of a wall, drawn on it in fine lines: the laps of clapboards and
+ * shingles, the joints of ashlar and brick, the stones of rubble, the boards
+ * of a boarded wall. In wall space, over one band whose foot is y0b above
+ * the wall's own; gable: the outline of the gable end above, or 0. */
+void wall_lines(MB &tr, const Dress &dr, u32 wall, float len, float hb, float y0b, const Opening *op, int nop)
+{
+    if (TIER < 3) return;
+    bool fine = TIER >= 4;
+    float sp[12];
+    switch (dr.mat) {
+    case WM_BOARD: case WM_SHINGLE: case WM_LOG: case WM_ASHLAR: case WM_BRICK: {
+        float step = dr.mat == WM_BOARD ? (fine ? 0.14f : 0.28f) : dr.mat == WM_SHINGLE ? (fine ? 0.18f : 0.36f)
+                   : dr.mat == WM_LOG ? 0.27f : dr.mat == WM_ASHLAR ? (fine ? 0.34f : 0.51f) : (fine ? 0.225f : 0.45f);
+        float th = dr.mat == WM_LOG ? 0.045f : dr.mat == WM_BRICK ? 0.014f : 0.022f;
+        tr.hex(shade(wall, dr.mat == WM_BRICK ? 1.2f : dr.mat == WM_LOG ? 0.6f : dr.mat == WM_ASHLAR ? 0.8f : 0.76f));
+        int k0 = (int)(y0b / step) + 1;
+        for (int k = k0;; ++k) {
+            float y = k * step - y0b;
+            if (y > hb - 0.03f) break;
+            if (y < 0.03f) continue;
+            int n = solid_spans(op, nop, 0, len, y - 0.01f, y + th + 0.01f, sp, 6);
+            for (int i = 0; i < n; ++i) hline(tr, sp[i * 2], sp[i * 2 + 1], y, th, 0.016f);
+            if (dr.mat == WM_ASHLAR && fine) {
+                /* upright joints, breaking bond from course to course */
+                for (float x = (k & 1) ? 0.45f : 0.9f; x < len - 0.2f; x += 0.9f)
+                    if (y + step < hb && solid_rect(op, nop, x - 0.02f, x + 0.03f, y, y + step)) vline(tr, x, y + th, y + step, 0.014f, 0.012f);
+            }
+        }
+        break;
+    }
+    case WM_PLANK: {
+        float step = fine ? 0.22f : 0.44f;
+        tr.hex(shade(wall, 0.7f));
+        for (float x = step * 0.5f; x < len - 0.05f; x += step) {
+            /* from the foot up, broken at the openings over it */
+            float y = 0;
+            while (y < hb - 0.05f) {
+                float y1 = hb;
+                bool blocked = false;
+                for (int i = 0; i < nop; ++i) {
+                    const Opening &q = op[i];
+                    if (x <= q.t - q.w * 0.5f - 0.02f || x >= q.t + q.w * 0.5f + 0.02f) continue;
+                    float top = q.kind == OP_GAP ? hb : q.y1;
+                    if (q.y0 <= y + 0.01f && top > y) { y = top; blocked = true; break; }
+                    if (q.y0 > y) y1 = rv_min(y1, q.y0);
+                }
+                if (blocked) continue;
+                if (y1 - y > 0.05f) vline(tr, x, y, y1, 0.02f, 0.012f);
+                y = y1 + 0.001f;
+                if (y1 >= hb) break;
+            }
+        }
+        break;
+    }
+    case WM_RUBBLE: {
+        /* some of its stones, proud of the rest */
+        int n = (int)(len * hb * (fine ? 2.4f : 0.9f));
+        for (int i = 0; i < n; ++i) {
+            float w = TR.f(0.2f, 0.5f), h = TR.f(0.13f, 0.28f);
+            float x = TR.f(0.04f, rv_max(0.05f, len - w - 0.04f)), y = TR.f(0.04f, rv_max(0.05f, hb - h - 0.04f));
+            float k = TR.f(0.84f, 1.13f);
+            if (!solid_rect(op, nop, x - 0.1f, x + w + 0.1f, y - 0.1f, y + h + 0.1f)) continue;
+            tr.hex(shade(wall, k));
+            tr.fquad(v3(x, y, 0.012f), v3(x + w, y, 0.012f), v3(x + w, y + h, 0.012f), v3(x, y + h, 0.012f));
+        }
+        break;
+    }
+    default: break;
+    }
+}
+
+/* the same lines carried up a gable end: len wide, from its foot at h */
+void gable_lines(MB &tr, const Dress &dr, u32 wall, float len, float h, const float *pz, const float *py, int np)
+{
+    if (TIER < 3) return;
+    bool fine = TIER >= 4;
+    float top = py[np / 2];
+    if (dr.mat == WM_BOARD || dr.mat == WM_SHINGLE || dr.mat == WM_LOG || dr.mat == WM_ASHLAR || dr.mat == WM_BRICK) {
+        float step = dr.mat == WM_BOARD ? (fine ? 0.14f : 0.28f) : dr.mat == WM_SHINGLE ? (fine ? 0.18f : 0.36f)
+                   : dr.mat == WM_LOG ? 0.27f : dr.mat == WM_ASHLAR ? (fine ? 0.34f : 0.51f) : (fine ? 0.225f : 0.45f);
+        float th = dr.mat == WM_LOG ? 0.045f : dr.mat == WM_BRICK ? 0.014f : 0.022f;
+        tr.hex(shade(wall, dr.mat == WM_BRICK ? 1.2f : dr.mat == WM_LOG ? 0.6f : dr.mat == WM_ASHLAR ? 0.8f : 0.76f));
+        for (int k = (int)(h / step) + 1;; ++k) {
+            float y = k * step - h;
+            if (y > top - 0.15f) break;
+            float hw = prof_half(pz, py, np, y + th) - 0.04f;
+            if (hw > 0.1f) hline(tr, len * 0.5f - hw, len * 0.5f + hw, h + y, th, 0.016f);
+        }
+    } else if (dr.mat == WM_PLANK) {
+        float step = fine ? 0.22f : 0.44f;
+        tr.hex(shade(wall, 0.7f));
+        for (float x = step * 0.5f; x < len - 0.05f; x += step) {
+            /* up to the rake over it */
+            float off = rv_fabs(x - len * 0.5f), y = 0;
+            for (int i = 0; i < np / 2; ++i)
+                if (off <= pz[i] && off >= pz[i + 1]) {
+                    float f = pz[i] - pz[i + 1] > 1e-4f ? (pz[i] - off) / (pz[i] - pz[i + 1]) : 0;
+                    y = rv_lerp(py[i], py[i + 1], f);
+                }
+            if (y > 0.1f) vline(tr, x, h, h + y - 0.03f, 0.02f, 0.012f);
+        }
+    }
+}
+
+/* The timbers of a half-timbered wall: sill and plate, posts at the ends
+ * and beside every opening and between, a rail at the window sills, braces
+ * in the end panels. They show from as far as the wall does, so they belong
+ * to it and not to its ornament. */
+void timber_frame(MB &b, const Dress &dr, float len, float hb, const Opening *op, int nop)
+{
+    if (TIER < 1) return;
+    const float bw = 0.15f, z = 0.022f;
+    Col kc = b.c;
+    u8 e0 = b.expo;
+    b.expo = 255;
+    b.hex(dr.beam ? dr.beam : 0x3a2c20);
+    float px[48];
+    int n = 0;
+    px[n++] = 0;
+    px[n++] = len - bw;
+    float rail = hb * 0.45f;
+    for (int i = 0; i < nop && n < 40; ++i) {
+        const Opening &q = op[i];
+        if (q.kind == OP_GAP) continue;
+        px[n++] = q.t - q.w * 0.5f - bw;
+        px[n++] = q.t + q.w * 0.5f;
+        if (q.kind == OP_WINDOW && q.y0 > 0.3f) rail = rv_min(rail, q.y0 - bw - 0.04f);
+    }
+    for (int i = 1; i < n; ++i)
+        for (int j = i; j > 0 && px[j] < px[j - 1]; --j) rv_swap(px[j], px[j - 1]);
+    /* studs between, where the posts stand far apart */
+    int base = n;
+    for (int i = 0; i + 1 < base && n < 46; ++i) {
+        float gap = px[i + 1] - px[i];
+        if (gap > 1.5f) {
+            int k = (int)(gap / 1.1f);
+            for (int j = 1; j <= k && n < 46; ++j) px[n++] = px[i] + gap * j / (k + 1);
+        }
+    }
+    float sp[12];
+    for (int i = 0; i < n; ++i) {
+        float x = rv_clampf(px[i], 0, len - bw);
+        /* a post, in the lengths where the wall stands behind it */
+        float y = 0;
+        while (y < hb - 0.02f) {
+            float y1 = hb;
+            bool blocked = false;
+            for (int k = 0; k < nop; ++k) {
+                const Opening &q = op[k];
+                if (x + bw <= q.t - q.w * 0.5f + 0.01f || x >= q.t + q.w * 0.5f - 0.01f) continue;
+                float top = q.kind == OP_GAP ? hb : q.y1;
+                if (q.y0 <= y + 0.01f && top > y) { y = top; blocked = true; break; }
+                if (q.y0 > y) y1 = rv_min(y1, q.y0);
+            }
+            if (blocked) continue;
+            if (y1 - y > 0.05f) b.box(x, y, 0, x + bw, y1, z, FRONT);
+            y = y1 + 0.001f;
+            if (y1 >= hb) break;
+        }
+    }
+    float ry[3] = {0.0f, rail, hb - bw};
+    for (int r = 0; r < 3; ++r) {
+        if (r == 1 && (rail < 0.5f || rail > hb - 0.6f)) continue;
+        int m = solid_spans(op, nop, 0, len, ry[r] + 0.01f, ry[r] + bw - 0.01f, sp, 6);
+        for (int i = 0; i < m; ++i) b.box(sp[i * 2], ry[r], 0, sp[i * 2 + 1], ry[r] + bw, z + 0.004f, FRONT);
+    }
+    /* braces in the end panels, foot to rail */
+    if (TIER >= 2 && rail > 0.6f && rail < hb - 0.6f) {
+        float w = rv_min(0.9f, len * 0.2f);
+        if (solid_rect(op, nop, 0, w + bw, bw, rail)) bar(b, bw, bw, bw + w, rail, bw * 0.8f, z - 0.004f);
+        if (solid_rect(op, nop, len - w - bw, len, bw, rail)) bar(b, len - bw, bw, len - bw - w, rail, bw * 0.8f, z - 0.004f);
+    }
+    b.expo = e0;
+    b.c = kc;
+}
+
+/* is there room on the wall beside an opening, from x0 to x1 over its
+ * height, clear of the other openings and of the wall's ends? */
+bool clear_beside(const Opening *op, int nop, int self, float x0, float x1, float len)
+{
+    if (x0 < 0.06f || x1 > len - 0.06f) return false;
+    const Opening &s = op[self];
+    for (int i = 0; i < nop; ++i) {
+        if (i == self) continue;
+        const Opening &q = op[i];
+        if (q.y0 >= s.y1 || (q.kind != OP_GAP && q.y1 <= s.y0)) continue;
+        /* its own shutters or casing want as much again */
+        float m = x1 - x0;
+        if (x1 > q.t - q.w * 0.5f - m && x0 < q.t + q.w * 0.5f + m) return false;
+    }
+    return true;
+}
+
+/* A hood along an arched head: pieces following the curve, a little out
+ * from the opening and proud of the wall. */
+void hood_mould(MB &b, const Opening &q, float off, float wd, float z)
+{
+    float hx[8], hy[8];
+    int n = head_curve(q, hx, hy);
+    if (n <= 0) return;
+    float mx = q.t;
+    for (int k = 0; k < n; ++k) {
+        /* pushed out from the opening's middle */
+        float x0 = hx[k], y0 = hy[k], x1 = hx[k + 1], y1 = hy[k + 1];
+        float cx = mx, cy = hy[0];
+        float d0 = rv_sqrt((x0 - cx) * (x0 - cx) + (y0 - cy) * (y0 - cy)), d1 = rv_sqrt((x1 - cx) * (x1 - cx) + (y1 - cy) * (y1 - cy));
+        float k0 = d0 > 1e-3f ? (d0 + off) / d0 : 1, k1 = d1 > 1e-3f ? (d1 + off) / d1 : 1;
+        float ax = cx + (x0 - cx) * k0, ay = cy + (y0 - cy) * k0, bx = cx + (x1 - cx) * k1, by = cy + (y1 - cy) * k1;
+        bar(b, ax, ay, bx, by, wd, z);
+        bar(b, 2 * mx - bx, by, 2 * mx - ax, ay, wd, z);
+    }
+}
+
+/* The dressings of one opening and its ornament. b is the wall's own mesh:
+ * what goes there shows from afar (a surround, shutters, a door's case and
+ * hood). tr is the ornament: glazing bars, louvres, mouldings. */
+void opening_dress(MB &b, MB &tr_far, const Dress &dr, const Opening *op, int nop, int i, float len, float t, u32 wall)
+{
+    const Opening &q = op[i];
+    if (q.bare || q.kind == OP_GAP || TIER < 2) return;
+    /* below the levels that keep ornament apart, what there is of it goes
+     * in the shell: the ornament meshes are not drawn there at all */
+    MB &tr = TIER >= 3 ? tr_far : b;
+    float a = q.t - q.w * 0.5f, bb = q.t + q.w * 0.5f, zc = -t * 0.5f;
+    u32 trim = dr.trim, frame = q.glass ? 0x3a3530 : dr.frame ? dr.frame : 0xd8d0c0;
+    Col kb = b.c, kt = tr.c;
+    u8 e0 = b.expo;
+    b.expo = 255;
+    float hx[8], hy[8];
+    int hn = head_curve(q, hx, hy);
+    float spring = hn > 0 ? hy[0] : q.y1;
+    if (q.kind == OP_WINDOW && dr.win != WS_SLIT) {
+        bool wide = false;
+        if (dr.shutter && hn == 0) {
+            float sw = rv_min(q.w * 0.5f, 0.48f), g = trim ? 0.09f : 0.02f;
+            if (clear_beside(op, nop, i, a - g - sw, a - g, len) && clear_beside(op, nop, i, bb + g, bb + g + sw, len)) {
+                wide = true;
+                for (int side = 0; side < 2; ++side) {
+                    float x0 = side ? bb + g : a - g - sw, x1 = x0 + sw;
+                    b.hex(dr.shutter);
+                    b.box(x0, q.y0, 0, x1, q.y1, 0.03f, FRONT);
+                    if (TIER >= 4) {
+                        /* louvres */
+                        tr.hex(shade(dr.shutter, 0.72f));
+                        for (float y = q.y0 + 0.09f; y < q.y1 - 0.08f; y += 0.075f) hline(tr, x0 + 0.05f, x1 - 0.05f, y, 0.03f, 0.05f);
+                        tr.hex(shade(dr.shutter, 1.12f));
+                        tr.box(x0, q.y0, 0.03f, x0 + 0.045f, q.y1, 0.042f, FRONT);
+                        tr.box(x1 - 0.045f, q.y0, 0.03f, x1, q.y1, 0.042f, FRONT);
+                    } else if (TIER >= 3) {
+                        tr.hex(shade(dr.shutter, 0.8f));
+                        float ym = (q.y0 + q.y1) * 0.5f;
+                        tr.box(x0 + 0.06f, q.y0 + 0.07f, 0.03f, x1 - 0.06f, ym - 0.04f, 0.038f, FRONT);
+                        tr.box(x0 + 0.06f, ym + 0.04f, 0.03f, x1 - 0.06f, q.y1 - 0.07f, 0.038f, FRONT);
+                    }
+                }
+            }
+        }
+        (void)wide;
+        if (trim) {
+            b.hex(trim);
+            b.box(a - 0.08f, q.y0, 0, a, spring, 0.035f, FRONT);
+            b.box(bb, q.y0, 0, bb + 0.08f, spring, 0.035f, FRONT);
+            if (hn == 0) {
+                b.box(a - 0.1f, q.y1, 0, bb + 0.1f, q.y1 + 0.13f, 0.045f, FRONT);
+                if (TIER >= 3 && dr.mat == WM_BRICK) {
+                    /* a keystone */
+                    tr.hex(trim);
+                    tr.box(q.t - 0.08f, q.y1 - 0.01f, 0, q.t + 0.08f, q.y1 + 0.17f, 0.065f, FRONT);
+                }
+                if (TIER >= 4) {
+                    tr.hex(shade(trim, 1.06f));
+                    tr.box(a - 0.12f, q.y1 + 0.13f, 0, bb + 0.12f, q.y1 + 0.17f, 0.065f, FRONT);
+                }
+            } else {
+                tr.hex(trim);
+                hood_mould(tr, q, 0.07f, 0.12f, 0.04f);
+                if (TIER >= 4) { tr.hex(shade(trim, 0.86f)); hood_mould(tr, q, 0.15f, 0.045f, 0.06f); }
+            }
+        }
+        /* the glazing, in the manner of the house */
+        if (TIER >= 3) {
+            tr.hex(frame);
+            float z0 = zc - 0.022f, z1 = zc + 0.022f;
+            const int SIDES = 1 + 2 + 16 + 32, FLATS = 4 + 8 + 16 + 32;
+            int win = dr.win;
+            if (hn > 0 && win != WS_ROUND) win = WS_LANCET;
+            if (win == WS_SASH || win == WS_PLAIN || win == WS_ROUND) {
+                int nv = win == WS_PLAIN ? 1 : q.w >= 0.95f ? 2 : 1;
+                int nh = win == WS_PLAIN ? 1 : rv_clamp((int)((spring - q.y0) / 0.42f + 0.5f) - 1, 1, 5);
+                if (!(nh & 1)) ++nh;                     /* a meeting rail in the middle */
+                for (int k = 1; k <= nv; ++k) {
+                    float x = a + q.w * k / (nv + 1);
+                    tr.box(x - 0.016f, q.y0, z0, x + 0.016f, q.y1, z1, SIDES);
+                }
+                for (int k = 1; k <= nh; ++k) {
+                    float y = q.y0 + (spring - q.y0) * k / (nh + 1), th = k == (nh + 1) / 2 ? 0.028f : 0.016f;
+                    tr.box(a, y - th, z0, bb, y + th, z1, FLATS);
+                }
+                if (hn > 0) {
+                    /* a fanlight's spokes */
+                    tr.box(a, spring - 0.02f, z0, bb, spring + 0.02f, z1, FLATS);
+                    for (int k = 1; k < 4; ++k) {
+                        float an = RV_PI * k / 4.0f;
+                        bar(tr, q.t, spring, q.t + rv_cos(an) * q.w * 0.5f, spring + rv_sin(an) * (hy[hn] - spring), 0.03f, z1);
+                        bar(tr, q.t + rv_cos(an) * q.w * 0.5f, spring + rv_sin(an) * (hy[hn] - spring), q.t, spring, 0.03f, z0);
+                    }
+                }
+            } else if (win == WS_CASEMENT) {
+                tr.box(q.t - 0.022f, q.y0, z0, q.t + 0.022f, q.y1, z1, SIDES);
+                float yt = q.y0 + (q.y1 - q.y0) * 0.68f;
+                tr.box(a, yt - 0.022f, z0, bb, yt + 0.022f, z1, FLATS);
+                if (TIER >= 4) {
+                    /* small leaded panes */
+                    for (int k = 1; k <= 2; ++k) {
+                        float y = q.y0 + (yt - q.y0) * k / 3.0f;
+                        tr.box(a, y - 0.01f, z0, bb, y + 0.01f, z1, FLATS);
+                    }
+                    for (int k = 0; k < 2; ++k) {
+                        float x = k ? q.t + q.w * 0.25f : q.t - q.w * 0.25f;
+                        tr.box(x - 0.01f, q.y0, z0, x + 0.01f, q.y1, z1, SIDES);
+                    }
+                }
+            } else if (win == WS_LANCET) {
+                /* a mullion parting into the head, and saddle bars */
+                bool two = q.w >= 0.85f;
+                if (two) {
+                    tr.box(q.t - 0.03f, q.y0, z0 - 0.02f, q.t + 0.03f, spring, z1 + 0.02f, SIDES);
+                    float ux = hx[hn > 1 ? hn / 2 : 0], uy = hy[hn > 1 ? hn / 2 : 0];
+                    if (hn > 1) {
+                        for (int pass = 0; pass < 2; ++pass) {
+                            float z = pass ? z0 - 0.02f : z1 + 0.02f;
+                            if (!pass) { bar(tr, q.t, spring, ux, uy, 0.055f, z); bar(tr, q.t, spring, 2 * q.t - ux, uy, 0.055f, z); }
+                            else { bar(tr, ux, uy, q.t, spring, 0.055f, z); bar(tr, 2 * q.t - ux, uy, q.t, spring, 0.055f, z); }
+                        }
+                    }
+                }
+                if (TIER >= 4)
+                    for (float y = q.y0 + 0.45f; y < spring - 0.1f; y += 0.45f) tr.box(a, y - 0.012f, z0, bb, y + 0.012f, z1, FLATS);
+            }
+            if (TIER >= 4) {
+                /* the frame the glass sits in */
+                tr.box(a, q.y0, z0, a + 0.035f, q.y1, z1, 2 + 16 + 32);
+                tr.box(bb - 0.035f, q.y0, z0, bb, q.y1, z1, 1 + 16 + 32);
+                tr.box(a, q.y0, z0, bb, q.y0 + 0.035f, z1, 8 + 16 + 32);
+            }
+        }
+    } else if (q.kind == OP_DOOR && q.y0 <= 0.01f) {
+        int hood = dr.hood;
+        u32 tc = trim ? trim : shade(wall, 0.86f);
+        if (hood != DH_NONE && hn == 0 && clear_beside(op, nop, i, a - 0.16f, a - 0.02f, len) && clear_beside(op, nop, i, bb + 0.02f, bb + 0.16f, len)) {
+            b.hex(tc);
+            /* the case: pilasters or plain boards, and a head */
+            b.box(a - 0.15f, 0, 0, a, q.y1, 0.05f, FRONT);
+            b.box(bb, 0, 0, bb + 0.15f, q.y1, 0.05f, FRONT);
+            b.box(a - 0.2f, q.y1, 0, bb + 0.2f, q.y1 + 0.2f, 0.07f, FRONT);
+            float y = q.y1 + 0.2f;
+            if (hood == DH_PEDIMENT) {
+                float ph = 0.38f, x0 = a - 0.26f, x1 = bb + 0.26f;
+                b.box(x0, y, 0, x1, y + 0.06f, 0.14f, FRONT);
+                y += 0.06f;
+                b.ftri(v3(x0, y, 0.1f), v3(x1, y, 0.1f), v3(q.t, y + ph, 0.1f));
+                b.fquad(v3(x0, y, 0), v3(x0, y, 0.1f), v3(q.t, y + ph, 0.1f), v3(q.t, y + ph, 0));
+                b.fquad(v3(x1, y, 0.1f), v3(x1, y, 0), v3(q.t, y + ph, 0), v3(q.t, y + ph, 0.1f));
+                if (TIER >= 3) {
+                    tr.hex(shade(tc, 1.08f));
+                    bar(tr, x0 - 0.02f, y + 0.03f, q.t, y + ph + 0.04f, 0.07f, 0.16f);
+                    bar(tr, q.t, y + ph + 0.04f, x1 + 0.02f, y + 0.03f, 0.07f, 0.16f);
+                }
+            } else if (hood == DH_HOOD) {
+                /* a flat hood on brackets */
+                float x0 = a - 0.3f, x1 = bb + 0.3f;
+                b.box(x0, y, 0, x1, y + 0.08f, 0.55f, FRONT);
+                if (TIER >= 3) {
+                    tr.hex(tc);
+                    for (int side = 0; side < 2; ++side) {
+                        float x = side ? bb + 0.08f : a - 0.14f;
+                        tr.ftri(v3(x, y - 0.45f, 0.05f), v3(x, y, 0.5f), v3(x, y, 0.05f));
+                        tr.ftri(v3(x + 0.06f, y - 0.45f, 0.05f), v3(x + 0.06f, y, 0.05f), v3(x + 0.06f, y, 0.5f));
+                        tr.fquad(v3(x, y - 0.45f, 0.05f), v3(x + 0.06f, y - 0.45f, 0.05f), v3(x + 0.06f, y, 0.5f), v3(x, y, 0.5f));
+                    }
+                }
+            } else if (hood == DH_FAN) {
+                /* a fanlight: a half round of dark glass and its spokes */
+                float r = q.w * 0.5f;
+                int sg = TIER >= 4 ? 10 : 6;
+                b.hex(0x2a3238);
+                for (int k = 0; k < sg; ++k) {
+                    float a0 = RV_PI * k / sg, a1 = RV_PI * (k + 1) / sg;
+                    b.ftri(v3(q.t, y, 0.03f), v3(q.t + rv_cos(a0) * r, y + rv_sin(a0) * r, 0.03f), v3(q.t + rv_cos(a1) * r, y + rv_sin(a1) * r, 0.03f));
+                }
+                b.hex(tc);
+                for (int k = 0; k < sg; ++k) {
+                    float a0 = RV_PI * k / sg, a1 = RV_PI * (k + 1) / sg;
+                    bar(b, q.t + rv_cos(a0) * (r + 0.05f), y + rv_sin(a0) * (r + 0.05f), q.t + rv_cos(a1) * (r + 0.05f), y + rv_sin(a1) * (r + 0.05f), 0.11f, 0.05f);
+                }
+                if (TIER >= 3) {
+                    tr.hex(0xd8d0c0);
+                    for (int k = 1; k < 5; ++k) {
+                        float an = RV_PI * k / 5.0f;
+                        bar(tr, q.t, y, q.t + rv_cos(an) * r, y + rv_sin(an) * r, 0.025f, 0.04f);
+                    }
+                }
+            }
+            if (TIER >= 4) {
+                /* the pilasters' caps and feet */
+                tr.hex(shade(tc, 1.07f));
+                for (int side = 0; side < 2; ++side) {
+                    float x0 = side ? bb - 0.02f : a - 0.17f;
+                    tr.box(x0, q.y1 - 0.1f, 0, x0 + 0.19f, q.y1, 0.07f, FRONT);
+                    tr.box(x0, 0, 0, x0 + 0.19f, 0.16f, 0.07f, FRONT);
+                }
+            }
+        } else if (hn > 0 && trim) {
+            tr.hex(trim);
+            hood_mould(tr, q, 0.08f, 0.14f, 0.045f);
+            if (TIER >= 4) { tr.hex(shade(trim, 0.86f)); hood_mould(tr, q, 0.18f, 0.05f, 0.065f); }
+        }
+        /* a doorstep */
+        b.hex(0x8a867c);
+        b.box(a - 0.12f, -0.3f, 0, bb + 0.12f, 0.03f, 0.42f, FRONT);
+    } else if (q.kind == OP_ARCH && trim && TIER >= 3) {
+        tr.hex(trim);
+        hood_mould(tr, q, 0.08f, 0.14f, 0.04f);
+    }
+    b.expo = e0;
+    b.c = kb;
+    tr.c = kt;
+}
+
+/* The dressings of one band of a wall: quoins at the corners (on the two
+ * long sides, which own them), a string course at an upper storey's foot, a
+ * cornice at the top. Plain forms go on the wall itself; their finer parts
+ * (blocks, dentils, brackets) are ornament. */
+void wall_dress(MB &b, MB &tr_far, const Dress &dr, u32 wall, int side, float len, float hb, float t, bool upper, bool top, bool gable_over, float pitch)
+{
+    if (TIER < 2) return;
+    MB &tr = TIER >= 3 ? tr_far : b;
+    Col kb = b.c, kt = tr.c;
+    u8 e0 = b.expo;
+    b.expo = 255;
+    u32 trim = dr.trim ? dr.trim : shade(wall, 1.1f);
+    bool own = !(side & 1);
+    if (dr.quoins && own) {
+        bool boards = dr.mat == WM_BOARD || dr.mat == WM_SHINGLE || dr.mat == WM_PLANK || dr.mat == WM_LOG;
+        float qw = boards ? 0.16f : 0.34f, qd = boards ? 0.16f : rv_min(0.34f, t);
+        b.hex(trim);
+        b.box(-0.03f, 0, -qd, qw, hb, 0.03f, 1 + 4 + 8 + 32);
+        b.box(len - qw, 0, -qd, len + 0.03f, hb, 0.03f, 2 + 4 + 8 + 32);
+        if (!boards && TIER >= 3) {
+            /* the blocks, long and short by turns */
+            float bh = TIER >= 4 ? 0.3f : 0.42f;
+            int n = rv_max(1, (int)(hb / bh + 0.5f));
+            float step = hb / n;
+            tr.hex(shade(trim, 1.05f));
+            for (int k = 0; k < n; ++k) {
+                bool lg = (k & 1) != 0;
+                float w = lg ? 0.52f : 0.3f, dd = rv_min(lg ? 0.3f : 0.52f, t + 0.02f);
+                float y0 = k * step + 0.012f, y1 = (k + 1) * step - 0.012f;
+                tr.box(-0.05f, y0, -dd, w, y1, 0.05f, 1 + 4 + 8 + 32);
+                tr.box(len - w, y0, -dd, len + 0.05f, y1, 0.05f, 2 + 4 + 8 + 32);
+            }
+        }
+    }
+    if (dr.string && upper) {
+        float e = own ? 0.05f : 0.0f;
+        b.hex(trim);
+        b.box(-e, -0.07f, 0, len + e, 0.08f, 0.05f, FRONT);
+    }
+    bool eaves = top && !gable_over;
+    float ctop = hb - 0.1f * pitch - 0.01f;
+    if (dr.cornice && eaves) {
+        float e = own ? 0.1f : 0.0f;
+        b.hex(trim);
+        b.box(-e, ctop - 0.2f, 0, len + e, ctop, 0.1f, FRONT);
+        if (TIER >= 3) {
+            e = own ? 0.05f : 0.0f;
+            tr.hex(shade(trim, 0.94f));
+            tr.box(-e, ctop - 0.3f, 0, len + e, ctop - 0.2f, 0.05f, FRONT);
+        }
+        if (TIER >= 4) {
+            /* dentils */
+            tr.hex(trim);
+            for (float x = 0.06f; x < len - 0.1f; x += 0.19f) tr.box(x, ctop - 0.29f, 0.05f, x + 0.09f, ctop - 0.21f, 0.09f, FRONT);
+        }
+    }
+    if (dr.brackets && eaves && TIER >= 3) {
+        /* brackets under the eaves, their heads following the roof */
+        tr.hex(trim);
+        float sp = TIER >= 4 ? 0.62f : 1.24f, out = 0.26f;
+        int n = rv_max(2, (int)(len / sp + 0.5f));
+        float ya = hb - 0.03f, yb = hb - out * pitch - 0.03f, y0 = rv_min(yb, ya - 0.2f) - 0.2f;
+        for (int k = 0; k <= n; ++k) {
+            float x = rv_clampf(len * k / n, 0.06f, len - 0.06f) - 0.04f;
+            tr.fquad(v3(x, y0, 0.0f), v3(x + 0.08f, y0, 0.0f), v3(x + 0.08f, yb, out), v3(x, yb, out));
+            tr.ftri(v3(x, y0, 0), v3(x, yb, out), v3(x, ya, 0));
+            tr.ftri(v3(x + 0.08f, y0, 0), v3(x + 0.08f, ya, 0), v3(x + 0.08f, yb, out));
+        }
+    }
+    b.expo = e0;
+    b.c = kb;
+    tr.c = kt;
+}
+
+/* Steps up a gable (a crow-stepped gable): in wall space, the gable len
+ * wide with its foot at h. */
+void crow_steps(MB &b, float len, float h, float rh, float t)
+{
+    int n = rv_clamp((int)(len * 0.5f / 0.55f), 3, 9);
+    float sw = len * 0.5f / (n + 0.5f);
+    u8 e0 = b.expo;
+    b.expo = 255;
+    for (int k = 0; k < n; ++k) {
+        float x0 = k * sw, x1 = x0 + sw + 0.02f;
+        float yb = h + rh * (x0 / (len * 0.5f)) - 0.05f, yt = h + rh * ((x0 + sw) / (len * 0.5f)) + 0.26f;
+        b.box(x0 - 0.02f, yb, -t, x1, yt, 0.02f);
+        b.box(len - x1, yb, -t, len - x0 + 0.02f, yt, 0.02f);
+    }
+    b.box(len * 0.5f - sw * 0.5f - 0.02f, h + rh - rh * (sw * 0.5f / (len * 0.5f)) - 0.05f, -t, len * 0.5f + sw * 0.5f + 0.02f, h + rh + 0.34f, 0.02f);
+    b.expo = e0;
+}
+
+/* a pyramid over w by dd whose planes pass through the wall tops */
+int pyr_slopes(float w, float dd, float rh, float o, Slope *sl)
+{
+    float hw = w * 0.5f, hd = dd * 0.5f, k = o / rv_min(hw, hd);
+    float X = hw * (1 + k), Z = hd * (1 + k), ye = -k * rh;
+    V3 t = v3(0, rh, 0);
+    sl[0].e0 = v3(-X, ye, Z); sl[0].e1 = v3(X, ye, Z);
+    sl[1].e0 = v3(X, ye, Z); sl[1].e1 = v3(X, ye, -Z);
+    sl[2].e0 = v3(X, ye, -Z); sl[2].e1 = v3(-X, ye, -Z);
+    sl[3].e0 = v3(-X, ye, -Z); sl[3].e1 = v3(-X, ye, Z);
+    for (int i = 0; i < 4; ++i) sl[i].r0 = sl[i].r1 = t;
+    return 4;
+}
+
+/* The dressings and ornament of a roof, from its slopes. A thatch's
+ * thickness, a gable's bargeboards and the house's dormers show from afar
+ * and go in the roof's own mesh (b). The courses of slates, tiles or
+ * shingles, the ridge and its cresting are ornament (tr). The first nmain
+ * slopes are the ones that come down to the eaves; iback is the back one. */
+void roof_dress(MB &b, MB &tr_far, const SecDesc &d, const Dress &dr, const Slope *sl, int ns, int nmain, int iback, bool gabled)
+{
+    MB &tr = TIER >= 3 ? tr_far : b;
+    u32 roof = d.roof_col;
+    bool thatch = dr.roof == RT_THATCH;
+    Col kb = b.c;
+    float jb = b.jitter, sn = b.snow;
+    b.jitter = 0;
+    V3 up = v3(0, 1, 0);
+    if (TIER >= 1 && (thatch || TIER >= 2)) {
+        /* the thickness of the roof at its eaves and verges */
+        float th = thatch ? 0.24f : 0.07f;
+        V3 dn = v3(0, -th, 0);
+        b.snow = 0;
+        b.hex(shade(roof, thatch ? 0.74f : 0.66f));
+        for (int i = 0; i < nmain; ++i) b.fquad(sl[i].e0 + dn, sl[i].e1 + dn, sl[i].e1, sl[i].e0);
+        if (gabled && (thatch || !dr.barge))
+            for (int i = 0; i < ns; ++i) {
+                b.fquad2(sl[i].e0 + dn, sl[i].e0, sl[i].r0, sl[i].r0 + dn);
+                b.fquad2(sl[i].e1, sl[i].e1 + dn, sl[i].r1 + dn, sl[i].r1);
+            }
+    }
+    if (gabled && dr.barge && !thatch && TIER >= 2) {
+        /* bargeboards under the verges */
+        V3 dn = v3(0, -0.2f, 0);
+        b.snow = 0;
+        b.hex(dr.trim ? dr.trim : shade(d.wall_col, 0.62f));
+        for (int i = 0; i < ns; ++i) {
+            b.fquad2(sl[i].e0 + dn, sl[i].e0, sl[i].r0, sl[i].r0 + dn);
+            b.fquad2(sl[i].e1, sl[i].e1 + dn, sl[i].r1 + dn, sl[i].r1);
+        }
+    }
+    b.snow = sn;
+    /* dormers */
+    if (TIER >= 1 && dr.ndorm > 0 && nmain > 0) {
+        u32 dw = dr.trim && (dr.mat == WM_BOARD || dr.mat == WM_SHINGLE) ? d.wall_col : dr.trim ? dr.trim : d.wall_col;
+        for (int k = 0; k < dr.ndorm; ++k) {
+            dormer(b, sl[0], dr.dorm[k], dr.dorm_w > 0 ? dr.dorm_w : 1.15f, dr.dorm_h > 0 ? dr.dorm_h : 1.2f, dr.dorm_w > 0 ? dr.dorm_w * 0.42f : 0.5f, 0.25f, dw, roof, dr.frame);
+            if (dr.dorm_back && iback > 0) dormer(b, sl[iback], -dr.dorm[k], dr.dorm_w > 0 ? dr.dorm_w : 1.15f, dr.dorm_h > 0 ? dr.dorm_h : 1.2f, dr.dorm_w > 0 ? dr.dorm_w * 0.42f : 0.5f, 0.25f, dw, roof, dr.frame);
+        }
+    }
+    if (dr.gable_w > 0 && nmain > 0)
+        dormer(b, sl[0], dr.gable_x, dr.gable_w, 0.35f, dr.gable_w * 0.46f, 0.02f, d.wall_col, roof, dr.frame);
+    b.jitter = jb;
+    b.c = kb;
+    if (TIER < 3) return;
+    /* the ridge, wherever two slopes meet along the top */
+    float ytop = -1e9f;
+    for (int i = 0; i < ns; ++i) ytop = rv_max(ytop, sl[i].r0.y);
+    u32 rc = dr.roof == RT_SLATE ? 0x5c6064 : dr.roof == RT_TILE ? shade(roof, 0.86f) : dr.roof == RT_TURF ? 0x5a4a3a : shade(roof, 0.8f);
+    V3 seen[4];
+    int nseen = 0;
+    for (int i = 0; i < ns; ++i) {
+        const Slope &q = sl[i];
+        if (q.r0.y < ytop - 0.01f || dist(q.r0, q.r1) < 0.05f) continue;
+        V3 mid = (q.r0 + q.r1) * 0.5f;
+        bool dup = false;
+        for (int k = 0; k < nseen; ++k)
+            if (dist(seen[k], mid) < 0.05f) dup = true;
+        if (dup || nseen >= 4) continue;
+        seen[nseen++] = mid;
+        tr.hex(rc);
+        tr.tube(q.r0 + up * 0.02f, q.r1 + up * 0.02f, 0.085f, 0.085f, 4);
+        if (dr.cresting) {
+            /* iron cresting: a rail and its spikes */
+            V3 al = norm(q.r1 - q.r0);
+            float L = dist(q.r0, q.r1), sp = TIER >= 4 ? 0.36f : 0.72f;
+            tr.hex(0x26262a);
+            tr.fquad2(q.r0 + up * 0.2f, q.r1 + up * 0.2f, q.r1 + up * 0.23f, q.r0 + up * 0.23f);
+            for (float x = sp * 0.5f; x < L; x += sp) {
+                V3 p = q.r0 + al * x;
+                tr.ftri(p - al * 0.05f + up * 0.08f, p + al * 0.05f + up * 0.08f, p + up * 0.42f);
+                tr.ftri(p + al * 0.05f + up * 0.08f, p - al * 0.05f + up * 0.08f, p + up * 0.42f);
+            }
+        }
+    }
+    /* the curb of a mansard, and at the finest the hips */
+    if (d.roof == RF_MANSARD) {
+        tr.hex(dr.trim ? dr.trim : shade(roof, 0.7f));
+        for (int i = 0; i < 4; ++i) tr.tube(sl[i].r0, sl[i].r1, 0.07f, 0.07f, 4);
+    }
+    if (TIER >= 4 && !gabled) {
+        tr.hex(rc);
+        for (int i = 0; i < ns; ++i)
+            if (dist(sl[i].e1, sl[i].r1) > 0.3f) tr.tube(sl[i].e1, sl[i].r1 + up * 0.02f, 0.05f, 0.05f, 4);
+    }
+    if (b.snow >= 0.5f) return;     /* under snow, no more shows */
+    /* the courses it is laid in */
+    float sp = dr.roof == RT_SLATE ? 0.32f : dr.roof == RT_TILE ? 0.3f : dr.roof == RT_SHINGLE ? 0.26f
+             : dr.roof == RT_PLAIN ? 0.45f : 0.0f;
+    if (TIER < 4) sp *= 2;
+    tr.hex(shade(roof, dr.roof == RT_TILE ? 0.84f : 0.8f));
+    for (int i = 0; i < ns; ++i) {
+        const Slope &q = sl[i];
+        V3 em = (q.e0 + q.e1) * 0.5f, rm = (q.r0 + q.r1) * 0.5f;
+        V3 al = q.e1 - q.e0, us = rm - em;
+        float L = len(us);
+        if (L < 0.3f) continue;
+        V3 nrm = norm(cross(al, us));
+        if (nrm.y < 0) nrm = nrm * -1.0f;
+        V3 lift = nrm * 0.018f;
+        if (thatch) {
+            /* the liggers that hold the thatch down by the ridge and the eaves */
+            if (TIER < 4) continue;
+            for (int k = 0; k < 2; ++k) {
+                float f0 = k ? 1.0f - 0.34f / L : 0.3f / L, f1 = f0 + 0.05f / L;
+                if (f0 < 0.02f || f1 > 0.98f) continue;
+                tr.fquad(q.e0 + (q.r0 - q.e0) * f0 + lift, q.e1 + (q.r1 - q.e1) * f0 + lift,
+                         q.e1 + (q.r1 - q.e1) * f1 + lift, q.e0 + (q.r0 - q.e0) * f1 + lift);
+            }
+            continue;
+        }
+        if (sp <= 0) continue;
+        int n = (int)(L / sp);
+        float w = 0.035f / L;
+        for (int k = 1; k < n; ++k) {
+            float f0 = (float)k / (float)n, f1 = f0 + w;
+            tr.fquad(q.e0 + (q.r0 - q.e0) * f0 + lift, q.e1 + (q.r1 - q.e1) * f0 + lift,
+                     q.e1 + (q.r1 - q.e1) * f1 + lift, q.e0 + (q.r0 - q.e0) * f1 + lift);
+        }
+    }
+}
+
+/* the timbers of a half-timbered gable: a beam under each rake, a king post
+ * and a collar */
+void gable_timber(MB &b, const Dress &dr, float L, float h, const float *pz, const float *py, int np)
+{
+    if (TIER < 1) return;
+    const float bw = 0.15f, z = 0.022f;
+    Col kc = b.c;
+    b.hex(dr.beam ? dr.beam : 0x3a2c20);
+    int mid = np / 2;
+    float ax = L * 0.5f;
+    for (int i = 0; i < mid; ++i) {
+        /* inside the rake, so that nothing breaks through the roof */
+        float x0 = pz[i], y0 = py[i], x1 = pz[i + 1], y1 = py[i + 1];
+        float dx = x1 - x0, dy = y1 - y0, l = rv_sqrt(dx * dx + dy * dy);
+        if (l < 1e-3f) continue;
+        float nx = -dy / l * bw * 0.55f, ny = dx / l * bw * 0.55f;   /* toward the middle and down */
+        if (ny > 0) { nx = -nx; ny = -ny; }
+        bar(b, ax + x0 + nx, h + y0 + ny, ax + x1 + nx, h + y1 + ny, bw, z);
+        bar(b, ax - x1 - nx, h + y1 + ny, ax - x0 - nx, h + y0 + ny, bw, z);
+    }
+    float top = py[mid];
+    b.box(ax - bw * 0.5f, h, 0, ax + bw * 0.5f, h + top - bw, z, FRONT);
+    float cy = top * 0.5f, hw = prof_half(pz, py, np, cy + bw) - bw;
+    if (hw > 0.4f) {
+        b.box(ax - hw, h + cy, 0, ax + hw, h + cy + bw, z + 0.004f, FRONT);
+        if (TIER >= 2 && hw > 1.4f) {
+            b.box(ax - hw * 0.55f, h, 0, ax - hw * 0.55f + bw, h + cy, z, FRONT);
+            b.box(ax + hw * 0.55f - bw, h, 0, ax + hw * 0.55f, h + cy, z, FRONT);
+        }
+    }
+    b.c = kc;
+}
+
+/* how steeply a roof leaves the top of its walls: what stands under the
+ * eaves has to keep below it */
+float eave_pitch(const SecDesc &d, const float *pz, const float *py, int np)
+{
+    float m = rv_min(d.w, d.d) * 0.5f;
+    switch (d.roof) {
+    case RF_HIP: case RF_PYRAMID: return d.roof_h / m;
+    case RF_MANSARD: { float rl = d.roof_h * 0.8f; return rl / rv_min(rl * 0.36f, m * 0.45f); }
+    case RF_FLAT: case RF_NONE: case RF_LEAN: return 0;
+    default: return np >= 3 && pz[0] - pz[1] > 1e-3f ? py[1] / (pz[0] - pz[1]) : 0;
+    }
+}
+
+/* Where a side has no wall (it opens into another part), its neighbours run
+ * on to the corner: without that a slot stands open beside the join. */
+void corner_fill(const SecDesc &d, int side, const M4 &m, float len, float hb, bool collide)
+{
+    if (!(side & 1)) return;
+    bool at0 = side == 1 ? d.no_wall[0] : d.no_wall[2], at1 = side == 1 ? d.no_wall[2] : d.no_wall[0];
+    float top = d.ragged > 0 ? hb * (1.0f - d.ragged * 0.5f) : hb;
+    V3 ax = m.dir(v3(1, 0, 0));
+    float wyaw = rv_atan2(ax.x, ax.z) - RV_PI * 0.5f;
+    for (int e = 0; e < 2; ++e) {
+        if (!(e ? at1 : at0)) continue;
+        float x0 = e ? len : -d.t, x1 = e ? len + d.t : 0.0f;
+        wall_box(mw, x0, x1, 0, top, d.t, true);
+        if (collide) {
+            V3 c = m.point(v3((x0 + x1) * 0.5f, 0, -d.t * 0.5f));
+            int ci = W->add_box(c, d.t * 0.5f, d.t * 0.5f + 0.05f, wyaw, c.y - 1, c.y + hb, B->area);
+            if (ci >= 0) W->col[ci].wall = true;
+        }
+    }
+}
+
+/* One band of one side of a section, dressed: its openings, then (in the
+ * side's whole width, corners and all) its frame, corners, courses and the
+ * lines of what it is built of. */
+void band_dress(const SecDesc &d, const Dress &dr, int side, float len, float hb, float y0b, const Opening *op, int nop,
+                bool upper, bool top, bool gable_over, float pitch)
+{
+    for (int k = 0; k < nop; ++k) opening_dress(mw, mwt, dr, op, nop, k, len, d.t, d.wall_col);
+    float sh = (side & 1) ? d.t : 0.0f, L = len + 2 * sh;
+    Opening so[16];
+    for (int k = 0; k < nop; ++k) { so[k] = op[k]; so[k].t += sh; }
+    mw.push(); mw.translate(-sh, 0, 0);
+    mwt.push(); mwt.translate(-sh, 0, 0);
+    if (dr.mat == WM_HALF) timber_frame(mw, dr, L, hb, so, nop);
+    wall_dress(mw, mwt, dr, d.wall_col, side, L, hb, d.t, upper, top, gable_over, pitch);
+    wall_lines(mwt, dr, d.wall_col, L, hb, y0b, so, nop);
+    mwt.pop();
+    mw.pop();
+}
 
 int build_section(const SecDesc &d)
 {
@@ -424,15 +1510,24 @@ int build_section(const SecDesc &d)
     s.t = d.t;
     s.storey = d.ragged > 0 ? 0.0f : d.storey;
     s.roofless = d.roof == RF_NONE;
-    bool gx = d.roof == RF_GABLE_X || d.roof == RF_THATCH_X;
-    bool gz = d.roof == RF_GABLE_Z || d.roof == RF_THATCH_Z;
+    bool gx = d.roof == RF_GABLE_X || d.roof == RF_THATCH_X || d.roof == RF_GAMBREL_X;
+    bool gz = d.roof == RF_GABLE_Z || d.roof == RF_THATCH_Z || d.roof == RF_GAMBREL_Z;
+    Dress dr = d.dr;
+    if ((d.roof == RF_THATCH_X || d.roof == RF_THATCH_Z) && dr.roof == RT_PLAIN) dr.roof = RT_THATCH;
+    bool dressed = d.ragged <= 0;
+    float pz[5], py[5];
+    int np = 0;
+    if (gx || gz) np = roof_prof(d.roof, (gx ? d.d : d.w) * 0.5f, d.roof_h, pz, py);
+    float pitch = eave_pitch(d, pz, py, np);
     for (int i = 0; i < 4; ++i) {
         float len;
         M4 m = side_matrix(s, i, d.t, &len);
         start(mw, m);
+        start(mwt, m);
         if (d.no_wall[i]) {
             mw.finish(&s.wall[i]);
-            if (s.storey > 0) { start(mw, m); mw.finish(&s.wall_up[i]); }
+            mwt.finish(&s.trim[i]);
+            if (s.storey > 0) { start(mw, m); mw.finish(&s.wall_up[i]); start(mwt, m); mwt.finish(&s.trim_up[i]); }
             continue;
         }
         mw.hex(d.wall_col);
@@ -440,6 +1535,8 @@ int build_section(const SecDesc &d)
          * the strips beside doors and windows */
         mw.jitter = 0.0f;
         mw.jseed = (u32)(BI * 17 + si * 5 + i);
+        FRAME_COL = dr.frame;
+        SILL_COL = dr.trim;
         float xb[34];
         int nxb = 0;
         xb[nxb++] = 0;
@@ -450,6 +1547,27 @@ int build_section(const SecDesc &d)
         }
         XB = xb;
         NXB = sort_breaks(xb, nxb, 0, len);
+        bool gable_over = dressed && ((gx && (i & 1)) || (gz && !(i & 1)));
+        /* the plinth along its foot, broken at the doors */
+        {
+            float sp[14];
+            int n = solid_spans(d.op[i], d.nop[i], 0, len, 0.0f, 0.2f, sp, 7);
+            mo.push();
+            mo.m = m;
+            mo.hex(0x6a675f);
+            float prev = 0;
+            for (int k = 0; k <= n; ++k) {
+                float x0 = k < n ? sp[k * 2] : len, x1 = k < n ? sp[k * 2 + 1] : len;
+                /* under a doorway it stops at the threshold */
+                if (x0 > prev + 0.01f) mo.box(prev, -1.2f, 0, x0, 0.03f, 0.12f, 8 + 32);
+                prev = x1;
+                if (k == n) break;
+                if (x0 < 0.01f) x0 = (i & 1) ? -d.t : -0.12f;
+                if (x1 > len - 0.01f) x1 = (i & 1) ? len + d.t : len + 0.12f;
+                mo.box(x0, -1.2f, 0, x1, 0.25f, 0.12f, 1 + 2 + 8 + 32);
+            }
+            mo.pop();
+        }
         /* with an upper storey, the wall in two bands, each with the
          * openings (or the parts of them) that fall in it */
         Opening up[16];
@@ -459,19 +1577,30 @@ int build_section(const SecDesc &d)
             int nlo = 0;
             for (int k = 0; k < d.nop[i]; ++k) {
                 const Opening &q = d.op[i][k];
-                if (q.y0 < s.storey - 0.01f) { lo[nlo] = q; lo[nlo].y1 = rv_min(q.y1, s.storey); ++nlo; }
+                bool cut = q.y0 < s.storey - 0.01f && q.y1 > s.storey + 0.01f;
+                if (q.y0 < s.storey - 0.01f) {
+                    lo[nlo] = q;
+                    lo[nlo].y1 = rv_min(q.y1, s.storey);
+                    if (cut) { lo[nlo].head = HD_FLAT; lo[nlo].bare = true; }
+                    ++nlo;
+                }
                 if (q.y1 > s.storey + 0.01f) {
                     up[nup] = q;
                     up[nup].y0 = rv_max(q.y0, s.storey) - s.storey;
                     up[nup].y1 = q.y1 - s.storey;
+                    if (cut) up[nup].bare = true;
                     ++nup;
                 }
             }
             WALL_COVERED = true;
             wall_run(mw, m, len, s.storey, d.t, lo, nlo, 0, true, B->area);
+            corner_fill(d, i, m, len, s.storey, true);
             WALL_COVERED = false;
+            if (dressed) band_dress(d, dr, i, len, s.storey, 0, lo, nlo, false, false, false, pitch);
         } else {
             wall_run(mw, m, len, d.h, d.t, d.op[i], d.nop[i], d.ragged, true, B->area);
+            corner_fill(d, i, m, len, d.h, true);
+            if (dressed) band_dress(d, dr, i, len, d.h, 0, d.op[i], d.nop[i], false, true, gable_over, pitch);
         }
         for (int k = 0; k < d.nop[i] && d.ragged <= 0; ++k) {
             const Opening &q = d.op[i][k];
@@ -493,43 +1622,70 @@ int build_section(const SecDesc &d)
         if (s.storey > 0) {
             /* the upper band, standing on the lower */
             mw.finish(&s.wall[i]);
+            mwt.finish(&s.trim[i]);
             M4 m2 = m * M4::translate(0, s.storey, 0);
             start(mw, m2);
+            start(mwt, m2);
             mw.hex(d.wall_col);
             mw.jitter = 0.0f;
             GLASS = &mgu;
             wall_run(mw, m2, len, d.h - s.storey, d.t, up, nup, 0, true, B->area);
+            corner_fill(d, i, m2, len, d.h - s.storey, true);
             GLASS = &mg;
             gh = d.h - s.storey;
+            if (dressed) band_dress(d, dr, i, len, gh, s.storey, up, nup, true, true, gable_over, pitch);
         }
-        if (d.ragged <= 0) {
-            if ((gx && (i == 1 || i == 3)) || (gz && (i == 0 || i == 2))) {
-                /* the gable end spans the full side: widen it over the corners */
-                mw.push();
-                if (i & 1) mw.translate(-d.t, 0, 0);
-                gable_end(mw, (i & 1) ? len + 2 * d.t : len, gh, d.roof_h, d.t, (i & 1) ? d.t : 0.0f);
-                mw.pop();
-            }
+        if (gable_over) {
+            /* the gable end spans the full side: widen it over the corners */
+            float sh = (i & 1) ? d.t : 0.0f, L = len + 2 * sh;
+            mw.push(); mw.translate(-sh, 0, 0);
+            mwt.push(); mwt.translate(-sh, 0, 0);
+            mw.hex(d.wall_col);
+            gable_end(mw, L, gh, d.t, sh, pz, py, np);
+            if (dr.crow) crow_steps(mw, L, gh, d.roof_h, d.t);
+            if (dr.mat == WM_HALF) gable_timber(mw, dr, L, gh, pz, py, np);
+            gable_lines(mwt, dr, d.wall_col, L, gh, pz, py, np);
+            mwt.pop();
+            mw.pop();
         }
         mw.finish(s.storey > 0 ? &s.wall_up[i] : &s.wall[i]);
+        mwt.finish(s.storey > 0 ? &s.trim_up[i] : &s.trim[i]);
         XB = 0;
         NXB = 0;
+        FRAME_COL = SILL_COL = 0;
     }
     /* roof */
     M4 sm = BM * M4::translate(d.cx, 0, d.cz) * M4::rot_y(d.yaw);
     start(mw, sm);
+    start(mrt, sm);
     /* snow on the roof, or a light rime of frost */
     mw.snow = B->area != AREA_ISLAND ? 0.0f : g_snow >= 0.5f ? g_snow : g_snow * 0.6f;
+    mrt.snow = mw.snow;
     mw.hex(d.roof_col);
     mw.jitter = 0.05f;
     mw.jseed = (u32)(BI * 31 + si);
     mw.translate(0, d.h, 0);
-    float over = (d.roof == RF_THATCH_X || d.roof == RF_THATCH_Z) ? 0.55f : 0.35f;
+    mrt.translate(0, d.h, 0);
+    float over = dr.roof == RT_THATCH ? 0.55f : 0.35f, verge = dr.crow ? -d.t * 0.5f : dr.roof == RT_THATCH ? 0.4f : 0.3f;
+    Slope sl[10];
+    int ns = 0, nmain = 0, iback = -1;
+    bool gabled = false;
     switch (d.roof) {
-    case RF_GABLE_X: case RF_THATCH_X: mw.gable(d.w, d.d, d.roof_h, over); break;
-    case RF_GABLE_Z: case RF_THATCH_Z: mw.rotate_y(RV_PI * 0.5f); mw.gable(d.d, d.w, d.roof_h, over); break;
-    case RF_HIP: mw.hip(d.w, d.d, d.roof_h, over); break;
-    case RF_PYRAMID: mw.translate(0, -0.05f, 0); mw.pyramid(d.w + 0.6f, d.d + 0.6f, d.roof_h); break;
+    case RF_GABLE_X: case RF_THATCH_X: case RF_GAMBREL_X:
+        /* where an end has no wall of its own the roof runs on into
+         * whatever it stands against, stepped gable or no */
+        ns = profile_slopes(d.w, over, d.no_wall[3] ? rv_max(verge, 0.05f) : verge, d.no_wall[1] ? rv_max(verge, 0.05f) : verge, pz, py, np, sl);
+        nmain = ns; iback = ns - 1; gabled = true;
+        break;
+    case RF_GABLE_Z: case RF_THATCH_Z: case RF_GAMBREL_Z:
+        mw.rotate_y(RV_PI * 0.5f);
+        mrt.rotate_y(RV_PI * 0.5f);
+        ns = profile_slopes(d.d, over, d.no_wall[0] ? rv_max(verge, 0.05f) : verge, d.no_wall[2] ? rv_max(verge, 0.05f) : verge, pz, py, np, sl);
+        nmain = ns; iback = ns - 1; gabled = true;
+        break;
+    case RF_HIP: ns = hip_slopes(d.w, d.d, d.roof_h, over, 0, sl); nmain = 4; iback = 2; break;
+    case RF_PYRAMID: ns = pyr_slopes(d.w, d.d, d.roof_h, 0.3f, sl); nmain = 4; iback = 2; break;
+    case RF_MANSARD: ns = mansard_slopes(d.w, d.d, d.roof_h, 0.22f, sl); nmain = 4; iback = 2; break;
     case RF_FLAT:
         mw.box(-d.w / 2, -0.1f, -d.d / 2, d.w / 2, 0.1f, d.d / 2, 8 + 1 + 2 + 16 + 32);
         mw.hex(d.wall_col);
@@ -547,6 +1703,10 @@ int build_section(const SecDesc &d)
     }
     default: break;
     }
+    if (ns > 0) {
+        slope_faces(mw, sl, ns);
+        roof_dress(mw, mrt, d, dr, sl, ns, nmain, iback, gabled);
+    }
     if (d.roof == RF_LEAN) {
         /* fill the sides under a lean-to into the roof group */
         mw.hex(d.wall_col);
@@ -557,6 +1717,7 @@ int build_section(const SecDesc &d)
         mw.fquad(v3(-d.w / 2, 0, -d.d / 2), v3(d.w / 2, 0, -d.d / 2), v3(d.w / 2, d.roof_h, -d.d / 2), v3(-d.w / 2, d.roof_h, -d.d / 2));
     }
     mw.finish(&s.roof);
+    mrt.finish(&s.roof_trim);
     /* floor */
     if (!d.no_floor) {
         mi.push();
@@ -567,22 +1728,6 @@ int build_section(const SecDesc &d)
         mi.jitter = 0;
         mi.pop();
     }
-    /* foundation plinth outside, hiding where the ground meets the wall */
-    mo.push();
-    mo.m = sm;
-    mo.hex(0x6a675f);
-    {
-        /* its sides, and a ledge round the walls: never a lid over the
-         * floor inside, which would hide it */
-        float x0 = -d.w / 2 - 0.12f, x1 = d.w / 2 + 0.12f, z0 = -d.d / 2 - 0.12f, z1 = d.d / 2 + 0.12f, y1 = 0.25f;
-        mo.box(x0, -1.2f, z0, x1, y1, z1, 1 + 2 + 16 + 32);
-        float ix0 = -d.w / 2, ix1 = d.w / 2, iz0 = -d.d / 2, iz1 = d.d / 2;
-        mo.fquad(v3(x0, y1, z1), v3(x1, y1, z1), v3(ix1, y1, iz1), v3(ix0, y1, iz1));
-        mo.fquad(v3(x1, y1, z0), v3(x0, y1, z0), v3(ix0, y1, iz0), v3(ix1, y1, iz0));
-        mo.fquad(v3(x1, y1, z1), v3(x1, y1, z0), v3(ix1, y1, iz0), v3(ix1, y1, iz1));
-        mo.fquad(v3(x0, y1, z0), v3(x0, y1, z1), v3(ix0, y1, iz1), v3(ix0, y1, iz0));
-    }
-    mo.pop();
     V3 fc = wpt(d.cx, 0, d.cz);
     W->add_floor(v3(fc.x, B->floor_y + 0.05f, fc.z), d.w * 0.5f - d.t, d.d * 0.5f - d.t, BYAW + d.yaw, B->area, BI, si);
     return si;
@@ -602,6 +1747,7 @@ void screen(V3 a, V3 b, float th, float h, int level, float gap_t, float gap_w, 
     M4 m = BM * M4::translate(a.x, base, a.z) * M4::rot_y(yl) * M4::translate(0, 0, th * 0.5f);
     Opening op[1];
     int nop = 0;
+    rv_memset(op, 0, sizeof op);
     if (gap_w > 0) {
         op[0].t = gap_t; op[0].w = gap_w; op[0].y0 = 0; op[0].y1 = gap_h; op[0].kind = OP_DOOR; op[0].glass = 0;
         nop = 1;
@@ -1101,27 +2247,136 @@ void chimney(MB &b, float x, float z, float h, u32 c)
     b.jitter = 0.05f;
     b.box(x - 0.45f, 0, z - 0.35f, x + 0.45f, h, z + 0.35f);
     b.jitter = 0;
+    if (TIER >= 2) {
+        /* an oversailing course at its head */
+        b.hex(shade(c, 0.86f));
+        b.box(x - 0.52f, h - 0.22f, z - 0.42f, x + 0.52f, h - 0.04f, z + 0.42f);
+    }
     b.hex(0x5a3a30);
-    b.box(x - 0.15f, h, z - 0.1f, x + 0.15f, h + 0.4f, z + 0.1f);
+    if (TIER >= 3) {
+        for (int k = 0; k < 2; ++k) {
+            b.push();
+            b.translate(x + (k ? 0.2f : -0.2f), h, z);
+            b.cyl(0.1f, 0.075f, 0.42f, b.segs(6), 2, false);
+            b.pop();
+        }
+    } else {
+        b.box(x - 0.15f, h, z - 0.1f, x + 0.15f, h + 0.4f, z + 0.1f);
+    }
 }
 
-/* a square tower with battlements or a spire, standing at x, z */
-void tower(MB &b, float x, float z, float w, float h, u32 c, int top, u32 roof)
+/* both faces of a triangle */
+void tri2(MB &b, V3 p0, V3 p1, V3 p2)
 {
+    b.ftri(p0, p1, p2);
+    b.ftri(p2, p1, p0);
+}
+
+/* A square church tower standing at x, z. `top`: 0 battlements, 1 a spire,
+ * 2 a low cap, 3 a boarded belfry stage under a slender spire. The body,
+ * the stage and the spire stand at every level; the courses, lancets,
+ * louvres, pinnacles and the clock come with the finer ones. */
+void tower(MB &b, float x, float z, float w, float h, u32 c, int top, u32 roof, u32 trim)
+{
+    bool board = top == 3;
+    float hw = w * 0.5f;
+    u32 tc = trim ? trim : shade(c, 1.13f);
     b.push();
     b.translate(x, 0, z);
     b.hex(c);
-    b.jitter = 0.06f;
-    b.box(-w / 2, -1.0f, -w / 2, w / 2, h, w / 2);
-    /* belfry openings */
-    b.hex(0x18161a);
+    b.jitter = board ? 0.0f : 0.06f;
+    b.box(-hw, -1.0f, -hw, hw, h, hw);
+    b.jitter = 0;
+    if (TIER >= 2) {
+        b.hex(tc);
+        if (board) {
+            /* corner boards, a water table and a belt */
+            for (int i = 0; i < 4; ++i) {
+                float cx = ((i & 1) ? 1.0f : -1.0f) * (hw - 0.07f), cz = ((i & 2) ? 1.0f : -1.0f) * (hw - 0.07f);
+                b.box(cx - 0.1f, 0.3f, cz - 0.1f, cx + 0.1f, h, cz + 0.1f, 1 + 2 + 16 + 32);
+            }
+            b.box(-hw - 0.05f, -0.2f, -hw - 0.05f, hw + 0.05f, 0.3f, hw + 0.05f, 1 + 2 + 8 + 16 + 32);
+            b.box(-hw - 0.04f, h * 0.52f, -hw - 0.04f, hw + 0.04f, h * 0.52f + 0.12f, hw + 0.04f);
+        } else {
+            /* a plinth and two string courses */
+            b.box(-hw - 0.1f, -0.4f, -hw - 0.1f, hw + 0.1f, 0.55f, hw + 0.1f, 1 + 2 + 8 + 16 + 32);
+            b.box(-hw - 0.06f, h * 0.42f, -hw - 0.06f, hw + 0.06f, h * 0.42f + 0.14f, hw + 0.06f);
+            b.box(-hw - 0.06f, h - 3.9f, -hw - 0.06f, hw + 0.06f, h - 3.76f, hw + 0.06f);
+        }
+    }
+    /* the belfry: where the bells sound from */
+    float by0 = board ? h + 0.55f : h - 3.3f, by1 = board ? h + 1.6f : h - 1.9f;
+    float sw = board ? hw * 0.8f : hw;          /* half the width of the stage they open in */
+    float sh = 2.7f;                            /* a boarded stage's height */
+    if (board) {
+        b.hex(tc);
+        b.box(-hw - 0.14f, h, -hw - 0.14f, hw + 0.14f, h + 0.2f, hw + 0.14f);
+        b.hex(c);
+        b.box(-sw, h + 0.2f, -sw, sw, h + sh, sw, 1 + 2 + 16 + 32);
+        b.hex(tc);
+        b.box(-sw - 0.12f, h + sh, -sw - 0.12f, sw + 0.12f, h + sh + 0.18f, sw + 0.12f);
+    }
     for (int i = 0; i < 4; ++i) {
         b.push();
         b.rotate_y(RV_PI * 0.5f * i);
-        b.box(-0.35f, h - 3.2f, w / 2, 0.35f, h - 1.4f, w / 2 + 0.02f, 32);
+        float zf = sw + 0.02f;
+        b.hex(0x18161a);
+        if (TIER < 1) {
+            b.box(-0.35f, by0, sw, 0.35f, by1 + 0.4f, zf, 32);
+        } else if (board) {
+            /* one round-headed opening */
+            float r = 0.42f;
+            b.box(-r, by0, sw, r, by1, zf, 32);
+            int n = TIER >= 3 ? 6 : 3;
+            for (int k = 0; k < n; ++k) {
+                float a0 = RV_PI * k / n, a1 = RV_PI * (k + 1) / n;
+                b.ftri(v3(0, by1, zf), v3(rv_cos(a0) * r, by1 + rv_sin(a0) * r, zf), v3(rv_cos(a1) * r, by1 + rv_sin(a1) * r, zf));
+            }
+        } else {
+            /* a pair of lancets */
+            for (int k = -1; k <= 1; k += 2) {
+                float cx = k * 0.36f;
+                b.box(cx - 0.22f, by0, sw, cx + 0.22f, by1, zf, 32);
+                b.ftri(v3(cx - 0.22f, by1, zf), v3(cx + 0.22f, by1, zf), v3(cx, by1 + 0.45f, zf));
+            }
+            /* and slits lighting the stair below */
+            if (i != 1) {
+                b.box(-0.07f, h * 0.22f, sw, 0.07f, h * 0.22f + 0.9f, zf, 32);
+                b.box(-0.07f, h * 0.6f, sw, 0.07f, h * 0.6f + 0.9f, zf, 32);
+            }
+        }
+        if (TIER >= 3) {
+            /* louvres across the openings */
+            mot.push();
+            mot.m = b.m;
+            mot.hex(board ? shade(c, 0.82f) : 0x4a4640);
+            float lw = board ? 0.42f : 0.58f;
+            for (int k = 0; k < 5; ++k) {
+                float y = by0 + 0.1f + (by1 - by0 - 0.1f) * k / 5.0f;
+                mot.fquad(v3(-lw, y, zf + 0.05f), v3(lw, y, zf + 0.05f), v3(lw, y + 0.13f, zf + 0.005f), v3(-lw, y + 0.13f, zf + 0.005f));
+            }
+            if (i == 0 && top != 2) {
+                /* the clock, on the face that looks down the path */
+                float cy = board ? h * 0.76f : h - 5.0f, cr = rv_min(0.62f, hw * 0.34f);
+                mot.hex(0xd8d2bc);
+                for (int k = 0; k < 12; ++k) {
+                    float a0 = RV_TAU * k / 12.0f, a1 = RV_TAU * (k + 1) / 12.0f;
+                    mot.ftri(v3(0, cy, sw + 0.05f), v3(rv_cos(a0) * cr, cy + rv_sin(a0) * cr, sw + 0.05f), v3(rv_cos(a1) * cr, cy + rv_sin(a1) * cr, sw + 0.05f));
+                }
+                mot.hex(0x1e1c1a);
+                for (int k = 0; k < 4; ++k) {
+                    float an = RV_PI * 0.5f * k, cs = rv_cos(an), sn = rv_sin(an);
+                    mot.box(cs * cr * 0.82f - 0.03f, cy + sn * cr * 0.82f - 0.03f, sw + 0.05f, cs * cr * 0.82f + 0.03f, cy + sn * cr * 0.82f + 0.03f, sw + 0.06f, 32);
+                }
+                mot.box(-0.02f, cy, sw + 0.05f, 0.02f, cy + cr * 0.72f, sw + 0.065f, 32);
+                mot.box(0.0f, cy - 0.02f, sw + 0.05f, cr * 0.5f, cy + 0.02f, sw + 0.065f, 32);
+            }
+            mot.pop();
+        }
         b.pop();
     }
     b.hex(c);
+    float th = 0;
     if (top == 0) {
         /* battlements */
         for (int i = 0; i < 4; ++i) {
@@ -1134,23 +2389,89 @@ void tower(MB &b, float x, float z, float w, float h, u32 c, int top, u32 roof)
             b.pop();
         }
         b.box(-w / 2, h, -w / 2, w / 2, h + 0.25f, w / 2, 8);
+        if (TIER >= 2) {
+            /* a pinnacle at each corner */
+            b.hex(tc);
+            for (int i = 0; i < 4; ++i) {
+                float cx = ((i & 1) ? 1.0f : -1.0f) * (hw - 0.2f), cz = ((i & 2) ? 1.0f : -1.0f) * (hw - 0.2f);
+                b.box(cx - 0.2f, h, cz - 0.2f, cx + 0.2f, h + 1.0f, cz + 0.2f, 1 + 2 + 16 + 32);
+                b.push();
+                b.translate(cx, h + 1.0f, cz);
+                b.pyramid(0.5f, 0.5f, 0.9f);
+                b.pop();
+            }
+        }
     } else {
+        float y = board ? h + sh + 0.18f : h;
+        float bw = board ? sw : hw;
         b.hex(roof);
-        b.translate(0, h, 0);
-        b.box(-w / 2 - 0.15f, 0, -w / 2 - 0.15f, w / 2 + 0.15f, 0.3f, w / 2 + 0.15f);
-        b.translate(0, 0.3f, 0);
-        if (top == 1) b.pyramid(w * 0.9f, w * 0.9f, w * 2.4f);
-        else b.pyramid(w + 0.3f, w + 0.3f, w * 0.6f);
+        b.push();
+        b.translate(0, y, 0);
+        if (!board) {
+            b.box(-bw - 0.15f, 0, -bw - 0.15f, bw + 0.15f, 0.3f, bw + 0.15f);
+            b.translate(0, 0.3f, 0);
+            y += 0.3f;
+        }
+        if (top == 2) {
+            th = w * 0.6f;
+            b.pyramid(w + 0.3f, w + 0.3f, th);
+        } else if (TIER < 1) {
+            th = board ? w * 2.0f : w * 2.4f;
+            b.pyramid(bw * 1.8f, bw * 1.8f, th);
+        } else {
+            /* eight-sided, its flats to the tower's faces, with a broach
+             * at each corner where the square meets it */
+            th = board ? w * 2.0f : w * 2.4f;
+            float ap = bw * (board ? 0.92f : 0.96f), rr = ap / 0.92388f;
+            b.push();
+            b.rotate_y(RV_PI * 0.125f);
+            b.cyl(rr, 0.0f, th, 8, 0, false);
+            b.pop();
+            float bh = th * 0.24f, q = ap * 0.41421f;
+            for (int i = 0; i < 4; ++i) {
+                float sx = (i & 1) ? 1.0f : -1.0f, sz = (i & 2) ? 1.0f : -1.0f;
+                float rd = rr * (1.0f - bh / th) * 0.7071f;
+                V3 cn = v3(sx * ap, 0, sz * ap), v1 = v3(sx * ap, 0, sz * q), v2 = v3(sx * q, 0, sz * ap), apx = v3(sx * rd, bh, sz * rd);
+                tri2(b, cn, v1, apx);
+                tri2(b, cn, apx, v2);
+            }
+        }
+        b.pop();
         /* a weathercock or cross */
         b.hex(0x2a2a2a);
-        float th = top == 1 ? w * 2.4f : w * 0.6f;
-        b.box(-0.03f, th, -0.03f, 0.03f, th + 0.9f, 0.03f);
-        b.box(-0.25f, th + 0.55f, -0.03f, 0.25f, th + 0.61f, 0.03f);
+        b.box(-0.03f, y + th - 0.1f, -0.03f, 0.03f, y + th + 0.9f, 0.03f);
+        b.box(-0.25f, y + th + 0.55f, -0.03f, 0.25f, y + th + 0.61f, 0.03f);
     }
     b.jitter = 0;
     b.pop();
     V3 c0 = wpt(x, 0, z);
     W->add_box(c0, w * 0.5f, w * 0.5f, BYAW, c0.y - 1, c0.y + h, AREA_ISLAND);
+}
+
+/* A stepped buttress against a wall, in the wall's own space: at x along
+ * it, standing out from its face (z = 0), `h` high. */
+void buttress(MB &b, const M4 &m, float x, float h, float out, u32 c)
+{
+    float hw = 0.3f, h1 = h * 0.5f, h2 = h * 0.86f, o2 = out * 0.55f;
+    b.push();
+    b.m = m;
+    b.hex(c);
+    b.jitter = 0.04f;
+    b.box(x - hw, -1.0f, 0, x + hw, h1, out, 1 + 2 + 32);
+    b.box(x - hw, h1, 0, x + hw, h2, o2, 1 + 2 + 32);
+    b.jitter = 0;
+    b.hex(shade(c, 1.1f));
+    /* the weathered set-offs */
+    float s1 = h1 + (out - o2) * 0.9f, s2 = h2 + o2 * 0.9f;
+    b.fquad(v3(x - hw, h1, out), v3(x + hw, h1, out), v3(x + hw, s1, o2), v3(x - hw, s1, o2));
+    b.ftri(v3(x - hw, h1, out), v3(x - hw, s1, o2), v3(x - hw, h1, o2));
+    b.ftri(v3(x + hw, h1, out), v3(x + hw, h1, o2), v3(x + hw, s1, o2));
+    b.fquad(v3(x - hw, h2, o2), v3(x + hw, h2, o2), v3(x + hw, s2, 0), v3(x - hw, s2, 0));
+    b.ftri(v3(x - hw, h2, o2), v3(x - hw, s2, 0), v3(x - hw, h2, 0));
+    b.ftri(v3(x + hw, h2, o2), v3(x + hw, h2, 0), v3(x + hw, s2, 0));
+    b.pop();
+    V3 cw = m.point(v3(x, 0, out * 0.5f)), ax = m.dir(v3(1, 0, 0));
+    W->add_box(cw, hw, out * 0.5f, rv_atan2(ax.x, ax.z) - RV_PI * 0.5f, cw.y - 1, cw.y + h1, AREA_ISLAND);
 }
 
 /* a round tower */
@@ -1219,10 +2540,583 @@ void crypt_stairs(float x, float z, float yaw)
     }
 }
 
-u32 house_wall()
+/* ---- how each region builds ---- */
+
+const u32 CLAPBOARD[] = {0xe4e0d4, 0xd8d3c2, 0xc8b88a, 0x93a0a6, 0x9c6a58, 0xb9c2b2, 0xe4e0d4};
+const u32 SHINGLE_GREY[] = {0x8c877b, 0x7f7c72, 0x979181};
+const u32 FALU[] = {0x8a3026, 0x7e2b23, 0xc7a14c, 0xe2ddce, 0x94352b};
+const u32 LIMESTONE[] = {0xcfc6ae, 0xd6ceb8, 0xc4b99e};
+const u32 GRANITE[] = {0x8e8a84, 0x99948c, 0x837f7a};
+const u32 HARL[] = {0xd9d6cc, 0xcfccc0, 0xe2dfd6};
+const u32 CREAM[] = {0xd9d0b8, 0xe0d8c2, 0xd2c8ae};
+const u32 TARRED[] = {0x2e2a26, 0x38322c, 0x26241f};
+const u32 SHUT_EU[] = {0x5f7f8f, 0x6a8a74, 0x8a3a34, 0x4f6a8a, 0x7a8a6a, 0x2f4a3a};
+const u32 SHUT_AM[] = {0x2a3a2c, 0x1e2a36, 0x22201e, 0x5a2a26};
+const u32 WOOD_ROOF[] = {0x5a5248, 0x666050, 0x4e4a42};
+const u32 TURF[] = {0x4f5a34, 0x56623a, 0x465230};
+const u32 PAINTED[] = {0x7a8f8a, 0xa7684f, 0x6f7f5a, 0xc9b07a, 0x8a7a9a, 0xb7a58a};
+const u32 WHITE_PAINT = 0xe2ded2;
+
+enum { RL_HUMBLE, RL_HOUSE, RL_GRAND, RL_CHURCH, RL_WORK };
+
+void roof_of(SecDesc &s, int kind, u32 colour) { s.dr.roof = (u8)kind; s.roof_col = colour; }
+
+/* The walls, roof and dressings of a section, in the manner of the island:
+ * what a cottage, a house, a great house, a church or a shed is built of
+ * there. The builder sets the shape first, and may overrule any of it. */
+void style_section(SecDesc &s, int role)
 {
-    int k = R->below(4);
-    return k == 0 ? PICK(WHITEWASH) : k == 1 ? PICK(STONE_GREY) : k == 2 ? PICK(STONE_WARM) : PICK(WHITEWASH);
+    Dress &dr = s.dr;
+    int k = R->below(100);
+    bool gabled = s.roof == RF_GABLE_X || s.roof == RF_GABLE_Z || s.roof == RF_THATCH_X || s.roof == RF_THATCH_Z;
+    if (s.roof == RF_THATCH_X) s.roof = RF_GABLE_X;
+    if (s.roof == RF_THATCH_Z) s.roof = RF_GABLE_Z;
+    switch (ST.manner) {
+    default:
+    case BM_BRITISH:
+        switch (role) {
+        case RL_HUMBLE:
+            if (k < 40) { dr.mat = WM_PLASTER; s.wall_col = PICK(WHITEWASH); }
+            else { dr.mat = WM_RUBBLE; s.wall_col = k < 72 ? PICK(STONE_GREY) : PICK(STONE_WARM); dr.trim = shade(s.wall_col, 1.14f); }
+            if (R->chance(0.5f)) roof_of(s, RT_THATCH, PICK(THATCH)); else roof_of(s, RT_SLATE, PICK(SLATE));
+            dr.win = WS_CASEMENT;
+            break;
+        case RL_HOUSE:
+            if (k < 34) { dr.mat = WM_PLASTER; s.wall_col = PICK(WHITEWASH); dr.win = WS_SASH; dr.hood = DH_CASE; dr.trim = 0; }
+            else if (k < 68) { dr.mat = k < 50 ? WM_ASHLAR : WM_RUBBLE; s.wall_col = PICK(STONE_WARM); dr.trim = shade(s.wall_col, 1.13f); dr.win = WS_SASH; dr.hood = DH_HOOD; dr.quoins = k < 50; }
+            else { dr.mat = WM_HALF; s.wall_col = PICK(WHITEWASH); dr.beam = 0x3a2c20; dr.win = WS_CASEMENT; dr.barge = true; dr.frame = 0x3a2c20; }
+            if (R->chance(0.4f)) roof_of(s, RT_TILE, PICK(TILE_RED)); else roof_of(s, RT_SLATE, PICK(SLATE));
+            break;
+        case RL_GRAND:
+            if (k < 55) { dr.mat = WM_ASHLAR; s.wall_col = k < 30 ? PICK(STONE_WARM) : PICK(LIMESTONE); dr.trim = shade(s.wall_col, 1.1f); }
+            else { dr.mat = WM_BRICK; s.wall_col = PICK(BRICK); dr.trim = 0xd8d0bc; }
+            dr.quoins = dr.cornice = dr.string = true;
+            dr.win = WS_SASH;
+            dr.hood = DH_PEDIMENT;
+            roof_of(s, RT_SLATE, PICK(SLATE));
+            break;
+        case RL_CHURCH:
+            dr.mat = k < 60 ? WM_RUBBLE : WM_ASHLAR;
+            s.wall_col = R->chance(0.6f) ? PICK(STONE_GREY) : PICK(STONE_WARM);
+            dr.trim = shade(s.wall_col, 1.16f);
+            dr.win = WS_LANCET;
+            roof_of(s, RT_SLATE, PICK(SLATE));
+            break;
+        default:
+            if (k < 60) { dr.mat = WM_PLANK; s.wall_col = PICK(TIMBER); dr.barge = true; }
+            else { dr.mat = WM_RUBBLE; s.wall_col = PICK(STONE_GREY); }
+            roof_of(s, RT_SLATE, PICK(SLATE));
+            break;
+        }
+        break;
+    case BM_CELTIC:
+        switch (role) {
+        case RL_HUMBLE: {
+            if (k < 60) { dr.mat = WM_RUBBLE; s.wall_col = PICK(STONE_GREY); }
+            else { dr.mat = WM_PLASTER; s.wall_col = PICK(HARL); }
+            int r = R->below(100);
+            if (r < 45) roof_of(s, RT_THATCH, PICK(THATCH)); else if (r < 65) roof_of(s, RT_TURF, PICK(TURF)); else roof_of(s, RT_SLATE, PICK(SLATE));
+            dr.win = WS_CASEMENT;
+            break;
+        }
+        case RL_HOUSE:
+            if (k < 55) { dr.mat = WM_PLASTER; s.wall_col = PICK(HARL); dr.trim = 0x8a8780; }
+            else { dr.mat = WM_RUBBLE; s.wall_col = PICK(STONE_GREY); dr.trim = shade(s.wall_col, 1.15f); }
+            dr.win = WS_SASH;
+            dr.hood = DH_CASE;
+            dr.crow = gabled && R->chance(0.35f);
+            roof_of(s, RT_SLATE, PICK(SLATE));
+            break;
+        case RL_GRAND:
+            if (k < 50) { dr.mat = WM_RUBBLE; s.wall_col = PICK(STONE_GREY); dr.trim = shade(s.wall_col, 1.16f); }
+            else { dr.mat = WM_PLASTER; s.wall_col = PICK(HARL); dr.trim = 0x8a8780; }
+            dr.quoins = true;
+            dr.crow = gabled;
+            dr.win = WS_SASH;
+            dr.hood = DH_CASE;
+            roof_of(s, RT_SLATE, PICK(SLATE));
+            break;
+        case RL_CHURCH:
+            dr.mat = WM_RUBBLE;
+            s.wall_col = PICK(STONE_GREY);
+            dr.trim = shade(s.wall_col, 1.14f);
+            dr.win = WS_LANCET;
+            roof_of(s, RT_SLATE, PICK(SLATE));
+            break;
+        default:
+            if (k < 55) { dr.mat = WM_RUBBLE; s.wall_col = PICK(STONE_GREY); }
+            else { dr.mat = WM_PLANK; s.wall_col = PICK(TARRED); }
+            if (R->chance(0.3f)) roof_of(s, RT_TURF, PICK(TURF)); else roof_of(s, RT_SLATE, PICK(SLATE));
+            break;
+        }
+        break;
+    case BM_FRENCH:
+        switch (role) {
+        case RL_HUMBLE:
+            if (k < 50) { dr.mat = WM_RUBBLE; s.wall_col = PICK(GRANITE); dr.trim = shade(s.wall_col, 1.13f); roof_of(s, RT_SLATE, PICK(SLATE)); }
+            else { dr.mat = WM_HALF; s.wall_col = PICK(CREAM); dr.beam = 0x4a3626; dr.barge = true; roof_of(s, RT_THATCH, PICK(THATCH)); }
+            dr.win = WS_CASEMENT;
+            dr.shutter = PICK(SHUT_EU);
+            break;
+        case RL_HOUSE:
+            if (k < 40) { dr.mat = WM_PLASTER; s.wall_col = PICK(CREAM); dr.trim = shade(s.wall_col, 0.86f); }
+            else if (k < 70) { dr.mat = WM_ASHLAR; s.wall_col = PICK(LIMESTONE); dr.trim = shade(s.wall_col, 1.08f); dr.quoins = true; }
+            else { dr.mat = WM_HALF; s.wall_col = PICK(CREAM); dr.beam = 0x4a3626; dr.barge = true; }
+            dr.win = WS_CASEMENT;
+            dr.shutter = PICK(SHUT_EU);
+            dr.hood = DH_CASE;
+            if (R->chance(0.35f)) roof_of(s, RT_TILE, PICK(TILE_RED)); else roof_of(s, RT_SLATE, PICK(SLATE));
+            break;
+        case RL_GRAND:
+            dr.mat = WM_ASHLAR;
+            s.wall_col = PICK(LIMESTONE);
+            dr.trim = shade(s.wall_col, 1.07f);
+            dr.quoins = dr.cornice = dr.string = true;
+            dr.win = WS_CASEMENT;
+            dr.hood = DH_PEDIMENT;
+            roof_of(s, RT_SLATE, PICK(SLATE));
+            break;
+        case RL_CHURCH:
+            dr.mat = k < 55 ? WM_RUBBLE : WM_ASHLAR;
+            s.wall_col = k < 55 ? PICK(GRANITE) : PICK(LIMESTONE);
+            dr.trim = shade(s.wall_col, 1.12f);
+            dr.win = WS_LANCET;
+            roof_of(s, RT_SLATE, PICK(SLATE));
+            break;
+        default:
+            if (k < 50) { dr.mat = WM_RUBBLE; s.wall_col = PICK(GRANITE); }
+            else { dr.mat = WM_PLANK; s.wall_col = PICK(TIMBER); dr.barge = true; }
+            roof_of(s, RT_SLATE, PICK(SLATE));
+            break;
+        }
+        break;
+    case BM_LOWLAND:
+        switch (role) {
+        case RL_HUMBLE:
+            if (k < 60) { dr.mat = WM_BRICK; s.wall_col = PICK(BRICK); dr.trim = WHITE_PAINT; }
+            else { dr.mat = WM_HALF; s.wall_col = PICK(WHITEWASH); dr.beam = 0x2e2620; dr.barge = true; }
+            if (k >= 60 || R->chance(0.3f)) roof_of(s, RT_THATCH, PICK(THATCH)); else roof_of(s, RT_TILE, PICK(TILE_RED));
+            dr.win = WS_CASEMENT;
+            dr.shutter = R->chance(0.6f) ? PICK(SHUT_EU) : 0;
+            break;
+        case RL_HOUSE:
+            dr.mat = WM_BRICK;
+            s.wall_col = PICK(BRICK);
+            dr.trim = WHITE_PAINT;
+            dr.crow = gabled && R->chance(0.5f);
+            dr.win = WS_SASH;
+            dr.shutter = R->chance(0.5f) ? PICK(SHUT_EU) : 0;
+            dr.hood = DH_FAN;
+            dr.string = true;
+            roof_of(s, RT_TILE, PICK(TILE_RED));
+            break;
+        case RL_GRAND:
+            dr.mat = WM_BRICK;
+            s.wall_col = PICK(BRICK);
+            dr.trim = 0xcfc4a8;
+            dr.crow = gabled;
+            dr.quoins = dr.string = true;
+            dr.cornice = !gabled;
+            dr.win = WS_SASH;
+            dr.hood = DH_PEDIMENT;
+            if (R->chance(0.5f)) roof_of(s, RT_TILE, PICK(TILE_RED)); else roof_of(s, RT_SLATE, PICK(SLATE));
+            break;
+        case RL_CHURCH:
+            dr.mat = WM_BRICK;
+            s.wall_col = PICK(BRICK);
+            dr.trim = shade(s.wall_col, 0.8f);
+            dr.win = WS_LANCET;
+            if (R->chance(0.5f)) roof_of(s, RT_TILE, PICK(TILE_RED)); else roof_of(s, RT_SLATE, PICK(SLATE));
+            break;
+        default:
+            dr.mat = WM_PLANK;
+            s.wall_col = k < 60 ? PICK(TARRED) : 0x3f5a44;
+            dr.trim = WHITE_PAINT;
+            dr.barge = true;
+            roof_of(s, RT_TILE, PICK(TILE_RED));
+            break;
+        }
+        break;
+    case BM_NORDIC:
+        switch (role) {
+        case RL_HUMBLE:
+            if (k < 45) { dr.mat = WM_LOG; s.wall_col = PICK(TIMBER); dr.frame = WHITE_PAINT; }
+            else { dr.mat = WM_BOARD; s.wall_col = PICK(FALU); dr.trim = WHITE_PAINT; dr.quoins = true; }
+            if (R->chance(0.55f)) roof_of(s, RT_TURF, PICK(TURF)); else roof_of(s, RT_SHINGLE, PICK(WOOD_ROOF));
+            dr.win = WS_CASEMENT;
+            dr.barge = true;
+            break;
+        case RL_HOUSE:
+            dr.mat = k < 75 ? WM_BOARD : WM_PLANK;
+            s.wall_col = PICK(FALU);
+            dr.trim = WHITE_PAINT;
+            dr.quoins = dr.barge = true;
+            dr.win = WS_CASEMENT;
+            dr.hood = DH_CASE;
+            if (R->chance(0.5f)) roof_of(s, RT_TILE, PICK(TILE_RED)); else roof_of(s, RT_SLATE, PICK(SLATE));
+            break;
+        case RL_GRAND:
+            dr.mat = WM_BOARD;
+            s.wall_col = k < 50 ? 0xc7a14c : k < 80 ? 0xe2ddce : 0xb9c2b2;
+            dr.trim = WHITE_PAINT;
+            dr.quoins = dr.cornice = dr.barge = true;
+            dr.win = WS_SASH;
+            dr.hood = DH_PEDIMENT;
+            if (R->chance(0.5f)) roof_of(s, RT_TILE, PICK(TILE_RED)); else roof_of(s, RT_SLATE, PICK(SLATE));
+            break;
+        case RL_CHURCH:
+            if (k < 35) { dr.mat = WM_BOARD; s.wall_col = WHITE_PAINT; dr.trim = 0xcfcabb; }
+            else if (k < 65) { dr.mat = WM_PLANK; s.wall_col = PICK(TARRED); dr.trim = shade(s.wall_col, 1.5f); }
+            else {
+                /* an old whitewashed stone church, its gables stepped */
+                dr.mat = WM_PLASTER;
+                s.wall_col = PICK(WHITEWASH);
+                dr.trim = 0;
+                dr.crow = gabled;
+                dr.win = WS_LANCET;
+                roof_of(s, RT_TILE, PICK(TILE_RED));
+                break;
+            }
+            dr.quoins = dr.barge = true;
+            dr.win = WS_ROUND;
+            roof_of(s, RT_SHINGLE, PICK(WOOD_ROOF));
+            break;
+        default:
+            dr.mat = WM_PLANK;
+            s.wall_col = k < 70 ? PICK(FALU) : PICK(TARRED);
+            dr.trim = WHITE_PAINT;
+            dr.quoins = dr.barge = true;
+            if (R->chance(0.4f)) roof_of(s, RT_TURF, PICK(TURF)); else roof_of(s, RT_SHINGLE, PICK(WOOD_ROOF));
+            break;
+        }
+        break;
+    case BM_AMERICAN:
+        switch (role) {
+        case RL_HUMBLE:
+            if (k < 45) { dr.mat = WM_SHINGLE; s.wall_col = PICK(SHINGLE_GREY); }
+            else { dr.mat = WM_BOARD; s.wall_col = PICK(CLAPBOARD); }
+            dr.trim = WHITE_PAINT;
+            dr.quoins = dr.barge = true;
+            dr.win = WS_SASH;
+            dr.shutter = R->chance(0.4f) ? PICK(SHUT_AM) : 0;
+            roof_of(s, RT_SHINGLE, PICK(WOOD_ROOF));
+            break;
+        case RL_HOUSE:
+            dr.mat = WM_BOARD;
+            s.wall_col = PICK(CLAPBOARD);
+            dr.trim = WHITE_PAINT;
+            dr.quoins = dr.barge = dr.cornice = true;
+            dr.win = WS_SASH;
+            dr.shutter = R->chance(0.65f) ? PICK(SHUT_AM) : 0;
+            dr.hood = k < 50 ? DH_PEDIMENT : DH_FAN;
+            if (R->chance(0.6f)) roof_of(s, RT_SHINGLE, PICK(WOOD_ROOF)); else roof_of(s, RT_SLATE, PICK(SLATE));
+            break;
+        case RL_GRAND:
+            if (k < 70) { dr.mat = WM_BOARD; s.wall_col = PICK(PAINTED); dr.trim = 0xe6e0cc; }
+            else { dr.mat = WM_BRICK; s.wall_col = PICK(BRICK); dr.trim = 0xd8d0bc; }
+            dr.quoins = dr.cornice = dr.brackets = dr.barge = true;
+            dr.win = WS_SASH;
+            dr.hood = DH_HOOD;
+            roof_of(s, RT_SLATE, PICK(SLATE));
+            break;
+        case RL_CHURCH:
+            if (k >= 78) {
+                /* fieldstone or brownstone, in the Gothic taste of the day */
+                dr.mat = WM_RUBBLE;
+                s.wall_col = k < 90 ? PICK(GRANITE) : 0x6e5246;
+                dr.trim = shade(s.wall_col, 1.15f);
+                dr.win = WS_LANCET;
+                roof_of(s, RT_SLATE, PICK(SLATE));
+                break;
+            }
+            dr.mat = WM_BOARD;
+            s.wall_col = k < 62 ? WHITE_PAINT : 0xd8d3c2;
+            dr.trim = 0xf0ece0;
+            dr.quoins = dr.cornice = dr.barge = true;
+            dr.win = WS_SASH;
+            dr.shutter = R->chance(0.5f) ? PICK(SHUT_AM) : 0;
+            dr.hood = DH_PEDIMENT;
+            if (R->chance(0.5f)) roof_of(s, RT_SHINGLE, PICK(WOOD_ROOF)); else roof_of(s, RT_SLATE, PICK(SLATE));
+            break;
+        default:
+            if (k < 50) { dr.mat = WM_SHINGLE; s.wall_col = PICK(SHINGLE_GREY); }
+            else { dr.mat = WM_BOARD; s.wall_col = k < 80 ? 0x7a2e26 : PICK(CLAPBOARD); }
+            dr.trim = WHITE_PAINT;
+            dr.quoins = dr.barge = true;
+            roof_of(s, RT_SHINGLE, PICK(WOOD_ROOF));
+            break;
+        }
+        break;
+    }
+}
+
+/* give every window of a section the same head */
+void sec_heads(SecDesc &s, int head)
+{
+    for (int i = 0; i < 4; ++i)
+        for (int k = 0; k < s.nop[i]; ++k)
+            if (s.op[i][k].kind == OP_WINDOW) s.op[i][k].head = (u8)head;
+}
+
+/* A round turret standing outside a corner: a conical cap, a finial, and
+ * windows looking out along `faces` directions (angles about y). */
+void turret(float x, float z, float r, float h, u32 wall, u32 roof, float cap_h, u32 trim, const float *faces, int nfaces, float win_y)
+{
+    MB &b = mo;
+    int sg = b.segs(12);
+    b.push();
+    b.translate(x, -1.0f, z);
+    b.hex(wall);
+    b.cyl(r, r, h + 1.0f, sg, 0, true);
+    b.translate(0, h + 1.0f, 0);
+    if (TIER >= 2) {
+        b.push();
+        b.translate(0, -0.22f, 0);
+        b.hex(trim ? trim : shade(wall, 1.1f));
+        b.cyl(r + 0.09f, r + 0.09f, 0.22f, sg, 1, true);
+        b.pop();
+    }
+    b.hex(roof);
+    b.cyl(r + 0.3f, 0.0f, cap_h, sg, 1, false);
+    b.hex(0x26262a);
+    b.box(-0.03f, cap_h - 0.1f, -0.03f, 0.03f, cap_h + 0.75f, 0.03f);
+    if (TIER >= 3) {
+        mot.push();
+        mot.m = b.m;
+        mot.hex(0x26262a);
+        mot.translate(0, cap_h + 0.45f, 0);
+        mot.sphere(0.09f, 6, 4);
+        mot.pop();
+    }
+    b.pop();
+    /* its windows */
+    for (int i = 0; i < nfaces; ++i) {
+        for (float y = win_y; y + 1.2f < h - 0.3f; y += 3.4f) {
+            b.push();
+            b.translate(x, 0, z);
+            b.rotate_y(faces[i]);
+            float sn = b.snow;
+            b.snow = 0;
+            b.hex(0x1c2024);
+            b.box(-0.26f, y, r - 0.05f, 0.26f, y + 1.15f, r + 0.02f, 32);
+            if (TIER >= 2) {
+                b.hex(trim ? trim : shade(wall, 1.12f));
+                b.box(-0.34f, y - 0.07f, r - 0.05f, 0.34f, y, r + 0.07f, FRONT);
+                b.box(-0.32f, y + 1.15f, r - 0.05f, 0.32f, y + 1.24f, r + 0.05f, FRONT);
+            }
+            if (TIER >= 3) {
+                mot.push();
+                mot.m = b.m;
+                mot.hex(0xd8d0c0);
+                mot.box(-0.015f, y, r, 0.015f, y + 1.15f, r + 0.035f, FRONT);
+                mot.box(-0.26f, y + 0.56f, r, 0.26f, y + 0.59f, r + 0.035f, FRONT);
+                mot.pop();
+            }
+            b.snow = sn;
+            b.pop();
+        }
+    }
+    V3 c0 = wpt(x, 0, z);
+    W->add_circle(c0, r, c0.y - 1, c0.y + h, AREA_ISLAND);
+}
+
+/* A veranda along a front: a boarded floor, posts with a rail between them
+ * (none in the bay before the door), and a lean-to roof. From x0 to x1 at
+ * the wall z0, `dep` deep; door_x: the bay left open. */
+void veranda(float x0, float x1, float z0, float dep, float ph, float door_x, u32 paint, u32 roof)
+{
+    MB &b = mo;
+    float z1 = z0 + dep;
+    b.hex(0x6a5a48);
+    b.box(x0, -0.5f, z0, x1, 0.04f, z1, 1 + 2 + 8 + 32);
+    /* the posts: one at each end, the rest set out from the door's bay */
+    float px[26];
+    int npx = 0;
+    const float bay = 2.4f;
+    px[npx++] = x0 + 0.08f;
+    px[npx++] = x1 - 0.08f;
+    for (int k = -10; k < 10 && npx < 24; ++k) {
+        float x = door_x + (k + 0.5f) * bay;
+        if (x > x0 + 0.9f && x < x1 - 0.9f) px[npx++] = x;
+    }
+    for (int i = 1; i < npx; ++i)
+        for (int j = i; j > 0 && px[j] < px[j - 1]; --j) rv_swap(px[j], px[j - 1]);
+    int nb = npx - 1;
+    b.hex(paint);
+    for (int i = 0; i < npx; ++i) {
+        float x = px[i];
+        b.box(x - 0.07f, 0.04f, z1 - 0.2f, x + 0.07f, ph, z1 - 0.06f);
+        V3 c0 = wpt(x, 0, z1 - 0.13f);
+        W->add_circle(c0, 0.12f, c0.y - 1, c0.y + ph, AREA_ISLAND);
+        if (TIER >= 3) {
+            /* brackets at the post's head */
+            mot.hex(paint);
+            for (int sd = -1; sd <= 1; sd += 2) {
+                if ((sd < 0 && i == 0) || (sd > 0 && i == nb)) continue;
+                mot.ftri(v3(x, ph - 0.5f, z1 - 0.13f), v3(x + sd * 0.45f, ph - 0.05f, z1 - 0.13f), v3(x, ph - 0.05f, z1 - 0.13f));
+                mot.ftri(v3(x, ph - 0.5f, z1 - 0.13f), v3(x, ph - 0.05f, z1 - 0.13f), v3(x + sd * 0.45f, ph - 0.05f, z1 - 0.13f));
+            }
+        }
+    }
+    /* the rail, bay by bay, and across the ends */
+    for (int i = 0; i < nb + 2; ++i) {
+        float ax, az, bx, bz;
+        if (i < nb) {
+            ax = px[i]; bx = px[i + 1]; az = bz = z1 - 0.13f;
+            if (door_x > ax && door_x < bx) continue;
+        } else {
+            ax = bx = i == nb ? x0 + 0.08f : x1 - 0.08f;
+            az = z0; bz = z1 - 0.13f;
+        }
+        b.hex(paint);
+        if (i < nb) { b.box(ax, 0.82f, az - 0.03f, bx, 0.9f, az + 0.03f); b.box(ax, 0.14f, az - 0.025f, bx, 0.2f, az + 0.025f); }
+        else { b.box(ax - 0.03f, 0.82f, az, ax + 0.03f, 0.9f, bz); b.box(ax - 0.025f, 0.14f, az, ax + 0.025f, 0.2f, bz); }
+        if (TIER >= 3) {
+            float L = i < nb ? bx - ax : bz - az, sp = TIER >= 4 ? 0.16f : 0.32f;
+            mot.hex(paint);
+            for (float u = sp; u < L - 0.05f; u += sp) {
+                if (i < nb) mot.box(ax + u - 0.015f, 0.2f, az - 0.015f, ax + u + 0.015f, 0.82f, az + 0.015f, 1 + 2 + 16 + 32);
+                else mot.box(ax - 0.015f, 0.2f, az + u - 0.015f, ax + 0.015f, 0.82f, az + u + 0.015f, 1 + 2 + 16 + 32);
+            }
+        }
+        V3 c0 = wpt((ax + bx) * 0.5f, 0, (az + bz) * 0.5f);
+        if (i < nb) W->add_box(c0, (bx - ax) * 0.5f, 0.06f, BYAW, c0.y - 1, c0.y + 0.9f, AREA_ISLAND);
+        else W->add_box(c0, 0.06f, (bz - az) * 0.5f, BYAW, c0.y - 1, c0.y + 0.9f, AREA_ISLAND);
+    }
+    /* the beam on the posts and the roof over it */
+    b.hex(paint);
+    b.box(x0, ph, z1 - 0.22f, x1, ph + 0.16f, z1 - 0.04f);
+    b.hex(roof);
+    float ya = ph + 0.7f, yb = ph + 0.14f, zo = z1 + 0.22f;
+    b.fquad2(v3(x0 - 0.15f, yb, zo), v3(x1 + 0.15f, yb, zo), v3(x1 + 0.15f, ya, z0), v3(x0 - 0.15f, ya, z0));
+    b.hex(paint);
+    b.ftri(v3(x0, ph + 0.16f, z1 - 0.04f), v3(x0, ph + 0.16f, z0), v3(x0, ya - 0.02f, z0));
+    b.ftri(v3(x0, ph + 0.16f, z0), v3(x0, ph + 0.16f, z1 - 0.04f), v3(x0, ya - 0.02f, z0));
+    b.ftri(v3(x1, ph + 0.16f, z1 - 0.04f), v3(x1, ph + 0.16f, z0), v3(x1, ya - 0.02f, z0));
+    b.ftri(v3(x1, ph + 0.16f, z0), v3(x1, ph + 0.16f, z1 - 0.04f), v3(x1, ya - 0.02f, z0));
+}
+
+/* A window painted on a solid piece (a tower, a turret's flat): dark glass,
+ * and from the middle level a frame and bars. On the plane z = zf facing
+ * +z in b's space. head_r > 0: a round head. */
+void blind_window(MB &b, float x, float y0, float y1, float w, float zf, u32 trim, bool round)
+{
+    float sn = b.snow;
+    b.snow = 0;
+    b.hex(0x1c2024);
+    b.box(x - w * 0.5f, y0, zf - 0.05f, x + w * 0.5f, y1, zf + 0.015f, 32);
+    if (round) {
+        int sg = TIER >= 3 ? 8 : 4;
+        for (int k = 0; k < sg; ++k) {
+            float a0 = RV_PI * k / sg, a1 = RV_PI * (k + 1) / sg;
+            b.ftri(v3(x, y1, zf + 0.015f), v3(x + rv_cos(a0) * w * 0.5f, y1 + rv_sin(a0) * w * 0.5f, zf + 0.015f),
+                   v3(x + rv_cos(a1) * w * 0.5f, y1 + rv_sin(a1) * w * 0.5f, zf + 0.015f));
+        }
+    }
+    if (TIER >= 2) {
+        b.hex(trim);
+        b.box(x - w * 0.5f - 0.08f, y0 - 0.08f, zf - 0.05f, x + w * 0.5f + 0.08f, y0, zf + 0.08f, FRONT);
+        b.box(x - w * 0.5f - 0.08f, y0, zf - 0.05f, x - w * 0.5f, y1, zf + 0.04f, FRONT);
+        b.box(x + w * 0.5f, y0, zf - 0.05f, x + w * 0.5f + 0.08f, y1, zf + 0.04f, FRONT);
+        if (!round) b.box(x - w * 0.5f - 0.1f, y1, zf - 0.05f, x + w * 0.5f + 0.1f, y1 + 0.1f, zf + 0.05f, FRONT);
+    }
+    if (TIER >= 3) {
+        mot.push();
+        mot.m = b.m;
+        mot.hex(0xd8d0c0);
+        mot.box(x - 0.015f, y0, zf, x + 0.015f, y1, zf + 0.035f, FRONT);
+        mot.box(x - w * 0.5f, (y0 + y1) * 0.5f - 0.015f, zf, x + w * 0.5f, (y0 + y1) * 0.5f + 0.015f, zf + 0.035f, FRONT);
+        mot.pop();
+    }
+    b.snow = sn;
+}
+
+/* A tower standing before the door, the way in through its foot: tw wide
+ * and td deep against the wall at z0, th high, with a roof of its own. */
+void entry_tower(float z0, float tw, float td, float th, float arch_h, u32 wall, u32 trim, u32 roof, int cap, float H)
+{
+    MB &b = mo;
+    float x0 = -tw * 0.5f, x1 = tw * 0.5f, z1 = z0 + td, wt = 0.42f, aw = 0.85f;
+    b.hex(wall);
+    /* its foot: two side walls, two piers and the arch between them */
+    b.box(x0, -1.0f, z0, x0 + wt, arch_h, z1);
+    b.box(x1 - wt, -1.0f, z0, x1, arch_h, z1);
+    b.box(x0 + wt, -1.0f, z1 - wt, -aw, arch_h, z1);
+    b.box(aw, -1.0f, z1 - wt, x1 - wt, arch_h, z1);
+    b.box(x0, arch_h, z0, x1, th, z1);
+    b.hex(shade(wall, 0.7f));
+    b.box(x0 + wt, arch_h - 0.02f, z0, x1 - wt, arch_h, z1 - wt, 4);
+    /* the head of the archway */
+    b.hex(trim);
+    b.box(-aw - 0.12f, arch_h - 0.26f, z1 - wt, aw + 0.12f, arch_h, z1 + 0.05f);
+    W->add_box(wpt(x0 + wt * 0.5f, 0, z0 + td * 0.5f), wt * 0.5f, td * 0.5f, BYAW, B->floor_y - 1, B->floor_y + arch_h, AREA_ISLAND);
+    W->add_box(wpt(x1 - wt * 0.5f, 0, z0 + td * 0.5f), wt * 0.5f, td * 0.5f, BYAW, B->floor_y - 1, B->floor_y + arch_h, AREA_ISLAND);
+    float pw = (tw * 0.5f - wt - aw) * 0.5f;
+    W->add_box(wpt(-aw - pw, 0, z1 - wt * 0.5f), pw, wt * 0.5f, BYAW, B->floor_y - 1, B->floor_y + arch_h, AREA_ISLAND);
+    W->add_box(wpt(aw + pw, 0, z1 - wt * 0.5f), pw, wt * 0.5f, BYAW, B->floor_y - 1, B->floor_y + arch_h, AREA_ISLAND);
+    /* windows up its face and sides */
+    for (int f = 0; f < 3; ++f) {
+        b.push();
+        b.translate(0, 0, z0 + td * 0.5f);
+        if (f) b.rotate_y(f == 1 ? RV_PI * 0.5f : -RV_PI * 0.5f);
+        float zf = f ? tw * 0.5f : td * 0.5f;
+        float hw = f ? td * 0.5f : tw * 0.5f;
+        (void)hw;
+        if (H + 2.4f < th - 0.4f) blind_window(b, 0, H + 0.6f, H + 2.3f, f ? 0.8f : 1.1f, zf, trim, cap != 0);
+        if (th - (H + 2.4f) > 2.6f) blind_window(b, 0, th - 1.9f, th - 0.9f, 0.8f, zf, trim, true);
+        b.pop();
+    }
+    /* string courses and the cornice */
+    if (TIER >= 2) {
+        b.hex(trim);
+        b.box(x0 - 0.06f, H - 0.07f, z0, x1 + 0.06f, H + 0.08f, z1 + 0.06f, 1 + 2 + 4 + 8 + 32);
+        b.box(x0 - 0.12f, th - 0.24f, z0 - 0.12f, x1 + 0.12f, th, z1 + 0.12f);
+    }
+    /* the roof */
+    b.push();
+    b.translate(0, th, z0 + td * 0.5f);
+    b.hex(roof);
+    Slope sl[10];
+    int ns;
+    if (cap == 0) {
+        ns = mansard_slopes(tw, td, 2.4f, 0.15f, sl);
+        slope_faces(b, sl, ns);
+        if (TIER >= 3) {
+            mot.push();
+            mot.m = b.m;
+            mot.hex(0x26262a);
+            float cx = sl[4].e1.x, cz = sl[4].e0.z, cy = sl[4].e0.y;
+            for (int i = 0; i < 4; ++i) {
+                V3 p0 = v3(i == 0 || i == 3 ? -cx : cx, cy, i < 2 ? cz : -cz), p1 = v3(i == 0 || i == 1 ? cx : -cx, cy, i == 1 || i == 2 ? -cz : cz);
+                mot.fquad2(p0 + v3(0, 0.22f, 0), p1 + v3(0, 0.22f, 0), p1 + v3(0, 0.25f, 0), p0 + v3(0, 0.25f, 0));
+                V3 al = norm(p1 - p0);
+                float L = dist(p0, p1);
+                for (float u = 0.18f; u < L; u += 0.36f) {
+                    V3 p = p0 + al * u;
+                    mot.ftri(p - al * 0.05f, p + al * 0.05f, p + v3(0, 0.45f, 0));
+                    mot.ftri(p + al * 0.05f, p - al * 0.05f, p + v3(0, 0.45f, 0));
+                }
+            }
+            mot.pop();
+        }
+    } else {
+        ns = pyr_slopes(tw, td, cap == 1 ? 3.6f : 1.6f, 0.25f, sl);
+        slope_faces(b, sl, ns);
+        b.hex(0x26262a);
+        float ah = cap == 1 ? 3.6f : 1.6f;
+        b.box(-0.03f, ah - 0.1f, -0.03f, 0.03f, ah + 0.8f, 0.03f);
+    }
+    b.pop();
+}
+
+/* what a house's chimney stack is built of */
+u32 stack_col(const SecDesc &s)
+{
+    switch (s.dr.mat) {
+    case WM_BRICK: case WM_RUBBLE: case WM_ASHLAR: return s.wall_col;
+    case WM_BOARD: case WM_SHINGLE: case WM_PLANK: case WM_LOG: case WM_HALF: return ST.manner == BM_NORDIC ? 0x8a8780 : 0x84483a;
+    default: return 0x7d7a72;
+    }
 }
 
 /* a cottage, a witch's hut, a fisherman's hut, a hermit's cell */
@@ -1230,16 +3124,44 @@ void build_cottage(int kind, V3 pos, float yaw)
 {
     if (begin_building(kind, pos, yaw) < 0) return;
     bool witch = kind == BK_WITCH_HUT, fisher = kind == BK_FISHER_HUT, hermit = kind == BK_HERMITAGE;
-    float w = witch ? 5.2f : fisher ? 4.6f : hermit ? 3.8f : R->f(6.8f, 8.2f);
-    float d = witch ? 4.4f : fisher ? 3.8f : hermit ? 3.6f : R->f(5.0f, 5.8f);
+    /* room enough for what stands in them and for two people to pass */
+    float w = witch ? 6.8f : fisher ? 6.2f : hermit ? 5.4f : R->f(7.4f, 8.6f);
+    float d = witch ? 5.8f : fisher ? 5.0f : hermit ? 4.8f : R->f(5.6f, 6.4f);
     float h = witch ? 2.3f : fisher ? 2.3f : hermit ? 2.2f : 2.6f;
+    bool am = ST.manner == BM_AMERICAN;
     SecDesc s;
     sec_init(s, 0, 0, w, d, h, 0.42f);
-    s.wall_col = witch ? 0x5c5040 : fisher ? PICK(TIMBER) : hermit ? PICK(STONE_GREY) : house_wall();
-    bool thatch = witch || (!fisher && !hermit && R->chance(0.5f));
-    s.roof = fisher ? RF_LEAN : thatch ? RF_THATCH_X : RF_GABLE_X;
-    s.roof_h = witch ? 3.0f : fisher ? 1.0f : 2.3f;
-    s.roof_col = hermit ? 0x4f5a34 : thatch ? PICK(THATCH) : PICK(SLATE);
+    s.roof = fisher ? RF_LEAN : RF_GABLE_X;
+    style_section(s, RL_HUMBLE);
+    if (witch) {
+        /* dark boards under a steep roof, whatever the neighbours build */
+        s.wall_col = 0x5c5040;
+        s.dr.mat = WM_PLANK;
+        s.dr.trim = 0; s.dr.shutter = 0; s.dr.quoins = false;
+        s.dr.frame = 0x3a3024;
+        s.dr.win = WS_CASEMENT;
+        s.dr.barge = true;
+        if (s.dr.roof == RT_SLATE || s.dr.roof == RT_TILE) roof_of(s, am ? RT_SHINGLE : RT_THATCH, am ? PICK(WOOD_ROOF) : PICK(THATCH));
+    } else if (fisher) {
+        if (s.dr.mat != WM_SHINGLE && s.dr.mat != WM_PLANK && s.dr.mat != WM_BOARD) {
+            s.dr.mat = WM_PLANK;
+            s.wall_col = PICK(TIMBER);
+            s.dr.trim = 0; s.dr.quoins = false;
+        }
+        s.dr.shutter = 0;
+        if (s.dr.roof == RT_THATCH || s.dr.roof == RT_TURF) s.roof_col = PICK(SLATE);
+    } else if (hermit) {
+        s.dr.mat = WM_RUBBLE;
+        s.wall_col = PICK(STONE_GREY);
+        s.dr.trim = 0; s.dr.shutter = 0; s.dr.quoins = false; s.dr.barge = false;
+        s.dr.win = WS_PLAIN;
+        roof_of(s, RT_TURF, 0x4f5a34);
+    } else if (am) {
+        /* a Cape Cod house under a plain roof with dormers, or a gambrel */
+        if (R->chance(0.4f)) s.roof = RF_GAMBREL_X;
+        else if (R->chance(0.6f)) { s.dr.dorm[0] = -w * 0.24f; s.dr.dorm[1] = w * 0.24f; s.dr.ndorm = 2; }
+    }
+    s.roof_h = witch ? 3.0f : fisher ? 1.0f : s.roof == RF_GAMBREL_X ? 3.0f : s.dr.roof == RT_THATCH ? 2.6f : 2.3f;
     s.floor_col = hermit || witch ? 0x4a4036 : 0x6b5a46;
     float door_t = mid(s, 0, witch ? 0.6f : -w * 0.18f);
     sec_open(s, 0, door_t, 1.15f, 0, 2.0f, OP_DOOR);
@@ -1253,7 +3175,7 @@ void build_cottage(int kind, V3 pos, float yaw)
     if (!fisher) {
         mo.push();
         if (witch) { mo.translate(-w * 0.5f, 0, 0); mo.rotate_z(0.08f); mo.translate(w * 0.5f, 0, 0); }
-        chimney(mo, -w * 0.5f, 0, h + s.roof_h + 0.4f, witch ? 0x4a4038 : 0x7d7a72);
+        chimney(mo, -w * 0.5f, 0, h + s.roof_h + 0.4f, witch ? 0x4a4038 : stack_col(s));
         mo.pop();
     } else {
         mo.hex(0x2a2a2a);
@@ -1268,7 +3190,9 @@ void build_cottage(int kind, V3 pos, float yaw)
     /* the hearth on the left wall, the rest about the room */
     float lx = -w * 0.5f + 0.42f;
     if (!fisher) {
-        int fh = furn(mi, witch ? P_CAULDRON : P_FIREPLACE, witch ? -w * 0.18f : lx + 0.35f, witch ? -0.3f : 0.0f,
+        /* the witch's cauldron stands before her hearth, out of the way
+         * from the door to the back of the room */
+        int fh = furn(mi, witch ? P_CAULDRON : P_FIREPLACE, witch ? lx + 1.65f : lx + 0.35f, 0.0f,
                       witch ? 0.0f : RV_PI * 0.5f, witch ? 1.0f : 0.85f, witch ? HS_MECH : HS_FIRE, witch ? "cauldron" : "hearth");
         (void)fh;
         if (witch) furn(mi, P_FIREPLACE, lx + 0.35f, 0.0f, RV_PI * 0.5f, 0.75f, HS_FIRE, "hearth");
@@ -1279,7 +3203,11 @@ void build_cottage(int kind, V3 pos, float yaw)
     float bx = w * 0.5f - 0.42f - 0.65f, bz = -d * 0.5f + 0.42f + 1.05f;
     int bed = furn(mi, P_BED, bx, bz, RV_PI, hermit ? 0.85f : 1.0f, HS_SPOT, "mattress");
     if (bed >= 0) W->hs[bed].name = hermit ? "a straw pallet" : "a narrow bed";
-    if (!hermit) {
+    if (witch) {
+        /* her table by the east wall, so the middle of the floor is clear */
+        furn(mi, P_TABLE, w * 0.5f - 0.42f - 0.75f, 1.2f, RV_PI * 0.5f, 0.9f, HS_NONE);
+        furn(mi, P_CHAIR, w * 0.5f - 0.42f - 1.75f, 1.2f, RV_PI * 0.5f, 1, HS_NONE);
+    } else if (!hermit) {
         furn(mi, P_TABLE, 0.6f, 0.4f, 0.0f, 0.9f, HS_NONE);
         furn(mi, P_CHAIR, 0.6f, 1.15f, RV_PI, 1, HS_NONE);
         furn(mi, P_CHAIR, -0.4f, 0.4f, RV_PI * 0.5f, 1, HS_NONE);
@@ -1291,12 +3219,12 @@ void build_cottage(int kind, V3 pos, float yaw)
     int chest_kind = witch ? P_SHELF_JARS : fisher ? P_CHEST : hermit ? P_CHEST : (R->chance(0.5f) ? P_DRESSER : P_CUPBOARD);
     float cy = 0;
     if (chest_kind == P_SHELF_JARS) cy = 0.0f;
-    int c = furn(mi, chest_kind, -0.9f, -d * 0.5f + 0.42f + 0.3f, 0, 1, HS_CONTAINER, witch ? "jars" : "cupboard", cy);
+    int c = furn(mi, chest_kind, witch ? -1.7f : -0.9f, -d * 0.5f + 0.42f + 0.3f, 0, 1, HS_CONTAINER, witch ? "jars" : "cupboard", cy);
     (void)c;
     if (witch) {
-        furn(mi, P_CRYSTAL_BALL, 1.2f, 0.6f, 0, 1, HS_MECH, "crystal_ball");
-        furn(mi, P_BIRDCAGE, -w * 0.5f + 0.8f, d * 0.5f - 0.8f, 0.4f, 1, HS_FEATURE, "birdcage");
-        furn(mi, P_SPINNING_WHEEL, 1.4f, -0.6f, 2.2f, 1, HS_NONE);
+        furn(mi, P_CRYSTAL_BALL, w * 0.5f - 0.42f - 0.5f, 0.05f, 0, 1, HS_MECH, "crystal_ball");
+        furn(mi, P_BIRDCAGE, -w * 0.5f + 0.9f, d * 0.5f - 0.9f, 0.4f, 1, HS_FEATURE, "birdcage");
+        furn(mi, P_SPINNING_WHEEL, 0.2f, -d * 0.5f + 0.42f + 0.55f, 2.2f, 1, HS_NONE);
         spot(0.0f, h - 0.2f, 0.0f, 0.6f, "rafter", "bundles of herbs in the rafters");
         /* a skull on a post outside, and a besom by the door */
         outdoor(P_SKULL, door_t - w * 0.5f + 1.4f, d * 0.5f + 1.3f, 0.2f, 1.0f);
@@ -1315,7 +3243,7 @@ void build_cottage(int kind, V3 pos, float yaw)
         outdoor(P_WOODPILE, -w * 0.5f - 0.8f, -1.2f, RV_PI * 0.5f, 0.8f);
         if (R->chance(0.5f)) outdoor(P_BEEHIVE, w * 0.5f + 1.5f, -d * 0.5f - 1.0f, 0, 1.0f);
     }
-    W->add_light(wpt(0.6f, 1.2f, 0.4f), 0xffb060, 5.0f, AREA_ISLAND, true);
+    W->add_light(wpt(witch ? 0.0f : 0.6f, 1.2f, 0.4f), 0xffb060, 5.0f, AREA_ISLAND, true);
     end_building(rv_max(w, d) * 0.8f + 2);
 }
 
@@ -1326,10 +3254,11 @@ void build_inn(V3 pos, float yaw)
     B->storey = H;
     SecDesc s;
     sec_init(s, 0, 0, w, d, h, t);
-    s.wall_col = R->chance(0.5f) ? PICK(WHITEWASH) : PICK(STONE_WARM);
     s.roof = RF_GABLE_X;
+    style_section(s, RL_HOUSE);
     s.roof_h = 3.0f;
-    s.roof_col = R->chance(0.4f) ? PICK(TILE_RED) : PICK(SLATE);
+    /* an American tavern as often as not under a gambrel roof */
+    if (ST.manner == BM_AMERICAN && R->chance(0.5f)) { s.roof = RF_GAMBREL_X; s.roof_h = 3.5f; }
     s.floor_col = 0x5a4232;
     s.storey = H;
     float zb = -d * 0.5f + t, zf = d * 0.5f - t;
@@ -1354,10 +3283,11 @@ void build_inn(V3 pos, float yaw)
      * climbs past where a second column would be) */
     sec_open(s, 1, mid(s, 1, 1.9f), 1.0f, 0.9f, 2.1f, OP_WINDOW);
     sec_open(s, 1, mid(s, 1, 1.9f), 1.0f, 3.3f, 4.5f, OP_WINDOW);
+    if (ST.manner == BM_FRENCH && s.dr.mat != WM_HALF) sec_heads(s, HD_SEG);
     int si = build_section(s);
     add_door(s, si, 0, door_t, 1.2f, 2.2f, PICK(TIMBER));
     set_entry(side_point(s, si, 0, door_t, 0), BYAW);
-    chimney(mo, -w * 0.5f - 0.3f, 0, h + s.roof_h + 0.5f, 0x7d7a72);
+    chimney(mo, -w * 0.5f - 0.3f, 0, h + s.roof_h + 0.5f, stack_col(s));
     /* the sign on a bracket */
     mo.hex(0x2a2622);
     mo.box(1.0f, 3.0f, d * 0.5f, 1.08f, 3.08f, d * 0.5f + 1.1f);
@@ -1425,39 +3355,74 @@ void build_church(int kind, V3 pos, float yaw)
     bool ruin = kind == BK_RUINED_CHURCH || kind == BK_ABBEY;
     bool chapel = kind == BK_CHAPEL, abbey = kind == BK_ABBEY;
     float nw = chapel ? 6.0f : abbey ? 12.5f : 8.5f;
-    float nd = chapel ? 10.0f : abbey ? 28.0f : 17.0f;
+    float nd = chapel ? 11.5f : abbey ? 28.0f : 17.0f;
     float nh = chapel ? 4.5f : abbey ? 9.0f : 6.5f;
     float t = chapel ? 0.55f : abbey ? 1.0f : 0.75f;
-    u32 stone = R->chance(0.6f) ? PICK(STONE_GREY) : PICK(STONE_WARM);
     SecDesc s;
     sec_init(s, 0, 0, nw, nd, nh, t);
-    s.wall_col = stone;
     s.roof = ruin ? RF_NONE : RF_GABLE_Z;
     s.roof_h = chapel ? 3.0f : 4.5f;
-    s.roof_col = PICK(SLATE);
+    style_section(s, RL_CHURCH);
+    if (ruin) {
+        /* what has stood long enough to fall was built of stone */
+        s.dr.mat = WM_RUBBLE;
+        s.wall_col = R->chance(0.6f) ? PICK(STONE_GREY) : PICK(STONE_WARM);
+        s.dr.trim = shade(s.wall_col, 1.14f);
+        s.dr.win = WS_LANCET;
+        s.dr.crow = false;
+    }
+    /* a boarded church: thinner walls, clear glass, and a steeple */
+    bool board = s.dr.mat == WM_BOARD || s.dr.mat == WM_PLANK;
+    bool gothic = !board || (ST.manner == BM_AMERICAN && R->chance(0.35f));   /* pointed windows, even in wood */
+    int whead = gothic ? HD_POINT : ST.manner == BM_AMERICAN ? HD_FLAT : HD_ROUND;
+    if (board) { t = chapel ? 0.35f : 0.45f; s.t = t; }
+    u32 stone = s.wall_col;
     s.ragged = ruin ? 0.45f : 0.0f;
     s.no_floor = ruin;
-    s.floor_col = 0x6e6a62;
+    s.floor_col = board ? 0x6a5a48 : 0x6e6a62;
+    float tw = abbey ? 6.0f : 4.4f;     /* the tower's width */
     float door_w = chapel ? 1.3f : 1.7f, door_h = chapel ? 2.8f : 3.4f;
+    float lh = door_h - door_w * 0.55f; /* the height of the door itself */
+    /* a stone doorway comes to a point over the tympanum */
+    float open_h = !board ? lh + door_w * 0.8f + 0.05f : door_h;
     float door_t = mid(s, 0, 0);
-    sec_open(s, 0, door_t, door_w, 0, door_h, ruin ? OP_ARCH : OP_DOOR);
-    if (!chapel) sec_open(s, 0, door_t, 1.6f, door_h + 0.8f, nh - 0.6f, ruin ? OP_ARCH : OP_WINDOW, ruin ? 0 : PICK(STAINED));
+    Opening *dq = sec_open(s, 0, door_t, door_w, 0, open_h, ruin ? OP_ARCH : OP_DOOR);
+    if (!board) dq->head = HD_POINT;
+    if (!chapel) {
+        Opening *q = sec_open(s, 0, door_t, 1.6f, door_h + (board ? 1.1f : 0.8f), nh - 0.6f, ruin ? OP_ARCH : OP_WINDOW, ruin || board ? 0 : PICK(STAINED));
+        if (board) q->head = (u8)(whead == HD_FLAT ? (int)HD_ROUND : whead);
+    }
     int nwin = chapel ? 2 : abbey ? 7 : 4;
+    float wy0 = board ? 1.5f : 2.1f;
     for (int side = 1; side <= 3; side += 2)
         for (int i = 0; i < nwin; ++i) {
             float L = side_len(s, side);
             float tt = L * (i + 0.5f) / nwin;
+            /* none where the tower stands against the wall */
+            if (side == 3 && !chapel && tt + 0.8f > L - (tw - t)) continue;
             if (ruin) sec_open(s, side, tt, abbey ? 1.6f : 1.1f, 2.0f, nh - 1.4f, OP_ARCH);
-            else sec_open(s, side, tt, 1.0f, 2.1f, nh - 1.2f, OP_WINDOW, PICK(STAINED));
+            else sec_open(s, side, tt, board ? 1.1f : 1.0f, wy0, nh - 1.2f, OP_WINDOW, board ? 0 : PICK(STAINED))->head = (u8)whead;
         }
     /* the chancel arch, or the east window of a chapel */
-    if (chapel) sec_open(s, 2, mid(s, 2, 0), 1.6f, 1.8f, nh - 0.8f, OP_WINDOW, PICK(STAINED));
-    else sec_open(s, 2, mid(s, 2, 0), nw * 0.55f, 0, nh - 1.2f, OP_ARCH);
+    if (chapel) sec_open(s, 2, mid(s, 2, 0), 1.6f, 1.8f, nh - 0.8f, OP_WINDOW, board ? 0 : PICK(STAINED))->head = (u8)(whead == HD_FLAT ? (int)HD_ROUND : whead);
+    else sec_open(s, 2, mid(s, 2, 0), nw * 0.55f, 0, nh - 1.2f, OP_ARCH)->bare = true;
     int si = build_section(s);
+    if (!board) {
+        /* buttresses between the windows, and at the ends of the walls */
+        for (int side = 1; side <= 3; side += 2) {
+            float len;
+            M4 m = side_matrix(B->sec[si], side, s.t, &len);
+            for (int i = 0; i <= nwin; ++i) {
+                float x = i == 0 ? 0.1f : i == nwin ? len - 0.1f : len * i / nwin;
+                if (side == 3 && !chapel && x + 0.5f > len - (tw - t)) continue;
+                float bh = nh * (ruin ? R->f(0.45f, 0.9f) : 0.9f);
+                buttress(mo, m, x, bh, chapel ? 0.55f : abbey ? 1.0f : 0.75f, stone);
+            }
+        }
+    }
     int door = -1;
     if (!ruin) {
-        float lh = door_h - door_w * 0.55f;
-        door = add_door(s, si, 0, door_t, door_w, lh, 0x4a3424);
+        door = add_door(s, si, 0, door_t, door_w, lh, board ? 0x3a2c22 : 0x4a3424);
         /* the tympanum over the door: a stone panel filling the opening,
          * a lintel under it and a cross cut in relief */
         float len;
@@ -1467,7 +3432,7 @@ void build_church(int kind, V3 pos, float yaw)
         mo.m = m;
         u32 r = (stone >> 16) & 255, g = (stone >> 8) & 255, bl = stone & 255;
         mo.hex(((r * 7 / 8) << 16) | ((g * 7 / 8) << 8) | (bl * 7 / 8));
-        mo.box(x0, lh, zc - 0.12f, x1, door_h + 0.02f, zc + 0.12f);
+        mo.box(x0, lh, zc - 0.12f, x1, open_h + 0.02f, zc + 0.12f);
         mo.hex(stone);
         mo.box(x0 - 0.12f, lh - 0.02f, zc + 0.12f, x1 + 0.12f, lh + 0.16f, zc + 0.2f);
         float cy = lh + (door_h - lh) * 0.55f;
@@ -1484,21 +3449,23 @@ void build_church(int kind, V3 pos, float yaw)
         float cw = nw * 0.7f, cd = abbey ? 10.0f : 7.0f;
         sec_init(c, 0, -nd * 0.5f - cd * 0.5f, cw, cd, nh * 0.85f, t);
         c.wall_col = stone;
+        c.dr = s.dr;
         c.roof = ruin ? RF_NONE : RF_GABLE_Z;
         c.roof_h = 3.5f;
         c.roof_col = s.roof_col;
         c.ragged = ruin ? 0.5f : 0.0f;
         c.no_floor = ruin;
-        c.floor_col = 0x75706a;
+        c.floor_col = board ? 0x6a5a48 : 0x75706a;
         c.no_wall[0] = true;
-        sec_open(c, 1, mid(c, 1, 0), 1.0f, 2.0f, c.h - 1.1f, ruin ? OP_ARCH : OP_WINDOW, ruin ? 0 : PICK(STAINED));
-        sec_open(c, 3, mid(c, 3, 0), 1.0f, 2.0f, c.h - 1.1f, ruin ? OP_ARCH : OP_WINDOW, ruin ? 0 : PICK(STAINED));
-        sec_open(c, 2, mid(c, 2, 0), 2.6f, 1.8f, c.h - 0.7f, ruin ? OP_ARCH : OP_WINDOW, ruin ? 0 : PICK(STAINED));
+        u32 cg = ruin || board ? 0 : PICK(STAINED);
+        sec_open(c, 1, mid(c, 1, 0), 1.0f, board ? 1.5f : 2.0f, c.h - 1.1f, ruin ? OP_ARCH : OP_WINDOW, cg)->head = (u8)whead;
+        sec_open(c, 3, mid(c, 3, 0), 1.0f, board ? 1.5f : 2.0f, c.h - 1.1f, ruin ? OP_ARCH : OP_WINDOW, cg)->head = (u8)whead;
+        /* the east window: the one great window even of a plain church */
+        sec_open(c, 2, mid(c, 2, 0), board ? 1.8f : 2.6f, 1.8f, c.h - 0.7f, ruin ? OP_ARCH : OP_WINDOW, ruin ? 0 : PICK(STAINED))->head = (u8)(board && !gothic ? (int)HD_ROUND : (int)HD_POINT);
         build_section(c);
         altar_z = -nd * 0.5f - cd + t + 0.8f;
         /* the tower at the north-west corner */
-        float tw = abbey ? 6.0f : 4.4f;
-        int top = ruin ? 0 : R->below(3);
+        int top = ruin ? 0 : board ? 3 : R->below(3);
         if (ruin) {
             mo.hex(stone);
             mo.jitter = 0.06f;
@@ -1514,11 +3481,11 @@ void build_church(int kind, V3 pos, float yaw)
             V3 c0 = wpt(-nw * 0.5f - tw * 0.5f, 0, nd * 0.5f - tw * 0.5f);
             W->add_box(c0, tw * 0.5f, tw * 0.5f, BYAW, c0.y - 1, c0.y + th, AREA_ISLAND);
         } else {
-            tower(mo, -nw * 0.5f - tw * 0.5f, nd * 0.5f - tw * 0.5f, tw, 15.0f, stone, top, s.roof_col);
+            tower(mo, -nw * 0.5f - tw * 0.5f, nd * 0.5f - tw * 0.5f, tw, board ? 11.5f : 15.0f, stone, top, s.roof_col, s.dr.trim);
             /* the bells: a rope by the tower, the frame high above */
             int bh = W->add_hotspot(HS_MECH, wpt(-nw * 0.5f + t + 0.4f, 1.2f, nd * 0.5f - tw * 0.5f), 0.5f, 2.4f, "a bell rope", PL, AREA_ISLAND);
             if (bh >= 0) W->hs[bh].sub = "bells";
-            spot(-nw * 0.5f - tw * 0.5f, 11.0f, nd * 0.5f - tw * 0.5f + tw * 0.5f + 0.2f, 1.2f, "bell_frame", "the bell frame");
+            spot(-nw * 0.5f - tw * 0.5f, board ? 12.4f : 11.0f, nd * 0.5f - tw * 0.5f + tw * 0.5f + 0.2f, 1.2f, "bell_frame", "the bell frame");
         }
     } else {
         altar_z = -nd * 0.5f + t + 0.8f;
@@ -1662,16 +3629,43 @@ void build_mausoleum(V3 pos, float yaw)
 void build_mansion(V3 pos, float yaw)
 {
     if (begin_building(BK_MANSION, pos, yaw) < 0) return;
-    bool gothic = R->chance(0.45f);
+    /* The great house of the island, in the manner of its country: a
+     * Georgian or a Gothic house, a baronial tower house with crow-stepped
+     * gables and turrets, a château with round towers under a steep roof,
+     * a brick manor with stepped gables, a timber manor; and in America a
+     * Queen Anne house with a turret and a veranda, or a mansard roof and
+     * a tower over the door. All stand on the same plan. */
+    enum { F_GEORGIAN, F_GOTHIC, F_BARONIAL, F_CHATEAU, F_LOWLAND, F_NORDIC, F_QUEEN_ANNE, F_EMPIRE };
+    int form;
+    switch (ST.manner) {
+    case BM_AMERICAN: form = R->chance(0.5f) ? F_QUEEN_ANNE : F_EMPIRE; break;
+    case BM_FRENCH: form = R->chance(0.75f) ? F_CHATEAU : F_GEORGIAN; break;
+    case BM_CELTIC: form = R->chance(0.7f) ? F_BARONIAL : F_GEORGIAN; break;
+    case BM_LOWLAND: form = F_LOWLAND; break;
+    case BM_NORDIC: form = F_NORDIC; break;
+    default: form = R->chance(0.45f) ? F_GOTHIC : F_GEORGIAN; break;
+    }
+    bool gothic = form == F_GOTHIC;
+    bool gabled = form == F_GOTHIC || form == F_BARONIAL || form == F_LOWLAND || form == F_QUEEN_ANNE;
     float w = R->f(17.0f, 20.0f), d = R->f(11.0f, 12.5f), h = 7.4f, t = 0.55f, H = 3.6f;
-    u32 wall = gothic ? PICK(STONE_GREY) : (R->chance(0.5f) ? PICK(BRICK) : 0xcfc6b0);
     B->storey = H;
     SecDesc s;
     sec_init(s, 0, 0, w, d, h, t);
-    s.wall_col = wall;
-    s.roof = gothic ? RF_GABLE_X : RF_HIP;
-    s.roof_h = gothic ? 4.2f : 3.2f;
-    s.roof_col = PICK(SLATE);
+    s.roof = gabled ? RF_GABLE_X : form == F_EMPIRE ? RF_MANSARD : RF_HIP;
+    style_section(s, RL_GRAND);
+    s.roof_h = form == F_QUEEN_ANNE ? 4.6f : gabled ? 4.2f : form == F_CHATEAU ? 4.8f : form == F_EMPIRE ? 3.0f : 3.2f;
+    if (gothic) {
+        s.dr.mat = WM_RUBBLE;
+        s.wall_col = PICK(STONE_GREY);
+        s.dr.trim = shade(s.wall_col, 1.16f);
+        s.dr.cornice = false;
+        s.dr.barge = true;
+        s.dr.win = WS_LANCET;
+        s.dr.hood = DH_NONE;
+    }
+    if (form == F_EMPIRE) { s.dr.cresting = true; s.dr.hood = DH_CASE; }
+    if (form == F_QUEEN_ANNE) s.dr.cornice = false;
+    u32 wall = s.wall_col;
     s.floor_col = 0x5a4232;
     s.storey = H;
     /* three rooms a storey: the hall between inner walls at x = +-px, the
@@ -1685,8 +3679,38 @@ void build_mansion(V3 pos, float yaw)
     float door_t = mid(s, 0, 0);
     sec_open(s, 0, door_t, 1.5f, 0, 2.7f, OP_DOOR);
     u32 glass = gothic ? 0x8a9aa0 : 0;
-    /* the window above the door, over the porch roof */
-    sec_open(s, 0, door_t, 1.2f, H + 0.6f, H + 2.4f, OP_WINDOW, glass);
+    /* the window above the door, over the porch roof (a tower before the
+     * door stands in its place) */
+    if (form != F_EMPIRE) sec_open(s, 0, door_t, 1.2f, H + 0.6f, H + 2.4f, OP_WINDOW, glass);
+    /* what stands on the roof: dormers over the window columns, a gable
+     * over the front */
+    {
+        float in = -room_c - off, out = -room_c + off;     /* the columns of each room */
+        switch (form) {
+        case F_CHATEAU: case F_NORDIC:
+            s.dr.dorm[0] = -in; s.dr.dorm[1] = in; s.dr.ndorm = 2;
+            s.dr.dorm_back = true;
+            if (form == F_NORDIC) { s.dr.gable_x = 0; s.dr.gable_w = 4.4f; }
+            else s.dr.dorm[s.dr.ndorm++] = 0;
+            break;
+        case F_EMPIRE:
+            s.dr.dorm[0] = -out; s.dr.dorm[1] = -in; s.dr.dorm[2] = in; s.dr.dorm[3] = out; s.dr.ndorm = 4;
+            s.dr.dorm_back = true;
+            break;
+        case F_LOWLAND:
+            s.dr.dorm[0] = room_c; s.dr.dorm[1] = -room_c; s.dr.ndorm = 2;
+            s.dr.gable_x = 0; s.dr.gable_w = 4.8f;
+            break;
+        case F_QUEEN_ANNE:
+            s.dr.gable_x = room_c; s.dr.gable_w = 5.4f;
+            s.dr.dorm[0] = 0; s.dr.ndorm = 1;
+            break;
+        case F_BARONIAL: case F_GOTHIC:
+            s.dr.dorm[0] = room_c; s.dr.dorm[1] = -room_c; s.dr.ndorm = 2;
+            break;
+        default: break;
+        }
+    }
     for (int f = 0; f < 2; ++f) {
         float y0 = f ? H + 0.6f : 0.8f, y1 = f ? H + 2.4f : 2.9f;
         for (int k = -1; k <= 1; k += 2) {
@@ -1705,19 +3729,40 @@ void build_mansion(V3 pos, float yaw)
             sec_open(s, 3, mid(s, 3, 2.6f * k), 1.1f, y0, y1, OP_WINDOW, glass);
         }
     }
+    if (form == F_CHATEAU || form == F_EMPIRE) sec_heads(s, HD_SEG);
     int si = build_section(s);
-    add_door(s, si, 0, door_t, 1.5f, 2.7f, gothic ? 0x3a2a1e : 0x1e2a22);
+    add_door(s, si, 0, door_t, 1.5f, 2.7f, gothic || form == F_BARONIAL ? 0x3a2a1e : form == F_QUEEN_ANNE ? 0x4a2a22 : 0x1e2a22);
     set_entry(side_point(s, si, 0, door_t, 0) + v3(rv_sin(BYAW), 0, rv_cos(BYAW)) * 2.2f, BYAW);
-    /* porch: columns and pediment, or a gothic gable, both topping out
-     * under the sills of the windows above */
-    if (!gothic) {
+    u32 trim = s.dr.trim ? s.dr.trim : 0xd8d2c4;
+    /* round towers at the corners, standing clear of the end windows */
+    {
+        static const float FA[4][3] = {{0, RV_PI * 0.5f, RV_PI * 0.25f}, {0, -RV_PI * 0.5f, -RV_PI * 0.25f},
+                                       {RV_PI, RV_PI * 0.5f, RV_PI * 0.75f}, {RV_PI, -RV_PI * 0.5f, -RV_PI * 0.75f}};
+        int nt = form == F_CHATEAU ? 4 : form == F_BARONIAL ? 2 : 0;
+        float tr = form == F_CHATEAU ? 1.75f : 1.5f, tho = form == F_CHATEAU ? 0.5f : 1.3f, cap = form == F_CHATEAU ? 4.4f : 3.4f;
+        for (int i = 0; i < nt; ++i) {
+            float sx = (i & 1) ? -1.0f : 1.0f, sz = i < 2 ? 1.0f : -1.0f;
+            turret(sx * (w * 0.5f + 0.7f), sz * (d * 0.5f + 0.7f), tr, h + tho, wall, s.roof_col, cap, s.dr.trim, FA[i], 3, 1.0f);
+        }
+        if (form == F_QUEEN_ANNE)
+            turret(w * 0.5f + 0.7f, d * 0.5f + 0.7f, 1.7f, h + 1.0f, wall, s.roof_col, 3.8f, s.dr.trim, FA[0], 3, 1.0f);
+    }
+    /* before the door: a veranda, a tower with the way in through its foot,
+     * columns and a pediment, or a gothic gable, each topping out under the
+     * sills of the windows above */
+    bool columns = form == F_GEORGIAN || form == F_CHATEAU || form == F_NORDIC;
+    if (form == F_QUEEN_ANNE) {
+        veranda(-w * 0.5f, w * 0.5f - 1.3f, d * 0.5f, 2.3f, 2.95f, 0.0f, trim, s.roof_col);
+    } else if (form == F_EMPIRE) {
+        entry_tower(d * 0.5f, 3.8f, 2.4f, h + 2.8f, 3.1f, wall, trim, s.roof_col, 0, H);
+    } else if (columns) {
         for (int i = 0; i < 4; ++i) {
             float cx = -2.4f + i * 1.6f;
-            column(mo, cx, d * 0.5f + 2.2f, 3.2f, 0.25f, 0xd8d2c4);
+            column(mo, cx, d * 0.5f + 2.2f, 3.2f, 0.25f, trim);
             V3 c0 = wpt(cx, 0, d * 0.5f + 2.2f);
             W->add_circle(c0, 0.3f, c0.y - 1, c0.y + 3.2f, AREA_ISLAND);
         }
-        mo.hex(0xd8d2c4);
+        mo.hex(trim);
         mo.box(-2.9f, 3.2f, d * 0.5f, 2.9f, 3.5f, d * 0.5f + 2.6f);
         mo.push(); mo.translate(0, 3.5f, d * 0.5f + 1.3f); mo.rotate_y(RV_PI * 0.5f); mo.gable(2.6f, 5.8f, 0.55f, 0.05f); mo.pop();
         mo.ftri(v3(-2.9f, 3.5f, d * 0.5f + 2.6f), v3(2.9f, 3.5f, d * 0.5f + 2.6f), v3(0, 4.05f, d * 0.5f + 2.6f));
@@ -1735,8 +3780,8 @@ void build_mansion(V3 pos, float yaw)
     steps(mo, 0, d * 0.5f + 3.2f, 3.0f, 1, 0.12f, 0.6f, 0x9a958a);
     /* chimney stacks up the end walls, over the fireplaces, between the
      * windows */
-    chimney(mo, -w * 0.5f - 0.3f, -0.4f, h + s.roof_h * 0.6f + 1.2f, wall);
-    chimney(mo, w * 0.5f + 0.3f, 0.4f, h + s.roof_h * 0.6f + 1.2f, wall);
+    chimney(mo, -w * 0.5f - 0.3f, -0.4f, h + s.roof_h * 0.6f + 1.2f, stack_col(s));
+    chimney(mo, w * 0.5f + 0.3f, 0.4f, h + s.roof_h * 0.6f + 1.2f, stack_col(s));
     /* inner walls, both storeys, doorways near the middle */
     u32 inner = 0x8a7a62;
     for (int side = -1; side <= 1; side += 2) {
@@ -1795,8 +3840,9 @@ void build_mansion(V3 pos, float yaw)
     furn(mu, P_RUG, -room_c, 0.3f, 0, 1.1f, HS_NONE, 0, H);
     W->add_light(wpt(0, H + 2.2f, 0.8f), 0xffc070, 7.0f, AREA_ISLAND, true);
     /* the gardens' edge: urns at the porch */
-    outdoor(P_URN, -3.6f, d * 0.5f + 2.6f, 0, 1.0f);
-    outdoor(P_URN, 3.6f, d * 0.5f + 2.6f, 0, 1.0f);
+    float uz = form == F_QUEEN_ANNE ? d * 0.5f + 3.3f : d * 0.5f + 2.6f;
+    outdoor(P_URN, -3.6f, uz, 0, 1.0f);
+    outdoor(P_URN, 3.6f, uz, 0, 1.0f);
     crypt_stairs(-px + 1.2f, d * 0.5f - t - 1.3f, 0);
     end_building(w * 0.8f + 4);
 }
@@ -1811,13 +3857,14 @@ void build_boathouse(V3 pos, float yaw)
     float w = 6.0f, d = 9.0f, h = 3.2f;
     SecDesc s;
     sec_init(s, 0, 0, w, d, h, 0.25f);
-    s.wall_col = PICK(TIMBER);
     s.roof = RF_GABLE_Z;
     s.roof_h = 2.2f;
-    s.roof_col = PICK(SLATE);
+    style_section(s, RL_WORK);
+    if (s.dr.mat == WM_RUBBLE) s.t = 0.4f;
+    s.dr.win = WS_CASEMENT;
     s.floor_col = 0x5a4a38;
     s.jitter = false;
-    sec_open(s, 0, mid(s, 0, 0), 4.2f, 0, 2.8f, OP_GAP);
+    sec_open(s, 0, mid(s, 0, 0), 4.2f, 0, 2.8f, OP_GAP)->bare = true;
     float door_t = mid(s, 2, 0);
     sec_open(s, 2, door_t, 1.15f, 0, 2.0f, OP_DOOR);
     sec_open(s, 1, mid(s, 1, 0), 0.8f, 1.1f, 1.9f, OP_WINDOW);
@@ -2127,10 +4174,12 @@ void build_lighthouse(V3 pos, float yaw)
     /* the keeper's cottage */
     SecDesc s;
     sec_init(s, 6.0f, -0.5f, 6.0f, 5.0f, 2.6f, 0.45f);
-    s.wall_col = 0xe0dcd2;
     s.roof = RF_GABLE_X;
     s.roof_h = 2.0f;
-    s.roof_col = PICK(SLATE);
+    style_section(s, RL_HUMBLE);
+    /* nothing that a gale off the sea would lift */
+    if (s.dr.roof == RT_THATCH || s.dr.roof == RT_TURF) roof_of(s, ST.manner == BM_NORDIC || ST.american ? RT_SHINGLE : RT_SLATE, ST.manner == BM_NORDIC || ST.american ? PICK(WOOD_ROOF) : PICK(SLATE));
+    if (s.dr.mat == WM_HALF || s.dr.mat == WM_LOG) { s.dr.mat = WM_PLASTER; s.wall_col = 0xe0dcd2; s.dr.beam = 0; }
     float door_t = mid(s, 0, -1.0f);
     sec_open(s, 0, door_t, 1.15f, 0, 2.0f, OP_DOOR);
     sec_open(s, 0, mid(s, 0, 1.4f), 0.8f, 0.95f, 1.85f, OP_WINDOW);
@@ -2138,7 +4187,7 @@ void build_lighthouse(V3 pos, float yaw)
     sec_open(s, 1, mid(s, 1, 1.25f), 0.8f, 0.95f, 1.85f, OP_WINDOW);
     int si = build_section(s);
     add_door(s, si, 0, door_t, 1.15f, 2.0f, 0x2a3a4a);
-    chimney(mo, 6.0f + 3.0f, -0.5f, 2.6f + 2.0f + 0.4f, 0xc8c4ba);
+    chimney(mo, 6.0f + 3.0f, -0.5f, 2.6f + 2.0f + 0.4f, stack_col(s));
     furn(mi, P_BED, 7.6f, -1.5f, RV_PI * 0.5f, 0.9f, HS_SPOT, "mattress");
     furn(mi, P_DESK, 4.4f, -2.1f, 0, 0.9f, HS_CONTAINER, "desk");
     furn(mi, P_STOVE, 8.3f, 0.9f, -RV_PI * 0.5f, 1, HS_FIRE, "stove");
@@ -2147,14 +4196,102 @@ void build_lighthouse(V3 pos, float yaw)
     end_building(10);
 }
 
+/* a dark window on the leaning face of a mill, looking out along +z */
+void mill_window(float y, float r_lo, float r_hi, float w, float h, u32 frame)
+{
+    float hw = w * 0.5f;
+    if (TIER >= 2 && frame) {
+        mo.hex(frame);
+        mo.fquad(v3(-hw - 0.07f, y - 0.07f, r_lo + 0.02f), v3(hw + 0.07f, y - 0.07f, r_lo + 0.02f), v3(hw + 0.07f, y + h + 0.07f, r_hi + 0.02f), v3(-hw - 0.07f, y + h + 0.07f, r_hi + 0.02f));
+    }
+    mo.hex(0x1a1816);
+    mo.fquad(v3(-hw, y, r_lo + 0.035f), v3(hw, y, r_lo + 0.035f), v3(hw, y + h, r_hi + 0.035f), v3(-hw, y + h, r_hi + 0.035f));
+}
+
 void build_windmill(V3 pos, float yaw)
 {
     if (begin_building(BK_WINDMILL, pos, yaw) < 0) return;
+    /* a stone tower mill where they build in stone; a boarded smock mill,
+     * eight-sided on a low base, where they build in wood or brick */
+    bool smock = ST.manner == BM_AMERICAN || ST.manner == BM_LOWLAND || ST.manner == BM_NORDIC;
     u32 c = R->chance(0.5f) ? 0xd8d2c4 : PICK(STONE_GREY);
-    round_tower(mo, 0, 0, 3.2f, 2.3f, 9.0f, c, true, 0x4a3a2c);
+    u32 capc = 0x4a3a2c, frame = 0xd8d2c4;
+    float H = 9.0f, r0 = 3.2f, r1 = 2.3f;
+    float base_h = 1.5f;
+    if (smock) {
+        u32 base = ST.manner == BM_NORDIC ? PICK(GRANITE) : PICK(BRICK);
+        c = ST.manner == BM_AMERICAN ? PICK(SHINGLE_GREY) : ST.manner == BM_NORDIC ? PICK(FALU) : R->chance(0.5f) ? PICK(TARRED) : 0x3f5a44;
+        capc = ST.manner == BM_LOWLAND ? 0x3a4a3a : ST.manner == BM_AMERICAN ? shade(c, 0.7f) : 0x2e2a26;
+        frame = WHITE_PAINT;
+        /* flats to the front and the sides */
+        mo.push();
+        mo.translate(0, -1.0f, 0);
+        mo.rotate_y(RV_PI * 0.125f);
+        mo.hex(base);
+        mo.jitter = 0.04f;
+        mo.cyl(r0 / 0.92388f + 0.12f, r0 / 0.92388f + 0.1f, base_h + 1.0f, 8, 2, false);
+        mo.jitter = 0;
+        mo.translate(0, base_h + 1.0f, 0);
+        mo.hex(c);
+        mo.cyl(r0 / 0.92388f, r1 / 0.92388f, H - base_h, 8, 0, false);
+        if (TIER >= 2) {
+            /* the cant posts at the eight corners */
+            mo.hex(frame);
+            for (int i = 0; i < 8; ++i) {
+                float an = RV_TAU * i / 8.0f, cs = rv_cos(an), sn = rv_sin(an);
+                float a = r0 / 0.92388f + 0.01f, bq = r1 / 0.92388f + 0.01f;
+                mo.tube(v3(cs * a, 0, sn * a), v3(cs * bq, H - base_h, sn * bq), 0.07f, 0.06f, 4);
+            }
+        }
+        mo.pop();
+        V3 c0 = wpt(0, 0, 0);
+        W->add_circle(c0, r0, c0.y - 1, c0.y + H, AREA_ISLAND);
+    } else {
+        round_tower(mo, 0, 0, r0, r1, H, c, false, 0);
+        if (TIER >= 2) {
+            /* a tarred skirt against the wet, and a band under the cap */
+            mo.hex(0x2e2a28);
+            mo.push(); mo.translate(0, -0.6f, 0); mo.cyl(r0 + 0.05f, r0 - 0.03f, 1.3f, mo.segs(12), 0, false); mo.pop();
+            mo.hex(shade(c, 0.85f));
+            mo.push(); mo.translate(0, H - 0.3f, 0); mo.cyl(r1 + 0.09f, r1 + 0.09f, 0.3f, mo.segs(12), 0, false); mo.pop();
+        }
+    }
+    /* the cap: a dome that turns to face the wind */
+    {
+        float cr = r1 + 0.35f;
+        float prof[] = {cr, 0.0f, cr * 0.96f, 0.5f, cr * 0.72f, 1.05f, cr * 0.36f, 1.4f, 0.0f, 1.5f};
+        mo.push();
+        mo.translate(0, H, 0);
+        mo.hex(capc);
+        if (smock && ST.manner != BM_NORDIC) {
+            /* boat-shaped, longer fore and aft */
+            mo.scale(0.9f, 1.0f, 1.12f);
+        }
+        mo.lathe(prof, 5, mo.segs(10), false);
+        mo.disk(cr, mo.segs(10));
+        mo.pop();
+        if (TIER >= 1) {
+            mo.hex(0x2a2a2a);
+            mo.box(-0.03f, H + 1.5f, -0.03f, 0.03f, H + 2.1f, 0.03f);
+        }
+    }
+    /* windows up the front, and one behind */
+    float fr0 = smock ? r0 : r0, fr1 = smock ? r1 : r1;
+    for (int k = 0; k < 2; ++k) {
+        float y = k ? 6.3f : 3.6f, h = 0.8f;
+        float lo = fr0 + (fr1 - fr0) * (y - (smock ? base_h : -1.0f)) / (smock ? H - base_h : H + 1.0f);
+        float hi = fr0 + (fr1 - fr0) * (y + h - (smock ? base_h : -1.0f)) / (smock ? H - base_h : H + 1.0f);
+        mill_window(y, lo, hi, 0.6f, h, frame);
+        if (TIER >= 1) {
+            mo.push();
+            mo.rotate_y(RV_PI * (k ? 1.0f : 0.5f));
+            mill_window(y, lo, hi, 0.6f, h, frame);
+            mo.pop();
+        }
+    }
     /* the sails */
     mo.push();
-    mo.translate(0, 9.2f, 2.6f);
+    mo.translate(0, H + 0.45f, r1 + 0.3f);
     mo.hex(0x3a3024);
     mo.box(-0.15f, -0.15f, 0, 0.15f, 0.15f, 0.8f);
     mo.translate(0, 0, 0.8f);
@@ -2166,11 +4303,49 @@ void build_windmill(V3 pos, float yaw)
         mo.box(-0.08f, 0, -0.05f, 0.08f, 7.5f, 0.05f);
         mo.hex(0xcfc4a8);
         mo.box(0.08f, 1.4f, -0.02f, 1.3f, 7.2f, 0.02f);
+        if (TIER >= 3) {
+            /* the sail's frame: the hemlath down its edge and the bars across */
+            mot.push();
+            mot.m = mo.m;
+            mot.hex(0x4a3a2c);
+            mot.box(1.27f, 1.4f, -0.035f, 1.33f, 7.2f, 0.035f);
+            for (int k = 0; k < 8; ++k) {
+                float y = 1.4f + 5.8f * k / 7.0f;
+                mot.box(0.08f, y - 0.025f, -0.035f, 1.3f, y + 0.025f, 0.035f);
+            }
+            mot.pop();
+        }
         mo.pop();
     }
     mo.pop();
+    if (TIER >= 3 && !smock) {
+        /* the fantail behind the cap, that keeps the sails to the wind */
+        mot.push();
+        mot.m = mo.m;
+        mot.hex(0x4a3a2c);
+        mot.tube(v3(-0.5f, H + 0.5f, -r1), v3(-0.5f, H + 1.9f, -r1 - 1.5f), 0.05f, 0.05f, 4);
+        mot.tube(v3(0.5f, H + 0.5f, -r1), v3(0.5f, H + 1.9f, -r1 - 1.5f), 0.05f, 0.05f, 4);
+        mot.translate(0, H + 1.9f, -r1 - 1.5f);
+        mot.hex(0xcfc4a8);
+        for (int k = 0; k < 6; ++k) {
+            mot.push();
+            mot.rotate_x(RV_TAU * k / 6.0f);
+            mot.box(-0.02f, 0.1f, -0.16f, 0.02f, 0.85f, 0.16f);
+            mot.pop();
+        }
+        mot.pop();
+    }
+    /* the door, in the foot of the tower */
     mo.hex(0x3a3024);
-    mo.box(-0.6f, 0, 3.05f, 0.6f, 2.1f, 3.25f);
+    mo.box(-0.6f, 0, r0 - 0.15f, 0.6f, 2.1f, r0 + 0.05f);
+    if (TIER >= 2) {
+        mo.hex(smock ? frame : shade(c, 0.8f));
+        mo.box(-0.72f, 2.1f, r0 - 0.15f, 0.72f, 2.26f, r0 + 0.09f);
+        mo.box(-0.72f, 0, r0 - 0.15f, -0.6f, 2.1f, r0 + 0.07f);
+        mo.box(0.6f, 0, r0 - 0.15f, 0.72f, 2.1f, r0 + 0.07f);
+        mo.hex(0x6a675f);
+        mo.box(-0.8f, -0.6f, r0, 0.8f, 0.06f, r0 + 0.4f);
+    }
     outdoor_hs(HS_CONTAINER, 0, 3.6f, 0.9f, 2.2f, "the mill door", "mill");
     outdoor(P_CART, 3.5f, 4.0f, 0.4f, 1.0f);
     outdoor(P_CRATE, -3.2f, 3.0f, 0.2f, 1.0f);
@@ -2178,29 +4353,85 @@ void build_windmill(V3 pos, float yaw)
     end_building(9);
 }
 
+/* arrow slits round a tower's outward half, and a ragged crown of
+ * fallen battlements on its head */
+void tower_dress(float x, float z, float r, float h, float out_yaw, u32 c)
+{
+    mo.push();
+    mo.translate(x, 0, z);
+    if (TIER >= 1) {
+        mo.hex(0x141312);
+        for (int k = -1; k <= 1; ++k) {
+            mo.push();
+            mo.rotate_y(out_yaw + k * 0.9f);
+            float y = h * (k == 0 ? 0.55f : 0.3f);
+            mo.box(-0.06f, y, r - 0.3f, 0.06f, y + 1.1f, r + 0.02f, 32);
+            mo.pop();
+        }
+    }
+    if (TIER >= 2) {
+        /* a battered foot */
+        mo.hex(shade(c, 0.9f));
+        mo.push(); mo.translate(0, -1.0f, 0); mo.cyl(r + 0.4f, r + 0.02f, 2.4f, mo.segs(12), 0, false); mo.pop();
+        /* what is left of the battlements */
+        mo.hex(c);
+        mo.jitter = 0.06f;
+        int n = 7;
+        for (int i = 0; i < n; ++i) {
+            if (TR.chance(0.35f)) continue;
+            mo.push();
+            mo.rotate_y(RV_TAU * i / n + 0.2f);
+            mo.box(-0.42f, h - 0.3f, r - 0.75f, 0.42f, h + TR.f(0.3f, 1.1f), r - 0.08f);
+            mo.pop();
+        }
+        mo.jitter = 0;
+    }
+    mo.pop();
+}
+
 void build_castle(V3 pos, float yaw)
 {
     if (begin_building(BK_CASTLE, pos, yaw) < 0) return;
-    u32 stone = PICK(STONE_GREY);
+    /* the stone of the country; and across the ocean no castle but an old
+     * fort, lower and plainer, its blockhouse where a keep would stand */
+    bool fort = ST.american;
+    u32 stone = ST.manner == BM_FRENCH ? (R->chance(0.5f) ? PICK(LIMESTONE) : PICK(GRANITE))
+              : ST.manner == BM_LOWLAND ? (R->chance(0.55f) ? PICK(BRICK) : PICK(STONE_GREY))
+              : ST.manner == BM_BRITISH ? (R->chance(0.6f) ? PICK(STONE_GREY) : PICK(STONE_WARM))
+              : ST.manner == BM_AMERICAN ? (R->chance(0.6f) ? PICK(GRANITE) : PICK(STONE_WARM))
+              : PICK(STONE_GREY);
     float S = R->f(26.0f, 32.0f);
+    float wall_h = fort ? 4.6f : 7.0f;
     SecDesc s;
-    sec_init(s, 0, 0, S, S, 7.0f, 1.6f);
+    sec_init(s, 0, 0, S, S, wall_h, 1.6f);
+    s.dr.mat = WM_RUBBLE;
     s.wall_col = stone;
     s.roof = RF_NONE;
     s.ragged = 0.35f;
     s.no_floor = true;
-    sec_open(s, 0, mid(s, 0, 0), 4.0f, 0, 4.5f, OP_ARCH);
+    sec_open(s, 0, mid(s, 0, 0), 4.0f, 0, fort ? 3.6f : 4.5f, OP_ARCH)->head = fort ? HD_ROUND : HD_POINT;
     for (int i = 1; i <= 3; ++i)
         if (R->chance(0.6f)) sec_open(s, i, mid(s, i, R->f(-S * 0.3f, S * 0.3f)), R->f(3, 6), 0, 7.0f, OP_GAP);
     build_section(s);
     set_entry(wpt(0, 0, S * 0.5f + 2.5f), BYAW);
     for (int i = 0; i < 4; ++i) {
         float cx = (i & 1 ? 1 : -1) * S * 0.5f, cz = (i & 2 ? 1 : -1) * S * 0.5f;
-        round_tower(mo, cx, cz, 3.0f, 2.8f, R->f(6.0f, 11.0f), stone, false, 0);
+        float th = R->f(6.0f, 11.0f) * (fort ? 0.6f : 1.0f);
+        round_tower(mo, cx, cz, 3.0f, 2.8f, th, stone, false, 0);
+        tower_dress(cx, cz, 2.8f, th, rv_atan2(cx, cz), stone);
+    }
+    if (!fort) {
+        /* the gate between two drum towers */
+        for (int i = -1; i <= 1; i += 2) {
+            float gx = i * 3.9f, gz = S * 0.5f + 0.5f, gh = 8.6f + i * 0.7f;
+            round_tower(mo, gx, gz, 1.7f, 1.6f, gh, stone, false, 0);
+            tower_dress(gx, gz, 1.6f, gh, i * 0.5f, stone);
+        }
     }
     /* the keep */
     SecDesc k;
-    sec_init(k, 0, -S * 0.25f, 10.0f, 10.0f, 12.0f, 1.4f);
+    sec_init(k, 0, -S * 0.25f, 10.0f, 10.0f, fort ? 8.5f : 12.0f, 1.4f);
+    k.dr.mat = WM_RUBBLE;
     k.wall_col = stone;
     k.roof = RF_NONE;
     k.ragged = 0.3f;
@@ -2210,7 +4441,7 @@ void build_castle(V3 pos, float yaw)
     sec_open(k, 3, mid(k, 3, 0), 1.0f, 6.0f, 8.0f, OP_ARCH);
     build_section(k);
     furn(mo, P_WELL, 2.0f, -S * 0.25f - 1.5f, 0, 1, HS_WATER, "well");
-    W->hs[W->nhs - 1].name = "the castle well";
+    W->hs[W->nhs - 1].name = fort ? "the well of the fort" : "the castle well";
     spot(-3.6f, 1.0f, -S * 0.25f - 5.0f + 1.4f + 0.05f, 0.5f, "loose_stone", "a loose stone");
     furn(mo, P_ALTAR_STONE, -2.0f, -S * 0.25f + 2.0f, 0.3f, 0.8f, HS_FEATURE, "throne");
     W->hs[W->nhs - 1].name = "a stone seat";
@@ -2710,11 +4941,39 @@ float build_footprint(int k, float *w, float *d)
     return rv_sqrt(a * a + b * b) * 0.5f;
 }
 
+/* How an island builds: by its region's `build:` (regions.txt), or by its
+ * continent where a region names none. */
+const char *build_manner_name(int manner)
+{
+    static const char *N[BM_COUNT] = {"british", "celtic", "french", "lowland", "nordic", "american"};
+    return manner >= 0 && manner < BM_COUNT ? N[manner] : "british";
+}
+
+void build_style_for(const Rec *region, bool american, BuildStyle *out)
+{
+    out->american = american;
+    out->manner = (u8)(american ? BM_AMERICAN : BM_BRITISH);
+    const char *b = region ? region->get_def("build", "") : "";
+    for (int i = 0; i < BM_COUNT; ++i)
+        if (rv_streq(b, build_manner_name(i))) out->manner = (u8)i;
+    if (american) out->manner = BM_AMERICAN;
+    else if (out->manner == BM_AMERICAN) out->manner = BM_BRITISH;
+}
+
+/* How far off a building's fine ornament is drawn. It is all smaller than
+ * a pixel long before this, so nothing is seen to come or go. */
+float build_trim_range(int detail)
+{
+    return detail >= 4 ? 70.0f : detail >= 3 ? 52.0f : 0.0f;
+}
+
 void build_place(World &w, int place, Rng &r)
 {
     mbs();
     W = &w;
     R = &r;
+    TIER = rv_clamp((int)w.q.detail, 0, (int)DETAIL_MAX);
+    ST = w.style;
     PL = place;
     B = 0;
     Place &p = w.place[place];
@@ -2987,6 +5246,8 @@ void build_cave(Area &A)
 
 void build_areas(World &w, Rng &r)
 {
+    TIER = rv_clamp((int)w.q.detail, 0, (int)DETAIL_MAX);
+    ST = w.style;
     mbs();
     W = &w;
     R = &r;

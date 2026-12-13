@@ -323,6 +323,13 @@ static bool do_step(int s, char *why, int cap)
         if (want < 0) { snprintf(why, cap, "nothing to give"); return false; }
         stand_at(-1, npc);
         game_use_thing(want, -1, npc);
+        /* they stand by a wall and the place beside them is on its other
+         * side: the game walks round to them first, so let it, and offer again */
+        if (!step_is_done(s) && (G.go_hs >= 0 || G.go_npc >= 0)) {
+            rv_memset(&g_in, 0, sizeof g_in);
+            for (int i = 0; i < 30 * 40 && (G.go_hs >= 0 || G.go_npc >= 0) && !G.over; ++i) game_update(1.0f / 30.0f);
+            game_use_thing(want, -1, npc);
+        }
         G.dlg.open = false;
         break;
     }
@@ -2599,6 +2606,7 @@ int main(int argc, char **argv)
     }
     if (doors) printf("doors: %d of %d walks through a door stopped; %d of %d clicks inside did not arrive; %d of %d stairs failed; %d bad wakings\n",
                       door_fails, door_tries, click_fails, click_tries, stair_fails, stair_tries, spawn_fails);
+    if (doors) failures += door_fails + click_fails + stair_fails + spawn_fails;
     if (doors && door_talk) printf("       (%d dialogue(s) opened on the player mid-walk, and were waved off)\n", door_talk);
     if (play) printf("talk: repeat questions checked on %d island(s), refused help on %d; asking about the island named someone new on %d\n",
                      topic_checked, persuade_checked, heard_named);

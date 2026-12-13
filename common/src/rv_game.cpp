@@ -78,7 +78,8 @@ bool stand_spot(V3 tp, float near, int ar, V3 pref, V3 *out, int bld)
             float a = k * (RV_TAU / 16.0f);
             V3 c = tp + v3(rv_sin(a), 0, rv_cos(a)) * r;
             c.y = W.ground(v3(c.x, tp.y + 0.8f, c.z), ar);
-            if (rv_fabs(c.y - tp.y) > 2.5f) continue;
+            /* indoors a thing high on a wall is reached from the floor under it */
+            if (rv_fabs(c.y - tp.y) > (bld >= 0 ? 3.2f : 2.5f)) continue;
             if (W.inside(c + v3(0, 0.5f, 0), ar, 0) != bld) continue;
             if (W.blocked(c, 0.34f, ar)) continue;
             if (ar == AREA_ISLAND && W.deep_water(c, ar)) continue;

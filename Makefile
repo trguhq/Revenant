@@ -59,6 +59,11 @@ TEST_SRC = $(filter-out common/src/rv_hud.cpp common/src/rv_app.cpp,$(CORE))
 tools/rvtest: $(TEST_SRC) $(HEADERS) tools/rvtest.cpp Makefile
 	$(HOST_CXX) $(HOST_FLAGS) $(TEST_SRC) tools/rvtest.cpp -o $@
 
+# the building viewer: draws each kind of building to a PNG sheet, counts
+# its triangles by detail level and looks for gaps in its walls and roofs
+tools/bldview: $(TEST_SRC) $(HEADERS) tools/bldview.cpp Makefile
+	$(HOST_CXX) $(HOST_FLAGS) $(TEST_SRC) tools/bldview.cpp -o $@
+
 # the mesh viewer takes the props and people when their sources exist
 MV_SRC = common/src/rv_base.cpp common/src/rv_data.cpp common/src/rv_mesh.cpp common/src/rv_model.cpp \
 	$(wildcard common/src/rv_props.cpp common/src/rv_char.cpp common/src/rv_animal.cpp)
@@ -69,16 +74,24 @@ tools/meshview: $(MV_SRC) $(HEADERS) tools/meshview.cpp Makefile
 
 meshview: tools/meshview
 
-test: tools/rvtest
+# every roofed kind of building, for the gap check
+BLD_KINDS = church chapel mausoleum mansion witch_hut cottage inn boathouse fisher_hut lighthouse \
+	folly orangery hermitage ruined_church abbey castle windmill
+
+test: tools/rvtest tools/bldview
 	./tools/rvtest -n 25 -p
 	./tools/rvtest -n 20 -d
 	./tools/rvtest -n 10 -l
+	./tools/bldview -d0 -rcornwall -s1 -g - $(BLD_KINDS)
+	./tools/bldview -d2 -rnorway -s2 -g - $(BLD_KINDS)
+	./tools/bldview -d4 -rmaine -s3 -g - $(BLD_KINDS)
+	./tools/bldview -d4 -rbrittany -s4 -g - $(BLD_KINDS)
 
 serve:
 	python3 -m http.server 8000
 
 clean:
-	rm -f web/revenant.wasm tools/rvtest tools/meshview tools/audiotest
+	rm -f web/revenant.wasm tools/rvtest tools/bldview tools/meshview tools/audiotest
 	rm -rf build
 
 .PHONY: all test serve clean meshview

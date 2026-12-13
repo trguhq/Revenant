@@ -98,6 +98,10 @@ struct Section {
                             * with an upper storey, the ground storey's part */
     Group wall_up[4];      /* the upper storey's part of each wall */
     Group roof;
+    /* ornament, laid over the shell and drawn only from near by: it fades
+     * and goes with the wall or roof it is on, and nothing depends on it */
+    Group trim[4], trim_up[4];
+    Group roof_trim;
     bool roofless;
 };
 
@@ -127,6 +131,7 @@ struct Building {
     float yaw, floor_y;
     float radius;          /* for culling */
     Group outer;           /* towers, spires, porches, chimneys, steps: always drawn */
+    Group outer_trim;      /* their ornament, drawn only from near by */
     Group glass;           /* window panes, blended */
     Group glass_up;        /* the upper storey's panes */
     Group inner;           /* floors and furniture */
@@ -144,6 +149,7 @@ struct Building {
     int nscr;
     u8 lvl;                /* the storey the player is on, while inside (worked out each frame) */
     bool inside;           /* the player is in it (worked out each frame) */
+    bool trim_on;          /* near enough for its ornament (worked out each frame) */
     float fade;            /* how far its near walls are faded */
     int col0, col1;        /* its colliders: col[col0] up to col[col1] */
 };
@@ -222,9 +228,26 @@ struct Mirror {
     u8 area;
 };
 
+/* How an island builds, from its region. Every island is in Europe or in
+ * North America, and its buildings are those of its coast. */
+enum BuildManner {
+    BM_BRITISH,            /* granite and slate, whitewash, Georgian and Gothic houses */
+    BM_CELTIC,             /* low stone and thatch, tower houses */
+    BM_FRENCH,             /* stone under steep slates, chateaux, shutters */
+    BM_LOWLAND,            /* brick and red tile, stepped gables */
+    BM_NORDIC,             /* painted timber, turf and shingle */
+    BM_AMERICAN,           /* clapboard and shingle, white steeples, turrets and porches */
+    BM_COUNT
+};
+struct BuildStyle {
+    bool american;
+    u8 manner;
+};
+
 /* how many triangles the world may draw */
+enum { DETAIL_MAX = 4 };
 struct Quality {
-    int detail;            /* 0..3 for the builder */
+    int detail;            /* 0..4 for the builders: 0 a bare shell (the Sun ZX), 4 the finest (an Elite3D) */
     float flora;           /* density of trees and plants, 0.2..1.5 */
     float view;            /* how far to draw, metres */
     int terrain_step;      /* 1 fine, 2 coarse */
@@ -273,6 +296,7 @@ struct World {
     /* the sea level menace and flora */
     const char *flora;
     const char *escape;    /* the escape's id (escapes.txt): what waits at the docks */
+    BuildStyle style;      /* set before generate() */
     float sea_y;
     /* draw every wall and roof as it is, nothing cut away (for a picture or
      * a reflection rather than the player's own view) */
@@ -329,6 +353,12 @@ struct World {
 extern World g_world_data;
 
 /* buildings (rv_build.cpp) */
+/* the manner of building for a region (regions.txt: continent, build);
+ * without one, plain British or plain American */
+void build_style_for(const Rec *region, bool american, BuildStyle *out);
+const char *build_manner_name(int manner);
+/* how far off a building's ornament is still drawn, for a detail level */
+float build_trim_range(int detail);
 int build_kind_for(const char *place_type);
 float build_footprint(int kind, float *w, float *d);   /* size of the flat site it needs */
 void build_place(World &W, int place, Rng &r);

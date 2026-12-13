@@ -81,6 +81,27 @@ enter: In the cloister walk the flagstones are worn into hollows by centuries of
 enter: The night stair climbs into nothing now, ending in a doorway open to the sky, where the brothers once came down at midnight to sing the hours.
 enter: A smell of cold ash and old incense hangs in the slype, though no fire and no censer has been lit here since the Tudors.
 
+# ...and no abbeys, but here and there the ruin of a mission the French
+# fathers raised.
+@place abbey.america
+name: the Mission of St. {saint}
+name: the old Mission
+name: {island} Mission
+name: the Fathers' House
+name: the Priory
+look: The mission's broken walls march across the turf in a long file; the black-robed fathers raised them with their own hands, two centuries gone, and the winters have been taking them down ever since.
+look: What fire and the King's soldiers left, the frost has taken; a tall east window stands alone, its stone ribs bare as a beached whale's.
+look: The walls enclose a square of rough grass where a single cedar grows, older, perhaps, than the stones that were laid around it.
+look: Columns stand down the nave in two ranks like a congregation that was told to wait; the crows have made the chancel their parliament.
+look: Fragments of carving lie in the grass: a hand raised in blessing, a fleur-de-lys, a stone face whose eyes have been chiselled away with deliberate care.
+night: Under the moon the pillars cast long shadows across the grass, and the shadows are exactly as many as there were brothers.
+night: Somewhere among the walls a slow sandalled tread goes round and round, and stops when you listen.
+night: Pale mist fills the nave to the height of a kneeling man.
+enter: You pass in between the stumps of the gate, and the noise of the sea falls away behind you as if a door had shut.
+enter: Along the south wall the flagstones are worn into hollows by years of pacing; you find, without meaning to, that you have fallen into step.
+enter: A stair climbs into nothing now, ending in a doorway open to the sky, where the fathers once came down at midnight to sing the hours.
+enter: A smell of cold ash and old incense hangs under the last arch, though no fire and no censer has been lit here since the French were driven out.
+
 @place cemetery
 name: the churchyard
 name: the burying-ground
@@ -311,6 +332,28 @@ enter: You pass beneath the gatehouse, where the grooves of a vanished portculli
 enter: The great hall is open to the sky; a fireplace big enough to roast an ox stands in the end wall, and in its back the soot is still black.
 enter: A spiral stair winds up into the keep, each step dished by the tread of men in mail; the walls are cold and wet and close as a coat.
 enter: In the deepest part of the castle a grating covers a pit; the stone you drop takes a long time to find water.
+
+# Across the ocean there are no castles: where one would stand there is an
+# old fort of the colonial wars. A record named <type>.america takes the
+# place of <type> on an American island.
+@place castle.america
+name: Fort {founder.last}
+name: the old fort
+name: the Old Battery
+name: Fort St. {saint}
+name: the Redoubt
+look: The old fort squats on the headland, its walls no higher than a man can throw his hat: built by one king's soldiers, held by another's, and abandoned at last by a republic that could not recall what it was for.
+look: Grass has healed the ditch and gone on up the ramparts; only the blockhouse stands to its full height, loopholed and windowless, like a face with its eyes screwed shut.
+look: Round bastions hold the four corners of the work, and in one a cannon lies dismounted among the nettles, its muzzle stopped with a century of leaves.
+look: The fort was taken twice and never by storm: once by hunger and once by a signed paper. The walls remember both, and bear the first with better grace.
+look: Fieldstone and lime, laid by men who expected to be attacked on a Tuesday; the mortar has outlasted every flag that flew here.
+night: A light goes the round of the ramparts at the pace of a sentry, and stops at each corner to look out to sea.
+night: On still nights there is a sound of drums from the parade, very small and precise, like rain on a tin roof a long way off.
+night: The blockhouse is black against the stars, and from its upper loopholes something watches an anchorage that no ship has used in sixty years.
+enter: You pass in under the gate, where the hinges of vanished doors still stand out from the stone like the stumps of teeth, and come out onto a parade ground gone to hay.
+enter: Inside the blockhouse the air is cold and smells of old powder; names and dates are cut in the stone, the last of them in a hand that shook.
+enter: Along the wall the firing step is worn smooth by boots, and at one loophole the stone is polished where a cheek rested, night after night.
+enter: In the corner of the yard a well goes down through the ledge; the stone you drop takes a long time to find water.
 
 @place stone_circle
 name: {list:circle.name}

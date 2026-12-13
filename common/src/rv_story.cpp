@@ -59,6 +59,7 @@ void newgame_defaults(NewGame *ng)
     ng->region = -1;
     ng->hours = 0;
     ng->season = -1;
+    ng->continent = -1;
 }
 
 const Person *role_person(int role)
@@ -179,6 +180,15 @@ int theme_weight(const Rec *t)
 {
     float w = rec_season_weight(t, "season", S.season, 2.0f);
     return rv_clamp((int)(w + 0.5f), 1, 9);
+}
+
+/* ...and on the island's side of the ocean: a story whose "continent" line
+ * names the other one is not told here */
+int theme_weight(const Rec *t, bool american)
+{
+    const char *c = t->get("continent");
+    if (c && rv_streq(c, "america") != american) return 0;
+    return theme_weight(t);
 }
 
 /* one of a record's lines for key, with those for key.<season> among them:
@@ -909,6 +919,9 @@ int clue_note(const char *use, int step, Ctx c, const char *code, const char *sp
     for (int pass = 0; pass < 2 && !k; ++pass)
         for (int i = 0; i < n && k < 64; ++i) {
             if (!rv_streq(rs[i]->get_def("use", ""), use)) continue;
+            /* a paper of the other side of the ocean is not found here */
+            const char *cc = rs[i]->get("continent");
+            if (cc && rv_streq(cc, "america") != S.american) continue;
             /* each note once, while there are others to choose */
             bool used = false;
             for (int j = 0; j < S.nnote && pass == 0; ++j) used = used || S.note[j].rec == rs[i];
@@ -2222,21 +2235,40 @@ void plan_story(const NewGame &ng)
     S.snow = season_snow(ng.seed, S.season);
     g_season = S.season;
     g_snow = S.snow;
+    /* Europe or North America, by a draw of its own (two islands in five
+     * are American), unless the player named a region or a continent */
+    bool am = ng.continent >= 0 ? ng.continent == 1 : rv_hash2(ng.seed, 0xa3e21cau) % 5u < 2u;
+    {
+        const Rec *const *rg0;
+        int nr = db_recs("region", &rg0);
+        if (ng.region >= 0 && ng.region < nr) am = rv_streq(rg0[ng.region]->get_def("continent", "europe"), "america");
+    }
     int n = db_recs("theme", &rs);
     if (ng.theme >= 0 && ng.theme < n) S.theme = rs[ng.theme];
     else if (n) {
         /* weighted by the season, with the one draw the plain choice made */
         int tot = 0;
-        for (int i = 0; i < n; ++i) tot += theme_weight(rs[i]);
-        int x = R.below(tot);
+        for (int i = 0; i < n; ++i) tot += theme_weight(rs[i], am);
+        int x = R.below(rv_max(tot, 1));
         S.theme = rs[n - 1];
         for (int i = 0; i < n; ++i) {
-            x -= theme_weight(rs[i]);
+            x -= theme_weight(rs[i], am);
             if (x < 0) { S.theme = rs[i]; break; }
         }
     } else S.theme = 0;
     n = db_recs("region", &rs);
-    S.region = ng.region >= 0 && ng.region < n ? rs[ng.region] : (n ? rs[R.below(n)] : 0);
+    {
+        /* then a region on that side */
+        const Rec *in[48];
+        int nin = 0;
+        for (int i = 0; i < n && nin < 48; ++i)
+            if (rv_streq(rs[i]->get_def("continent", "europe"), "america") == am) in[nin++] = rs[i];
+        int pick = n ? R.below(n) : 0;       /* the draw the region always took */
+        if (ng.region >= 0 && ng.region < n) S.region = rs[ng.region];
+        else if (nin) S.region = in[pick % nin];
+        else S.region = n ? rs[pick] : 0;
+        S.american = S.region ? rv_streq(S.region->get_def("continent", "europe"), "america") : am;
+    }
     const Rec *rg = S.region;
     /* when */
     const char *yr = rg ? rg->get_def("years", "1837 1899") : "1837 1899";
@@ -2738,6 +2770,7 @@ static bool story_make_(const NewGame &ng, const Person &player, const Look &loo
     plan_cast();
     plan_places();
     W.escape = S.escape->id;
+    build_style_for(S.region, S.american, &W.style);
     /* a little smaller than they were, and more varied: each size spans a
      * range, and the land is low and marshy, rolling, or high and steep */
     float radius = (ng.size == 0 ? 160.0f : ng.size == 1 ? 200.0f : 250.0f) * R.f(0.9f, 1.1f);

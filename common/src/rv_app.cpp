@@ -168,7 +168,7 @@ void main_page()
 void new_page()
 {
     float s = g_ui.s;
-    float pw = PW(), ph = 520 * s, x, y;      /* room for a calling that takes two lines */
+    float pw = PW(), ph = 554 * s, x, y;      /* room for a calling that takes two lines */
     page_frame(pw, ph, &x, &y);
     ui_heading(x + pw * 0.5f, y + 22 * s, 28 * s, "A New Island", ALIGN_CENTER);
     float lx = x + 36 * s, lw = pw - 72 * s, ly = y + 80 * s;
@@ -195,12 +195,31 @@ void new_page()
     ly += 34 * s;
     const Rec *const *rg;
     int nrg = db_recs("region", &rg);
+    /* Europe or North America; a coast chosen below settles it, and the
+     * coasts offered are those of the continent chosen here */
+    static const char *const CONT[] = {"As the seed wills", "Europe", "North America"};
+    cur = g_app.ng.continent >= 0 && g_app.ng.continent <= 1 ? g_app.ng.continent + 1 : 0;
+    if (ui_choice(UI_ID(10), lx, ly, lw, "Continent", CONT, 3, &cur)) {
+        g_app.ng.continent = cur - 1;
+        if (g_app.ng.region >= 0 && g_app.ng.region < nrg && g_app.ng.continent >= 0 &&
+            rv_streq(rg[g_app.ng.region]->get_def("continent", "europe"), "america") != (g_app.ng.continent == 1))
+            g_app.ng.region = -1;
+    }
+    ly += 34 * s;
     const char *rn[40];
+    int rid[40];
     k = 0;
+    rid[k] = -1;
     rn[k++] = "As the seed wills";
-    for (int i = 0; i < nrg && k < 40; ++i) rn[k++] = rg[i]->get_def("name", rg[i]->id);
-    cur = g_app.ng.region + 1;
-    if (ui_choice(UI_ID(5), lx, ly, lw, "Coast", rn, k, &cur)) g_app.ng.region = cur - 1;
+    cur = 0;
+    for (int i = 0; i < nrg && k < 40; ++i) {
+        bool am = rv_streq(rg[i]->get_def("continent", "europe"), "america");
+        if (g_app.ng.continent >= 0 && am != (g_app.ng.continent == 1)) continue;
+        if (i == g_app.ng.region) cur = k;
+        rid[k] = i;
+        rn[k++] = rg[i]->get_def("name", rg[i]->id);
+    }
+    if (ui_choice(UI_ID(5), lx, ly, lw, "Coast", rn, k, &cur)) g_app.ng.region = rid[cur];
     ly += 34 * s;
     static const char *const HRS[] = {"As the seed wills", "2 hours", "3 hours", "4 hours", "5 hours", "6 hours",
                                       "7 hours", "8 hours"};
@@ -623,8 +642,8 @@ void settings_page()
     bool audio = false;
     switch (g_app.set_tab) {
     case 0: {
-        static const char *const DET[] = {"Lowest (Sun ZX)", "Low", "Medium", "High"};
-        ui_choice(UI_ID(1), lx, ly, lw, "Detail", DET, 4, &g_set.detail);
+        static const char *const DET[] = {"Lowest (Sun ZX)", "Low", "Medium", "High", "Finest (Elite3D)"};
+        ui_choice(UI_ID(1), lx, ly, lw, "Detail", DET, DETAIL_MAX + 1, &g_set.detail);
         ly += row;
         ui_slider(UI_ID(2), lx, ly, lw, "View distance", &g_set.view, 80, 600, "%.0f m");
         ly += row;

@@ -141,6 +141,85 @@ WebAssembly build needs.
    played, and the test plays the escape through with the game's own actions,
    starting with the opening.
 
+### Europe or America, and how each builds
+
+Every island lies on one side of the ocean, by a draw of its own from the
+seed: three in five off the coasts of Europe, two in five off North America
+(or as the New Island page says). A region is then drawn on that side, and
+the region's `build` line names the manner its people build in:
+
+| Manner | Where | What it looks like |
+| --- | --- | --- |
+| british | Cornwall, Devon, Pembroke, Mann | whitewash, rubble or ashlar; slate or thatch; sash windows; half-timbered houses |
+| celtic | the Hebrides, Orkney, Connemara | grey stone or harled walls, slate, thatch or turf, crow-stepped gables |
+| french | the Channel Islands, Brittany, Normandy | granite or cream limestone, half-timbering, casements with painted shutters |
+| lowland | Frisia, Heligoland, Denmark | brick with white dressings, red pantiles, stepped gables, tarred boards |
+| nordic | Norway, Sweden | red or ochre boarding with white corner boards, log walls, turf and shingle roofs |
+| american | Maine, Nantucket, Nova Scotia, the Great Lakes | clapboard and grey shingles, corner boards, shutters, verandas |
+
+`style_section()` in `rv_build.cpp` gives each part of a building its walls,
+roof and dressings from the manner and from what the building is (a humble
+cottage, a house, a great house, a church or a shed). The plan, the doors
+and the furniture of a building are the same in every manner; what changes
+is what it is built of and how it is finished. Where the manner asks for
+more than that, the builder has its own forms:
+
+- **Cottage:** thatched, slated, turfed or shingled; in America a
+  gambrel-roofed or dormered Cape house.
+- **Inn:** stone, plaster, brick, half-timber or clapboard; American inns
+  are often gambrel-roofed.
+- **Great house:** one plan, eight forms. Georgian or Gothic in England; a
+  baronial tower house with crow steps and corner turrets in the Celtic
+  lands; a château with four round towers and a steep hipped roof in
+  France; a brick house with stepped gables in the Low Countries; a painted
+  timber manor in the North; and in America a Queen Anne house with a corner
+  turret, a veranda and a cross gable, or a Second Empire house with a
+  mansard roof, dormers and an entrance tower.
+- **Church:** stone, with pointed windows of stained glass, a pointed
+  doorway, buttresses between the windows and a tower with battlements and
+  pinnacles, a spire or a low cap. In the North it may be whitewashed with
+  stepped gables, or boarded; in America it is most often a white boarded
+  meeting house with clear glass and a belfry under a slender spire, less
+  often fieldstone or brownstone Gothic. Ruins are always stone.
+- **Windmill:** a round stone tower mill, or where they build in wood or
+  brick an eight-sided boarded smock mill on a low base.
+- **Castle:** the stone of the country, with a gate between two drum
+  towers. America has no castles: there it is an old fort of the colonial
+  wars, lower, with a blockhouse where the keep would be, and the abbey is
+  the ruin of a mission (`castle.america` and `abbey.america` in
+  `places.txt` hold their names and descriptions).
+
+A theme with a `continent` line is told only on that side (the Bleeding Nun
+keeps to Europe).
+
+### Levels of detail
+
+The Detail setting has five levels, and every one is a whole game: the
+walls, floors, colliders, doors, windows, furniture and hotspots of a
+building are the same at all of them, so nothing about play depends on it.
+
+| Level | Adds | A great house, outside |
+| --- | --- | --- |
+| 0 Lowest (Sun ZX) | the bare shell: walls, openings, roofs, chimneys | about 2,000-2,300 triangles |
+| 1 Low | glazing bars and sills, half-timber frames, thatch with thickness, dormers | about 3,500 |
+| 2 Medium | dressings: surrounds, shutters, door cases, quoins, cornices, string courses, bargeboards, steps | about 5,300 |
+| 3 High | fine ornament: mouldings, brackets, cresting, louvres, a clock, roof courses, chimney pots | about 7,000 |
+| 4 Finest (Elite3D) | the same, rounder and finer, and seen from farther off | about 7,000-17,000 triangles |
+
+Curved things (arches, round towers, spires) take more segments as the
+level rises. The fine ornament of levels 3 and 4 is kept in meshes of its
+own ("trim": one for each wall, one for each roof, one for a building's
+outer parts) and is drawn only within 52 m at level 3 and 70 m at level 4,
+so the far side of the island costs no more than at level 2. Ornament makes
+its random choices from a generator of its own, so that an island is the
+same island at every level.
+
+Roofs are laid as planes that pass through the tops of the walls they
+stand on, and a wall that ends against another building part is carried on
+into it, so no level leaves a gap to see daylight through.
+`tools/bldview` checks this: it casts rays out of every roofed room in all
+directions and reports any that reach the sky (see the README).
+
 ### Seasons
 
 The season is chosen first, before anything else is made, from a hash of

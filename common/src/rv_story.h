@@ -204,12 +204,14 @@ struct NewGame {
     int region;             /* -1 chosen by the seed */
     int hours;              /* 0: chosen by the seed (2..8), else the time allowed */
     int season;             /* -1 chosen by the seed, else SEASON_SPRING .. SEASON_WINTER */
+    int continent;          /* -1 chosen by the seed, 0 Europe, 1 North America (a chosen region settles it) */
 };
 void newgame_defaults(NewGame *ng);
 
 struct Story {
     NewGame ng;
     const Rec *theme, *region, *escape, *doom;
+    bool american;          /* the island is in North America, else in Europe */
     int escape_kind;        /* an escape's index in the world builder's list */
     char island[48], village[48], church[64], saint[32], town[32], sea[40], coast[48], menace[24], ship[40];
     char menace_id[16];

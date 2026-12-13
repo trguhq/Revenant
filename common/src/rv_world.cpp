@@ -438,6 +438,15 @@ void World::generate(u32 sd, float radius, float hmax, const char *const *types,
         rv_memset(&p, 0, sizeof p);
         p.type = types[i];
         p.rec = db_rec("place", types[i]);
+        if (style.american) {
+            /* what the New World has in a castle's or an abbey's place */
+            char alt[48];
+            alt[0] = 0;
+            rv_strcat(alt, types[i], sizeof alt);
+            rv_strcat(alt, ".america", sizeof alt);
+            const Rec *am = db_rec("place", alt);
+            if (am) p.rec = am;
+        }
         p.building = -1;
         p.area = -1;
         p.parent = -1;
@@ -1576,6 +1585,7 @@ void World::draw(V3 eye, V3 look, int ar, const Sky &sky, float time, int player
         }
     }
     if (solid) player_bld = -1;
+    float trim_range = solid ? 1e9f : build_trim_range(q.detail);
     int psec = -1;
     if (player_bld >= 0) inside(feet + v3(0, 0.5f, 0), ar, &psec);
     float seg_len = dist2d(eye, focus);
@@ -1630,13 +1640,17 @@ void World::draw(V3 eye, V3 look, int ar, const Sky &sky, float time, int player
             }
             outer_fade = hid[0] && hid[1];
         }
+        float d = dist(eye, B.pos) - B.radius;
+        /* ornament only from near by: far off, the shell alone */
+        bool trim = in || d < trim_range;
+        if (!solid) B.trim_on = trim;
         if (outer_fade) {
             if (nbl < 256) { bl[nbl].kind = 3; bl[nbl].idx = b; bl[nbl].sub = 0; bl[nbl].d = dist(eye, B.pos); ++nbl; }
         } else {
             B.outer.draw(none, 0);
+            if (trim) B.outer_trim.draw(none, 0);
             B.sign.draw(none, 0);
         }
-        float d = dist(eye, B.pos) - B.radius;
         bool close = in || d < 90;
         if (close) {
             B.inner.draw(none, 0);
@@ -1721,6 +1735,7 @@ void World::draw(V3 eye, V3 look, int ar, const Sky &sky, float time, int player
                         if (nbl < 256) { bl[nbl].kind = 1; bl[nbl].idx = b; bl[nbl].sub = (s * 4 + w) * 2 + band; bl[nbl].d = dist(eye, B.pos); ++nbl; }
                     } else {
                         g.draw(none, 0);
+                        if (trim) (band == 0 ? sc.trim[w] : sc.trim_up[w]).draw(none, 0);
                     }
                 }
             }
@@ -1729,6 +1744,7 @@ void World::draw(V3 eye, V3 look, int ar, const Sky &sky, float time, int player
                 if (nbl < 256) { bl[nbl].kind = 2; bl[nbl].idx = b; bl[nbl].sub = s; bl[nbl].d = dist(eye, B.pos); ++nbl; }
             } else {
                 sc.roof.draw(none, 0);
+                if (trim) sc.roof_trim.draw(none, 0);
             }
         }
         if (B.glass.n && nbl < 256) { bl[nbl].kind = 0; bl[nbl].idx = b; bl[nbl].sub = 0; bl[nbl].d = dist(eye, B.pos); ++nbl; }
@@ -1759,11 +1775,16 @@ void World::draw(V3 eye, V3 look, int ar, const Sky &sky, float time, int player
             int sw = bl[i].sub >> 1, band = bl[i].sub & 1;
             Section &sc = B.sec[sw / 4];
             (band ? sc.wall_up[sw % 4] : sc.wall[sw % 4]).draw(0, RV_BLEND, fade_tint);
+            if ((solid || B.trim_on)) (band ? sc.trim_up[sw % 4] : sc.trim[sw % 4]).draw(0, RV_BLEND, fade_tint);
         }
-        else if (bl[i].kind == 2) B.sec[bl[i].sub].roof.draw(0, RV_BLEND, roof_tint);
+        else if (bl[i].kind == 2) {
+            B.sec[bl[i].sub].roof.draw(0, RV_BLEND, roof_tint);
+            if ((solid || B.trim_on)) B.sec[bl[i].sub].roof_trim.draw(0, RV_BLEND, roof_tint);
+        }
         else if (bl[i].kind == 4) B.scr[bl[i].sub].g.draw(0, RV_BLEND, fade_tint);
         else {
             B.outer.draw(0, RV_BLEND, fade_tint);
+            if ((solid || B.trim_on)) B.outer_trim.draw(0, RV_BLEND, fade_tint);
             B.sign.draw(0, RV_BLEND, fade_tint);
         }
     }
@@ -1774,13 +1795,17 @@ void World::free_all()
     if (!col) return;
     for (int b = 0; b < nbld; ++b) {
         Building &B = bld[b];
-        B.outer.free(); B.glass.free(); B.inner.free();
+        B.outer.free(); B.outer_trim.free(); B.glass.free(); B.inner.free();
         B.glass_up.free(); B.inner_up.free(); B.sign.free();
         B.shade_out.free(); B.shade.free(); B.shade_up.free();
         for (int k = 0; k < B.nscr; ++k) B.scr[k].g.free();
         for (int s = 0; s < B.nsec; ++s) {
-            for (int w = 0; w < 4; ++w) { B.sec[s].wall[w].free(); B.sec[s].wall_up[w].free(); }
+            for (int w = 0; w < 4; ++w) {
+                B.sec[s].wall[w].free(); B.sec[s].wall_up[w].free();
+                B.sec[s].trim[w].free(); B.sec[s].trim_up[w].free();
+            }
             B.sec[s].roof.free();
+            B.sec[s].roof_trim.free();
         }
     }
     for (int i = 0; i < ndoor; ++i) door[i].leaf.free();

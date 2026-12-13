@@ -548,6 +548,7 @@ quote: "Come, dear children, let us away; / Down and away below!" -- Matthew Arn
 
 @theme bleeding_nun
 title: The Bleeding Nun
+continent: europe
 mood: horror
 lover: alive
 witch: none

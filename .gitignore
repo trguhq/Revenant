@@ -1,4 +1,5 @@
 tools/rvtest
+tools/bldview
 tools/meshview
 tools/audiotest
 *.o

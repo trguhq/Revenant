@@ -60,8 +60,8 @@ void MB::pop()
 
 int MB::segs(int base) const
 {
-    static const float k[4] = {0.5f, 0.75f, 1.0f, 1.5f};
-    int s = (int)((float)base * k[rv_clamp(detail, 0, 3)] + 0.5f);
+    static const float k[5] = {0.5f, 0.75f, 1.0f, 1.5f, 2.0f};
+    int s = (int)((float)base * k[rv_clamp(detail, 0, 4)] + 0.5f);
     return s < 3 ? 3 : s;
 }
 

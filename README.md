@@ -29,7 +29,16 @@ workflow in `.github/workflows/pages.yml`).
   witch's hut, a mansion, a village and inn, docks, a lighthouse, a shipwreck,
   castle ruins, a windmill, and a fisher's hut by a pond (39 kinds in all).
   Buildings are put together from basic shapes; the mansion and the inn have
-  an upper storey, reached by their stairs. Each inn's sign is painted to
+  an upper storey, reached by their stairs. Every island lies off Europe or
+  off North America (from its seed, or as you choose), and builds in the
+  manner of its region: Cornish granite and slate, Breton half-timber, Frisian
+  brick and stepped gables, red Norwegian boarding, New England clapboard and
+  shingle. A great house may be Georgian, a baronial tower house, a château,
+  or in America a Queen Anne house with a turret or a mansard-roofed Second
+  Empire house; an American church is a white meeting house with a steeple,
+  and where Europe has a castle America has an old fort.
+- **Detail:** five levels, from a bare shell for a Sun ZX to full ornament
+  for an Elite3D. The walls, doors and rooms are the same at every level. Each inn's sign is painted to
   match its name (a ship, a bell, a dolphin, a black dog). Everything that
   stands on the ground or the floor casts a soft round shadow; ghosts cast
   none.
@@ -160,6 +169,7 @@ make            # web/revenant.wasm (clang with the wasm32 target, and wasm-ld)
 make test       # makes 25 islands and plays each one to an ending, headless
 make serve      # http://localhost:8000/web/
 make meshview   # renders models, props and people to PNG files
+make tools/bldview  # renders buildings to PNG files and checks them for gaps
 make audiotest  # renders every sound and song to WAV files in build/audio
 ```
 
@@ -170,6 +180,12 @@ game and compares the state. It also checks that the mouse can pick what is on
 screen. `tools/rvtest -n 20 -d` walks through every door of every building,
 clicks to walk to every spot inside, climbs every stair, and checks that the
 player wakes somewhere clear. `make test` runs both.
+
+`tools/bldview -d4 -rmaine -s3 out.png mansion church` draws those buildings
+front and back as that region builds them, at detail 0-4, and counts their
+triangles. It also casts rays out of every roofed room and reports any that
+reach daylight; `-g` does only that check. `make test` runs it over every
+kind of building in four regions.
 
 ## Version
 

@@ -22,11 +22,12 @@ const u32 SET_MAGIC = 0x52565331u;   /* RVS1 */
 const u32 CHAR_MAGIC = 0x52564332u;  /* RVC2: the points spent on traits after the look */
 const u32 CHAR_MAGIC1 = 0x52564331u; /* RVC1: before there were points to spend */
 const u32 SAVE_MAGIC = 0x52564731u;  /* RVG1 */
-const u32 SAVE_VERSION = 12;   /* 5: people's days, deeds and lies, the animals; 6: what is worn and wielded; 7: who the player has heard of;
+const u32 SAVE_VERSION = 13;   /* 5: people's days, deeds and lies, the animals; 6: what is worn and wielded; 7: who the player has heard of;
                                * 8: traits on the 0..50 scale, the points spent, standings, trait checks tried;
                                * 9: love, and the scandal deed; 10: the visitor from the mainland;
                                * 11: the season (chosen or the seed's), which also weighs the story's theme;
-                               * 12: the things on the bar, and where */
+                               * 12: the things on the bar, and where;
+                               * 13: Europe or North America, and buildings in the manner of the coast */
 
 enum { LIFE_CAP = 12 * 1024 };
 
@@ -123,7 +124,7 @@ void settings_defaults()
 {
     rv_memset(&g_set, 0, sizeof g_set);
     g_set.magic = SET_MAGIC;
-    g_set.detail = 1;
+    g_set.detail = 3;
     g_set.view = 220;
     g_set.flora = 0.7f;
     g_set.render_scale = 1.0f;
@@ -156,6 +157,7 @@ void settings_save()
     o.f32(g_set.master); o.f32(g_set.sfx); o.f32(g_set.music); o.u8_(g_set.music_on);
     o.u8_(g_set.reflections);
     o.f32(g_set.ui_vol); o.u8_(g_set.glints);
+    o.u8_(1);                    /* the detail scale: 1 runs 0..4 */
     plat_store_write("settings", buf, (u32)o.n);
 }
 
@@ -177,8 +179,12 @@ void settings_load()
     if (i.bad) return;
     if (i.n < i.len) s.reflections = i.u8_() != 0;   /* added later: may be missing */
     if (i.n + 5 <= i.len) { s.ui_vol = i.f32(); s.glints = i.u8_() != 0; }
+    /* settings kept from before buildings had their ornament: the detail
+     * left where it stood by default moves to the new default */
+    bool new_scale = i.n < i.len && i.u8_() >= 1;
+    if (!new_scale && s.detail == 1) s.detail = 3;
     s.ui_vol = rv_clamp(s.ui_vol, 0.0f, 1.0f);
-    s.detail = rv_clamp(s.detail, 0, 3);
+    s.detail = rv_clamp((int)s.detail, 0, (int)DETAIL_MAX);
     s.view = rv_clamp(s.view, 80.0f, 600.0f);
     s.flora = rv_clamp(s.flora, 0.2f, 1.5f);
     s.render_scale = rv_clamp(s.render_scale, 0.25f, 1.0f);
@@ -414,6 +420,7 @@ void put_game(Out &o)
     o.u32_(S.ng.seed); o.u8_((u32)S.ng.difficulty); o.u8_((u32)S.ng.size); o.i16(S.ng.theme); o.i16(S.ng.region);
     o.u8_((u32)S.ng.hours);
     o.u8_((u32)(S.ng.season + 1));
+    o.u8_((u32)(S.ng.continent + 1));
     o.u8_((u32)G.quality.detail); o.f32(G.quality.flora); o.f32(G.quality.view); o.u8_((u32)G.quality.terrain_step);
     put_char(o, G.who);
     /* for the slot list */
@@ -502,6 +509,8 @@ bool peek(In &i, NewGame *ng, Quality *q, Character *who, char *island, int icap
     ng->hours = (int)i.u8_();
     ng->season = (int)i.u8_() - 1;
     if (ng->season >= SEASON_COUNT) ng->season = -1;
+    ng->continent = (int)i.u8_() - 1;
+    if (ng->continent > 1) ng->continent = -1;
     q->detail = (int)i.u8_(); q->flora = i.f32(); q->view = i.f32(); q->terrain_step = (int)i.u8_();
     get_char(i, who);
     i.str(island, icap);

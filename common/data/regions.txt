@@ -6,9 +6,18 @@
 # names.txt; island name lists are there too.
 # law: whose law the police speak in: crown (the Queen's name, or the King's
 # before Victoria), king, or republic (the name of the law).
+# continent: europe or america. Every island is in one or the other, chosen
+# by the seed first (two islands in five are American), then a region in it.
+# build: how the island builds: british (granite, slate and whitewash),
+# celtic (low stone and thatch, tower houses), french (steep slates,
+# chateaux, shutters), lowland (brick, red tile, stepped gables), nordic
+# (painted timber, turf and shingle) or american (clapboard and shingle,
+# white steeples, houses with turrets and porches).
 
 @region cornwall
 name: Cornwall
+continent: europe
+build: british
 law: crown
 coast: the Cornish coast
 sea: the Celtic Sea
@@ -34,6 +43,8 @@ menace: sirens
 
 @region devon
 name: Devon and the Bristol Channel
+continent: europe
+build: british
 law: crown
 coast: the Bristol Channel
 sea: the Bristol Channel
@@ -61,6 +72,8 @@ menace: sharks
 
 @region pembroke
 name: Pembrokeshire
+continent: europe
+build: british
 law: crown
 coast: the Pembrokeshire coast
 sea: St. George's Channel
@@ -86,6 +99,8 @@ menace: eels
 
 @region hebrides
 name: the Hebrides
+continent: europe
+build: celtic
 law: crown
 coast: the Hebridean coast
 sea: the Minch
@@ -112,6 +127,8 @@ menace: orca
 
 @region orkney
 name: Orkney and Shetland
+continent: europe
+build: celtic
 law: crown
 coast: the Northern Isles
 sea: the North Sea
@@ -136,6 +153,8 @@ menace: drowned
 
 @region connemara
 name: the West of Ireland
+continent: europe
+build: celtic
 law: crown
 coast: the coast of Connemara
 sea: the Atlantic
@@ -161,6 +180,8 @@ menace: sharks
 
 @region mann
 name: the Isle of Man
+continent: europe
+build: british
 law: crown
 coast: the Manx coast
 sea: the Irish Sea
@@ -185,6 +206,8 @@ menace: sirens
 
 @region channel
 name: the Channel Islands
+continent: europe
+build: french
 law: crown
 coast: the coast of the Channel Islands
 sea: the English Channel
@@ -209,6 +232,8 @@ menace: sharks
 
 @region brittany
 name: Brittany
+continent: europe
+build: french
 law: republic
 coast: the Breton coast
 sea: the Iroise Sea
@@ -234,6 +259,8 @@ menace: eels
 
 @region normandy
 name: Normandy
+continent: europe
+build: french
 law: republic
 coast: the Norman coast
 sea: the English Channel
@@ -257,6 +284,8 @@ menace: sharks
 
 @region frisia
 name: the Frisian coast
+continent: europe
+build: lowland
 law: king
 coast: the Frisian shore
 sea: the Wadden Sea
@@ -280,6 +309,8 @@ menace: sirens
 
 @region heligoland
 name: Heligoland and the German Bight
+continent: europe
+build: lowland
 law: crown
 coast: the coast of the German Bight
 sea: the German Ocean
@@ -303,6 +334,8 @@ menace: sharks
 
 @region denmark
 name: the Danish islands
+continent: europe
+build: lowland
 law: king
 coast: the Danish coast
 sea: the Kattegat
@@ -327,6 +360,8 @@ menace: eels
 
 @region norway
 name: the Norwegian fjords
+continent: europe
+build: nordic
 law: king
 coast: the Norwegian coast
 sea: the Norwegian Sea
@@ -352,6 +387,8 @@ menace: kelpie
 
 @region sweden
 name: the Swedish archipelago
+continent: europe
+build: nordic
 law: king
 coast: the Swedish skerries
 sea: the Baltic
@@ -377,6 +414,8 @@ menace: eels
 
 @region maine
 name: Maine
+continent: america
+build: american
 law: republic
 coast: the coast of Maine
 sea: the Gulf of Maine
@@ -403,6 +442,8 @@ menace: orca
 
 @region nantucket
 name: Nantucket and the Massachusetts shore
+continent: america
+build: american
 law: republic
 coast: the Massachusetts shore
 sea: Nantucket Sound
@@ -430,6 +471,8 @@ menace: serpent
 
 @region novascotia
 name: Nova Scotia and Newfoundland
+continent: america
+build: american
 law: crown
 coast: the Maritime coast
 sea: the North Atlantic
@@ -457,6 +500,8 @@ menace: orca
 
 @region greatlakes
 name: the Great Lakes
+continent: america
+build: american
 law: republic
 coast: the shore of Lake Michigan
 sea: Lake Michigan

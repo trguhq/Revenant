@@ -124,13 +124,18 @@ culture: irish 1
 island: St. {saint}'s Isle
 island: {list:isle.cornish}
 years: 1837 1899
+continent: europe
+build: british
 flora: oak gorse heather hawthorn
 menace: sharks
 menace: drowned
 ```
 
 `culture` lines are a culture and a weight. `years` is the range of years a
-story there can be set in. `flora` lists tree and plant kinds the terrain
+story there can be set in. `continent` is `europe` or `america` (an island's
+side of the ocean is drawn first, then a region on it). `build` is the
+manner its buildings are made in: `british celtic french lowland nordic
+american`. `flora` lists tree and plant kinds the terrain
 generator may use (`oak yew pine fir birch willow hawthorn apple cypress
 gorse heather bramble fern reed`). `menace` lists what can be in the water
 (`sharks drowned serpent kelpie sirens orca eels`).
@@ -156,6 +161,10 @@ enter: The door groans. Inside smells of tallow and damp hymnals.
 `name` templates, `look` (seen from outside, by day), `night` (by night),
 `enter` (first time inside or arriving). Context: none beyond globals.
 
+A record named `<id>.america` takes the place of `<id>` on an American
+island: `castle.america` is an old fort and `abbey.america` a ruined
+mission.
+
 ### Themes: `themes.txt`
 
 A theme sets the story. Fields:
@@ -170,6 +179,7 @@ A theme sets the story. Fields:
 | `villain` | An archetype id, or `none` |
 | `endings` | Space-separated ending ids this theme offers (see endings). |
 | `places` | Space-separated place ids the story wants on the island. |
+| `continent` | `europe` or `america`: the theme is told only on that side of the ocean. Leave it out for a story at home on both. |
 | `season` | How likely the theme is in each season: `winter 5 autumn 3`; a season not named counts 2 (1-9). |
 | `motive` | Why the player came (one sentence). Several; `motive.<season>` lines join them in that season. |
 | `intro` | Opening narration, 2-4 sentences. Several; and `intro.<season>`. |
@@ -325,7 +335,8 @@ poem notice clipping inscription`), `use` (`lore clue_code clue_spot
 clue_sequence clue_lover clue_witch warning`), `font` (`script roman
 gothic`), `title`, `author` (a role, e.g. `lover`), and `text` lines, one per
 paragraph. Clue notes use `{code}`, `{spot}`, `{spotm}`, `{place}`, `{item}`
-or `{seq}`, which the puzzle generator fills.
+or `{seq}`, which the puzzle generator fills. A `continent` line (`europe`
+or `america`) keeps a note to islands on that side of the ocean.
 
 ### Epitaphs: `epitaphs.txt`
 

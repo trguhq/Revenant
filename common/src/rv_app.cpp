@@ -158,7 +158,7 @@ void main_page()
 void new_page()
 {
     float s = g_ui.s;
-    float pw = PW(), ph = 470 * s, x, y;
+    float pw = PW(), ph = 504 * s, x, y;
     page_frame(pw, ph, &x, &y);
     ui_heading(x + pw * 0.5f, y + 22 * s, 28 * s, "A New Island", ALIGN_CENTER);
     float lx = x + 36 * s, lw = pw - 72 * s, ly = y + 80 * s;
@@ -196,6 +196,10 @@ void new_page()
                                       "7 hours", "8 hours"};
     cur = g_app.ng.hours ? g_app.ng.hours - 1 : 0;
     if (ui_choice(UI_ID(6), lx, ly, lw, "Time allowed", HRS, 8, &cur)) g_app.ng.hours = cur ? cur + 1 : 0;
+    ly += 34 * s;
+    static const char *const SEAS[] = {"As the seed wills", "Spring", "Summer", "Autumn", "Winter"};
+    cur = g_app.ng.season >= 0 && g_app.ng.season < SEASON_COUNT ? g_app.ng.season + 1 : 0;
+    if (ui_choice(UI_ID(9), lx, ly, lw, "Season", SEAS, 5, &cur)) g_app.ng.season = cur - 1;
     ly += 44 * s;
     char who[120];
     rv_fmt(who, sizeof who, "You are %s %s, %s.", g_char.first, g_char.last, calling_name(g_char.calling));

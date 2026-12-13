@@ -1092,6 +1092,7 @@ void popup_intro()
     ctx_clear(&c, rv_hash2(S.ng.seed, 0x1a7u));
     if (S.open_thing >= 0) c.item = thing_name(S.open_thing);
     if (S.intro) paras[np++] = text_frame(S.intro, &c);
+    if (S.season_line) paras[np++] = text_frame(S.season_line, &c);   /* the time of year */
     /* the first of the island's past; the islanders tell the rest */
     if (S.backstory[0] && S.backstory[0][0]) paras[np++] = text_frame(S.backstory[0], &c);
     if (S.motive) paras[np++] = text_frame(S.motive, &c);
@@ -1817,6 +1818,7 @@ void journal_lore_detail(int id)
         ctx_clear(&c, rv_hash2(S.ng.seed, 0x1a7u));
         if (S.open_thing >= 0) c.item = thing_name(S.open_thing);
         if (S.intro) jp(FONT_ROMAN, 14, UI_INK, text_frame(S.intro, &c), 10);
+        if (S.season_line) jp(FONT_ROMAN, 14, UI_INK, text_frame(S.season_line, &c), 10);
         if (S.motive) jp(FONT_ROMAN, 14, UI_INK, text_frame(S.motive, &c), 10);
         return;
     }

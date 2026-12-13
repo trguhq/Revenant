@@ -191,6 +191,21 @@ const char *person_field(const Person *p, const char *f, char *buf, int cap)
     return "";
 }
 
+/* an entry of list id, or of id.<season>: the season's entries count
+ * twice over, so the time of year shows through; with only, the season's
+ * list alone (falling back on the plain one when it has none) */
+const char *season_entry(const char *id, u32 h, bool only)
+{
+    char sid[64];
+    rv_fmt(sid, sizeof sid, "%s.%s", id, season_name(g_story.season));
+    const List *l = db_list(id), *ls = db_list(sid);
+    int n = l && !only ? l->n : 0, ns = ls ? ls->n : 0;
+    if (only && !ns) n = l ? l->n : 0;
+    if (n + ns <= 0) return 0;
+    u32 k = h % (u32)(n + 2 * ns);
+    return (int)k < n ? l->e[k] : ls->e[((int)k - n) / 2];
+}
+
 const char *global(const char *k, char *buf, int cap, const TextCtx *c)
 {
     const Story &S = g_story;
@@ -199,8 +214,10 @@ const char *global(const char *k, char *buf, int cap, const TextCtx *c)
     if (rv_streq(k, "sea")) return S.sea;
     if (rv_streq(k, "town")) return S.town;
     if (rv_streq(k, "year")) { rv_fmt(buf, cap, "%d", S.year); return buf; }
-    if (rv_streq(k, "season")) return S.season;
+    if (rv_streq(k, "season")) return season_name(S.season);
     if (rv_streq(k, "month")) return S.month;
+    if (rv_streq(k, "feast") || rv_streq(k, "season_feast")) return S.feast ? S.feast : "the feast";
+    if (rv_streq(k, "snow")) return S.season == SEASON_WINTER && S.snow >= 0.5f ? "snow" : "frost";
     if (rv_streq(k, "church")) return S.church;
     if (rv_streq(k, "village")) return S.village;
     if (rv_streq(k, "saint")) return S.saint;
@@ -253,11 +270,14 @@ void expand_brace(char *out, int cap, int *n, const char *in, int len, const Tex
     char low[96];
     for (int i = 0; i <= len; ++i) low[i] = (char)rv_tolower(key[i]);
     char buf[160];
-    if (rv_starts(low, "list:")) {
-        const List *l = db_list(low + 5);
-        if (l && l->n) {
-            *rs = rv_hash32(*rs + 0x2c1b3c6du);
-            const char *e = l->e[*rs % (u32)l->n];
+    if (rv_starts(low, "list:") || rv_starts(low, "seasonal:")) {
+        /* {list:id} draws from the list and from id.<season> as well;
+         * {seasonal:id} from id.<season> alone */
+        bool only = low[0] == 's';
+        const char *id = low + (only ? 9 : 5);
+        *rs = rv_hash32(*rs + 0x2c1b3c6du);
+        const char *e = season_entry(id, *rs, only);
+        if (e) {
             char tmp[512];
             int m = expand(tmp, sizeof tmp, 0, e, c, rs, depth + 1);
             (void)m;
@@ -343,10 +363,20 @@ const char *text_frame(const char *tmpl, const TextCtx *c)
 const char *rec_text(const Rec *r, const char *key, const TextCtx *c)
 {
     if (!r) return "";
-    int n = r->count(key);
-    if (!n) return "";
+    /* the lines for key.<season> are among them, and count twice */
+    char sk[64];
+    rv_fmt(sk, sizeof sk, "%s.%s", key, season_name(g_story.season));
+    int n = r->count(key), ns = r->count(sk);
+    if (!n && !ns) return "";
     u32 s = rv_hash2(c ? c->seed : 0, rv_hash_str(key));
-    return text_frame(r->get(key, (int)(s % (u32)n)), c);
+    if (!ns) return text_frame(r->get(key, (int)(s % (u32)n)), c);
+    int k = (int)(s % (u32)(n + 2 * ns));
+    return text_frame(k < n ? r->get(key, k) : r->get(sk, (k - n) / 2), c);
+}
+
+const char *season_line(const char *list_id, u32 h)
+{
+    return season_entry(list_id, h, false);
 }
 
 void text_set_heard(TextHeardFn fn) { g_heard = fn; }

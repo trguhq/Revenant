@@ -1,0 +1,144 @@
+# Revenant Risen -- seasons.txt
+# Every island is made in a season (autumn two islands in five; spring,
+# summer and winter one in five each), and the season is in a month of it.
+#
+# feast.<month>     the feast or holy day of the month, as {feast} (one is
+#                   chosen by the seed)
+# arrive.<season>,
+# arrive.<month>    a paragraph on what the season is like on the island,
+#                   shown on the opening page and in the journal (one is
+#                   chosen from both lists)
+#
+# Any list or record line can have seasonal lines beside it: {list:id} also
+# draws from id.<season>, and a record's key from key.<season>, which count
+# twice. {seasonal:id} draws from id.<season> alone. {snow} is "snow" where
+# snow lies and "frost" otherwise.
+
+# ---------------------------------------------------------------- feasts
+
+@list feast.january
+Twelfth Night
+Plough Monday
+St. Agnes' Eve
+Old Christmas
+
+@list feast.february
+Candlemas
+St. Valentine's Day
+Shrove Tuesday
+
+@list feast.march
+Lady Day
+Mothering Sunday
+St. Patrick's Day
+
+@list feast.april
+St. Mark's Eve
+Easter
+May Eve
+Good Friday
+
+@list feast.may
+May Day
+Whitsun
+Ascension Day
+
+@list feast.june
+Midsummer Eve
+St. John's Eve
+St. Barnabas' Day
+
+@list feast.july
+St. Swithin's Day
+St. James's Day
+Lammas
+
+@list feast.august
+Lammas
+the harvest home
+St. Bartholomew's Day
+
+@list feast.september
+Michaelmas
+the harvest home
+Holy Rood Day
+
+@list feast.october
+All Hallows' Eve
+All Hallows' Eve
+St. Luke's Day
+
+@list feast.november
+All Souls'
+Martinmas
+St. Andrew's Eve
+
+@list feast.december
+Christmas
+St. Thomas's Eve
+Yule
+
+# ---------------------------------------------------------------- arriving
+
+@list arrive.spring
+It is {month}, and the spring has come to {island} in spite of everything. Primroses crowd the banks, the blackthorn is white in the hedges, and the lambs cry on the hill like lost children.
+{Month} on {island}: soft rain and sudden sun, one after the other all day long, and the rooks building in the elms. The green comes up through last year's dead bracken as if nothing had ever died.
+The island is greening. There is new leaf on every thorn and a cuckoo somewhere on the hill, and the light holds now until half past seven, which the islanders say is long enough for anything to happen.
+Showers walk across {island} from the sea, one behind another, and between them the sun comes out on the wet slates and the new grass. It is {month}, and {feast} is not far off.
+
+@list arrive.summer
+It is {month}, and high summer on {island}. The days are long and the nights hardly dark at all; the foxgloves stand in the bracken, the bees work the clover, and the sea lies flat and shining in the heat.
+{Month} on {island}: dog-roses in the hedges, hay drying in the low fields, and the evening light lingering until near ten, as if it did not care to leave. The long light only makes the island's shadows darker.
+Summer has made the island close and drowsy. The air is thick with thunder that will not break, the wells are low, and the gulls scream over the harbour from four in the morning.
+It is the height of the year. Roses on the cottage walls, larks over the hill, and the sun going down into the sea at half past nine like a coal dropped into water. {Feast} is near.
+
+@list arrive.autumn
+It is {month} on {island}. The bracken on the hill has turned the colour of a fox, the oaks are letting go their leaves one by one, and the light goes early, before six, as though it too were tired.
+{Month}, and {feast} near. The leaves come down in the lanes in drifts of rust and gold, the swallows are gone, and every evening the fog comes in off the sea a little sooner than the evening before.
+The year is going down on {island}. The trees stand in russet and gold, the wind off the sea has a knife in it, and in the cottages they are counting the days to {feast}.
+Autumn has the island in its keeping. The woods smell of rot and woodsmoke, toadstools stand in the wet grass like little gravestones, and the gales come in from the west one behind another.
+It is {month}. Windfall apples lie in the long grass, wasp-eaten; the rooks quarrel over the stubble, and somewhere a fire of dead leaves smoulders and will not go out.
+{Month} on {island}: a low gold sun, long shadows, and a wind that strips the trees. The old people say the veil is thin at this time of year. They say it as they would speak of the weather.
+
+@list arrive.winter
+It is {month}, and {snow} lies white on {island}. The trees stand bare and black against a sky the colour of pewter, the ponds are skinned with ice, and the day is done by four o'clock.
+Winter has come to {island} and means to stay. Breath smokes, boots ring on the frozen paths, and in the churchyard the {snow} lies on the graves like a sheet drawn up over a sleeper.
+{Month}. The sea is iron-grey and the wind comes straight out of the north, through coat and skin and bone. Nothing grows, and nothing moves on the hill but the crows. The dead, they say on {island}, walk easiest in the long nights.
+It is the dead of the year. The bracken is brown and flattened, the trees are bare to the last twig, and the light lasts from eight in the morning until four and grudges every minute of it. Only the holly is bright, red-berried by every door.
+The sun comes up late over {island} and low, and goes down early, as though it could scarcely be troubled to rise at all. There is {snow} on the roofs and a candle in every window against the dark. {Feast} is near.
+
+@list arrive.january
+It is {month}, the dead of winter. On St. Agnes' Eve the girls of {island} go supperless to bed and say their prayers backwards, to dream of the men they will marry; some of them, the old women say, dream of other things.
+
+@list arrive.february
+It is {month}. "If Candlemas Day be fair and bright, winter will have another flight," the islanders say, and they watch the sky as anxiously as if their lives hung on it. Snowdrops stand in the churchyard grass, white as the dead.
+
+@list arrive.march
+It is {month}, and the wind has not dropped for a week. Lent lilies nod in the churchyard; the sap is rising, the old men say, and with it everything else that has lain quiet all winter.
+
+@list arrive.april
+It is {month}, and on {island} they are already speaking of St. Mark's Eve, when those who sit up in the church porch at midnight see the dead of the coming year go in at the door, and of May Eve, when the witches ride.
+
+@list arrive.may
+It is {month}. The hawthorn is out in every hedge, heavy and sweet and faintly rank, and no islander will bring a sprig of it into the house, for may blossom brought indoors brings a death after it.
+
+@list arrive.june
+It is {month}, and Midsummer Eve is near. They will light the fires on the hill, and leave a dish of cream out for the good people, and keep well away from the fairy ring until morning.
+
+@list arrive.july
+{Month} on {island}: the hay is in, the sea is warm in the shallows, and the evenings are long and blue. "St. Swithin's Day, if thou dost rain, for forty days it will remain," the islanders say, and look at the clouds.
+
+@list arrive.august
+It is {month}, and the corn stands gold on the high field, waiting for the sickle. The last sheaf will be plaited into a dolly and hung in the farmhouse until spring, for the spirit of the harvest must have somewhere to wait the winter out.
+
+@list arrive.september
+It is {month}. The harvest is in, the swallows gather on the church roof for their going, and the blackberries are sweet in the hedges, at least until Michaelmas, when the Devil spits on them.
+
+@list arrive.october
+It is {month}, and the island is making ready for All Hallows'. Turnip lanterns grin from the cottage sills, nuts are put by for the burning, and after dark no one will walk past the churchyard who can go round.
+
+@list arrive.november
+It is {month}, the month of the dead. On All Souls' the bell was rung for every name in the churchyard, and food and a lit candle were set out for the dead, who came for them; the islanders will tell you so.
+
+@list arrive.december
+It is {month}. The island keeps the dark days as its fathers did: a Yule log banked on the hearth, holly and ivy over the doors, and a place laid at the table for whoever might come in out of the cold.

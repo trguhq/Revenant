@@ -3925,7 +3925,7 @@ void update_sound(float dt, int pl)
     amb_keep(&amb.wind, storm ? "wind_howl" : "wind", wind, wind * amb.wind_k);
     bool wet = g_sky.weather == WX_RAIN || storm;
     amb_set(&amb.rain, storm ? "rain_heavy" : "rain", wet && G.area == AREA_ISLAND ? (out ? (storm ? 0.45f : 0.34f) : 0.15f) : 0);
-    amb_set(&amb.crickets, "crickets", night && out && !wet && S.season[0] != 'w' ? 0.08f : 0);
+    amb_set(&amb.crickets, "crickets", night && out && !wet && (S.season == SEASON_SUMMER || S.season == SEASON_AUTUMN) ? 0.08f : 0);
     /* a fire near */
     float fd = 99;
     for (int i = 0; i < W.nlight; ++i)

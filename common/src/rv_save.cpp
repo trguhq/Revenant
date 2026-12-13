@@ -20,7 +20,8 @@ namespace {
 const u32 SET_MAGIC = 0x52565331u;   /* RVS1 */
 const u32 CHAR_MAGIC = 0x52564331u;  /* RVC1 */
 const u32 SAVE_MAGIC = 0x52564731u;  /* RVG1 */
-const u32 SAVE_VERSION = 7;   /* 5: people's days, deeds and lies, the animals; 6: what is worn and wielded; 7: who the player has heard of */
+const u32 SAVE_VERSION = 8;   /* 5: people's days, deeds and lies, the animals; 6: what is worn and wielded; 7: who the player has heard of;
+                                 8: the season (chosen or the seed's), which also weighs the story's theme */
 
 enum { LIFE_CAP = 12 * 1024 };
 
@@ -382,6 +383,7 @@ void put_game(Out &o)
     /* what makes the world */
     o.u32_(S.ng.seed); o.u8_((u32)S.ng.difficulty); o.u8_((u32)S.ng.size); o.i16(S.ng.theme); o.i16(S.ng.region);
     o.u8_((u32)S.ng.hours);
+    o.u8_((u32)(S.ng.season + 1));
     o.u8_((u32)G.quality.detail); o.f32(G.quality.flora); o.f32(G.quality.view); o.u8_((u32)G.quality.terrain_step);
     put_char(o, G.who);
     /* for the slot list */
@@ -458,6 +460,8 @@ bool peek(In &i, NewGame *ng, Quality *q, Character *who, char *island, int icap
     if (i.u32_() != SAVE_VERSION) return false;
     ng->seed = i.u32_(); ng->difficulty = (int)i.u8_(); ng->size = (int)i.u8_(); ng->theme = i.i16(); ng->region = i.i16();
     ng->hours = (int)i.u8_();
+    ng->season = (int)i.u8_() - 1;
+    if (ng->season >= SEASON_COUNT) ng->season = -1;
     q->detail = (int)i.u8_(); q->flora = i.f32(); q->view = i.f32(); q->terrain_step = (int)i.u8_();
     get_char(i, who);
     i.str(island, icap);

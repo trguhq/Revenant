@@ -173,6 +173,7 @@ struct NewGame {
     int theme;              /* -1 chosen by the seed, else a theme's index */
     int region;             /* -1 chosen by the seed */
     int hours;              /* 0: chosen by the seed (2..8), else the time allowed */
+    int season;             /* -1 chosen by the seed, else SEASON_SPRING .. SEASON_WINTER */
 };
 void newgame_defaults(NewGame *ng);
 
@@ -182,11 +183,16 @@ struct Story {
     int escape_kind;        /* an escape's index in the world builder's list */
     char island[48], village[48], church[64], saint[32], town[32], sea[40], coast[48], menace[24], ship[40];
     char menace_id[16];
-    char season[12], month[12];
+    int season;             /* SEASON_SPRING .. SEASON_WINTER */
+    float snow;             /* in winter, how much snow lies (0: a hard frost) */
+    char month[12];
+    int month_no;           /* 0 January .. 11 December */
     int year;
     float start_hour;       /* the clock at the start */
     float limit;            /* seconds allowed */
     const char *motive, *intro, *backstory[3], *secret, *title;
+    const char *season_line;   /* what the season is like on the island, for the intro and the journal */
+    const char *feast;         /* the feast or holy day of the month: "All Hallows' Eve" */
     const char *culture[8];
     int culture_w[8], nculture;
 
@@ -274,8 +280,11 @@ void note_ctx(int note, TextCtx *c);
 int text_expand(char *out, int cap, const char *tmpl, const TextCtx *c);
 /* expanded into the frame arena */
 const char *text_frame(const char *tmpl, const TextCtx *c);
-/* one of a record's lines for key, chosen by seed, expanded */
+/* one of a record's lines for key (or for key.<season>), chosen by seed, expanded */
 const char *rec_text(const Rec *r, const char *key, const TextCtx *c);
+/* an entry of a list or of the list for the season (id.autumn), chosen by
+ * h, not expanded; 0 if neither has any */
+const char *season_line(const char *list_id, u32 h);
 /* "a lantern" -> "A lantern" in place */
 void text_cap(char *s);
 /* "a crowbar" -> "crowbar" (no article) */

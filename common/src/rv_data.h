@@ -39,6 +39,14 @@ const Rec *db_random(const char *type, Rng &r);
 const List *db_list(const char *id);
 const char *db_pick(const char *list_id, Rng &r);
 
+/* a weight by season from a record's line "key: autumn 3 winter 0": the
+ * number after the season's name, or def when the line or the season is
+ * not there */
+float rec_season_weight(const Rec *r, const char *key, int season, float def);
+/* whether a line of season names ("only: winter spring") allows the season;
+ * true when the record has no such line */
+bool rec_season_ok(const Rec *r, const char *key, int season);
+
 /* key=value pairs inside a value: "inst=organ vol=0.5" */
 float kv_f(const char *s, const char *key, float def);
 bool kv_s(const char *s, const char *key, char *out, int cap);

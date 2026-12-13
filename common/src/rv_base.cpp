@@ -617,6 +617,32 @@ void rv_fatal(const char *fmt, ...)
     plat_fatal(tmp);
 }
 
+/* ---------------------------------------------------------------- seasons */
+
+int g_season = SEASON_SUMMER;
+float g_snow = 0.0f;
+
+int season_of_seed(u32 seed)
+{
+    /* a salt of its own: nothing else is drawn from this hash */
+    u32 k = rv_hash2(seed, 0x5ea50eu) % 5u;
+    return k < 2 ? SEASON_AUTUMN : k == 2 ? SEASON_SUMMER : k == 3 ? SEASON_WINTER : SEASON_SPRING;
+}
+
+float season_snow(u32 seed, int season)
+{
+    if (season != SEASON_WINTER) return 0.0f;
+    float u = rv_hashf(rv_hash2(seed, 0x5a0f1aeu));
+    /* three winters in five the snow lies; otherwise a hard white frost */
+    return u < 0.6f ? 0.7f + 0.5f * u : 0.28f + 0.3f * (u - 0.6f);
+}
+
+const char *season_name(int season)
+{
+    static const char *const N[SEASON_COUNT] = {"spring", "summer", "autumn", "winter"};
+    return season >= 0 && season < SEASON_COUNT ? N[season] : "autumn";
+}
+
 u32 rv_hex(const char *s)
 {
     u32 v = 0;

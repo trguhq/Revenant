@@ -294,6 +294,97 @@ bool World::near_building(float x, float z, float r) const
     return false;
 }
 
+const int SHADE_FLAGS = RV_UNLIT | RV_BLEND | RV_TWOSIDED;
+
+float ground_of_terrain(float x, float z, void *u) { return ((const Terrain *)u)->height(x, z); }
+
+/* soft shadows on the ground: under the trees, bushes, stones and other
+ * outdoor props a chunk at a time; about each building's walls, and under
+ * whatever solid parts of it stand outside its rooms (piers, yard walls, a
+ * stone circle's stones, a wreck's timbers) */
+void World::bake_shadows(const int *cnt)
+{
+    int nch = T.nch;
+    float csz = T.CHUNK * T.cell;
+    float lift = 0.05f + 0.04f * (float)(q.terrain_step - 1);
+    chunk_shade = g_world.make<Group>(nch * nch);
+    static MB sb;
+    static bool sb_ok;
+    if (!sb_ok) { sb.init(&g_perm, 30000, 90000); sb_ok = true; }
+    int segs = q.detail >= 2 ? 10 : 6;
+    if (q.detail >= 1) {
+        for (int c = 0; c < nch * nch; ++c) {
+            if (!cnt[c]) continue;
+            int cx = c % nch, cz = c / nch;
+            sb.reset();
+            sb.m = M4::identity();
+            for (int i = 0; i < props.n; ++i) {
+                const PropInst &pi = props[i];
+                if (pi.area != AREA_ISLAND) continue;
+                int px = rv_clamp((int)((pi.pos.x + T.half) / csz), 0, nch - 1);
+                int pz = rv_clamp((int)((pi.pos.z + T.half) / csz), 0, nch - 1);
+                if (px != cx || pz != cz) continue;
+                const PropInfo &in = prop_info(pi.kind);
+                float h = in.height * pi.scale, r = in.radius * pi.scale;
+                if (in.flags & PF_WALL) continue;
+                if (T.height(pi.pos.x, pi.pos.z) < 0.05f) continue;      /* in the sea */
+                if (in.flags & PF_TREE) {
+                    float cr = rv_clampf(h * 0.3f, 1.0f, 3.2f);
+                    sb.blob(pi.pos, cr, cr * 0.9f, pi.yaw, 0.22f, segs + 2, ground_of_terrain, &T, lift);
+                } else if (in.flags & PF_SEGMENT) {
+                    sb.blob_rect(pi.pos, 1.0f * pi.scale, rv_max(r, 0.12f), pi.yaw, 0.45f, 0.24f, true, ground_of_terrain, &T, lift);
+                } else if (in.flags & PF_PLANT) {
+                    if (h < 0.5f) continue;
+                    float br = rv_min(2.0f, rv_max(r, h * 0.45f) * 1.1f);
+                    sb.blob(pi.pos, br, br, pi.yaw, 0.17f, segs, ground_of_terrain, &T, lift);
+                } else {
+                    if (h < 0.2f) continue;
+                    float br = rv_max(r, 0.2f) * 1.3f;
+                    sb.blob(pi.pos, br, br * 0.92f, pi.yaw, 0.28f, segs, ground_of_terrain, &T, lift);
+                }
+            }
+            sb.finish(&chunk_shade[c]);
+        }
+    }
+    /* the buildings' */
+    for (int b = 0; b < nbld; ++b) {
+        Building &B = bld[b];
+        if (B.area != AREA_ISLAND || B.kind == BK_DOCK) continue;
+        sb.reset();
+        sb.m = M4::identity();
+        M4 bm = M4::translate(B.pos.x, B.pos.y, B.pos.z) * M4::rot_y(B.yaw);
+        for (int s = 0; s < B.nsec; ++s) {
+            const Section &sc = B.sec[s];
+            sb.blob_rect(bm.point(sc.c), sc.w * 0.5f, sc.d * 0.5f, B.yaw + sc.yaw, 1.1f, 0.34f, false, ground_of_terrain, &T, lift);
+        }
+        for (int k = B.col0; k < B.col1 && k < ncol; ++k) {
+            const Collider &cl = col[k];
+            if (cl.area != AREA_ISLAND || cl.off || cl.door >= 0 || cl.wall) continue;
+            if (cl.hx > 12.0f || cl.hz > 12.0f) continue;
+            float gy = T.height(cl.x, cl.z);
+            if (gy < 0.05f || cl.y0 > gy + 1.0f || cl.y1 < gy + 0.15f) continue;
+            /* inside a room: the walls' shadow already lies there */
+            bool in_room = false;
+            for (int s = 0; s < B.nsec && !in_room; ++s) {
+                const Section &sc = B.sec[s];
+                V3 sp = bm.point(sc.c);
+                float an = B.yaw + sc.yaw, co = rv_cos(an), si = rv_sin(an);
+                float dx = cl.x - sp.x, dz = cl.z - sp.z;
+                float lx = dx * co - dz * si, lz = dx * si + dz * co;
+                in_room = rv_fabs(lx) < sc.w * 0.5f + 0.4f && rv_fabs(lz) < sc.d * 0.5f + 0.4f;
+            }
+            if (in_room) continue;
+            V3 cp = v3(cl.x, gy, cl.z);
+            if (cl.kind == COL_CIRCLE)
+                sb.blob(cp, cl.hx * 1.35f + 0.15f, cl.hx * 1.3f + 0.15f, 0, 0.3f, segs, ground_of_terrain, &T, lift);
+            else
+                sb.blob_rect(cp, cl.hx, cl.hz, rv_atan2(cl.s, cl.c), rv_clampf(rv_min(cl.hx, cl.hz) + 0.25f, 0.3f, 0.8f), 0.3f,
+                             true, ground_of_terrain, &T, lift);
+        }
+        sb.finish(&B.shade_out);
+    }
+}
+
 void World::generate(u32 sd, float radius, float hmax, const char *const *types, int ntypes,
                      const char *flora_list, const Quality &qq, Rng &names)
 {
@@ -752,6 +843,7 @@ void World::generate(u32 sd, float radius, float hmax, const char *const *types,
             }
             pb.finish(&chunk_props[c]);
         }
+        bake_shadows(cnt);
     }
 
     /* look things up by cell */
@@ -1409,8 +1501,20 @@ void World::draw(V3 eye, V3 look, int ar, const Sky &sky, float time, int player
             else T.mesh_far[c].draw(0, 0);
             if (d < q.view + rr && chunk_props) chunk_props[c].draw(0, 0);
         }
+        /* the shadows go on once all the ground is down, since they write no
+         * depth: ground drawn after them would cover them */
+        if (chunk_shade)
+            for (int c = 0; c < nch * nch; ++c) {
+                if (!chunk_shade[c].n) continue;
+                int cx = c % nch, cz = c / nch;
+                V3 cc = v3(-T.half + (cx + 0.5f) * csz, (T.ch_minh[c] + T.ch_maxh[c]) * 0.5f, -T.half + (cz + 0.5f) * csz);
+                float rr = csz * 0.75f + (T.ch_maxh[c] - T.ch_minh[c]) * 0.5f;
+                if (!visible(eye, look, cc, rr, tdist)) continue;
+                if (dist(eye, cc) < q.view * 0.7f + rr) chunk_shade[c].draw(0, SHADE_FLAGS);
+            }
     } else {
         area[ar].mesh.draw(0, 0);
+        area[ar].shade.draw(0, SHADE_FLAGS);
     }
     /* buildings. Only what stands between the camera and the player goes
      * see-through. The building the player is in loses its roofs, and
@@ -1445,6 +1549,7 @@ void World::draw(V3 eye, V3 look, int ar, const Sky &sky, float time, int player
         if (!visible(eye, look, B.pos, B.radius + 6, q.view + 150)) continue;
         bool in = b == player_bld;
         int lv = in ? level(b, feet.y) : 0;
+        if (dist(eye, B.pos) < q.view * 0.7f + B.radius) B.shade_out.draw(0, SHADE_FLAGS);
         if (!solid) { B.inside = in; B.lvl = (u8)lv; }
         bool two = B.storey > 0;
         M4 *none = 0;
@@ -1493,12 +1598,14 @@ void World::draw(V3 eye, V3 look, int ar, const Sky &sky, float time, int player
             if (nbl < 256) { bl[nbl].kind = 3; bl[nbl].idx = b; bl[nbl].sub = 0; bl[nbl].d = dist(eye, B.pos); ++nbl; }
         } else {
             B.outer.draw(none, 0);
+            B.sign.draw(none, 0);
         }
         float d = dist(eye, B.pos) - B.radius;
         bool close = in || d < 90;
         if (close) {
             B.inner.draw(none, 0);
-            if (two && !(in && lv == 0)) B.inner_up.draw(none, 0);
+            B.shade.draw(none, SHADE_FLAGS);
+            if (two && !(in && lv == 0)) { B.inner_up.draw(none, 0); B.shade_up.draw(none, SHADE_FLAGS); }
         }
         M4 bm = M4::translate(B.pos.x, B.pos.y, B.pos.z) * M4::rot_y(B.yaw);
         /* inner walls */
@@ -1616,7 +1723,10 @@ void World::draw(V3 eye, V3 look, int ar, const Sky &sky, float time, int player
         }
         else if (bl[i].kind == 2) B.sec[bl[i].sub].roof.draw(0, RV_BLEND, roof_tint);
         else if (bl[i].kind == 4) B.scr[bl[i].sub].g.draw(0, RV_BLEND, fade_tint);
-        else B.outer.draw(0, RV_BLEND, fade_tint);
+        else {
+            B.outer.draw(0, RV_BLEND, fade_tint);
+            B.sign.draw(0, RV_BLEND, fade_tint);
+        }
     }
 }
 
@@ -1626,7 +1736,8 @@ void World::free_all()
     for (int b = 0; b < nbld; ++b) {
         Building &B = bld[b];
         B.outer.free(); B.glass.free(); B.inner.free();
-        B.glass_up.free(); B.inner_up.free();
+        B.glass_up.free(); B.inner_up.free(); B.sign.free();
+        B.shade_out.free(); B.shade.free(); B.shade_up.free();
         for (int k = 0; k < B.nscr; ++k) B.scr[k].g.free();
         for (int s = 0; s < B.nsec; ++s) {
             for (int w = 0; w < 4; ++w) { B.sec[s].wall[w].free(); B.sec[s].wall_up[w].free(); }
@@ -1634,18 +1745,20 @@ void World::free_all()
         }
     }
     for (int i = 0; i < ndoor; ++i) door[i].leaf.free();
-    for (int i = 0; i < narea; ++i) area[i].mesh.free();
+    for (int i = 0; i < narea; ++i) { area[i].mesh.free(); area[i].shade.free(); }
     if (T.mesh) {
         for (int c = 0; c < T.nch * T.nch; ++c) {
             if (T.mesh_far[c].h[0] != T.mesh[c].h[0] || T.mesh_far[c].n != T.mesh[c].n) T.mesh_far[c].free();
             T.mesh[c].free();
             if (chunk_props) chunk_props[c].free();
+            if (chunk_shade) chunk_shade[c].free();
         }
         T.water.free();
         if (T.has_pond) T.pond.free();
     }
     nbld = ndoor = narea = nhs = ncol = nplace = nfloor = nlight = nway = 0;
     col = 0;
+    chunk_shade = 0;
     chunk_props = 0;
     T.mesh = 0;
     nav = 0;

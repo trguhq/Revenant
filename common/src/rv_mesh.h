@@ -26,6 +26,9 @@ Col colmix(Col a, Col b, float t);
 /* The mesh builder. Shapes are added in the current transform; when the
  * builder fills it uploads what it has and goes on (or, when it is a
  * per-frame builder, draws what it has). */
+/* the ground's height in the world at x, z (for laying shadows on it) */
+typedef float (*GroundFn)(float x, float z, void *u);
+
 struct MB {
     enum { MAXV = 65000, STACK = 16 };
     RvVert *v;
@@ -71,6 +74,13 @@ struct MB {
     void tri(int i0, int i1, int i2);
     /* flat triangle and quad, counter-clockwise seen from the front */
     void ftri(V3 p0, V3 p1, V3 p2);
+    /* soft shadows: black, darkest at the middle and nothing at the rim,
+     * at c (in this builder's space) turned by yaw. With hf the corners are
+     * laid on the ground it gives, lift above it; else flat at c.y + lift */
+    void blob(V3 c, float rx, float rz, float yaw, float alpha, int segs, GroundFn hf = 0, void *u = 0, float lift = 0.03f);
+    /* a box's: alpha over hx by hz (when fill), fading out over margin */
+    void blob_rect(V3 c, float hx, float hz, float yaw, float margin, float alpha, bool fill, GroundFn hf = 0, void *u = 0,
+                   float lift = 0.03f);
     void fquad(V3 p0, V3 p1, V3 p2, V3 p3);
     /* two-sided flat quad */
     void fquad2(V3 p0, V3 p1, V3 p2, V3 p3) { fquad(p0, p1, p2, p3); fquad(p3, p2, p1, p0); }

@@ -253,6 +253,13 @@ int add_npc(const Rec *a, int role, int sex_want)
     int nh = a->count("hat");
     int hat = nh ? hat_by_name(a->get("hat", r.below(nh))) : -1;
     look_random(&n.look, r, sex, n.p.age, dress, hat < 0 ? HAT_NONE : hat);
+    /* colours the part demands: a bride's ivory, a groom's black and white */
+    const char *cols = a->get_def("colors", "");
+    if (cols[0]) {
+        u32 *slot[3] = {&n.look.main_col, &n.look.trim_col, &n.look.lower_col};
+        char cw[12];
+        for (int k = 0; k < 3 && rv_word(cols, k, cw, sizeof cw); ++k) *slot[k] = rv_hex(cw);
+    }
     n.p.hair = hair_word(n.look.hair_col);   /* told as drawn */
     /* what they like in a person */
     const char *lk = a->get_def("like", "");
@@ -315,15 +322,16 @@ void plan_cast()
     const char *lv = th->get_def("lover", "none");
     int lsex = 1 - psex;
     if (rv_streq(lv, "ghost")) {
-        const Rec *a = lsex && arch("ghost_bride") && R.chance(0.5f) ? arch("ghost_bride") : arch("ghost_lover");
+        const Rec *a = R.chance(0.5f) ? arch(lsex ? "ghost_bride" : "ghost_groom") : 0;
+        if (!a) a = arch("ghost_lover");
         int i = add_npc(a, R_LOVER, lsex);
         if (i >= 0) S.npc[i].base = 30;
     } else if (!rv_streq(lv, "none")) {
-        static const char *const LM[] = {"poet", "painter", "naturalist", "photographer", "doctor", "sea_captain"};
-        static const char *const LF[] = {"governess", "lady", "painter", "poet", "photographer", "widow"};
+        static const char *const LM[] = {"poet", "painter", "naturalist", "photographer", "doctor", "sea_captain", "bridegroom"};
+        static const char *const LF[] = {"governess", "lady", "painter", "poet", "photographer", "widow", "bride"};
         const Rec *c[8];
         int k = 0;
-        for (int i = 0; i < 6; ++i) {
+        for (int i = 0; i < 7; ++i) {
             const Rec *a = arch(lsex ? LF[i] : LM[i]);
             if (!a || arch_used(a) || rv_streq(a->id, vill)) continue;
             const char *sx = a->get_def("sex", "any");
@@ -370,14 +378,32 @@ void plan_cast()
     /* islanders */
     static const char *const EX[] = {"innkeeper", "fisherman", "fishwife", "sexton", "gravedigger", "maid", "butler",
                                      "widow", "naturalist", "governess", "sea_captain", "keeper", "doctor", "poet",
-                                     "ghost_sailor", "ghost_lady", "ghost_monk", "photographer", "hermit", "curate"};
+                                     "ghost_sailor", "ghost_lady", "ghost_monk", "photographer", "hermit", "curate",
+                                     "bride", "bridegroom", "ghost_bride", "ghost_groom"};
     int want = 3 + S.ng.size + R.below(2);
     int tries = 0;
     while (want > 0 && tries++ < 40) {
         const Rec *a = arch(EX[R.below(RV_COUNT(EX))]);
         if (!a || arch_used(a) || rv_streq(a->id, vill)) continue;
+        /* a wedding party is a story in itself: now and then, not always */
+        bool wedding = rv_streq(a->get_def("job", ""), "bride") || rv_streq(a->get_def("job", ""), "bridegroom");
+        if (wedding && !R.chance(0.25f)) continue;
         add_npc(a, -1, -1);
         --want;
+    }
+    /* regulars at the inn, on most islands: an old sailor, a farmhand, a
+     * pedlar who lodges there (the inn is then sure to be built) */
+    static const char *const PATRONS[] = {"old_salt", "farmhand", "pedlar"};
+    if (R.chance(0.65f)) {
+        int np = 1 + (S.ng.size > 0 && R.chance(0.6f) ? 1 : 0);
+        int order[3] = {0, 1, 2};
+        R.shuffle(order, 3);
+        for (int i = 0; i < 3 && np > 0 && S.nnpc < MAX_NPCS - 1; ++i) {
+            const Rec *a = arch(PATRONS[order[i]]);
+            if (!a || arch_used(a) || rv_streq(a->id, vill)) continue;
+            add_npc(a, -1, -1);
+            --np;
+        }
     }
 }
 
@@ -393,7 +419,9 @@ void plan_places()
     for (int k = 0; rv_word(tp, k, w, sizeof w); ++k) plan_add(g_perm.dup(w));
     if (rv_streq(S.escape->id, "signal") && !plan_has("hill") && !plan_has("lighthouse")) plan_add(R.chance(0.5f) ? "hill" : "lighthouse");
     plan_add("cottage");
-    if (R.chance(0.6f)) plan_add("inn");
+    bool regulars = false;
+    for (int i = 0; i < S.nnpc; ++i) regulars = regulars || S.npc[i].arch->geti("patron", 0);
+    if (regulars || R.chance(0.6f)) plan_add("inn");
     /* homes of the cast */
     for (int i = 0; i < S.nnpc; ++i) home_for(S.npc[i].arch, true);
     /* and then the island fills out */
@@ -659,17 +687,50 @@ int def_pref(const char *ids)
     return n ? cand[R.below(n)] : -1;
 }
 
-/* a key no other lock uses */
-int fresh_key()
+/* a key no other lock uses, that looks the part: the boathouse key opens
+ * the boathouse and nothing else, a desk has a little desk key, and the
+ * rest take a plain iron, brass, silver or skeleton key. b is the building
+ * whose door it opens, or h the container it opens. */
+bool key_free(int d)
 {
-    int cand[128], n = 0;
-    for (int i = 0; i < item_count() && n < 128; ++i) {
-        if (!item_tag(i, "key")) continue;
-        bool taken = false;
-        for (int t = 0; t < S.nthing && !taken; ++t) taken = S.thing[t].def == i;
-        if (!taken) cand[n++] = i;
+    if (d < 0) return false;
+    for (int t = 0; t < S.nthing; ++t)
+        if (S.thing[t].def == d) return false;
+    return true;
+}
+
+int key_for(int b, int h)
+{
+    static const char *const DOOR[][2] = {
+        {"church", "key_church"}, {"ruined_church", "key_church"}, {"chapel", "key_church"}, {"abbey", "key_church"},
+        {"crypt", "key_crypt"}, {"mausoleum", "key_mausoleum"}, {"boathouse", "key_boathouse"},
+        {"lighthouse", "key_lighthouse"}, {"castle", "key_cell"}, {"witch_hut", "key_bone"}};
+    static const char *const BOX[][2] = {
+        {"desk", "key_desk"}, {"bureau", "key_desk"}, {"writing_desk", "key_desk"}, {"secretaire", "key_desk"},
+        {"jewel_box", "key_jewel"}, {"jewel_case", "key_jewel"}, {"casket", "key_jewel"}, {"workbox", "key_jewel"},
+        {"clock", "key_clock"}, {"longcase", "key_clock"}};
+    int d = -1;
+    if (b >= 0 && W.bld[b].place >= 0) {
+        const char *ty = W.place[W.bld[b].place].type;
+        for (int i = 0; i < RV_COUNT(DOOR) && d < 0; ++i)
+            if (rv_streq(ty, DOOR[i][0])) d = item_by_id(DOOR[i][1]);
     }
-    return n ? cand[R.below(n)] : def_with(0, "key", -1);
+    if (h >= 0) {
+        const Hotspot &e = W.hs[h];
+        for (int i = 0; i < RV_COUNT(BOX) && d < 0; ++i)
+            if (e.sub && rv_streq(e.sub, BOX[i][0])) d = item_by_id(BOX[i][1]);
+        int pl = e.place;
+        if (d < 0 && pl >= 0 && rv_streq(W.place[pl].type, "witch_hut")) d = item_by_id("key_bone");
+    }
+    if (key_free(d)) return d;
+    static const char *const PLAIN[] = {"key_iron", "key_brass", "key_silver", "key_skeleton"};
+    int cand[4], n = 0;
+    for (int i = 0; i < RV_COUNT(PLAIN); ++i) {
+        int k = item_by_id(PLAIN[i]);
+        if (key_free(k)) cand[n++] = k;
+    }
+    if (n) return cand[R.below(n)];
+    return item_by_id("key_iron");
 }
 
 int tool_for(const char *verb, Ctx c)
@@ -989,7 +1050,7 @@ int t_container_key(int thing, Ctx c)
     (void)no;
     int h = pick_hs(c, HS_CONTAINER, 0, 0, true, false);
     if (h < 0) return -1;
-    int kd = fresh_key();
+    int kd = key_for(-1, h);
     if (kd < 0) return -1;
     put_in(thing, h);
     int s = new_step(T_CONTAINER_KEY, c, thing, h);
@@ -1104,7 +1165,7 @@ int t_door_key(int thing, Ctx c)
             inner[ni++] = i;
     }
     int h = inner[R.below(ni)];
-    int kd = fresh_key();
+    int kd = key_for(b, -1);
     if (kd < 0) return -1;
     put_in(thing, h);
     int s = new_step(T_DOOR_KEY, c, thing, h);
@@ -1746,6 +1807,30 @@ void scatter_finds()
         int t = d >= 0 && h >= 0 ? new_thing(d, false) : -1;
         if (t >= 0) { used[h] = 1; put_in(t, h); }
     }
+    /* a little food about the houses: a loaf on a kitchen table, a herring
+     * in the fisherman's hut, cheese at the inn. A hungry cat or a wary dog
+     * may be won with it. */
+    {
+        static const char *const HOMES[] = {"inn", "cottage", "fisher_hut", "mansion", "lighthouse", "village", "docks", "farm",
+                                            "rectory", "witch_hut"};
+        static const char *const FOOD[] = {"bread", "cheese", "apple", "seed_cake", "bread_cheese", "honey", "herring"};
+        int homes[32], nh = 0;
+        for (int i = 0; i < W.nplace && nh < 32; ++i)
+            for (int k = 0; k < RV_COUNT(HOMES); ++k)
+                if (W.place[i].placed && rv_streq(W.place[i].type, HOMES[k])) { homes[nh++] = i; break; }
+        int nf = nh ? 2 + R.below(2) : 0;
+        for (int i = 0; i < nf; ++i) {
+            int pl = homes[R.below(nh)];
+            bool sea = rv_streq(W.place[pl].type, "fisher_hut") || rv_streq(W.place[pl].type, "docks");
+            int d = item_by_id(sea && R.chance(0.7f) ? "herring" : FOOD[R.below(RV_COUNT(FOOD))]);
+            int t = d >= 0 ? new_thing(d, false) : -1;
+            if (t < 0) break;
+            int h = ground_spot(pl, c, t);
+            if (h < 0) continue;
+            used[h] = 1;
+            put_in(t, h);
+        }
+    }
     /* notes about the island's past, and its secret */
     static const char *const USES[] = {"lore", "lore", "lore", "warning", "clue_witch", "clue_lover", "lore", "warning"};
     int nn = 6 + S.ng.size * 2 + R.below(2);
@@ -1759,6 +1844,52 @@ void scatter_finds()
 }
 
 /* ------------------------------------------------------------- the cast in the world */
+
+/* Where someone is found at home: inside the house, out about its grounds,
+ * or (when neither will do) by the door. False leaves it to the door. */
+bool home_spot(const Place &p, const Npc &n, V3 *out)
+{
+    float roll = R.f();
+    bool ghost = n.state == NS_GHOST || n.state == NS_UNDEAD;
+    int b = p.building;
+    bool house = b >= 0 && W.bld[b].nsec > 0;
+    float p_in = house ? (ghost ? 0.4f : 0.45f) : 0.0f;
+    float p_about = house ? (ghost ? 0.4f : 0.35f) : 0.6f;
+    if (roll < p_in) {
+        /* somewhere on the ground floor of one of its rooms */
+        const Building &B = W.bld[b];
+        for (int t = 0; t < 12; ++t) {
+            const Section &sc = B.sec[R.below(B.nsec)];
+            float hw = sc.w * 0.5f - 0.9f, hd = sc.d * 0.5f - 0.9f;
+            if (hw < 0.2f || hd < 0.2f) continue;
+            M4 m = M4::translate(B.pos.x, B.pos.y, B.pos.z) * M4::rot_y(B.yaw) * M4::translate(sc.c.x, sc.c.y, sc.c.z) *
+                   M4::rot_y(sc.yaw);
+            V3 q = m.point(v3(R.f(-hw, hw), 0.0f, R.f(-hd, hd)));
+            q.y = W.ground(q + v3(0, 1.0f, 0), AREA_ISLAND);
+            if (rv_fabs(q.y - (B.pos.y + sc.c.y)) > 1.2f) continue;           /* not up a stair */
+            if (W.inside(q + v3(0, 0.5f, 0), AREA_ISLAND, 0) != b) continue;
+            if (W.blocked(q, 0.45f, AREA_ISLAND)) continue;
+            *out = q;
+            return true;
+        }
+        return false;
+    }
+    if (roll < p_in + p_about && p.r > 3.0f) {
+        /* out about the place: in its garden, among its stones, by its wall */
+        for (int t = 0; t < 12; ++t) {
+            float a = R.f(0, RV_TAU), d = R.f(0.35f, 0.9f) * p.r;
+            V3 q = p.pos + v3(rv_cos(a) * d, 0, rv_sin(a) * d);
+            q.y = W.ground(q + v3(0, 1.0f, 0), AREA_ISLAND);
+            if (W.deep_water(q, AREA_ISLAND) || W.T.slope(q.x, q.z) > 0.45f) continue;
+            int ib = W.inside(q + v3(0, 0.5f, 0), AREA_ISLAND, 0);
+            if (ib >= 0 && ib != b) continue;   /* not shut in someone else's house */
+            if (W.blocked(q, 0.45f, AREA_ISLAND)) continue;
+            *out = q;
+            return true;
+        }
+    }
+    return false;
+}
 
 void place_people()
 {
@@ -1787,7 +1918,7 @@ void place_people()
             const Area &a = W.area[p.area];
             n.area = (u8)p.area;
             at = a.spawn + v3(R.f(-1.5f, 1.5f), 0, R.f(2.0f, 4.0f));
-        } else {
+        } else if (!home_spot(p, n, &at)) {
             float side = R.chance(0.5f) ? 1.0f : -1.0f;
             V3 out = v3(rv_sin(p.yaw), 0, rv_cos(p.yaw));
             V3 rt = v3(out.z, 0, -out.x);
@@ -2455,6 +2586,7 @@ static bool story_make_(const NewGame &ng, const Person &player, const Look &loo
     W.generate(ng.seed, radius, hmax, P.types, P.ntypes, S.region ? S.region->get_def("flora", 0) : 0, q, names);
     make_founder();
     name_places();
+    paint_inn_signs(W, ng.seed);
     make_graves();
     place_people();
     used = g_world.make<u8>(MAX_HOTSPOTS);
@@ -2590,6 +2722,103 @@ void step_ctx(int s, TextCtx *c)
 
 }  // namespace
 
+namespace {
+
+/* the step that takes what s yields, or -1 when it is a goal's own need */
+int step_user(int s)
+{
+    const Step &st = S.step[s];
+    /* a note that is another step's clue serves that step */
+    for (int p = 0; p < S.nstep && st.thing >= 0; ++p)
+        if (p != s && S.step[p].clue == st.thing) return p;
+    /* a light wanted before a step in the dark */
+    if (st.thing >= 0 && item_tag(S.thing[st.thing].def, "light"))
+        for (int p = 0; p < S.nstep; ++p)
+            for (int k = 0; k < S.step[p].npre; ++k)
+                if (S.step[p].pre[k] == s && S.step[p].hs >= 0 && W.hs[S.step[p].hs].area != AREA_ISLAND) return p;
+    if (st.parent >= 0) return st.parent;
+    if (st.thing < 0) return -1;
+    for (int p = 0; p < S.nstep; ++p) {
+        const Step &u = S.step[p];
+        if (p != s && (u.need == st.thing || u.need2 == st.thing || u.clue == st.thing)) return p;
+    }
+    return -1;
+}
+
+/* why a thing is wanted: by the step that uses it ("to dig at the grave of
+ * Lucien Marsh"), or by the goal it serves ("for the steam launch") */
+void step_why(int s, char *out, int cap)
+{
+    out[0] = 0;
+    const Step &st = S.step[s];
+    int p = step_user(s);
+    const char *t = 0;
+    TextCtx c;
+    bool light = st.thing >= 0 && item_tag(S.thing[st.thing].def, "light") && p >= 0 && S.step[p].hs >= 0 &&
+                 W.hs[S.step[p].hs].area != AREA_ISLAND && S.step[p].need != st.thing && S.step[p].need2 != st.thing;
+    if (light) {
+        step_ctx(p, &c);
+        t = "to see by in the dark below {place}";
+    } else if (p >= 0 && st.thing >= 0 && S.step[p].clue == st.thing && S.step[p].tmpl != T_CONTAINER_CODE &&
+        S.step[p].tmpl != T_SEQUENCE) {
+        /* a note that tells where a thing lies */
+        step_ctx(p, &c);
+        t = S.step[p].tmpl == T_HIDDEN ? "it tells where {item.a} is hidden" : "it tells of {item.a}";
+    } else if (p >= 0) {
+        step_ctx(p, &c);
+        const Step &u = S.step[p];
+        switch (u.tmpl) {
+        case T_DIG: t = "to dig at the {target}"; break;
+        case T_CONTAINER_KEY: t = "to unlock the {target}"; break;
+        case T_CONTAINER_CODE: t = "for the lock on the {target}"; break;
+        case T_DOOR_KEY: t = "to get inside {place}"; break;
+        case T_FORCE: t = "to force open the {target}"; break;
+        case T_CUT: t = "to cut a way into the {target}"; break;
+        case T_BURN: t = "to burn a way into the {target}"; break;
+        case T_REACH: t = "to reach up to the {target}"; break;
+        case T_FISH: t = "to fish in the {target}"; break;
+        case T_DARK: t = "to light the dark below {place}"; break;
+        case T_TRADE: t = "to trade with {subject.name}"; break;
+        case T_PAY: t = "to pay {subject.name}"; break;
+        case T_PERSUADE: t = "to win over {subject.name}"; break;
+        case T_GIVE_GHOST: t = "for {subject.name}"; break;
+        case T_COMBINE: t = "to make {item.a}"; break;
+        case T_FILL: t = "to fill at the {target}"; break;
+        case T_SEQUENCE: t = "for the secret of the {target}"; break;
+        case T_RIDDLE: t = "for the riddle"; break;
+        case T_SUMMON: t = "for what must be done at the {target}"; break;
+        case T_ASSEMBLE: t = "to mend {vehicle}"; break;
+        case T_SIGNAL: t = "to signal from {place}"; break;
+        default: break;
+        }
+        /* a step that only gives up a thing (a find, a search) says what
+         * that thing is for instead */
+        if (!t && (u.tmpl == T_FOUND || u.tmpl == T_HIDDEN) && u.thing >= 0 && u.thing != st.thing) {
+            step_why(p, out, cap);
+            return;
+        }
+    } else if (st.goal != 0xff && st.goal < S.ngoal) {
+        ctx_clear(&c, rv_hash2(S.ng.seed, (u32)s));
+        /* not "win the trust of Janna, for Janna" */
+        int gk = S.goal[st.goal].kind;
+        const Npc *who = gk == G_LOVER || gk == G_RESURRECT ? role_npc(R_LOVER)
+                         : gk == G_BARGAIN ? (role_npc(R_WITCH) ? role_npc(R_WITCH) : role_npc(R_VILLAIN)) : 0;
+        if (who && st.npc >= 0 && &S.npc[st.npc] == who) return;
+        switch (gk) {
+        case G_ESCAPE: t = "for {vehicle}"; break;
+        case G_LOVER: t = "for {lover.first}"; break;
+        case G_REST: t = "to lay the dead to rest"; break;
+        case G_BARGAIN: t = role_npc(R_WITCH) ? "for the bargain with {witch.name}" : "for the bargain with {villain.name}"; break;
+        case G_RESURRECT: t = "to raise the dead"; break;
+        case G_KEEPER: t = "to earn your keeping"; break;
+        default: break;
+        }
+    }
+    if (t) text_expand(out, cap, t, &c);
+}
+
+}  // namespace
+
 int step_task(int s, char *out, int cap)
 {
     if (s < 0) { out[0] = 0; return -1; }
@@ -2631,6 +2860,24 @@ int step_task(int s, char *out, int cap)
         text_expand(out, cap, buf, &c);
     } else {
         text_expand(out, cap, t, &c);
+    }
+    /* and why: a thing to find is for something; a deed gives up something */
+    char why[160];
+    why[0] = 0;
+    bool fetch = rv_starts(t, "Find") || rv_starts(t, "Pick up") || rv_starts(t, "Make");
+    if (fetch) step_why(s, why, sizeof why);
+    else if (st.thing < 0 && (st.tmpl == T_PERSUADE || st.tmpl == T_TRADE || st.tmpl == T_PAY || st.tmpl == T_FILL ||
+                              st.tmpl == T_SUMMON))
+        step_why(s, why, sizeof why);
+    else if (st.thing >= 0 && st.tmpl != T_COMBINE && st.tmpl != T_ASSEMBLE && st.tmpl != T_SIGNAL && !rv_strstr(t, "{item"))
+        rv_fmt(why, sizeof why, "for %s", thing_name(st.thing));
+    int n = rv_strlen(out);
+    if (why[0] && n > 1 && n + rv_strlen(why) + 4 < cap) {
+        if (out[n - 1] == '.') out[--n] = 0;
+        bool colon = rv_strstr(out, ":") != 0 || rv_strstr(out, ";") != 0 || rv_starts(why, "it ");
+        rv_strcat(out, colon ? " -- " : ", ", cap);
+        rv_strcat(out, why, cap);
+        rv_strcat(out, ".", cap);
     }
     text_cap(out);
     return st.thing;

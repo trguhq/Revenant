@@ -3892,3 +3892,491 @@ bark: A storm. Good.
 bye: Go. And remember that I let you.
 bye: Farewell. Speak of me kindly, if you speak of me.
 bye: Leave me to the dark.
+
+@npc ghost_groom
+title: the bridegroom
+job: bridegroom
+sex: m
+age: 20 34
+state: ghost
+ghost: glow 3 faint 2 seeming 2 fitful 2
+glow: e0e8ff
+era: victorian
+dress: gentleman
+colors: 1c1c24 ece6d6 26262e
+hat: top
+hat: none
+home: church cemetery cliffs inn
+like: honesty 2 kindness 2 courage 1 piety 1 stealth -1
+aggressive: 0
+hp: 7
+manner: reserved
+patience: 3
+haunt: 6-11 haunt church
+haunt: 11-17 watch shore
+haunt: 17-23 drink inn
+haunt: 23-6 mourn grave
+dislike: murder 3 violence 2 theft 2 desecrate 2 cruelty 1
+approve: kindness 2 piety 1
+doing.haunt: I stand where I stood. Eleven o'clock, the parson said. It is always nearly eleven.
+doing.haunt: The ring is in my waistcoat pocket. I keep putting my hand to it. It is still there. It is always still there.
+doing.watch: Her boat was to come round the point at ten. I have watched the point a long time.
+doing.watch: A sail. No. A gull. It is always a gull.
+doing.drink: A glass to steady the hand. They say every groom shakes. I have been shaking for fifty years.
+doing.mourn: They buried me in my wedding coat. It seemed a thrift at the time.
+hail.reserved: Sir, madam: have you come from the church? Is she there?
+hail.reserved: Forgive me. I took you for a wedding guest. We are short of guests.
+observe: You keep looking at my buttonhole. The flower is quite fresh. It is always quite fresh.
+observe: You go to {place}. If you see a lady in white there, tell her I waited.
+annoyed: I must not be late. Please.
+annoyed.leave: You are standing between me and the door. She will come through that door.
+saw.theft: A thief at a wedding. My father would have had you horsewhipped.
+saw.kindness: That was decent of you. There has been little enough decency on {island}.
+nudge.1: Her letters are at {place}. I could never bring myself to fetch them.
+greet.hostile: You are not welcome at this wedding.
+greet.hostile: Stand away from me. I know what the living do to grooms on this island.
+greet.hostile: You smell of the sea. Get out.
+greet.neutral: Are you of her party, or mine? It hardly matters now.
+greet.neutral: Good day. Or night. One loses track, waiting.
+greet.neutral: You have the look of someone who has also been kept waiting.
+greet.friendly: You are kind to stop. Most walk through me.
+greet.friendly: Stand up with me, if you would. A groom wants a friend at his elbow.
+greet.friendly: Your hand is warm. Mine was, the morning of it.
+greet.affection: If she does not come, I should not mind so much, now you are here.
+greet.affection: You are the best man I never had.
+greet.affection: Ah, there you are. I kept your place.
+intro: I am {speaker.name}. I was married at {church}. That is, I was to be.
+intro: My name is {speaker.name}, and I have been the bridegroom of {island} for longer than I care to count.
+intro: I am the one who waited. Everyone on {island} knows the story, and no one will tell it to my face.
+island: She was to cross from the mainland on our wedding morning. The boat came round the point without her.
+island: {Island} keeps its weddings. It does not keep its brides.
+island: The bells rang for us. Someone rang them after, too, at night, and nobody would own to it.
+gossip: {subject.name} was to give her away. {Subject.he} never says what happened at the jetty.
+gossip: Ask {subject.name} where the bride's boat went. Watch {subject.his} hands when you ask.
+gossip: The {subject.job} still keeps a slice of our cake. I have seen it, on the dresser, under a glass.
+want: Bring me {want}. It was meant for her.
+want: I need {want}, to have something of the day that is not a lie.
+want: Find {want}, and I will stop waiting at the altar. Perhaps.
+thanks: Thank you. You have given me back a morning.
+thanks: Ah. Yes. That is it exactly.
+thanks: You are very good.
+refuse: No. I must stay. She will come.
+refuse: I will not leave the church. Not today.
+refuse: Not while there is any chance.
+attacked: Not here! Not in the church!
+attacked: This is my wedding coat, sir!
+attacked: You are no guest of mine!
+theft: That is the ring. Put it back.
+theft: That was for her.
+theft: Thief. On my wedding day.
+bark: Nearly eleven.
+bark: She will come.
+bark: The ring is still there.
+bark: Is that a sail?
+bye: If you see her, tell her I am still at the altar.
+bye: Good day. Go carefully by the water.
+bye: I shall be here.
+
+@npc bride
+title: the bride
+job: bride
+sex: f
+age: 18 28
+state: living
+era: victorian
+dress: lady
+colors: f2eee4 e6dcc8 f6f2ea
+hat: veil
+hat: bonnet
+home: inn church mansion village
+like: kindness 2 charm 2 honesty 1 courage 1 strength -1
+aggressive: 0
+hp: 3
+manner: shy
+patience: 3
+haunt: 7-12 brood church
+haunt: 12-16 wander shore
+haunt: 16-20 rest home
+haunt: 20-7 watch home
+dislike: murder 3 violence 2 cruelty 2 theft 1 desecrate 1
+approve: kindness 2 charm 1
+doing.brood: The parson says he will wait one more day. He said that yesterday.
+doing.brood: I have counted the pews. Twenty-two. I shall count them again.
+doing.wander: He was to sail over this morning. The sea looks so ordinary.
+doing.wander: I walk the shore in case he comes in at another place. It is a small island. There are not many other places.
+doing.rest: I took off my gloves. Then I put them on again. I do not know what I am for, without the day.
+doing.watch: There is a light on the water. There is always a light on the water, here.
+hail.shy: Oh! I thought - forgive me. You came from the boat?
+hail.shy: Are you here for the wedding? There is to be a wedding. There was to be.
+observe: You go to {place}. He loved that place. He wrote to me of it.
+observe: You have the look of someone come to fetch me. Have you?
+annoyed: Please. I am listening for the bells.
+annoyed.leave: I would rather be alone, if you do not mind. It is my wedding day.
+saw.theft: You would rob a bride? On {island}?
+saw.kindness: That was very kind. I shall remember it, when I tell the story. If I tell it.
+saw.cruelty: That was cruel. I came here to be happy. I did not know the island was like this.
+nudge.1: He meant to leave a token for me at {place}. Would you look? I cannot bear to.
+greet.hostile: Leave me be. I have had enough of the people of {island}.
+greet.hostile: You are one of them. I can tell by how you look at the dress.
+greet.hostile: Do not come near me.
+greet.neutral: Good day. Have you seen a gentleman in a grey coat? He is to be married.
+greet.neutral: I am to be married. They keep telling me it is quite usual for the groom to be late.
+greet.neutral: Is it eleven yet? The church clock has stopped.
+greet.friendly: You have a kind face. Sit with me a little.
+greet.friendly: It is a comfort to talk to someone who is not from here.
+greet.friendly: You remind me of him, a little. About the eyes.
+greet.affection: If I had a posy, I should give it you.
+greet.affection: Whatever happens, I am glad you came to {island}.
+greet.affection: There you are. I was afraid you had gone too.
+intro: I am {speaker.name}. I came to {island} to be married.
+intro: My name is {speaker.name}. I am the bride. They all call me that, here, as if I had no other name.
+intro: I am {speaker.name}, from the mainland. My trunk is at the inn, my dress is on my back, and my bridegroom is nowhere at all.
+island: The people here were so kind when I came. They are kinder now, which frightens me more.
+island: They say a bride once walked into the sea from {church}. They tell it as if it were a joke.
+island: Every house on {island} has its curtains drawn on a wedding day. No one would tell me why.
+gossip: {subject.name} was to stand up for him. {Subject.he} has not looked me in the eye since.
+gossip: {subject.name} says the groom took a boat out at dawn. I do not believe it.
+gossip: The {subject.job} keeps telling me to go home. As though I could, now.
+want: If you find {want}, bring it to me. He would want me to have it.
+want: I need {want}. Then I will know what happened to him.
+want: Bring me {want}, and I will tell you everything they told me.
+thanks: Oh! Thank you. Thank you.
+thanks: You are very good to me.
+thanks: I shall keep it always.
+refuse: No. I am waiting.
+refuse: I cannot. Not till I know.
+refuse: Please do not ask me that.
+attacked: Help! Someone help me!
+attacked: Not the dress! Please!
+attacked: What have I done to you?
+theft: Give that back! It was a wedding present!
+theft: That is mine. Please.
+theft: Thief!
+bark: Is it eleven?
+bark: He will come.
+bark: Twenty-two pews.
+bark: The bells have not rung.
+bye: If you see him, tell him I am at the church.
+bye: Goodbye. Be careful of the water.
+bye: Come back, will you?
+
+@npc bridegroom
+title: the bridegroom
+job: bridegroom
+sex: m
+age: 21 36
+state: living
+era: victorian
+dress: gentleman
+colors: 1c1c24 e8e2d2 2a2a32
+hat: top
+hat: none
+home: inn church mansion village
+like: honesty 2 courage 2 kindness 1 piety 1 stealth -1
+aggressive: 0
+hp: 5
+manner: reserved
+patience: 2
+haunt: 7-12 brood church
+haunt: 12-17 watch shore
+haunt: 17-23 drink inn
+haunt: 23-7 rest home
+dislike: murder 3 violence 2 cruelty 2 theft 1
+approve: honesty 2 courage 1
+doing.brood: I have my ring, my coat, my parson. I lack only a bride.
+doing.brood: The parson is very patient. I find I am not.
+doing.watch: Her boat was to come round the point by ten. I keep watching the point.
+doing.watch: The water is flat. She always hated a flat sea. She said it was lying.
+doing.drink: The innkeeper says every groom has a drink on the morning. He did not say how many.
+doing.rest: I cannot sleep. I keep hearing a boat bump against the jetty, and there is never a boat.
+hail.reserved: Sir, or madam: did you come over from the mainland? Was there a lady on your boat?
+hail.reserved: Forgive me. I am expecting someone.
+observe: You go to {place}. She was to see it, after. I had planned to show her.
+observe: You look like someone who knows something. Everyone on this island looks like that.
+annoyed: I am not in the humour for conversation.
+annoyed.leave: Excuse me. I must go down to the jetty again.
+saw.theft: You steal, on {island}? With what is going on here?
+saw.kindness: That was well done. There is little enough of that here.
+saw.cruelty: I will remember that, when the constable comes. If one ever comes.
+nudge.1: She wrote that she would leave a letter for me at {place}, if anything went wrong. I have not dared look.
+greet.hostile: Keep away from me. I have had a bellyful of islanders.
+greet.hostile: What do you want? Have you come to tell me another lie?
+greet.hostile: Go away.
+greet.neutral: Good day. I am to be married, when my bride comes.
+greet.neutral: You have not seen a young lady in travelling clothes? No. No one has.
+greet.neutral: Is that the church clock? It has been ten to eleven since I arrived.
+greet.friendly: You are the first person here who has not looked away from me.
+greet.friendly: Walk with me a little. It helps, to walk.
+greet.friendly: You have an honest face. I am glad of it.
+greet.affection: Whatever comes of today, I count you a friend.
+greet.affection: Will you stand up with me, when she comes? I would like it to be you.
+greet.affection: Ah, there you are. Good.
+intro: I am {speaker.name}. I came to {island} to be married.
+intro: My name is {speaker.name}. I am, they tell me, the bridegroom. I begin to doubt it.
+intro: I am {speaker.name}. I have taken a room at the inn and the parson has taken my fee, and my bride has taken another road entirely.
+island: The island folk smile at me as if I were already in mourning.
+island: There is an old story of a bride and {island}. Nobody will tell it all the way through.
+island: Someone has been ringing the church bell at night. Only three strokes, then nothing.
+gossip: {subject.name} was the last to see her. {Subject.he} says nothing, very carefully.
+gossip: {subject.name} keeps offering to row me back to the mainland. Very anxious that I should go.
+gossip: The {subject.job} told me brides are unlucky on {island}. I took it for a joke.
+want: Find me {want}. It may tell me where she went.
+want: I need {want}. I will pay for it.
+want: Bring me {want}, and I will believe you are on my side.
+thanks: Thank you. Truly.
+thanks: That is a kindness I shall not forget.
+thanks: Good. Good. Thank you.
+refuse: No. I am not leaving without her.
+refuse: I cannot do that.
+refuse: Not today.
+attacked: Coward!
+attacked: You will answer for that!
+attacked: Is this how you treat a guest?
+theft: That was her ring!
+theft: Put that down.
+theft: Thief!
+bark: Ten to eleven.
+bark: She will come.
+bark: Where is that boat?
+bark: Patience. Patience.
+bye: If you hear anything, I am at the inn.
+bye: Good day.
+bye: Mind the jetty. It is rotten.
+
+# Regulars at the inn: they make no story of their own, but they drink,
+# talk, notice and gossip, and a tale can use them as any islander.
+
+@npc old_salt
+title: the old sailor
+job: old sailor
+sex: m
+age: 58 82
+state: living
+era: victorian
+patron: 1
+dress: sailor
+hat: cap
+hat: none
+home: fisher_hut docks village
+like: courage 2 honesty 2 charm 1 strength 1 intellect -1
+aggressive: 0
+hp: 3
+manner: warm
+patience: 4
+haunt: 6-10 watch shore
+haunt: 10-14 wander docks
+haunt: 14-1 drink inn
+haunt: 1-6 rest home
+dislike: theft 2 violence 2 murder 3 cruelty 2
+approve: kindness 1 courage 1
+doing.drink: Forty year before the mast, and this is the only berth that never pitched.
+doing.drink: Rum's gone. Ale, then. Ale's a poor shipmate but a faithful one.
+doing.drink: I've drunk in Valparaiso and Canton, and I'll say it: this is the worst inn on God's earth. I love it.
+doing.watch: Glass is falling. Feel it in my knee, the one the shark had a taste of.
+doing.watch: There. No, there. A sail, or a gull. My eyes ain't what they were.
+doing.wander: Fifty knots in the old days. Now I'm lucky to make the quay by noon.
+hail.warm: Ahoy, shipmate!
+hail.warm: Fair weather to you!
+observe: Steering a course for {place}. Mind the shoals.
+observe: Poking about like a new hand in the hold.
+annoyed: Belay that. You're blowing harder than a nor'easter.
+annoyed: Stand off, will you? I'm in no mood for boarders.
+annoyed.leave: That's my watch done. Off you go.
+lie.danger: Fastest way's over {place}. Never lost a man there. Not one I liked, anyhow.
+saw.cruelty: Here! I've seen a bosun flog a boy for less, and I've hated bosuns since.
+greet.hostile: You've the look of a Jonah. Keep off my deck.
+greet.hostile: I've sailed with worse than you, and thrown 'em overboard.
+greet.hostile: Haul off.
+greet.neutral: Afternoon. Pull up a stool, if you're paying.
+greet.neutral: What's your pleasure, landsman?
+greet.neutral: Another one the sea coughed up. It does that, here.
+greet.friendly: There's the one I was telling of! Sit you down.
+greet.friendly: A friendly face! Rare as a dry biscuit.
+greet.friendly: Come and hear about the albatross. It's a true one, this time.
+greet.affection: My hearty! I've kept your seat warm.
+greet.affection: Best company on this rock, and I've had the whole fleet's.
+greet.affection: There you are. The day's not right till you heave in sight.
+intro: {speaker.name}, able seaman, retired. The sea retired me; I'd not have gone of my own accord.
+intro: Round the Horn eleven times, {speaker.first} did. Twelfth time it went round me.
+intro: Name's {speaker.first}. I came ashore here forty year back and never found the way off again.
+island: Ships go down off {island} that never had a reason to. Calm night, sound hull, gone.
+island: Never count the bells you hear from the reef. My captain counted. Thirteen.
+island: Old hands say {island} is a ship that sank long ago and doesn't know it. I laughed, once.
+gossip: {subject.name}? Came to me asking about drowned men. Asked very particular.
+gossip: Don't play cards with {subject.name}. Not because they cheat. Because they always know.
+gossip: The {subject.job} was out on the rocks at midnight. Talking. Nobody there to talk to.
+want: Fetch me {want}, and I'll tell you the one thing I never tell.
+want: An old man's need: {want}. Then we'll talk.
+want: I'd trade a yarn for {want}. A true yarn.
+thanks: Bless you, shipmate.
+thanks: That's handsomely done.
+thanks: Well! There's kindness left in the world after all.
+refuse: Not for a hogshead of rum.
+refuse: No, and that's my last word on it.
+refuse: I've signed on for nothing these twenty year. Not starting now.
+attacked: Avast! You'd strike an old man?
+attacked: I've been keelhauled gentler than that!
+attacked: Help! Mutiny!
+theft: Thief! That's a sailor's kit you're pawing.
+theft: Put it back, you lubber.
+theft: Stealing from an old tar. Have you no decency?
+bark: Haul away... haul away...
+bark: Glass is falling.
+bark: Thirteen bells. Thirteen.
+bark: Where's that boy with the ale?
+bye: Fair winds.
+bye: Mind how you go, shipmate.
+bye: I'll be here. Where else?
+
+@npc farmhand
+title: the farmhand
+job: farmhand
+sex: any
+age: 17 45
+state: living
+era: victorian
+patron: 1
+home: cottage orchard windmill village
+like: strength 2 kindness 1 honesty 2 charm 1 intellect -1
+aggressive: 0
+hp: 5
+manner: shy
+patience: 3
+haunt: 5-12 work home
+haunt: 12-17 work village
+haunt: 17-23 drink inn
+haunt: 23-5 rest home
+dislike: theft 2 violence 1 murder 3 witchcraft 1 cruelty 2
+approve: kindness 1
+doing.work: Up at five, ache by six, done by never.
+doing.work: These turnips won't hoe themselves. I've asked.
+doing.drink: One pint. Two, if the master's not looking.
+doing.drink: Cider's from the orchard on the hill. It's not supposed to taste like that.
+hail.shy: Oh. 'Lo.
+hail.shy: Evening.
+observe: Going to {place}? I'd not go after dark, myself.
+observe: Looking for something? Everyone's looking for something, lately.
+annoyed: I've work, and you've questions. I know which one pays.
+annoyed: Please. I'm tired.
+annoyed.leave: I'd best get on. Sorry.
+lie.danger: Cut across {place}. The bog's dried up all summer. Mostly.
+saw.cruelty: Don't! It never did you harm.
+greet.hostile: Leave me be.
+greet.hostile: Go on. I've nothing for you.
+greet.hostile: I don't want trouble. Don't bring it.
+greet.neutral: Oh, hello. You're the one off the wreck.
+greet.neutral: Need something? I've not much.
+greet.neutral: Evening. Or is it afternoon? Hard to tell under this sky.
+greet.friendly: Hello again! Sit down, if you like.
+greet.friendly: I was hoping you'd come by.
+greet.friendly: Here, have a bit of my bread. Go on.
+greet.affection: You came! I'd been watching the door.
+greet.affection: I saved you an apple. The best one. Don't tell.
+greet.affection: Everything's easier with you about.
+intro: {speaker.name}. I work the land, what there is of it.
+intro: I'm {speaker.first}. I do whatever wants doing: hay, hedges, pigs.
+intro: {speaker.first}, from up the hill. Nobody special.
+island: The soil's good here. Too good. My gran said the old dead fatten it.
+island: We leave the last sheaf standing in the field. For whoever comes at night to take it.
+island: Nobody ploughs the field by {place}. The horses won't go.
+gossip: {subject.name} gave me a shilling once, for no reason. Gave me a turn, too, the way they looked.
+gossip: I've seen {subject.name} walking the lanes at night. Barefoot. In this cold.
+gossip: The {subject.job}? Kind enough. Strange around the full moon, though.
+want: If you've {want} going spare, I'd be ever so grateful.
+want: I need {want}. The master'll skin me otherwise.
+want: Could you find me {want}? I'd do anything.
+thanks: Oh! Thank you. Truly.
+thanks: That's ever so kind.
+thanks: I'll not forget it.
+refuse: I can't. I'm sorry.
+refuse: No. I'd lose my place.
+refuse: Please don't ask me that.
+attacked: Ah! Stop it!
+attacked: What did I ever do to you?
+attacked: Help! Somebody!
+theft: That's mine! It's all I've got!
+theft: Thief! Give it here!
+theft: Please, I need that.
+bark: Sun's going.
+bark: Back aches.
+bark: Turnips again.
+bye: Bye, then.
+bye: Mind the dark lanes.
+bye: See you.
+
+@npc pedlar
+title: the pedlar
+job: pedlar
+sex: any
+age: 25 65
+state: living
+era: victorian
+patron: 1
+home: inn
+like: charm 2 wit 2 courage 1 honesty -1 piety -1
+aggressive: 0
+hp: 4
+manner: warm
+patience: 5
+haunt: 8-13 wander village
+haunt: 13-17 work village
+haunt: 17-2 drink home
+haunt: 2-8 rest home
+dislike: theft 1 violence 2 murder 3
+approve: wit 1 charm 1
+doing.work: Ribbons! Laces! Needles and pins! Buttons from Birmingham!
+doing.work: A tin of Holloway's Ointment, cures everything bar death and taxes.
+doing.drink: Stranded, like you. The packet comes when it comes, they say.
+doing.drink: I've sold pins to a duchess and a hangman. Same price, mind.
+doing.wander: Lovely day for a bargain. Every day is.
+hail.warm: Bargains, friend!
+hail.warm: Good day to you!
+observe: Bound for {place}? Take a ribbon for luck. Tuppence.
+observe: Searching high and low. I know the look.
+annoyed: I'm a patient soul, but you'd try a saint.
+annoyed: Buy something or step aside, there's a love.
+annoyed.leave: I'd best see to my pack. Good day.
+lie.danger: Oh, {place}'s the quickest way. Perfectly safe. I went that way myself. Well, I meant to.
+saw.cruelty: There's no profit in cruelty, friend, and no grace either.
+greet.hostile: Nothing for you today. Nothing at any price.
+greet.hostile: I know your sort. Hands off my pack.
+greet.hostile: Move along.
+greet.neutral: Ribbons? Laces? A tin whistle for the long nights?
+greet.neutral: Ah, a fellow castaway! The ferryman owes us both an apology.
+greet.neutral: What'll it be? Everything's for sale, saving my good name.
+greet.friendly: My favourite customer! Even though you've bought nothing.
+greet.friendly: Sit, sit! I've a story for you, and it's free.
+greet.friendly: Now there's a face I'm glad to see.
+greet.affection: For you, a ribbon. No charge. Don't tell the others.
+greet.affection: I'd give you the whole pack, if you'd only ask.
+greet.affection: You're the only good bargain I've made on this island.
+intro: {speaker.name}, dealer in small wares, at your service.
+intro: I'm {speaker.first}. I go where the roads go. Here, the road stopped.
+intro: {speaker.first}, pedlar. I came for a week. That was a month ago.
+island: Nobody on {island} haggles. They just look at you till you lower the price.
+island: I sold a looking-glass to a lady at the big house. She brought it back next day. Wouldn't say why.
+island: Strange thing: I've sold more black ribbon here than any town in England.
+gossip: {subject.name} bought six yards of black crepe from me. Nobody's died. Yet.
+gossip: Don't let {subject.name} fool you. They paid me in a coin I'd never seen. Very old.
+gossip: The {subject.job} haggled me down to a farthing and then wept over a thimble. Strange folk.
+want: Bring me {want} and I'll give you the best price on the island. The only price.
+want: I've a buyer for {want}, if you can find one.
+want: {want}, friend. Find it and we'll both do well.
+thanks: Pleasure doing business.
+thanks: You're a gem. A paste one, but a gem.
+thanks: Splendid! Splendid.
+refuse: Not at any price.
+refuse: That's not for sale, friend.
+refuse: No. A pedlar's no fool, whatever they say.
+attacked: Help! Robbery!
+attacked: Hands off! I've nothing worth it!
+attacked: You'll not have my pack!
+theft: Thief! You've robbed a poor pedlar!
+theft: Put that back! It's not paid for!
+theft: That's stealing, plain as day.
+bark: Ribbons! Laces!
+bark: Buttons, needles, pins...
+bark: Holloway's Ointment!
+bye: Come back when you're buying!
+bye: Good day, friend.
+bye: Ribbons, remember. Tuppence.

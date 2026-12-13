@@ -21,6 +21,7 @@ float BYAW;
 V3 BPOS;
 Rng *R;
 MB mo, mg, mi, mw, mu, mgu;   /* outer, glass, inner, walls, the upper storey, its glass */
+MB msh, mshu;                 /* soft shadows under the furniture: the ground storey (or a vault), the upper */
 /* the building's windows so far, so furniture can keep out of them */
 struct Win { V3 c, n, ax; float hw, y0, y1; };
 Win WIN[48];
@@ -64,6 +65,8 @@ void mbs()
     mw.init(&g_perm, 20000, 60000);
     mu.init(&g_perm, 30000, 90000);
     mgu.init(&g_perm, 6000, 18000);
+    msh.init(&g_perm, 8000, 30000);
+    mshu.init(&g_perm, 4000, 15000);
 }
 
 void start(MB &b, const M4 &m)
@@ -102,6 +105,8 @@ int begin_building(int kind, V3 pos, float yaw)
     start(mu, BM);
     mu.exposure(IN_EXPO);
     start(mgu, BM);
+    start(msh, BM);
+    start(mshu, BM);
     GLASS = &mg;
     NWIN = 0;
     if (PL >= 0 && W->place[PL].building < 0) W->place[PL].building = (short)BI;
@@ -115,6 +120,8 @@ void end_building(float radius)
     mi.finish(&B->inner);
     mu.finish(&B->inner_up);
     mgu.finish(&B->glass_up);
+    msh.finish(&B->shade);
+    mshu.finish(&B->shade_up);
     B->radius = radius;
     B->col1 = W->ncol;
 }
@@ -992,6 +999,22 @@ int furn(MB &b, int kind, float x, float z, float yaw, float scale, int hk, cons
         if (kind == P_FIREPLACE) lp = wpt(x + rv_sin(yaw) * 0.6f, y + ly, z + rv_cos(yaw) * 0.6f);
         W->add_light(lp, lc, range, B ? (int)B->area : CUR_AREA, true);
     }
+    /* its soft shadow on the floor it stands on */
+    {
+        MB *sh = &b == &mi || &b == &mw ? &msh : &b == &mu ? &mshu : 0;
+        float fl = &b == &mu && B ? B->storey : 0.0f;
+        if (sh && rv_fabs(y - fl) < 0.12f && !(pi.flags & (PF_WALL | PF_PLANT)) && pi.height * scale > 0.12f) {
+            float bw = 0, bd = 0;
+            for (int i = 0; i < RV_COUNT(BOXY); ++i)
+                if (BOXY[i].kind == kind) { bw = BOXY[i].w * 0.5f * scale; bd = BOXY[i].d * 0.5f * scale; }
+            if (bw > 0) {
+                sh->blob_rect(v3(x, y, z), bw, bd, yaw, 0.22f, 0.3f, true, 0, 0, 0.02f);
+            } else {
+                float r = rv_max(pi.radius * scale * 1.25f, 0.2f);
+                sh->blob(v3(x, y, z), r, r, yaw, 0.3f, 8, 0, 0, 0.02f);
+            }
+        }
+    }
     int si = add_surface(kind, wp, wy, scale, B ? (int)B->area : CUR_AREA);
     int mi = add_mirror(kind, seed, x, y, z, yaw, scale);
     if (hk == HS_NONE) return -1;
@@ -1336,6 +1359,11 @@ void build_inn(V3 pos, float yaw)
     mo.box(1.0f, 3.0f, d * 0.5f, 1.08f, 3.08f, d * 0.5f + 1.1f);
     mo.hex(0x6a3a22);
     mo.box(1.0f, 2.15f, d * 0.5f + 0.35f, 1.06f, 2.95f, d * 0.5f + 1.05f);
+    /* the picture is painted once the inn has its name (paint_inn_signs) */
+    B->sign_o = wpt(1.03f, 2.55f, d * 0.5f + 0.7f);
+    B->sign_u = BM.dir(v3(0, 0, 1)) * 0.33f;
+    B->sign_v = BM.dir(v3(0, 1, 0)) * 0.37f;
+    B->sign_n = BM.dir(v3(1, 0, 0)) * 0.033f;
     W->add_hotspot(HS_SIGN, wpt(1.0f, 2.5f, d * 0.5f + 0.7f), 0.6f, 1.0f, "the inn sign", PL, AREA_ISLAND);
     /* the bar along the back, a fire on the west */
     mi.hex(0x4a3424);
@@ -2983,8 +3011,10 @@ void build_areas(World &w, Rng &r)
         A.col0 = w.ncol;
         start(mw, BM);
         mw.exposure(0.25f);
+        start(msh, BM);
         if (crypt) build_crypt(A); else build_cave(A);
         mw.finish(&A.mesh);
+        msh.finish(&A.shade);
         A.col1 = w.ncol;
         /* join the stairs */
         for (int h = 0; h < w.nhs; ++h) {
@@ -2997,4 +3027,402 @@ void build_areas(World &w, Rng &r)
         }
     }
     CUR_AREA = 0;
+}
+
+/* ------------------------------------------------------- the inn's sign */
+
+namespace {
+
+enum {
+    IC_NONE, IC_SHIP, IC_ANCHOR, IC_CROWN, IC_KINGS_HEAD, IC_BELL, IC_DOG, IC_STARS, IC_MOON, IC_SUN, IC_RISING_SUN,
+    IC_WHEEL, IC_LION, IC_HORSE, IC_STAG, IC_LAMB, IC_DOLPHIN, IC_FISH, IC_LOBSTER, IC_FIDDLE, IC_PLOUGH, IC_TUNS,
+    IC_LIGHTHOUSE, IC_TANKARD, IC_GRAPES, IC_KEYS, IC_WRECK, IC_MERMAID, IC_DROWNED, IC_COUNT
+};
+
+const char *const IC_WORDS[IC_COUNT] = {
+    "", "a ship in full sail", "an anchor", "a crown", "a crowned head, with a fine beard", "a bell", "a black dog",
+    "seven stars", "a crescent moon", "a sun in splendour", "a sun coming up out of the sea", "a wheel", "a lion",
+    "a grey mare", "a white hart", "a lamb with a flag", "a leaping dolphin", "a fish", "a scarlet lobster",
+    "a fiddle and its bow", "a plough", "three tuns", "a lighthouse", "a foaming tankard", "a bunch of grapes",
+    "crossed keys", "a ship heeled over on a rock", "a mermaid combing her yellow hair",
+    "a pale hand reaching up out of green water"};
+
+struct Board { u32 c; const char *name; };
+const Board BOARDS[] = {{0x1f3a2a, "bottle green"}, {0x5a1a18, "oxblood"}, {0x1a2a4a, "navy blue"},
+                        {0x1c1a18, "black"}, {0x3a2a4a, "plum"}, {0xe2d6b8, "cream"}};
+
+int icon_for(const char *name, Rng &r)
+{
+    char low[64];
+    int i = 0;
+    for (; name[i] && i < 63; ++i) low[i] = (char)(name[i] >= 'A' && name[i] <= 'Z' ? name[i] + 32 : name[i]);
+    low[i] = 0;
+    struct K { const char *w; int ic; };
+    static const K KEYS[] = {
+        {"aground", IC_WRECK}, {"drowned", IC_DROWNED}, {"mermaid", IC_MERMAID}, {"ferry", IC_SHIP}, {"anchor", IC_ANCHOR}, {"kings head", IC_KINGS_HEAD}, {"king's head", IC_KINGS_HEAD},
+        {"crown", IC_CROWN}, {"bell", IC_BELL}, {"dog", IC_DOG}, {"star", IC_STARS}, {"moon", IC_MOON},
+        {"rising sun", IC_RISING_SUN}, {"sun", IC_SUN}, {"wheel", IC_WHEEL}, {"lion", IC_LION}, {"mare", IC_HORSE},
+        {"hart", IC_STAG}, {"lamb", IC_LAMB}, {"dolphin", IC_DOLPHIN}, {"pilchard", IC_FISH}, {"lobster", IC_LOBSTER},
+        {"fiddle", IC_FIDDLE}, {"plough", IC_PLOUGH}, {"tun", IC_TUNS}, {"lighthouse", IC_LIGHTHOUSE},
+        {"ship", IC_SHIP}, {"sloop", IC_SHIP}, {"lugger", IC_SHIP}, {"pilot", IC_SHIP}, {"mariner", IC_SHIP},
+        {"sailor", IC_ANCHOR}, {"benbow", IC_SHIP}, {"keys", IC_KEYS}, {"grapes", IC_GRAPES}};
+    for (int k = 0; k < RV_COUNT(KEYS); ++k)
+        if (rv_strstr(low, KEYS[k].w)) return KEYS[k].ic;
+    static const int ANY[] = {IC_TANKARD, IC_GRAPES, IC_KEYS, IC_SHIP, IC_ANCHOR, IC_BELL};
+    return ANY[r.below(RV_COUNT(ANY))];
+}
+
+/* paints flat shapes on both faces of the board, each a hair proud of the
+ * last so nothing fights; x and y run -1..1 across the board */
+struct Painter {
+    MB *b;
+    V3 o, u, v, n;
+    int layer;
+    void tri(float x0, float y0, float x1, float y1, float x2, float y2, u32 c)
+    {
+        b->hex(c);
+        V3 nn = norm(n);
+        for (int f = -1; f <= 1; f += 2) {
+            V3 ctr = o + n * (float)f + nn * ((float)f * 0.0012f * (float)layer);
+            V3 uf = u * (float)f;
+            V3 p0 = ctr + uf * x0 + v * y0, p1 = ctr + uf * x1 + v * y1, p2 = ctr + uf * x2 + v * y2;
+            if (dot(cross(p1 - p0, p2 - p0), nn * (float)f) < 0) b->ftri(p0, p2, p1);
+            else b->ftri(p0, p1, p2);
+        }
+    }
+    void quad(float x0, float y0, float x1, float y1, float x2, float y2, float x3, float y3, u32 c)
+    {
+        tri(x0, y0, x1, y1, x2, y2, c);
+        tri(x0, y0, x2, y2, x3, y3, c);
+        ++layer;
+    }
+    void rect(float x0, float y0, float x1, float y1, u32 c) { quad(x0, y0, x1, y0, x1, y1, x0, y1, c); }
+    void line(float xa, float ya, float xb, float yb, float w, u32 c)
+    {
+        float dx = xb - xa, dy = yb - ya, l = rv_sqrt(dx * dx + dy * dy);
+        if (l < 1e-4f) return;
+        float px = -dy / l * w * 0.5f, py = dx / l * w * 0.5f;
+        quad(xa + px, ya + py, xb + px, yb + py, xb - px, yb - py, xa - px, ya - py, c);
+    }
+    void oval(float cx, float cy, float rx, float ry, int segs, u32 c)
+    {
+        for (int i = 0; i < segs; ++i) {
+            float a0 = RV_PI * 2 * (float)i / (float)segs, a1 = RV_PI * 2 * (float)(i + 1) / (float)segs;
+            tri(cx, cy, cx + rv_cos(a0) * rx, cy + rv_sin(a0) * ry, cx + rv_cos(a1) * rx, cy + rv_sin(a1) * ry, c);
+        }
+        ++layer;
+    }
+    void circle(float cx, float cy, float r, u32 c) { oval(cx, cy, r, r, r > 0.25f ? 14 : 8, c); }
+    void tri1(float x0, float y0, float x1, float y1, float x2, float y2, u32 c) { tri(x0, y0, x1, y1, x2, y2, c); ++layer; }
+    void star(float cx, float cy, float r, u32 c)
+    {
+        for (int i = 0; i < 5; ++i) {
+            float a = RV_PI * 0.5f + RV_PI * 2 * (float)i / 5.0f, l = a - RV_PI / 5, rr = a + RV_PI / 5;
+            tri(cx + rv_cos(a) * r, cy + rv_sin(a) * r, cx + rv_cos(l) * r * 0.4f, cy + rv_sin(l) * r * 0.4f,
+                cx + rv_cos(rr) * r * 0.4f, cy + rv_sin(rr) * r * 0.4f, c);
+            tri(cx, cy, cx + rv_cos(l) * r * 0.4f, cy + rv_sin(l) * r * 0.4f, cx + rv_cos(rr) * r * 0.4f, cy + rv_sin(rr) * r * 0.4f, c);
+        }
+        ++layer;
+    }
+};
+
+void paint_icon(Painter &p, int ic, u32 bg, u32 gilt, u32 ink, Rng &r)
+{
+    const u32 WHITE = 0xece4d0, RED = 0xa82a22, BROWN = 0x6a4226, SEA = 0x2c5a7a, SKIN = 0xd8a888, DARK = 0x1c1a18;
+    switch (ic) {
+    case IC_SHIP: case IC_WRECK: {
+        float tilt = ic == IC_WRECK ? 0.25f : 0.0f;
+        if (ic == IC_WRECK) p.quad(-0.2f, -0.7f, 0.5f, -0.7f, 0.3f, -0.35f, 0.0f, -0.4f, 0x4a4640);
+        p.quad(-0.75f, -0.25f + tilt, 0.75f, -0.25f - tilt, 0.55f, -0.5f - tilt, -0.55f, -0.5f + tilt, BROWN);
+        p.line(0.0f, -0.3f, 0.0f + tilt * 0.6f, 0.75f, 0.07f, BROWN);
+        p.quad(-0.05f, 0.65f, -0.05f, -0.15f, -0.6f, -0.1f + tilt * 0.4f, -0.5f, 0.55f, WHITE);
+        p.quad(0.06f, 0.6f, 0.06f, -0.1f, 0.55f, -0.05f - tilt * 0.4f, 0.45f, 0.5f, WHITE);
+        p.tri1(0.02f + tilt * 0.6f, 0.75f, 0.35f, 0.7f, 0.02f + tilt * 0.6f, 0.65f, RED);
+        if (ic == IC_SHIP)
+            for (int i = 0; i < 4; ++i) p.tri1(-0.9f + i * 0.45f, -0.62f, -0.45f + i * 0.45f, -0.62f, -0.68f + i * 0.45f, -0.5f, SEA);
+        break;
+    }
+    case IC_ANCHOR:
+        p.circle(0, 0.62f, 0.16f, gilt);
+        p.circle(0, 0.62f, 0.09f, bg);
+        p.rect(-0.07f, -0.6f, 0.07f, 0.48f, gilt);
+        p.rect(-0.42f, 0.3f, 0.42f, 0.4f, gilt);
+        p.line(-0.05f, -0.62f, -0.55f, -0.25f, 0.12f, gilt);
+        p.line(0.05f, -0.62f, 0.55f, -0.25f, 0.12f, gilt);
+        p.tri1(-0.68f, -0.1f, -0.62f, -0.38f, -0.4f, -0.22f, gilt);
+        p.tri1(0.68f, -0.1f, 0.62f, -0.38f, 0.4f, -0.22f, gilt);
+        break;
+    case IC_CROWN: case IC_KINGS_HEAD: {
+        float y = ic == IC_CROWN ? -0.3f : 0.35f, s = ic == IC_CROWN ? 1.0f : 0.6f;
+        if (ic == IC_KINGS_HEAD) {
+            p.circle(0, -0.15f, 0.42f, SKIN);
+            p.oval(0, -0.45f, 0.36f, 0.22f, 10, r.chance(0.5f) ? 0x5a3a22 : 0x8a8478);
+            p.circle(-0.15f, -0.05f, 0.04f, DARK);
+            p.circle(0.15f, -0.05f, 0.04f, DARK);
+        }
+        p.rect(-0.55f * s, y, 0.55f * s, y + 0.22f * s, gilt);
+        for (int i = 0; i < 5; ++i) {
+            float x = (-0.55f + 0.275f * (float)i) * s;
+            p.tri1(x - 0.12f * s, y + 0.2f * s, x + 0.12f * s, y + 0.2f * s, x, y + 0.62f * s, gilt);
+            p.circle(x, y + 0.64f * s, 0.06f * s, i % 2 ? RED : WHITE);
+        }
+        p.circle(0, y + 0.11f * s, 0.07f * s, RED);
+        break;
+    }
+    case IC_BELL:
+        p.rect(-0.05f, 0.5f, 0.05f, 0.66f, ink);
+        p.oval(0, 0.32f, 0.26f, 0.22f, 10, gilt);
+        p.quad(-0.26f, 0.32f, 0.26f, 0.32f, 0.48f, -0.35f, -0.48f, -0.35f, gilt);
+        p.rect(-0.55f, -0.46f, 0.55f, -0.33f, gilt);
+        p.circle(0, -0.56f, 0.09f, gilt);
+        break;
+    case IC_DOG: case IC_LION: case IC_HORSE: case IC_STAG: case IC_LAMB: {
+        u32 c = ic == IC_DOG ? DARK : ic == IC_LION ? gilt : ic == IC_HORSE ? 0x9a968e : ic == IC_STAG ? WHITE : WHITE;
+        bool tall = ic == IC_HORSE || ic == IC_STAG;
+        if (ic == IC_LAMB) {
+            p.line(0.45f, -0.6f, 0.45f, 0.75f, 0.05f, ink);
+            p.quad(0.47f, 0.72f, 0.85f, 0.65f, 0.85f, 0.35f, 0.47f, 0.42f, WHITE);
+            p.rect(0.62f, 0.38f, 0.69f, 0.69f, RED);
+            p.rect(0.48f, 0.5f, 0.85f, 0.57f, RED);
+        }
+        float lx[4] = {-0.38f, -0.24f, 0.22f, 0.36f};
+        for (int i = 0; i < 4; ++i) p.rect(lx[i] - 0.045f, tall ? -0.65f : -0.55f, lx[i] + 0.045f, -0.1f, ic == IC_LAMB ? DARK : c);
+        if (ic == IC_LAMB) {
+            for (int i = 0; i < 5; ++i) p.circle(-0.3f + 0.15f * (float)i, -0.02f + (i % 2) * 0.1f, 0.2f, WHITE);
+            p.oval(-0.55f, 0.15f, 0.14f, 0.11f, 8, DARK);
+            break;
+        }
+        p.oval(0.0f, 0.0f, 0.48f, ic == IC_LION ? 0.21f : 0.19f, 12, c);
+        if (ic == IC_LION) {
+            p.circle(-0.45f, 0.18f, 0.28f, 0x9a6a1a);
+            p.circle(-0.5f, 0.15f, 0.16f, c);
+            p.line(0.45f, 0.02f, 0.72f, 0.35f, 0.05f, c);
+            p.circle(0.74f, 0.38f, 0.07f, 0x9a6a1a);
+        } else if (tall) {
+            p.quad(-0.45f, 0.0f, -0.25f, 0.1f, -0.42f, 0.5f, -0.58f, 0.42f, c);
+            p.quad(-0.58f, 0.42f, -0.42f, 0.55f, -0.75f, 0.35f, -0.8f, 0.28f, c);
+            if (ic == IC_HORSE) {
+                p.line(0.46f, 0.05f, 0.6f, -0.4f, 0.09f, 0x6e6a62);
+                p.quad(-0.45f, 0.5f, -0.3f, 0.12f, -0.26f, 0.15f, -0.38f, 0.55f, 0x6e6a62);
+            } else {
+                p.line(-0.5f, 0.52f, -0.42f, 0.88f, 0.035f, 0x8a6a42);
+                p.line(-0.46f, 0.7f, -0.3f, 0.82f, 0.035f, 0x8a6a42);
+                p.line(-0.56f, 0.52f, -0.7f, 0.86f, 0.035f, 0x8a6a42);
+                p.line(-0.65f, 0.72f, -0.82f, 0.78f, 0.035f, 0x8a6a42);
+                p.tri1(0.42f, 0.1f, 0.55f, 0.18f, 0.48f, 0.0f, c);
+            }
+        } else {
+            p.circle(-0.55f, 0.2f, 0.17f, c);
+            p.rect(-0.85f, 0.1f, -0.6f, 0.24f, c);
+            p.tri1(-0.52f, 0.34f, -0.42f, 0.42f, -0.44f, 0.22f, c);
+            p.line(0.45f, 0.05f, 0.72f, 0.32f, 0.07f, c);
+        }
+        break;
+    }
+    case IC_STARS: {
+        static const float SP[7][2] = {{0, 0}, {-0.45f, 0.35f}, {0.45f, 0.35f}, {-0.55f, -0.25f}, {0.55f, -0.25f},
+                                      {0, 0.6f}, {0, -0.55f}};
+        for (int i = 0; i < 7; ++i) p.star(SP[i][0], SP[i][1], i ? 0.2f : 0.26f, gilt);
+        break;
+    }
+    case IC_MOON:
+        p.circle(0, 0, 0.58f, gilt);
+        p.circle(0.24f, 0.12f, 0.5f, bg);
+        p.star(0.45f, -0.45f, 0.14f, gilt);
+        break;
+    case IC_SUN: case IC_RISING_SUN: {
+        float cy = ic == IC_SUN ? 0.0f : -0.3f;
+        for (int i = 0; i < 12; ++i) {
+            float a = RV_PI * 2 * (float)i / 12.0f, l = a - 0.13f, rr = a + 0.13f;
+            p.tri(rv_cos(l) * 0.4f, cy + rv_sin(l) * 0.4f, rv_cos(rr) * 0.4f, cy + rv_sin(rr) * 0.4f,
+                  rv_cos(a) * 0.78f, cy + rv_sin(a) * 0.78f, gilt);
+        }
+        ++p.layer;
+        p.circle(0, cy, 0.36f, gilt);
+        p.circle(-0.12f, cy + 0.08f, 0.05f, 0x8a5a12);
+        p.circle(0.12f, cy + 0.08f, 0.05f, 0x8a5a12);
+        if (ic == IC_RISING_SUN) {
+            p.rect(-0.95f, -0.95f, 0.95f, -0.3f, SEA);
+            for (int i = 0; i < 4; ++i) p.rect(-0.7f + 0.35f * (float)i, -0.45f - 0.12f * (float)(i % 2), -0.5f + 0.35f * (float)i, -0.42f - 0.12f * (float)(i % 2), WHITE);
+        }
+        break;
+    }
+    case IC_WHEEL:
+        p.circle(0, 0, 0.66f, gilt);
+        p.circle(0, 0, 0.53f, bg);
+        for (int i = 0; i < 6; ++i) {
+            float a = RV_PI * (float)i / 6.0f;
+            p.line(rv_cos(a) * 0.56f, rv_sin(a) * 0.56f, -rv_cos(a) * 0.56f, -rv_sin(a) * 0.56f, 0.07f, gilt);
+        }
+        p.circle(0, 0, 0.13f, gilt);
+        break;
+    case IC_DOLPHIN: case IC_FISH: {
+        u32 c = ic == IC_DOLPHIN ? 0x5a7a8a : 0x9ab0b8;
+        if (ic == IC_DOLPHIN) {
+            for (int i = 0; i < 6; ++i) {
+                float a0 = RV_PI * (0.95f - 0.15f * (float)i), a1 = RV_PI * (0.95f - 0.15f * (float)(i + 1));
+                float w0 = 0.12f + 0.06f * rv_sin(RV_PI * (float)i / 6.0f), w1 = 0.12f + 0.06f * rv_sin(RV_PI * (float)(i + 1) / 6.0f);
+                p.quad(rv_cos(a0) * (0.6f + w0), rv_sin(a0) * (0.6f + w0) - 0.3f, rv_cos(a1) * (0.6f + w1), rv_sin(a1) * (0.6f + w1) - 0.3f,
+                       rv_cos(a1) * (0.6f - w1), rv_sin(a1) * (0.6f - w1) - 0.3f, rv_cos(a0) * (0.6f - w0), rv_sin(a0) * (0.6f - w0) - 0.3f, c);
+            }
+            p.tri1(0.48f, -0.18f, 0.82f, -0.5f, 0.55f, -0.42f, c);
+            p.tri1(0.48f, -0.18f, 0.5f, -0.65f, 0.62f, -0.3f, c);
+            p.tri1(-0.05f, 0.42f, 0.18f, 0.55f, 0.15f, 0.36f, c);
+            p.line(-0.6f, -0.12f, -0.78f, -0.18f, 0.06f, c);
+            p.circle(-0.45f, 0.0f, 0.03f, DARK);
+        } else {
+            p.oval(-0.1f, 0, 0.55f, 0.22f, 12, c);
+            p.tri1(0.4f, 0, 0.75f, 0.3f, 0.75f, -0.3f, c);
+            p.tri1(-0.1f, 0.18f, 0.15f, 0.36f, 0.2f, 0.15f, c);
+            p.circle(-0.45f, 0.05f, 0.04f, DARK);
+            p.line(-0.3f, -0.1f, 0.3f, -0.1f, 0.03f, 0x6a8088);
+        }
+        break;
+    }
+    case IC_LOBSTER:
+        for (int i = 0; i < 4; ++i) p.oval(0, 0.25f - 0.2f * (float)i, 0.18f - 0.02f * (float)i, 0.12f, 8, RED);
+        p.tri1(-0.2f, -0.62f, 0.2f, -0.62f, 0, -0.45f, RED);
+        for (int s = -1; s <= 1; s += 2) {
+            p.line(0.12f * (float)s, 0.3f, 0.35f * (float)s, 0.5f, 0.07f, RED);
+            p.oval(0.4f * (float)s, 0.62f, 0.12f, 0.18f, 8, RED);
+            p.tri1(0.4f * (float)s, 0.62f, 0.36f * (float)s, 0.85f, 0.46f * (float)s, 0.84f, bg);
+            p.line(0.05f * (float)s, 0.38f, 0.25f * (float)s, 0.9f, 0.02f, RED);
+            for (int k = 0; k < 3; ++k) p.line(0.15f * (float)s, 0.15f - 0.15f * (float)k, 0.4f * (float)s, 0.05f - 0.18f * (float)k, 0.03f, RED);
+        }
+        break;
+    case IC_FIDDLE:
+        p.circle(0, -0.32f, 0.3f, 0x8a4a1a);
+        p.circle(0, 0.12f, 0.23f, 0x8a4a1a);
+        p.rect(-0.05f, 0.3f, 0.05f, 0.8f, DARK);
+        p.circle(0, 0.84f, 0.07f, DARK);
+        p.rect(-0.12f, -0.35f, 0.12f, -0.3f, DARK);
+        p.line(-0.65f, -0.65f, 0.65f, 0.55f, 0.035f, ink);
+        break;
+    case IC_PLOUGH:
+        p.line(-0.7f, -0.1f, 0.45f, 0.25f, 0.08f, BROWN);
+        p.line(0.3f, 0.2f, 0.75f, 0.65f, 0.06f, BROWN);
+        p.line(0.4f, 0.22f, 0.65f, 0.75f, 0.06f, BROWN);
+        p.quad(-0.25f, -0.05f, 0.05f, 0.03f, -0.1f, -0.45f, -0.4f, -0.4f, 0x8a8a8a);
+        p.circle(-0.72f, -0.3f, 0.18f, DARK);
+        p.circle(-0.72f, -0.3f, 0.06f, gilt);
+        break;
+    case IC_TUNS: {
+        static const float TP[3][2] = {{-0.38f, -0.32f}, {0.38f, -0.32f}, {0, 0.35f}};
+        for (int i = 0; i < 3; ++i) {
+            p.oval(TP[i][0], TP[i][1], 0.32f, 0.26f, 12, BROWN);
+            p.rect(TP[i][0] - 0.3f, TP[i][1] + 0.1f, TP[i][0] + 0.3f, TP[i][1] + 0.14f, DARK);
+            p.rect(TP[i][0] - 0.3f, TP[i][1] - 0.14f, TP[i][0] + 0.3f, TP[i][1] - 0.1f, DARK);
+            p.oval(TP[i][0] - 0.3f, TP[i][1], 0.05f, 0.24f, 8, 0x8a5a36);
+        }
+        break;
+    }
+    case IC_LIGHTHOUSE:
+        p.quad(-0.9f, -0.95f, 0.9f, -0.95f, 0.5f, -0.62f, -0.55f, -0.6f, 0x3a3834);
+        p.quad(-0.2f, -0.65f, 0.2f, -0.65f, 0.12f, 0.3f, -0.12f, 0.3f, WHITE);
+        p.quad(-0.18f, -0.4f, 0.18f, -0.4f, 0.165f, -0.2f, -0.165f, -0.2f, RED);
+        p.quad(-0.15f, 0.0f, 0.15f, 0.0f, 0.135f, 0.17f, -0.135f, 0.17f, RED);
+        p.rect(-0.12f, 0.3f, 0.12f, 0.48f, 0xf0d060);
+        p.tri1(-0.16f, 0.48f, 0.16f, 0.48f, 0, 0.66f, RED);
+        p.tri1(0.1f, 0.4f, 0.9f, 0.6f, 0.9f, 0.25f, 0xf0d060);
+        p.tri1(-0.1f, 0.4f, -0.9f, 0.6f, -0.9f, 0.25f, 0xf0d060);
+        break;
+    case IC_TANKARD:
+        p.oval(0.32f, 0, 0.22f, 0.25f, 10, 0x8a8a90);
+        p.oval(0.32f, 0, 0.12f, 0.15f, 10, bg);
+        p.rect(-0.35f, -0.55f, 0.3f, 0.35f, 0x8a8a90);
+        p.rect(-0.35f, -0.45f, 0.3f, -0.4f, 0x5a5a60);
+        for (int i = 0; i < 4; ++i) p.circle(-0.28f + 0.17f * (float)i, 0.42f + 0.05f * (float)(i % 2), 0.14f, WHITE);
+        break;
+    case IC_GRAPES: {
+        p.line(0, 0.55f, 0.1f, 0.85f, 0.05f, BROWN);
+        p.tri1(0.05f, 0.62f, 0.6f, 0.8f, 0.45f, 0.45f, 0x3a6a2a);
+        static const float GP[10][2] = {{-0.3f, 0.4f}, {-0.1f, 0.42f}, {0.1f, 0.42f}, {0.3f, 0.4f}, {-0.2f, 0.15f},
+                                        {0, 0.17f}, {0.2f, 0.15f}, {-0.1f, -0.1f}, {0.1f, -0.1f}, {0, -0.35f}};
+        for (int i = 0; i < 10; ++i) p.circle(GP[i][0], GP[i][1], 0.12f, 0x5a2a5a);
+        break;
+    }
+    case IC_KEYS:
+        for (int s = -1; s <= 1; s += 2) {
+            float sx = (float)s;
+            p.line(-0.55f * sx, -0.55f, 0.45f * sx, 0.45f, 0.08f, s < 0 ? gilt : 0xb8b8c0);
+            p.circle(0.55f * sx, 0.55f, 0.15f, s < 0 ? gilt : 0xb8b8c0);
+            p.circle(0.55f * sx, 0.55f, 0.07f, bg);
+            p.quad(-0.55f * sx, -0.55f, -0.35f * sx, -0.75f, -0.25f * sx, -0.65f, -0.45f * sx, -0.45f, s < 0 ? gilt : 0xb8b8c0);
+        }
+        break;
+    case IC_MERMAID:
+        for (int i = 0; i < 4; ++i) p.tri1(-0.95f + i * 0.5f, -0.95f, -0.45f + i * 0.5f, -0.95f, -0.7f + i * 0.5f, -0.75f, SEA);
+        p.quad(-0.15f, -0.05f, 0.18f, -0.05f, 0.3f, -0.45f, 0.0f, -0.5f, 0x3a7a5a);
+        p.quad(0.0f, -0.5f, 0.3f, -0.45f, 0.5f, -0.62f, 0.3f, -0.68f, 0x3a7a5a);
+        p.tri1(0.4f, -0.65f, 0.72f, -0.45f, 0.65f, -0.8f, 0x3a7a5a);
+        p.quad(-0.14f, -0.05f, 0.17f, -0.05f, 0.12f, 0.35f, -0.1f, 0.35f, SKIN);
+        p.quad(-0.12f, 0.3f, -0.28f, 0.75f, -0.45f, 0.1f, -0.2f, 0.0f, 0xd8b030);
+        p.circle(0.0f, 0.5f, 0.17f, SKIN);
+        p.oval(-0.08f, 0.6f, 0.2f, 0.1f, 8, 0xd8b030);
+        p.line(0.14f, 0.25f, 0.42f, 0.45f, 0.06f, SKIN);
+        p.circle(0.5f, 0.52f, 0.13f, 0xb8b8c0);
+        p.circle(0.5f, 0.52f, 0.09f, 0x8ab0c8);
+        p.line(0.5f, 0.38f, 0.5f, 0.12f, 0.05f, 0x8a6a42);
+        break;
+    case IC_DROWNED:
+        p.rect(-0.95f, -0.95f, 0.95f, -0.1f, 0x1e4a3a);
+        for (int i = 0; i < 5; ++i) p.tri1(-0.98f + i * 0.4f, -0.12f, -0.58f + i * 0.4f, -0.12f, -0.78f + i * 0.4f, 0.0f, 0x1e4a3a);
+        p.quad(-0.1f, -0.15f, 0.1f, -0.15f, 0.12f, 0.35f, -0.12f, 0.35f, 0xc8ccc0);
+        p.oval(0.0f, 0.42f, 0.16f, 0.12f, 8, 0xc8ccc0);
+        for (int i = 0; i < 4; ++i) p.rect(-0.14f + 0.09f * (float)i, 0.45f, -0.08f + 0.09f * (float)i, 0.68f - 0.04f * (float)(i % 3), 0xc8ccc0);
+        p.line(-0.12f, 0.38f, -0.3f, 0.55f, 0.06f, 0xc8ccc0);
+        for (int i = 0; i < 3; ++i) p.oval(-0.5f + 0.5f * (float)i, -0.5f, 0.18f, 0.03f, 6, 0x4a7a6a);
+        break;
+    default: break;
+    }
+}
+
+}  // namespace
+
+void paint_inn_signs(World &w, u32 seed)
+{
+    MB b;
+    b.init(&g_frame, 6000, 9000);
+    for (int i = 0; i < w.nbld; ++i) {
+        Building &B = w.bld[i];
+        if (len(B.sign_n) < 1e-4f || B.place < 0) continue;
+        Rng r;
+        r.seed(rv_hash2(seed, (u32)i * 977u + 13u));
+        int ic = icon_for(w.place[B.place].name, r);
+        int bi = r.below(RV_COUNT(BOARDS));
+        if (ic == IC_DOG || ic == IC_LIGHTHOUSE) bi = RV_COUNT(BOARDS) - 1;   /* a black dog wants a light ground */
+        if (ic == IC_STAG && bi == RV_COUNT(BOARDS) - 1) bi = 0;
+        B.sign_icon = ic | (bi << 8);
+        u32 bg = BOARDS[bi].c;
+        bool light = bi == RV_COUNT(BOARDS) - 1;
+        u32 gilt = light ? 0x8a5a1a : 0xd4a83a, ink = light ? 0x2a2420 : 0xe2d6b8;
+        b.reset();
+        b.m = M4::identity();
+        b.jitter = 0;
+        b.c = col(1, 1, 1, 1);
+        b.expo = 255;
+        Painter p;
+        p.b = &b;
+        p.o = B.sign_o; p.u = B.sign_u; p.v = B.sign_v; p.n = B.sign_n;
+        p.layer = 1;
+        p.rect(-1.02f, -1.02f, 1.02f, 1.02f, bg);
+        p.rect(-0.98f, 0.9f, 0.98f, 0.96f, gilt);
+        p.rect(-0.98f, -0.96f, 0.98f, -0.9f, gilt);
+        p.rect(-0.96f, -0.92f, -0.9f, 0.92f, gilt);
+        p.rect(0.9f, -0.92f, 0.96f, 0.92f, gilt);
+        paint_icon(p, ic, bg, gilt, ink, r);
+        b.finish(&B.sign);
+    }
+}
+
+const char *inn_sign_words(const World &w, int bi)
+{
+    if (bi < 0 || bi >= w.nbld) return 0;
+    const Building &B = w.bld[bi];
+    int ic = B.sign_icon & 0xff, bd = (B.sign_icon >> 8) & 0xff;
+    if (ic <= IC_NONE || ic >= IC_COUNT || bd >= RV_COUNT(BOARDS)) return 0;
+    static char buf[160];
+    bool light = bd == RV_COUNT(BOARDS) - 1;
+    rv_fmt(buf, sizeof buf, "%s, painted %son %s", IC_WORDS[ic], light ? "" : "in gilt and colours ", BOARDS[bd].name);
+    return buf;
 }

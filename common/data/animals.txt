@@ -132,6 +132,14 @@ rub: The cat rubs its cheek on your boot and looks up. For a moment it is almost
 nine: The black cat sits on a gravestone, washing its face. There is not a mark on it. It looks at you and blinks, slowly.
 nine: The cat is back. Whole, sleek and unhurried, it watches you from the wall as if nothing whatever had happened.
 nine: A black cat crosses your path and turns its yellow eyes on you. One of its lives is gone, and it remembers whose fault that was.
+pet: You run a hand down the cat's back. It arches into your palm and purrs like a kettle coming to the boil.
+pet: The cat permits you to scratch behind its ears, eyes half closed, purring as if you had done something clever.
+pet: You stroke the cat. It leans into your hand, then sits, tail curled, regarding you with something close to approval.
+pet: The cat butts its head against your knuckles and purrs, a small engine of contentment.
+shy: The cat flows out from under your hand and away, and watches you from a safe distance. Something to eat might mend matters.
+shy: The cat flattens its ears and slips off before you can touch it. It looks back, once, at your pockets.
+shy: Your hand is still a yard off when the cat is gone. It sits on a wall, blinking, as if it had never been near you. A hungry cat trusts no one empty-handed.
+fed: The cat finishes, washes its whiskers, and comes to wind once round your ankles. You have been forgiven something.
 
 @animal bat
 where: church ruined_church castle cave abbey crypt mausoleum woods
@@ -219,6 +227,14 @@ wag: The dog trots over, tail going, and leans its whole weight against your leg
 growl: The dog lowers its head and growls, low and steady, its lips drawn back.
 growl: A growl like a cart on cobbles. The dog's hackles are up, and its eyes do not leave you.
 growl: The dog stands stiff-legged in your way, growling.
+pet: You scratch the dog behind the ears. Its eyes close and one hind leg goes to scratching nothing at all.
+pet: You rub the dog's rough head. It leans against you, tail going, and sighs like an old man by a fire.
+pet: The dog rolls on its back for you to rub its belly, all dignity forgotten.
+pet: You pat the dog's flank. It licks your wrist and sits, grinning in the way of dogs.
+shy: The dog cringes from your hand and backs off, tail tucked. It has been hit before, by the look of it. Perhaps food would win it.
+shy: The dog skitters away, ears flat, and watches you from further off, nose working at the smell of your pockets.
+shy: Your hand comes down; the dog ducks under it and is gone a dozen yards. It looks back, hungry and unsure.
+fed: The dog licks its chops and pushes its nose into your hand. Friends, then.
 
 @animal hare
 where: field hill marsh orchard fairy_circle stone_circle

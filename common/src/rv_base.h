@@ -193,6 +193,7 @@ inline bool rv_isalpha(int c) { return (c >= 'a' && c <= 'z') || (c >= 'A' && c 
 inline int rv_toupper(int c) { return (c >= 'a' && c <= 'z') ? c - 32 : c; }
 inline int rv_tolower(int c) { return (c >= 'A' && c <= 'Z') ? c + 32 : c; }
 int rv_atoi(const char *s);
+u32 rv_hex(const char *s);     /* "1c1c24": an RGB colour */
 float rv_atof(const char *s);
 int rv_fmt(char *buf, int cap, const char *fmt, ...);
 int rv_vfmt(char *buf, int cap, const char *fmt, va_list ap);

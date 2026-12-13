@@ -64,7 +64,7 @@ void char_save();
 /* ------------------------------------------------------------ the game */
 
 enum Verb { V_WALK, V_LOOK, V_TAKE, V_OPEN, V_SEARCH, V_USE, V_TALK, V_ATTACK, V_READ, V_PRAY, V_GO, V_LIGHT,
-            V_EXAMINE, V_UNCOVER, V_INVOKE, V_COUNT };
+            V_EXAMINE, V_UNCOVER, V_INVOKE, V_UNLOCK, V_LOCK, V_PET, V_FEED, V_COUNT };
 /* the scene window's subject when it is a glass held in the hand */
 enum { HS_HAND_GLASS = -2 };
 const char *verb_label(int v);
@@ -234,6 +234,9 @@ struct Pick { int hs, npc; float t; V3 ground; bool has_ground; };
 Pick game_pick(float mx, float my, int w, int h);
 /* the verbs that make sense for a hotspot or person, default first */
 bool npc_visible(int n);
+/* a soft shadow on whatever lies under p (the ground, a floor), fainter and
+ * wider the higher p is above it */
+void shadow_under(MB &b, V3 p, int area, float rx, float rz, float yaw, float alpha);
 /* People are solid to one another, the player included (ghosts pass
  * through and are passed through): pushes a step that would end inside
  * someone back out, steering a head-on walker to its right. self is the
@@ -259,6 +262,7 @@ int game_glass_at_hand();
 void game_look_glass(int t);
 void game_draw_hand_glass(int x, int y, int w, int h, int sh);  /* testing: before the k-th painting, or the (k-1000)th mirror, and examine it */
 int game_dev_give(int n);
+void game_dev_hold(int t);              /* put this thing in the bag */
 int game_dev_die();     /* testing: n things into the bag */
 void game_act(int verb, int hs, int npc, int thing);     /* walk there first if far */
 void game_use_thing(int thing, int hs, int npc);         /* the held thing on something */

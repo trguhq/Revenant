@@ -1302,6 +1302,129 @@ static int mir_glasses, mir_veiled, mir_uncovered, mir_dared, mir_dare_ok, mir_m
 
 static int msgs_since(int n0) { return g_game.nmsg - n0; }
 
+static int pet_beasts, pet_wary, pet_petted, pet_fled, pet_fed, pet_after, pet_nofood, pet_fails;
+
+/* every cat and dog: one that will be touched purrs or wags; a wary one
+ * shies off until it has been fed, and then lets itself be stroked */
+static void pet_check(u32 seed)
+{
+    for (int i = 0; i < 40; ++i) {
+        bool wary = false;
+        int r = life_dev_pet(i, 0, &wary);
+        if (r < 0) break;
+        ++pet_beasts;
+        if (wary) ++pet_wary;
+        if (r == 1) ++pet_petted;
+        if (r == 2) ++pet_fled;
+        if (wary && r != 2) { printf("  pets: seed %u beast %d is wary but did not shy away (%d)\n", seed, i, r); ++pet_fails; }
+        if (!wary && r != 1 && r != 0) { printf("  pets: seed %u beast %d would not be petted (%d)\n", seed, i, r); ++pet_fails; }
+        if (!wary) continue;
+        r = life_dev_pet(i, 1, &wary);
+        if (r == 4) { ++pet_nofood; continue; }
+        if (r != 3) { printf("  pets: seed %u beast %d would not be fed (%d)\n", seed, i, r); ++pet_fails; continue; }
+        ++pet_fed;
+        r = life_dev_pet(i, 0, &wary);
+        if (r == 1) ++pet_after;
+        else { printf("  pets: seed %u beast %d, fed, still would not be petted (%d)\n", seed, i, r); ++pet_fails; }
+    }
+}
+
+/* Examine from across the room: stood about 3 m in front of a thing set in
+ * a building (a painting, a glass, a feature), Examine opens it where the
+ * player stands, without a walk to its foot. */
+static int far_tries, far_ok, far_walked, far_fails;
+
+static void far_look_check(u32 seed)
+{
+    Game &G = g_game;
+    World &W = g_world_data;
+    int done = 0;
+    for (int h = 0; h < W.nhs && done < 12; ++h) {
+        const Hotspot &e = W.hs[h];
+        if (e.area != AREA_ISLAND || e.building < 0 || (e.flags & HF_SECRET)) continue;
+        int v[10];
+        int nv = game_verbs(h, -1, v, 10);
+        bool ex = false;
+        for (int k = 0; k < nv; ++k) ex |= v[k] == V_EXAMINE;
+        if (!ex) continue;
+        V3 f = v3(rv_sin(e.yaw), 0, rv_cos(e.yaw));
+        V3 at = e.pos + f * (e.r + 2.9f);
+        at.y = W.ground(v3(at.x, e.pos.y + 0.5f, at.z), AREA_ISLAND);
+        if (rv_fabs(at.y - e.pos.y) > 2.5f || W.blocked(at, 0.34f, AREA_ISLAND)) continue;
+        int ib = W.inside(at + v3(0, 0.5f, 0), AREA_ISLAND, 0);
+        if (ib != e.building) continue;
+        ++far_tries;
+        ++done;
+        G.area = AREA_ISLAND;
+        G.pos = at;
+        G.npath = 0;
+        G.go_hs = G.go_npc = -1;
+        G.popup = POP_NONE;
+        G.dlg.open = false;
+        game_act(V_EXAMINE, h, -1, -1);
+        for (int t = 0; t < 240 && G.popup != POP_SCENE; ++t) tick(1);
+        float moved = dist2d(G.pos, at);
+        if (G.popup == POP_SCENE) {
+            ++far_ok;
+            if (moved > 0.8f) ++far_walked;
+        } else {
+            printf("  far look: seed %u hotspot %d (%s) did not open from %.1f m (walked %.1f m)\n", seed, h, e.name,
+                   dist2d(at, e.pos), moved);
+            ++far_fails;
+        }
+        G.popup = POP_NONE;
+        G.dlg.open = false;
+    }
+}
+
+/* Keys: a key never lies inside what it opens; with it in the bag, a door or
+ * box offers Unlock, then Lock, then Unlock again, and each does what it
+ * says. */
+static int key_tries, key_ok, key_fails;
+
+static void key_check(u32 seed)
+{
+    Game &G = g_game;
+    World &W = g_world_data;
+    Story &S = g_story;
+    int done = 0;
+    for (int h = 0; h < W.nhs && done < 3; ++h) {
+        Hotspot &e = W.hs[h];
+        if (e.area != AREA_ISLAND || e.key < 0 || e.lock != LK_KEY) continue;
+        if (e.kind != HS_DOOR && e.kind != HS_CONTAINER) continue;
+        const Thing &kt = S.thing[e.key];
+        if (kt.where == IN_HS && kt.at >= 0) {
+            const Hotspot &kh = W.hs[kt.at];
+            bool inside = kt.at == h || (e.kind == HS_DOOR && e.building >= 0 && kh.building == e.building);
+            if (inside) {
+                printf("  keys: seed %u the key to %s lies inside it (hotspot %d)\n", seed, e.name, kt.at);
+                ++key_fails;
+            }
+        }
+        ++key_tries;
+        ++done;
+        game_dev_hold(e.key);
+        int v[10];
+        int nv = game_verbs(h, -1, v, 10);
+        bool un = false;
+        for (int k = 0; k < nv; ++k) un |= v[k] == V_UNLOCK;
+        if (!un) { printf("  keys: seed %u %s offers no Unlock with its key held\n", seed, e.name); ++key_fails; continue; }
+        act(V_UNLOCK, h, -1, -1);
+        if (e.lock != LK_NONE) { printf("  keys: seed %u %s did not unlock\n", seed, e.name); ++key_fails; continue; }
+        nv = game_verbs(h, -1, v, 10);
+        bool lk = false;
+        for (int k = 0; k < nv; ++k) lk |= v[k] == V_LOCK;
+        if (!lk) { printf("  keys: seed %u %s offers no Lock once open\n", seed, e.name); ++key_fails; continue; }
+        act(V_LOCK, h, -1, -1);
+        if (e.lock != LK_KEY) { printf("  keys: seed %u %s did not lock again\n", seed, e.name); ++key_fails; continue; }
+        act(V_UNLOCK, h, -1, -1);
+        if (e.lock != LK_NONE) { printf("  keys: seed %u %s did not unlock a second time\n", seed, e.name); ++key_fails; continue; }
+        if (G.popup != POP_NONE) G.popup = POP_NONE;
+        G.dlg.open = false;
+        ++key_ok;
+    }
+}
+
 static void mirror_check(u32 seed)
 {
     Game &G = g_game;
@@ -1581,6 +1704,15 @@ int main(int argc, char **argv)
         if (verbose) {
             if (g_story.theme) printf("  theme %s\n", g_story.theme->id);
             printf("  opens with %s at %02d:%02d\n", g_story.opening ? g_story.opening->id : "-", (int)g_story.start_hour, (int)(g_story.start_hour * 60) % 60);
+            {
+                int nin = 0, nout = 0;
+                for (int i = 0; i < g_story.nnpc; ++i) {
+                    const Npc &np = g_story.npc[i];
+                    if (np.area != AREA_ISLAND) continue;
+                    if (g_world_data.inside(np.home_pos + v3(0, 0.5f, 0), AREA_ISLAND, 0) >= 0) ++nin; else ++nout;
+                }
+                printf("  people at home: %d inside, %d outside\n", nin, nout);
+            }
             for (int i = 0; i < g_story.npaint; ++i) {
                 const Painting &pt = g_story.paint[i];
                 printf("  painting %d (hs %d, kind %d, place %d, npc %d, person %d, step %d): %s, %d\n", i, pt.hs, pt.kind, pt.place, pt.npc, pt.person, pt.step, pt.title, pt.year);
@@ -1590,6 +1722,16 @@ int main(int argc, char **argv)
                 const Mirror &m = W.mirror[i];
                 printf("  mirror %d (hs %d, bld %d, %d points, r %.2f) at %.1f %.1f %.1f facing %.2f %.2f %.2f\n", i, m.hs, m.bld, m.n, m.rad,
                        m.c.x, m.c.y, m.c.z, m.nrm.x, m.nrm.y, m.nrm.z);
+            }
+            for (int i = 0; i < W.nhs; ++i) {
+                const Hotspot &e = W.hs[i];
+                if (e.lock != LK_KEY || e.key < 0) continue;
+                const Thing &kt = g_story.thing[e.key];
+                int kb = -1;
+                if (kt.where == 1 && kt.at >= 0) kb = W.hs[kt.at].building;
+                printf("  lock %s (%s, bld %d %s) opens to %s, which lies in bld %d%s\n", e.name, e.kind == HS_DOOR ? "door" : e.sub ? e.sub : "-",
+                       e.building, e.building >= 0 && W.bld[e.building].place >= 0 ? W.place[W.bld[e.building].place].type : "-",
+                       item_def(kt.def).id, kb, kb >= 0 && kb == e.building && e.kind == HS_DOOR ? "  <-- INSIDE" : "");
             }
             for (int i = 0; i < g_story.nnote; ++i)
                 if (g_story.note[i].mirror)
@@ -1769,6 +1911,9 @@ int main(int argc, char **argv)
             char ew[200];
             if (!equip_check(ew, sizeof ew)) { printf("  equip: %s\n", ew); ++failures; }
             mirror_check(seed);
+            pet_check(seed);
+            far_look_check(seed);
+            key_check(seed);
             game_free();
         }
         if (amb_out && solved && k == 0) {
@@ -1845,7 +1990,13 @@ int main(int argc, char **argv)
                "%d hand-glass(es) looked into; %d glass(es) silent\n", mir_glasses, mir_veiled, mir_uncovered, mir_dared, mir_dare_ok,
                mir_seen, mir_mute);
         printf("      backwards writing on %d island(s), read in a glass on %d\n", mir_notes, mir_notes_read);
-        failures += mir_fails + mir_mute;
+        printf("      cats and dogs: %d, %d wary; %d let themselves be petted, %d shied off; %d wary one(s) fed and then petted "
+               "%d; no food on the island for %d\n", pet_beasts, pet_wary, pet_petted, pet_fled, pet_fed, pet_after, pet_nofood);
+        printf("      examined from across the room: %d of %d opened where the player stood (%d walked first)\n", far_ok,
+               far_tries, far_walked);
+        printf("      keys: %d locked door(s) or box(es) unlocked, locked and unlocked again with their key, %d of %d\n", key_ok,
+               key_ok, key_tries);
+        failures += mir_fails + mir_mute + pet_fails + far_fails + key_fails;
         failures += life_ghost_missed;
         if (life_ghost_spoke < life_ghost_tries) { printf("  ghosts: an unseen ghost kept silent\n"); ++failures; }
         failures += life_fails;

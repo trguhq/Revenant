@@ -133,6 +133,11 @@ struct Building {
     Section sec[6];
     int nsec;
     Group inner_up;        /* the upper storey: its floor, banisters and furniture */
+    Group sign;            /* an inn's painted signboard, made once the inn has its name */
+    Group shade_out;       /* soft shadows on the ground about it, in the world */
+    Group shade, shade_up; /* under its furniture, on each storey */
+    V3 sign_o, sign_u, sign_v, sign_n;   /* the board: centre, half-width, half-height, face */
+    int sign_icon;         /* what is painted on it, -1 none */
     float storey;          /* the upper floor's height over floor_y, 0 if none */
     V3 stair_foot, stair_top;   /* world: before the first step, and off the last */
     Screen scr[10];
@@ -152,6 +157,7 @@ struct Area {
     float w, d, floor_y, ceil_y;
     bool dark;
     Group mesh;
+    Group shade;           /* soft shadows under its furniture */
     V3 spawn;
     float spawn_yaw;
     short exit_hs;
@@ -256,6 +262,8 @@ struct World {
     int *gstart, *glist;
     /* baked flora and outdoor props, one group a terrain chunk */
     Group *chunk_props;
+    Group *chunk_shade;    /* soft shadows under them, drawn after all the ground */
+    void bake_shadows(const int *chunk_counts);
     /* paths between places, for the walkers */
     Array<V3> path_pts;
     /* walking grid: one bit a metre on the island */
@@ -325,6 +333,9 @@ int build_kind_for(const char *place_type);
 float build_footprint(int kind, float *w, float *d);   /* size of the flat site it needs */
 void build_place(World &W, int place, Rng &r);
 void build_areas(World &W, Rng &r);
+/* once the places have their names: paint each inn's signboard to suit */
+void paint_inn_signs(World &W, u32 seed);
+const char *inn_sign_words(const World &W, int building);   /* "a gilt anchor on bottle green", or 0 */
 /* the hotspot names and looks of things (shared with the story) */
 const char *prop_noun(int prop);
 

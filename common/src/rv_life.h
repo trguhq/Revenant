@@ -30,6 +30,7 @@ void life_new();                       /* once the story and the people are made
 void life_free();
 void life_update(float dt);            /* the animals, gossip, the lies found out */
 void life_draw();                      /* the animals */
+void life_shadows(MB &b);              /* their soft shadows (see shadow_under) */
 
 /* a person's day, for update_npc when nothing more pressing has them */
 void life_person(int n, float dt);
@@ -87,6 +88,11 @@ void life_set_bark_style(int n, int style);
  * kind -1, the i-th person; -2, the i-th ghost), looking at it; false if
  * there is none */
 bool life_dev_near(int kind, int i);
+/* for the tests: the i-th cat or dog, the player put beside it. What = 0
+ * pet it, 1 feed it (a food from the island put in the bag first). Returns
+ * -1 none, 0 nothing came of it, 1 petted, 2 it shied away, 3 fed, 4 no
+ * food for it on the island; *wary: it would not be touched until fed */
+int life_dev_pet(int i, int what, bool *wary);
 /* testing: an animal's state, job phase, how far it is from where it is
  * going and from the end of its job, and how long it has waited */
 void life_dev_animal(int id, int *state, int *phase, float *to_dist, float *goal_dist, float *wait);

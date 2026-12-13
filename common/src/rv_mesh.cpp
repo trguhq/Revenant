@@ -146,6 +146,79 @@ void MB::fquad(V3 p0, V3 p1, V3 p2, V3 p3)
     tri(i, i + 2, i + 3);
 }
 
+/* ------------------------------------------------------------- shadows */
+
+namespace {
+int shade_vert(MB &b, const M4 &t, float x, float z, float a, GroundFn hf, void *u, float lift)
+{
+    V3 w = t.point(v3(x, 0, z));
+    w.y = hf ? hf(w.x, w.z, u) + lift : w.y + lift;
+    RvVert *o = &b.v[b.nv];
+    o->x = w.x; o->y = w.y; o->z = w.z;
+    o->r = o->g = o->b = 0;
+    o->a = pack_c(a);
+    o->nx = 0; o->ny = 127; o->nz = 0;
+    o->e = 255;
+    return b.nv++;
+}
+}  // namespace
+
+void MB::blob(V3 c, float rx, float rz, float yaw, float alpha, int segs, GroundFn hf, void *u, float lift)
+{
+    if (segs < 4) segs = 4;
+    if (segs > 16) segs = 16;
+    bool soft = segs >= 8;      /* a ring part way out keeps the middle dark longer */
+    reserve(1 + segs * (soft ? 2 : 1), segs * (soft ? 9 : 3));
+    M4 t = m * M4::translate(c.x, c.y, c.z) * M4::rot_y(yaw);
+    int i0 = shade_vert(*this, t, 0, 0, alpha, hf, u, lift);
+    int ring = nv;
+    for (int k = 0; k < segs; ++k) {
+        float an = RV_PI * 2 * (float)k / (float)segs;
+        float co = rv_cos(an), si = rv_sin(an);
+        if (soft) shade_vert(*this, t, co * rx * 0.5f, si * rz * 0.5f, alpha * 0.8f, hf, u, lift);
+        shade_vert(*this, t, co * rx, si * rz, 0, hf, u, lift);
+    }
+    for (int k = 0; k < segs; ++k) {
+        int k2 = (k + 1) % segs;
+        if (soft) {
+            int a0 = ring + k * 2, o0 = a0 + 1, a1 = ring + k2 * 2, o1 = a1 + 1;
+            tri(i0, a1, a0);
+            tri(a0, a1, o1);
+            tri(a0, o1, o0);
+        } else {
+            tri(i0, ring + k2, ring + k);
+        }
+    }
+}
+
+void MB::blob_rect(V3 c, float hx, float hz, float yaw, float margin, float alpha, bool fill, GroundFn hf, void *u,
+                   float lift)
+{
+    reserve(16, 66);
+    M4 t = m * M4::translate(c.x, c.y, c.z) * M4::rot_y(yaw);
+    static const float SX[4] = {1, -1, -1, 1}, SZ[4] = {1, 1, -1, -1};
+    int in[4], arc[4];
+    for (int k = 0; k < 4; ++k) in[k] = shade_vert(*this, t, SX[k] * hx, SZ[k] * hz, alpha, hf, u, lift);
+    for (int k = 0; k < 4; ++k) {
+        arc[k] = nv;
+        for (int j = 0; j < 3; ++j) {
+            float an = RV_PI * 0.5f * (float)k + RV_PI * 0.25f * (float)j;
+            shade_vert(*this, t, SX[k] * hx + rv_cos(an) * margin, SZ[k] * hz + rv_sin(an) * margin, 0, hf, u, lift);
+        }
+    }
+    if (fill) {
+        tri(in[0], in[2], in[1]);
+        tri(in[0], in[3], in[2]);
+    }
+    for (int k = 0; k < 4; ++k) {
+        int k2 = (k + 1) % 4;
+        tri(in[k], arc[k] + 1, arc[k]);
+        tri(in[k], arc[k] + 2, arc[k] + 1);
+        tri(in[k], arc[k2], arc[k] + 2);
+        tri(in[k], in[k2], arc[k2]);
+    }
+}
+
 /* faces: bit 0 -x, 1 +x, 2 -y, 3 +y, 4 -z, 5 +z */
 void MB::box(float x0, float y0, float z0, float x1, float y1, float z1, int faces)
 {

@@ -258,6 +258,18 @@ void know_goal(int kind)
         sfx("quest");
         char t[120];
         game_messagef("Added to your tasks: %s.", goal_title(S.goal[g], t, sizeof t));
+        /* and where to begin, and why */
+        static char lines[24][200];
+        int ind[24], st[24];
+        int n = game_tracker(lines, ind, st, 24);
+        char want[120];
+        goal_title(S.goal[g], want, sizeof want);
+        bool mine = false;
+        int said = 0;
+        for (int i = 0; i < n && said < 2; ++i) {
+            if (ind[i] == 0) { mine = rv_streq(lines[i], want); continue; }
+            if (mine) { game_message(lines[i], UI_INK); ++said; }
+        }
     }
 }
 
@@ -294,6 +306,8 @@ void step_done(int s)
         for (int o = 0; o < S.nstep && !wanted; ++o)
             if (o != s && !(S.step[o].flags & SF_DONE) && (S.step[o].need == t || S.step[o].need2 == t)) wanted = true;
         if (wanted) continue;
+        /* a key is kept, to lock up again with; it is no longer the story's */
+        if (item_tag(S.thing[t].def, "key")) { S.thing[t].quest = false; continue; }
         game_messagef("You leave %s behind; it has done its work.", thing_name(t));
         consume(t);
     }
@@ -412,6 +426,28 @@ void unlock(int h, const char *how)
     }
 }
 
+/* turn the key the other way: every door of a building that answers to the
+ * same key is shut and locked */
+void lock_again(int h)
+{
+    Hotspot &e = W.hs[h];
+    if (e.key < 0 || e.lock != LK_NONE) return;
+    if (e.kind == HS_DOOR) {
+        for (int i = 0; i < W.nhs; ++i) {
+            Hotspot &o = W.hs[i];
+            if (o.kind != HS_DOOR || o.key != e.key || o.building != e.building) continue;
+            o.lock = LK_KEY;
+            if (o.door >= 0) W.door[o.door].target = 0;
+        }
+        game_message("You pull the door to and turn the key. The bolt goes home with a sound like a full stop.", UI_INK);
+    } else {
+        e.lock = LK_KEY;
+        game_message("You close the lid and turn the little key.", UI_INK);
+    }
+    sfx("door_locked");
+    rep(M_STEALTH, 0.2f);
+}
+
 const char *lock_words(int lock)
 {
     switch (lock) {
@@ -450,6 +486,10 @@ void try_open(int h)
         }
         reveal(h);
         sfx(e.kind == HS_CONTAINER ? "chest_open" : "latch");
+        return;
+    }
+    if (e.lock == LK_KEY && e.key >= 0 && has_thing(e.key)) {
+        game_use_thing(e.key, h, -1);
         return;
     }
     if (e.lock == LK_CODE) {
@@ -931,7 +971,8 @@ int game_place_at(V3 p)
 const char *verb_label(int v)
 {
     static const char *const L[V_COUNT] = {"Walk", "Look", "Take", "Open", "Search", "Use", "Talk", "Attack", "Read",
-                                           "Pray", "Go", "Light", "Examine", "Uncover", "Say the name"};
+                                           "Pray", "Go", "Light", "Examine", "Uncover", "Say the name", "Unlock", "Lock",
+                                           "Pet", "Feed"};
     return v >= 0 && v < V_COUNT ? L[v] : "?";
 }
 
@@ -1341,6 +1382,11 @@ int game_verbs(int h, int n, int *out, int cap)
     default: ADD(V_LOOK); break;
     }
     if (e.flags & HF_STORY) { k = 0; ADD(V_USE); ADD(V_LOOK); }
+    /* with its key in the bag, a door or box can be unlocked, and locked again */
+    if ((e.kind == HS_DOOR || e.kind == HS_CONTAINER) && e.key >= 0 && has_thing(e.key)) {
+        if (e.lock == LK_KEY) ADD(V_UNLOCK);
+        else if (e.lock == LK_NONE) ADD(V_LOCK);
+    }
     /* anything fixed in its place can be looked at closely, in a window
      * that shows it where it stands */
     if (e.kind != HS_ITEM && e.kind != HS_DOOR && e.kind != HS_STAIRS && e.kind != HS_WATER) ADD(V_EXAMINE);
@@ -1748,6 +1794,17 @@ void read_hs(int h)
 {
     const Hotspot &e = W.hs[h];
     if (e.kind == HS_GRAVE || story_grave_person(h) >= 0) { look_hs(h); return; }
+    /* an inn's board: say what is painted on it */
+    if (e.kind == HS_SIGN && e.place >= 0)
+        for (int bi = 0; bi < W.nbld; ++bi) {
+            if (W.bld[bi].place != e.place) continue;
+            const char *pic = inn_sign_words(W, bi);
+            if (!pic) continue;
+            game_messagef("The board creaks on its bracket. On it is %s, and beneath, in letters the weather has worn, %s.",
+                          pic, W.place[e.place].name);
+            rep(M_CURIOSITY, 0.2f);
+            return;
+        }
     TextCtx c;
     ctx_clear(&c, rv_hash2(S.ng.seed, (u32)h * 3u));
     /* a sign may carry a quotation */
@@ -1965,6 +2022,10 @@ void game_use_thing(int t, int h, int n)
         return;
     }
     /* keys and tools */
+    if (e.lock == LK_NONE && e.key >= 0 && S.thing[e.key].def == def && (e.kind == HS_DOOR || e.kind == HS_CONTAINER)) {
+        lock_again(h);
+        return;
+    }
     bool ok = false;
     const char *how = 0;
     switch (e.lock) {
@@ -3025,6 +3086,12 @@ void perform(int verb, int h, int n, int thing)
         if (e.kind == HS_ALTAR && e.lock != LK_NONE) { try_open(h); break; }
         try_open(h);
         break;
+    case V_UNLOCK:
+        if (e.key >= 0 && has_thing(e.key)) game_use_thing(e.key, h, -1);
+        break;
+    case V_LOCK:
+        lock_again(h);
+        break;
     case V_OPEN:
     default:
         try_open(h);
@@ -3032,11 +3099,13 @@ void perform(int verb, int h, int n, int thing)
     }
 }
 
-float reach_of(int h, int n)
+float reach_of(int h, int n, int verb = -1)
 {
-    if (is_animal_id(n)) return 6.0f;     /* near enough to look, call or toss it something */
-    if (n >= 0) return 1.8f;
+    if (is_animal_id(n)) return verb == V_PET ? 1.2f : 6.0f;   /* near enough to look, call or toss it something */
+    bool eyes = verb == V_LOOK || verb == V_EXAMINE;            /* looking needs no hands: across a room will do */
+    if (n >= 0) return eyes ? 4.0f : 1.8f;
     const Hotspot &e = W.hs[h];
+    if (eyes && e.kind != HS_DOOR) return e.r + 3.6f;
     return e.r + (e.kind == HS_BOAT ? 3.5f : e.kind == HS_WATER || e.kind == HS_FIRE ? 2.2f : REACH);
 }
 
@@ -3197,6 +3266,48 @@ int game_dev_visit(int n)
         }
         return -1;
     }
+    if (n >= 6000 && n < 6000 + MAX_PLACES) {
+        /* 6000 + k: stand 7 m off the k-th place's middle, looking at it */
+        const Place &p = W.place[n - 6000];
+        if (n - 6000 >= W.nplace || !p.placed) return -1;
+        V3 out = v3(0.6f, 0, 0.8f);
+        for (int t = 0; t < 8; ++t) {
+            float a = RV_TAU * (float)t / 8.0f;
+            V3 o = v3(rv_cos(a), 0, rv_sin(a));
+            V3 q = p.pos + o * 7.0f;
+            q.y = W.ground(q + v3(0, 1.0f, 0), AREA_ISLAND);
+            if (!W.blocked(q, 0.35f, AREA_ISLAND) && !W.deep_water(q, AREA_ISLAND)) { out = o; break; }
+        }
+        G.area = AREA_ISLAND;
+        G.pos = p.pos + out * 7.0f;
+        G.pos.y = W.ground(G.pos + v3(0, 1.0f, 0), G.area);
+        G.yaw = rv_atan2(-out.x, -out.z);
+        G.cam_yaw = G.yaw + RV_PI;
+        G.npath = 0;
+        G.popup = POP_NONE;
+        return n - 6000;
+    }
+    if (n >= 5000) {
+        /* 5000 + 2k + face: stand beside the k-th inn's signboard, looking
+         * at one face of it */
+        int k = (n - 5000) / 2, face = (n - 5000) % 2;
+        for (int b = 0; b < W.nbld; ++b) {
+            const Building &B = W.bld[b];
+            if (len(B.sign_n) < 1e-4f) continue;
+            if (seen++ != k) continue;
+            V3 nn = norm(flat(B.sign_n)) * (face ? -1.0f : 1.0f);
+            G.area = AREA_ISLAND;
+            G.pos = B.sign_o + nn * 2.6f + norm(flat(B.sign_u)) * 1.2f;
+            G.pos.y = W.ground(G.pos + v3(0, 1.0f, 0), G.area);
+            V3 dirn = flat(B.sign_o - G.pos);
+            G.yaw = rv_atan2(dirn.x, dirn.z);
+            G.cam_yaw = G.yaw + RV_PI;
+            G.npath = 0;
+            G.popup = POP_NONE;
+            return b;
+        }
+        return -1;
+    }
     if (n >= 1000) {
         /* 1000 + 10k + side: stand well out from a side of the k-th
          * building with rooms (0 the front, 1 the east end, 2 the back,
@@ -3266,6 +3377,11 @@ int game_dev_give(int n)
     return got;
 }
 
+void game_dev_hold(int t)
+{
+    if (G.active && t >= 0 && t < S.nthing && !has_thing(t)) inv_add(t);
+}
+
 void game_walk_to(V3 p)
 {
     G.go_hs = G.go_npc = G.go_thing = -1;
@@ -3279,7 +3395,7 @@ void game_act(int verb, int h, int n, int thing)
     if (G.over || G.pending_ending) return;
     if (h < 0 && n < 0) return;
     V3 tp = target_pos(h, n);
-    float reach = reach_of(h, n);
+    float reach = reach_of(h, n, verb);
     /* things above the head are reached from below; nothing is reached
      * through a wall (a door is in the wall, so either side will do) */
     float d = dist2d(G.pos, tp);
@@ -3365,7 +3481,7 @@ void move_player(float dt)
             int h = G.go_hs, n = G.go_npc;
             V3 tp = target_pos(h, n);
             bool doorlike = h >= 0 && (W.hs[h].kind == HS_DOOR || W.hs[h].kind == HS_BOAT);
-            if (!doorlike && dist2d(G.pos, tp) <= reach_of(h, n) * 0.8f && rv_fabs(tp.y - G.pos.y) < 2.5f) {
+            if (!doorlike && dist2d(G.pos, tp) <= reach_of(h, n, G.go_verb) * 0.8f && rv_fabs(tp.y - G.pos.y) < 2.5f) {
                 int tb = n >= 0 ? W.inside(tp + v3(0, 0.3f, 0), G.area, 0) : side_of(tp, h, G.area);
                 if (tb == W.inside(G.pos + v3(0, 0.5f, 0), G.area, 0)) G.npath = 0;
             }
@@ -3389,9 +3505,12 @@ void move_player(float dt)
         bool doorlike = h >= 0 && (W.hs[h].kind == HS_DOOR || W.hs[h].kind == HS_BOAT);
         int tb = n >= 0 ? W.inside(tp + v3(0, 0.3f, 0), G.area, 0) : side_of(tp, h, G.area);
         bool same_side = doorlike || (tb == W.inside(G.pos + v3(0, 0.5f, 0), G.area, 0) && same_storey(tb, tp));
-        if (d <= reach_of(h, n) + 0.8f && same_side) perform(G.go_verb, h, n, G.go_thing);
+        static int chase = 0;
+        if (d <= reach_of(h, n, G.go_verb) + 0.8f && same_side) { chase = 0; perform(G.go_verb, h, n, G.go_thing); }
         else if (is_animal_id(n)) {
-            if (d < 14.0f && life_animal_live(n)) perform(G.go_verb, h, n, G.go_thing);
+            /* it has wandered: follow it a little way to stroke it */
+            if (G.go_verb == V_PET && d < 14.0f && life_animal_live(n) && chase < 3) { ++chase; game_act(V_PET, h, n, -1); }
+            else if (d < 14.0f && life_animal_live(n)) { chase = 0; perform(G.go_verb, h, n, G.go_thing); }
             else { G.go_hs = G.go_npc = -1; game_message("It keeps its distance.", UI_DIM); }
         } else { G.go_hs = G.go_npc = -1; game_message("You cannot find a way there.", UI_DIM); }
     }
@@ -4342,6 +4461,87 @@ void draw_glass_marks(V3 eye)
     if (any) fx.dyn_end();
 }
 
+struct GroundAt { float y; bool terrain; };
+
+float ground_at(float x, float z, void *u)
+{
+    const GroundAt *g = (const GroundAt *)u;
+    return g->terrain ? W.T.height(x, z) : g->y;
+}
+
+}  // namespace
+
+void shadow_under(MB &b, V3 p, int area, float rx, float rz, float yaw, float alpha)
+{
+    float gy = W.ground(p + v3(0, 0.4f, 0), area);
+    float above = p.y - gy;
+    if (above > 8.0f || above < -0.5f) return;
+    if (above > 0) {
+        alpha *= 1.0f - above / 8.0f;
+        rx *= 1.0f + above * 0.1f;
+        rz *= 1.0f + above * 0.1f;
+    }
+    GroundAt g;
+    g.y = gy;
+    g.terrain = area == AREA_ISLAND && rv_fabs(W.T.height(p.x, p.z) - gy) < 0.08f;
+    if (g.terrain && gy < 0.02f) return;      /* the sea */
+    b.blob(v3(p.x, gy, p.z), rx, rz, yaw, alpha, 8, ground_at, &g, g.terrain ? 0.06f : 0.03f);
+}
+
+namespace {
+
+/* the soft shadows of what moves, and of things lying about: the living, not
+ * the dead who walk (a ghost casts none, though it may pass for living) */
+/* Things made standing up that lie on their backs when put down: a slab
+ * thinner front to back than it is wide or tall (books, letters, keys,
+ * knives, a spade), but not what stands on its own foot. */
+bool lies_flat(const char *id, const Model *m)
+{
+    static const char *const STANDS[] = { "toy_boat", "gin", "laudanum", "holy_water", "tin_soldier",
+                                          "gauge_glass", "pressure_gauge", 0 };
+    for (int i = 0; STANDS[i]; ++i)
+        if (rv_streq(id, STANDS[i])) return false;
+    float dx = m->bmax.x - m->bmin.x, dy = m->bmax.y - m->bmin.y, dz = m->bmax.z - m->bmin.z;
+    return dy > 0.03f && dz < 0.5f * dy && dz < 0.7f * dx;
+}
+
+void draw_shadows(V3 eye)
+{
+    bool any = false;
+    for (int n = 0; n < S.nnpc; ++n) {
+        const NpcRt &r = G.npc[n];
+        if (is_ghost(n) || !npc_visible(n) || dist(r.pos, eye) > 40.0f) continue;
+        if (game_dark_here() && dist(r.pos, G.pos) > 3.0f) continue;
+        if (!any) { fx.dyn_begin(RV_UNLIT | RV_BLEND | RV_TWOSIDED); any = true; }
+        shadow_under(fx, r.pos, r.area, 0.34f, 0.26f, r.yaw, 0.34f);
+    }
+    if (G.model_ok) {
+        if (!any) { fx.dyn_begin(RV_UNLIT | RV_BLEND | RV_TWOSIDED); any = true; }
+        shadow_under(fx, G.pos + v3(0, G.jump_y, 0), G.area, 0.34f, 0.26f, G.yaw, 0.34f);
+    }
+    for (int i = 0; i < W.nhs; ++i) {
+        const Hotspot &e = W.hs[i];
+        if (e.kind != HS_ITEM || e.area != G.area || (e.flags & HF_TAKEN)) continue;
+        if (dist(e.pos, eye) > 30.0f) continue;
+        if (game_dark_here() && G.area != AREA_ISLAND && dist(e.pos, G.pos) > 3.0f) continue;
+        int t = -1;
+        for (int k = 0; k < 4 && t < 0; ++k) t = e.contents[k];
+        if (t < 0) continue;
+        Model *m = model_get(item_def(S.thing[t].def).model);
+        if (!m) continue;
+        float sc = rv_min(1.0f, 0.45f / rv_max(0.1f, m->radius));
+        float r = rv_clampf(m->radius * sc * 0.9f, 0.12f, 0.35f);
+        float base = e.pos.y - 0.25f;
+        float gy = W.ground(v3(e.pos.x, base + 0.3f, e.pos.z), e.area);
+        if (!any) { fx.dyn_begin(RV_UNLIT | RV_BLEND | RV_TWOSIDED); any = true; }
+        if (base - gy > 0.1f) fx.blob(v3(e.pos.x, base, e.pos.z), r, r * 0.8f, e.yaw, 0.26f, 8, 0, 0, 0.012f);   /* on a table */
+        else shadow_under(fx, v3(e.pos.x, gy, e.pos.z), e.area, r, r * 0.8f, e.yaw, 0.26f);
+    }
+    if (!any) { fx.dyn_begin(RV_UNLIT | RV_BLEND | RV_TWOSIDED); any = true; }
+    life_shadows(fx);
+    fx.dyn_end();
+}
+
 void draw_scene(V3 eye, V3 at, int mode, bool sky_depth)
 {
     V3 keep_eye = G.cam_eye, keep_at = G.cam_at;
@@ -4357,6 +4557,7 @@ void draw_scene(V3 eye, V3 at, int mode, bool sky_depth)
     W.solid = mode != SCN_MAIN;
     W.draw(eye, look, G.area, g_sky, G.played, ib, G.pos + v3(0, 1.2f, 0));
     W.solid = false;
+    draw_shadows(eye);
     /* things lying about */
     if (!game_dark_here() || G.area == AREA_ISLAND) {
         for (int i = 0; i < W.nhs; ++i) {
@@ -4366,12 +4567,22 @@ void draw_scene(V3 eye, V3 at, int mode, bool sky_depth)
             int t = -1;
             for (int k = 0; k < 4 && t < 0; ++k) t = e.contents[k];
             if (t < 0) continue;
-            Model *m = model_get(item_def(S.thing[t].def).model);
+            const char *mid = item_def(S.thing[t].def).model;
+            Model *m = model_get(mid);
             if (!m) continue;
             float sc = 0.45f / rv_max(0.1f, m->radius);
             if (sc > 1.0f) sc = 1.0f;
-            float y0 = e.pos.y - 0.25f - m->bmin.y * sc;
-            M4 mm = M4::translate(e.pos.x, y0, e.pos.z) * M4::rot_y(e.yaw) * M4::scale(sc, sc, sc);
+            M4 mm;
+            if (lies_flat(mid, m)) {
+                /* a book, a letter, a key: on its back, cover up */
+                float cy = (m->bmin.y + m->bmax.y) * 0.5f;
+                float y0 = e.pos.y - 0.25f - m->bmin.z * sc;
+                mm = M4::translate(e.pos.x, y0, e.pos.z) * M4::rot_y(e.yaw) * M4::rot_x(-RV_PI * 0.5f) *
+                     M4::scale(sc, sc, sc) * M4::translate(0, -cy, 0);
+            } else {
+                float y0 = e.pos.y - 0.25f - m->bmin.y * sc;
+                mm = M4::translate(e.pos.x, y0, e.pos.z) * M4::rot_y(e.yaw) * M4::scale(sc, sc, sc);
+            }
             m->g.draw(&mm, 0);
         }
     }

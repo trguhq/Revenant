@@ -253,7 +253,7 @@ void rough_tri(MB &b, Rng &r, const Rough *st, V3 p0, V3 p1, V3 p2)
  * stretched by sx, sz, its corners pushed in and out by noise (a fraction
  * of the radius) and up and down by ynoise (metres). Flat faces. */
 void rlathe(MB &b, Rng &r, const float *prof, int np, int sg, float sx, float sz, float noise, float ynoise,
-            const Rough *st = 0, bool stagger = true)
+            const Rough *st = 0, bool stagger = true, V3 *out = 0, int *nout = 0, int maxout = 0)
 {
     enum { MR = 10, MS = 16 };
     V3 g[MR][MS + 1];
@@ -277,6 +277,8 @@ void rlathe(MB &b, Rng &r, const float *prof, int np, int sg, float sx, float sz
             g[j][i] = v3(rv_cos(a) * k * sx, y + r.f(-ynoise, ynoise), rv_sin(a) * k * sz);
         }
         g[j][sg] = g[j][0];
+        /* the corners of the rings, for whatever must sit on the surface */
+        for (int i = 0; out && i < sg && *nout < maxout; ++i) out[(*nout)++] = g[j][i];
     }
     for (int j = 0; j < np - 1; ++j) {
         bool a0 = prof[j * 2] <= 0.0001f, a1 = prof[j * 2 + 2] <= 0.0001f;
@@ -297,7 +299,7 @@ void rlathe(MB &b, Rng &r, const float *prof, int np, int sg, float sx, float sz
 
 /* a rough ellipsoid about c; its bottom is cut flat at c.y - cut * ry */
 void lump(MB &b, Rng &r, V3 c, float rx, float ry, float rz, int sg, int rings, float noise, const Rough *st = 0,
-          float cut = 2.0f)
+          float cut = 2.0f, V3 *out = 0, int *nout = 0, int maxout = 0)
 {
     float prof[20];
     if (rings > 9) rings = 9;
@@ -311,7 +313,9 @@ void lump(MB &b, Rng &r, V3 c, float rx, float ry, float rz, int sg, int rings, 
     }
     b.push();
     b.translate(c);
-    rlathe(b, r, prof, rings + 1, sg, rx, rz, noise, ry * noise * 0.4f, st);
+    int n0 = nout ? *nout : 0;
+    rlathe(b, r, prof, rings + 1, sg, rx, rz, noise, ry * noise * 0.4f, st, true, out, nout, maxout);
+    for (int i = n0; nout && i < *nout; ++i) out[i] += c;
     b.pop();
 }
 
@@ -551,16 +555,28 @@ void apple(MB &b, Rng &r)
     Rough st = rough(0x4a6028, 0.3f, 0x7a8c48, 0.3f);
     b.jitter = 0.12f;
     tone(b, r, 0x5a7232, 0.1f);
-    lump(b, r, v3(0, 3.5f * s, 0), 2.4f * s, 1.5f * s, 2.4f * s, b.segs(6), 3, 0.18f, &st);
+    /* the corners of the crown's middle rings: the apples hang there, half
+     * in the leaves (the faces between the corners lie further in, so an
+     * apple anywhere else would float clear of them) */
+    V3 crn[40];
+    int nc = 0;
+    V3 ctr = v3(0, 3.5f * s, 0);
+    lump(b, r, ctr, 2.4f * s, 1.5f * s, 2.4f * s, b.segs(6), 3, 0.18f, &st, 2.0f, crn, &nc, 40);
     lump(b, r, at[0] + v3(0, 0.3f * s, 0), 1.6f * s, 1.1f * s, 1.6f * s, b.segs(5), 3, 0.22f, &st);
     b.jitter = 0;
-    /* a few apples, red or russet, on the outside of the crown */
     b.hex(r.chance(0.6f) ? 0x9a2a1e : 0x9a7a2a);
-    int na = b.detail >= 2 ? 4 : 2;
+    int na = b.detail >= 2 ? 5 : 3;
+    bool used[40] = {false};
     for (int i = 0; i < na; ++i) {
-        float a = r.f(0, RV_TAU), e = r.f(-0.2f, 0.6f);
-        V3 p = v3(rv_cos(a) * rv_cos(e) * 2.45f * s, 3.5f * s + rv_sin(e) * 1.5f * s, rv_sin(a) * rv_cos(e) * 2.45f * s);
-        diamond(b, p, 0.12f, 0.1f, 0.1f, 3);
+        int k = -1;
+        for (int t = 0; t < 8 && k < 0; ++t) {
+            int c = (int)r.below((u32)nc);
+            if (!used[c] && crn[c].y > ctr.y - 1.0f * s && rv_fabs(crn[c].x) + rv_fabs(crn[c].z) > 0.5f * s) k = c;
+        }
+        if (k < 0) continue;
+        used[k] = true;
+        V3 p = ctr + (crn[k] - ctr) * 0.97f;
+        diamond(b, p, 0.14f, 0.12f, 0.12f, 3);
     }
 }
 

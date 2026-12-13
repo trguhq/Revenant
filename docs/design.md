@@ -97,6 +97,11 @@ WebAssembly build needs.
    buildings through their doorways, square through the middle.
    The inn's tables run from front to back with chairs along their sides,
    leaving an aisle from the door to the bar and room to walk round each.
+   An inn's sign is painted after its name has been chosen
+   (`paint_inn_signs`): its words pick a picture (a ship, a crown, a bell, a
+   dolphin, a black dog, a rising sun, grapes, crossed keys, and so on; a
+   name with none falls back to a tankard or an anchor) on a board of one of
+   six colours, drawn on both faces from flat shapes.
    Windows stand in rows and columns: each upper window is over a lower one
    (over the door, above), and a column goes without only where something is
    in the way, such as the inn's stairs up its east end. A wall's faces are
@@ -119,7 +124,12 @@ WebAssembly build needs.
    and notes alike, and scrolls with the wheel or its arrows. A player who
    gathers for every storyline at once can end up holding more than 8 quest
    items (the test reports the worst case, 9 in 80 islands). Once the story
-   is done with a key or tool, it is left behind.
+   is done with a tool, it is left behind. A key stays in the bag: it opens
+   its own door or box, and can lock it again; a key is never put inside
+   what it opens. Each objective in the tracker carries the reason for it,
+   taken from what it serves ("Find a coil of rope, to reach up to the
+   chimney breast"; "Find the poem ...; it tells where a pot of pitch is
+   hidden"), and learning a goal prints its first objectives at once.
    A spring or font used to fill a vessel can serve several fillings, but is
    never given a lock or used for anything else.
    Only one goal is known at the start. An opening (`openings.txt`) gives it:
@@ -142,6 +152,14 @@ WebAssembly build needs.
   back only when there is something new in it: another matter, a riddle to
   try again, or a refusal they might now take back. A threat comes back
   when it would now work.
+
+Looking at or examining something works from across the room (about 3.5 m),
+so a painting over a hearth needs no path to its foot. Things made standing
+up that lie down when set down (books, letters, keys, knives, a spade) lie
+flat on their backs on a table or the ground. Everything on the ground or a
+floor (trees, rocks, furniture, people, animals, things lying about, the
+walls of buildings) casts a soft round shadow, fading as it rises off the
+ground; ghosts and the grim cast none.
 
 Walking to something stops once it is in reach from the side it is on; a
 thing set into a wall belongs to the room it faces, and nothing is reached
@@ -333,7 +351,14 @@ in a viewport of their own (`Draw2D::clip`), which XGL can do as well.
 - **A day for everyone:** each person has haunts from their archetype (home,
   work, a grave they visit, a walk) and goes between them through the day
   and night. Many are about at night: it is that kind of island. At each
-  haunt they idle, look about, work, kneel, mourn or sit.
+  haunt they idle, look about, work, kneel, mourn or sit. Home is a spot in
+  one of the house's rooms, out about its grounds, or by its door, chosen by
+  the seed. A chair taken for someone's hour is not given to another.
+- **Regulars at the inn:** on about two islands in three, one or two of an
+  old sailor, a farmhand and a pedlar (who lodges there) are cast; their days
+  end at the inn's tables, and an island with them always has an inn. They
+  play no part of their own, but talk, gossip and notice like anyone else,
+  and a puzzle may use them.
 - **Meeting the player:** a person's manner decides whether they greet,
   confront or just watch the player. Their patience decides how long they
   put up with being crowded, insulted or threatened before they grow
@@ -364,6 +389,12 @@ in a viewport of their own (`Draw2D::clip`), which XGL can do as well.
   spots. The crow talks at dusk and at night, when fed, or to a curious
   player. The cat talks only when fed, and then only at night, on an island
   with a witch, or once it likes the player well.
+- **Cats and dogs:** any can be petted (from arm's length) or fed. About
+  half the cats and a third of the dogs are shy, and run off when reached
+  for until they have been given something they eat. A dog whose owner
+  dislikes the player growls. Every island lays out bread, cheese, apples,
+  cake, honey or herring in its kitchens and stalls, so there is always
+  something to give.
 
 ## Ghosts
 

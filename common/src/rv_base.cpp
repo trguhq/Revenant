@@ -616,3 +616,15 @@ void rv_fatal(const char *fmt, ...)
     va_end(ap);
     plat_fatal(tmp);
 }
+
+u32 rv_hex(const char *s)
+{
+    u32 v = 0;
+    for (int i = 0; s && i < 8 && s[i]; ++i) {
+        int c = s[i];
+        int d = c >= 'a' && c <= 'f' ? c - 'a' + 10 : c >= 'A' && c <= 'F' ? c - 'A' + 10 : c >= '0' && c <= '9' ? c - '0' : -1;
+        if (d < 0) break;
+        v = v * 16 + (u32)d;
+    }
+    return v;
+}

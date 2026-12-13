@@ -259,7 +259,7 @@ bool hour_in(float h, int h0, int h1)
 }
 
 /* a seat near p, within r: its index in the props, or -1 */
-int seat_near(V3 p, float r, int ar)
+int seat_near(V3 p, float r, int ar, int self = -1)
 {
     int best = -1;
     float bd = r;
@@ -267,6 +267,15 @@ int seat_near(V3 p, float r, int ar)
         const PropInst &q = W.props[i];
         if (q.area != ar) continue;
         if (q.kind != P_BENCH && q.kind != P_CHAIR && q.kind != P_PEW && q.kind != P_ROCKING_CHAIR) continue;
+        /* a chair someone else has already taken for their hour is theirs
+         * (a bench or a pew holds more than one) */
+        bool taken = false;
+        for (int j = 0; j < S.nnpc && !taken && q.kind != P_BENCH && q.kind != P_PEW; ++j) {
+            if (j == self) continue;
+            for (int k = 0; k < P[j].nh && !taken; ++k)
+                taken = P[j].haunt[k].seat && dist2d(P[j].haunt[k].pos, q.pos) < 0.3f;
+        }
+        if (taken) continue;
         float d = dist2d(q.pos, p);
         if (d < bd) { bd = d; best = i; }
     }
@@ -414,7 +423,7 @@ bool place_haunt(int n, Haunt *h, const char *where, u32 seed)
     }
     /* sitting, where sitting is the thing and there is somewhere to sit */
     if (h->act == AC_READ || h->act == AC_DRINK || h->act == AC_REST || (h->act == AC_STUDY && (seed & 1))) {
-        int s = seat_near(h->where == WH_WANDER ? home : h->pos, h->where == WH_PLACE ? 12.0f : 8.0f, h->area);
+        int s = seat_near(h->where == WH_WANDER ? home : h->pos, h->where == WH_PLACE ? 12.0f : 8.0f, h->area, n);
         if (s >= 0) {
             const PropInst &q = W.props[s];
             h->pos = q.pos - fwd_of(q.yaw) * 0.04f;
@@ -1269,7 +1278,7 @@ KindDef KD[AN_COUNT];
 enum { AR_PLAIN, AR_MESSENGER, AR_FAMILIAR, AR_OWNED, AR_OMEN };
 enum { AS_IDLE, AS_MOVE, AS_FLEE, AS_FLY, AS_PERCH, AS_FOLLOW, AS_LEAD, AS_BRING, AS_AWAY, AS_DEAD, AS_MOB, AS_WATCH };
 enum { AF_FED = 1, AF_HURT = 2, AF_TALKED = 4, AF_DEAD = 8, AF_ANGRY = 16, AF_LED = 32, AF_SEEN = 64, AF_BACK = 128,
-       AF_ON = 256 };
+       AF_ON = 256, AF_SHY = 512, AF_PETTED = 1024 };
 
 struct Animal {
     u8 kind, var, role, area, state;
@@ -1424,6 +1433,10 @@ int add_animal(int k, V3 at, int ar, int group, Rng &r)
     a.snd_t = r.f(KD[k].snd_min, KD[k].snd_max + 1.0f);
     a.talk_t = 30.0f;
     a.job_t = 120.0f + r.f() * 120.0f;
+    /* some cats and dogs will not be touched until they have been fed (by
+     * a hash, not the draw, so the rest of the island is as it was) */
+    if ((k == AN_CAT || k == AN_DOG) && rv_hashf(rv_hash3(S.ng.seed, (u32)nan, 991u)) < (k == AN_CAT ? 0.5f : 0.35f))
+        a.flags |= AF_SHY;
     return nan++;
 }
 
@@ -2380,6 +2393,16 @@ bool food_for(int k, int t)
     }
 }
 
+/* the first thing carried fit to feed a kind, that the story does not need */
+int food_carried(int k)
+{
+    for (int i = 0; i < G.ninv; ++i) {
+        int t = G.inv[i];
+        if (t >= 0 && food_for(k, t) && !game_thing_wanted(t)) return t;
+    }
+    return -1;
+}
+
 }  // namespace
 
 void life_new()
@@ -2466,6 +2489,22 @@ void life_draw()
 
 /* --------------------------------------------------------- animals: acting */
 
+void life_shadows(MB &b)
+{
+    /* rx across the body, rz along it */
+    static const float SZ[AN_COUNT][2] = {
+        {0.11f, 0.2f}, {0.13f, 0.3f}, {0.1f, 0.06f}, {0.06f, 0.15f}, {0.1f, 0.12f}, {0.12f, 0.22f},
+        {0.32f, 0.55f}, {0.17f, 0.42f}, {0.1f, 0.22f}, {0.07f, 0.08f}, {0.2f, 0.38f}, {0, 0}};
+    for (int a = 0; a < nan; ++a) {
+        const Animal &an = A[a];
+        if (!animal_on(an) || an.kind == AN_GRIM) continue;   /* the grim casts none */
+        if (dist(an.pos, G.cam_eye) > rv_min(40.0f, draw_range(an.kind))) continue;
+        if (game_dark_here() && dist(an.pos, G.pos) > 3.0f) continue;
+        if (an.kind == AN_SWAN && W.T.has_pond && dist2d(an.pos, v3(W.T.pond_x, 0, W.T.pond_z)) < W.T.pond_r) continue;
+        shadow_under(b, an.pos, an.area, SZ[an.kind][0], SZ[an.kind][1], an.yaw, 0.3f);
+    }
+}
+
 V3 life_animal_pos(int a)
 {
     a -= ANIMAL_BASE;
@@ -2505,7 +2544,9 @@ int life_animal_verbs(int a, int *out, int cap)
     int k = 0;
     if (an.role == AR_MESSENGER || an.role == AR_FAMILIAR || an.kind == AN_DOG) out[k++] = V_TALK;
     out[k++] = V_LOOK;
-    out[k++] = V_ATTACK;
+    if ((an.kind == AN_CAT || an.kind == AN_DOG) && k < cap) out[k++] = V_PET;
+    if (food_carried(an.kind) >= 0 && k < cap) out[k++] = V_FEED;
+    if (k < cap) out[k++] = V_ATTACK;
     return k;
 }
 
@@ -2542,7 +2583,48 @@ void life_animal_act(int id, int verb, int thing)
     TextCtx c;
     ctx_clear(&c, 0);
     float dp = dist2d(an.pos, G.pos);
+    if (verb == V_FEED) {
+        thing = food_carried(k);
+        if (thing < 0) { game_message("You have nothing it would eat.", UI_DIM); return; }
+        verb = V_USE;
+    }
     switch (verb) {
+    case V_PET: {
+        char cap[80];
+        rv_strcpy(cap, lab, sizeof cap);
+        if (cap[0] >= 'a' && cap[0] <= 'z') cap[0] = (char)(cap[0] - 32);
+        bool fed = (an.flags & AF_FED) != 0;
+        bool wary = (an.flags & AF_SHY) && !fed && an.role != AR_FAMILIAR && an.role != AR_MESSENGER;
+        if (k == AN_CAT && cat_regard() < -10 && !fed) wary = true;
+        if (k == AN_DOG && an.owner >= 0 && npc_attitude(an.owner) == ATT_HOSTILE && !fed) {
+            set_act(an, AA_HISS);
+            sound_at("dog_growl", an.pos, 0.6f);
+            animal_tell(a, "growl", 0, UI_DIM);
+            if (wary) startle(a);      /* and backs off, still growling */
+            return;
+        }
+        if (wary) {
+            /* off it goes, before the hand is near */
+            sound_at(k == AN_CAT ? "cat" : "dog", an.pos, 0.25f);
+            animal_tell(a, "shy", 0, UI_DIM);
+            startle(a);
+            return;
+        }
+        if (dp > 2.4f) { game_messagef("%s is out of reach.", cap); return; }
+        an.yaw = yaw_to(an.pos, G.pos);
+        set_act(an, k == AN_CAT ? AA_SIT : (an.var & 1) ? AA_LIE : AA_SIT);
+        an.state = AS_IDLE;
+        an.think = 6.0f;
+        sound_at(k == AN_CAT ? "purr" : "dog", an.pos, 0.4f);
+        animal_tell(a, "pet", 0, UI_INK);
+        if (!(an.flags & AF_PETTED)) {
+            an.flags |= AF_PETTED;
+            if (k == AN_CAT) cat_mood += 6.0f;
+            rep(M_KINDNESS, 0.3f);
+            life_deed(D_KINDNESS, an.pos, an.owner >= 0 ? an.owner : -1);
+        }
+        return;
+    }
     case V_LOOK: {
         if (an.role == AR_FAMILIAR && (an.flags & AF_BACK)) {
             an.flags &= (u16)~AF_BACK;
@@ -2611,6 +2693,7 @@ void life_animal_act(int id, int verb, int thing)
             an.think = 4.0f;
             life_deed(D_KINDNESS, an.pos, an.owner >= 0 ? an.owner : -1);
             rep(M_KINDNESS, 0.5f);
+            if ((k == AN_CAT || k == AN_DOG) && (an.flags & AF_SHY)) animal_tell(a, "fed", 0, UI_INK);
             if (can_talk(a)) animal_speak(a);
             return;
         }
@@ -2877,6 +2960,42 @@ void life_dev_animal(int id, int *state, int *phase, float *to_dist, float *goal
         const Hotspot &e = W.hs[an.lead_hs];
         *goal_dist = dist2d(an.pos, e.pos + fwd_of(e.yaw) * (e.r + 0.6f));
     }
+}
+
+int life_dev_pet(int i, int what, bool *wary)
+{
+    int seen = 0, a = -1;
+    for (int k = 0; k < nan && a < 0; ++k)
+        if ((A[k].kind == AN_CAT || A[k].kind == AN_DOG) && A[k].state != AS_DEAD && seen++ == i) a = k;
+    *wary = false;
+    if (a < 0) return -1;
+    Animal &an = A[a];
+    if (an.state == AS_AWAY || an.state == AS_FLEE) { an.state = AS_IDLE; an.pos = an.home; }
+    *wary = (an.flags & AF_SHY) && !(an.flags & AF_FED) && an.role != AR_FAMILIAR && an.role != AR_MESSENGER;
+    bool placed = false;
+    for (int k = 0; k < 16 && !placed; ++k) {
+        V3 p = an.pos + fwd_of((float)k * (RV_TAU / 16.0f)) * 1.0f;
+        p.y = W.ground(p + v3(0, 1.5f, 0), an.area);
+        if (W.blocked(p, 0.3f, an.area)) continue;
+        G.area = an.area;
+        G.pos = p;
+        G.yaw = yaw_to(p, an.pos);
+        placed = true;
+    }
+    if (!placed) { G.area = an.area; G.pos = an.pos + v3(0.8f, 0, 0); }
+    u16 was = an.flags;
+    if (what == 1) {
+        int f = -1;
+        for (int t = 0; t < S.nthing && f < 0; ++t)
+            if (S.thing[t].where != IN_INV && food_for(an.kind, t) && !game_thing_wanted(t)) f = t;
+        if (f < 0) return 4;
+        game_dev_hold(f);
+        life_animal_act(ANIMAL_BASE + a, V_FEED, -1);
+        return (an.flags & AF_FED) && !(was & AF_FED) ? 3 : 0;
+    }
+    life_animal_act(ANIMAL_BASE + a, V_PET, -1);
+    if (an.state == AS_FLEE) return 2;
+    return (an.flags & AF_PETTED) && !(was & AF_PETTED) ? 1 : 0;
 }
 
 bool life_dev_near(int kind, int i)

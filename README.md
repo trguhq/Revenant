@@ -29,15 +29,20 @@ workflow in `.github/workflows/pages.yml`).
   witch's hut, a mansion, a village and inn, docks, a lighthouse, a shipwreck,
   castle ruins, a windmill, and a fisher's hut by a pond (39 kinds in all).
   Buildings are put together from basic shapes; the mansion and the inn have
-  an upper storey, reached by their stairs.
+  an upper storey, reached by their stairs. Each inn's sign is painted to
+  match its name (a ship, a bell, a dolphin, a black dog). Everything that
+  stands on the ground or the floor casts a soft round shadow; ghosts cast
+  none.
 - **Stories:** 23 themes, among them the drowned bride, the resurrectionist,
   the witch of the hollow, the seance, the ghost ship and the unfading
   portrait. A theme casts the island's living, dead and undead in roles, then
   builds the puzzles that stand between you and each goal. The puzzles are of
   the point-and-click kind: keys and locks, combinations hidden in clues,
   sequences, riddles, trades, things to combine, fill, light, dig up or lay
-  down. You never need to carry more than eight quest items at once. Good and
-  evil are left ambiguous.
+  down. Each objective says why it is wanted ("Find a spade, to dig at the
+  grave of Hannah Ryan"), from what you have learned. A key opens its own
+  door or box, and you keep it to lock that again. You never need to carry
+  more than eight quest items at once. Good and evil are left ambiguous.
 - **Endings:** escape alone, escape with someone, reunion with the dead,
   release, rest, a bargain, resurrection, staying as keeper, the catastrophe
   that ends the island when its time runs out, death, and murder. Each island
@@ -51,7 +56,9 @@ workflow in `.github/workflows/pages.yml`).
   Fighting is possible but rarely wise; striking a ghost is usually the last
   thing you do.
 - **Island life:** people go about their day (and night) between their
-  haunts, greet, confront or watch you, grow annoyed, and remark on things.
+  haunts, found indoors, about their grounds or at their doors, and on most
+  islands an old sailor, a farmhand or a pedlar drinks at the inn of an
+  evening. They greet, confront or watch you, grow annoyed, and remark on things.
   Those who like you nudge you on; those who don't lie to you, more as time
   runs out. What you are seen doing, good or bad, gets talked about. Their
   remarks are comic-book speech bubbles that don't stop you; a suspicious
@@ -69,7 +76,8 @@ workflow in `.github/workflows/pages.yml`).
 - **Animals:** crows, a black cat, bats, rats, owls, gulls, sheep, dogs,
   hares, toads, swans and worse, each with its own habits. The messenger crow
   and the black cat may bring you things, lead you to hidden ones, and, in
-  the right circumstances, talk.
+  the right circumstances, talk. Cats and dogs can be petted or fed; a shy
+  one runs off until you have given it something it likes.
 - **Interface:** an old clock face showing the island's time, with the score
   beneath it and no label. A quest tracker you can hide with T, where the ?
   beside each line gives three hints, each plainer than the last. An

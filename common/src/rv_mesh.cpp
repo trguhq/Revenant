@@ -96,6 +96,11 @@ int MB::vert(V3 p, V3 n, Col k)
     V3 cn = k0 * n.x + k1 * n.y + k2 * n.z;
     if (dot(k0, c0) < 0) cn = cn * -1.0f;   /* a mirroring matrix */
     V3 wp = m.point(p), wn = norm(cn);
+    if (snow > 0 && wn.y > 0.3f && k.a > 0.99f) {
+        /* snow or hoar frost lies on what faces the sky, the more the flatter */
+        float t = snow * rv_smooth((wn.y - 0.3f) / 0.45f);
+        k = colmix(k, col(0.86f, 0.89f, 0.93f, k.a), t);
+    }
     RvVert *o = &v[nv];
     o->x = wp.x; o->y = wp.y; o->z = wp.z;
     o->r = pack_c(k.r); o->g = pack_c(k.g); o->b = pack_c(k.b); o->a = pack_c(k.a);

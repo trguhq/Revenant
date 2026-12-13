@@ -164,6 +164,35 @@ remark.fog: You can't see your hand in this. Things can see you, though.
 remark.fog: Fog brings voices. Don't answer them.
 remark.fog: Thick as a shroud. Mind how you go.
 remark.fog: Ships are lost in this. So are people.
+# the season's: a key.<season> line counts twice in its season (see
+# "Seasons" in docs/data-format.md); remark.snow is said only when snowing
+remark.snow: Snowing again. It lies on the graves like a sheet over furniture.
+remark.snow: Snow. It shows who has been walking, at least. And what.
+remark.snow: Keep moving in this. Folk who sit down in the snow don't always get up.
+remark.snow: Coming down thick. No boat will put out in this.
+remark.snow: White over. Everything looks clean. It isn't.
+remark.rain.spring: April weather, and no mistake. Sun one minute, wet the next.
+remark.rain.spring: Showers. Good for the barley, my father said, and for the worms.
+remark.rain.summer: Thunder about. Feel it in the air? Close as a coffin.
+remark.rain.autumn: The gales are in. They'll not blow out before Martinmas.
+remark.rain.autumn: Leaves down and rain on them. The lanes are like soup.
+remark.fog.autumn: A November fog. The kind that comes up out of the ground.
+remark.fog.winter: Freezing fog. It rimes your hair white.
+remark.night.winter: Long nights, this time of year. Sixteen hours of dark, and every one of them hungry.
+remark.night.winter: Cold enough to crack the stones. Keep moving.
+remark.night.autumn: Hallowtide nights. The doors between are on the latch.
+remark.night.summer: Hardly dark at all, this time of year. And still they come out.
+remark.night.spring: There's a damp in the spring nights that gets into the bones.
+remark.dawn.winter: Late, the sun, this time of year. And early to bed.
+remark.dawn.summer: Light by four o'clock. The dead hate the summer.
+remark.dawn.spring: Hear the birds? Something is glad the winter's done.
+remark.dusk.winter: Dark by four. You'll want a light already.
+remark.dusk.autumn: The nights are drawing in. You can feel them closing, like a door.
+remark.dusk.summer: Long evening. The light hangs on as if it daren't leave.
+observe.spring: Spring cleaning, is it? Turning everything over.
+observe.summer: Running about in this heat. There's a stranger for you.
+observe.autumn: Like a squirrel at the nuts, that one. Hoarding things.
+observe.winter: Stamping about to keep warm, and calling it searching.
 remark.wet: You're soaked through. You'll catch your death, if it hasn't caught you.
 remark.wet: Dripping like a drowned thing. Go and stand by a fire.
 remark.wet: Been in the sea, have you? It likes to keep what it gets.

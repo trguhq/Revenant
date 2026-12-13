@@ -26,6 +26,7 @@ dialog.txt
 life.txt
 animals.txt
 flavor.txt
+seasons.txt
 sfx.txt
 instruments.txt
 ambient.txt

@@ -387,9 +387,13 @@ name: {list:pond.name}
 name: the Mere
 name: the mill pond
 look: A dark pond lies in a hollow among alders, its surface so still and black that the sky in it looks deeper than the sky above.
-look: The mere is fringed with reeds and yellow flag; dragonflies stitch the air above it, and the water smells of iron and old leaves.
-look: Lilies crowd the surface, white and gold, each floating on its own green plate, as if laid out for a feast that never came.
 look: Nobody fishes the pond, though it is full of fish; they say it has no bottom, and that the fish are not the only things that rise.
+look.summer: The mere is fringed with reeds and yellow flag; dragonflies stitch the air above it, and the water smells of iron and old leaves.
+look.summer: Lilies crowd the surface, white and gold, each floating on its own green plate, as if laid out for a feast that never came.
+look.spring: The reeds are green again about the mere, and the frogs are loud in them, singing of nothing but themselves.
+look.autumn: Fallen leaves drift on the mere, and the alders lean over it, dripping, as if they had been weeping into it all night.
+look.winter: The mere is frozen from bank to bank. Rushes stand up stiff through the ice, and the {snow} on it is printed with something's feet, going out to the middle, and not coming back.
+look.winter: Ice lies grey on the pond, and beneath it, here and there, dark shapes hang without moving, like words under a blot.
 night: The pond holds the moon perfectly, without a tremor, and you have the impression that the moon is in the pond and the sky only a reflection.
 night: Something rises in the middle of the pond, leaving rings that spread and spread and never reach the shore.
 night: Mist lies on the water in a low white sheet, and the reeds whisper through it with a sound like many people praying.

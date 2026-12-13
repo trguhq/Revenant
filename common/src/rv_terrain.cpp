@@ -78,6 +78,7 @@ void Terrain::generate(u32 sd, float rad, float hm)
     h = g_world.make<float>(n * n);
     bio = g_world.make<u8>(n * n);
     flag = g_world.make<u8>(n * n);
+    litter = 0;
     has_pond = false;
 
     Rng r;
@@ -362,6 +363,22 @@ void Terrain::carve_pond(float x, float z, float r)
         }
 }
 
+void Terrain::drop_leaves(float x, float z, float r, float amount)
+{
+    if (!litter) litter = g_world.make<u8>(n * n);   /* zeroed */
+    int i0 = gi(x - r), i1 = gi(x + r), j0 = gi(z - r), j1 = gi(z + r);
+    for (int j = j0; j <= j1; ++j)
+        for (int i = i0; i <= i1; ++i) {
+            float dx = gx(i) - x, dz = gx(j) - z;
+            float d = rv_sqrt(dx * dx + dz * dz) / r;
+            if (d >= 1.0f) continue;
+            /* thickest under the crown's edge, thinning out beyond it */
+            float a = amount * (1.0f - rv_smooth((d - 0.45f) / 0.55f));
+            int k = j * n + i, v = litter[k] + (int)(a * 255.0f);
+            litter[k] = (u8)(v > 255 ? 255 : v);
+        }
+}
+
 float Terrain::shore_dist(float x, float z) const
 {
     /* walk outward in 16 directions until the sea: the nearest is the answer */
@@ -398,6 +415,72 @@ bool Terrain::ray(V3 o, V3 d, float maxd, V3 *hit) const
 
 /* ------------------------------------------------------------------ meshes */
 
+/* the ground in g_season: fresh green in spring, yellowing in summer and
+ * the meadows going to hay, tawny in autumn with leaves fallen under the
+ * trees, dun in winter, and then snow lying, or a hoar frost, on whatever
+ * faces the sky above the tide */
+static Col season_ground(const Terrain &t, int k, Col c, float x, float y, float z)
+{
+    int b = t.bio[k];
+    float v = rv_noise2(x * 0.07f, z * 0.07f, t.seed + 41u) * 0.5f + 0.5f;   /* broad patches, 0..1 */
+    bool turf = b == BIO_GRASS || b == BIO_MEADOW || b == BIO_FOREST || b == BIO_MARSH || b == BIO_ROCK || b == BIO_HEATH;
+    switch (g_season) {
+    case SEASON_SPRING:
+        if (b == BIO_GRASS || b == BIO_MEADOW) c = colmix(c, hexcol(0x72a040), 0.3f + 0.1f * v);
+        else if (b == BIO_FOREST) c = colmix(c, hexcol(0x4c6c2c), 0.3f);
+        else if (b == BIO_MARSH || b == BIO_ROCK) c = colmix(c, hexcol(0x62803e), 0.25f);
+        break;
+    case SEASON_SUMMER:
+        if (b == BIO_GRASS) c = colmix(c, hexcol(0x7c8a3c), 0.22f + 0.18f * v);
+        else if (b == BIO_MEADOW) c = colmix(c, hexcol(0x9c9650), 0.25f + 0.25f * v);    /* going to hay */
+        else if (b == BIO_ROCK) c = colmix(c, hexcol(0x807c52), 0.25f);
+        break;
+    case SEASON_AUTUMN:
+        if (b == BIO_GRASS) c = colmix(c, hexcol(0x7c7444), 0.3f + 0.2f * v);
+        else if (b == BIO_MEADOW) c = colmix(c, hexcol(0x8c7a48), 0.38f + 0.2f * v);
+        else if (b == BIO_FOREST) c = colmix(c, hexcol(0x684828), 0.45f);
+        else if (b == BIO_ROCK) c = colmix(c, hexcol(0x7a6c4a), 0.3f);
+        else if (b == BIO_HEATH) c = colmix(c, hexcol(0x704c38), 0.3f);      /* bracken turning */
+        else if (b == BIO_MARSH) c = colmix(c, hexcol(0x6c6440), 0.35f);
+        break;
+    case SEASON_WINTER:
+        if (turf) c = colmix(c, hexcol(0x6c6a52), 0.55f);                   /* dead grass */
+        if (b == BIO_FOREST) c = colmix(c, hexcol(0x4c4032), 0.35f);
+        else if (b == BIO_HEATH) c = colmix(c, hexcol(0x5c4844), 0.3f);
+        break;
+    default: break;
+    }
+    if (t.litter && t.litter[k]) {
+        float a = (float)t.litter[k] / 255.0f;
+        float w = rv_noise2(x * 0.9f, z * 0.9f, t.seed + 43u) * 0.5f + 0.5f;
+        Col lc = g_season == SEASON_WINTER ? hexcol(0x5a4632)
+               : colmix(colmix(hexcol(0x9c5624), hexcol(0xb08a30), w), hexcol(0x7a4a26), v * 0.5f);
+        c = colmix(c, lc, rv_min(a, 1.0f) * 0.8f);
+    }
+    if (g_season == SEASON_WINTER && b != BIO_SEA) {
+        V3 nn = t.normal(x, z);
+        float up = rv_smooth((nn.y - 0.62f) / 0.3f);
+        float tide = rv_smooth((y - 0.5f) / 1.6f);
+        float s, w = rv_noise2(x * 0.5f, z * 0.5f, t.seed + 47u) * 0.5f + 0.5f;
+        Col sc;
+        if (g_snow >= 0.5f) {
+            float high = 0.85f + 0.3f * rv_clampf(y / (t.hmax + 0.01f), 0, 1);
+            s = rv_clampf(g_snow * high * (0.85f + 0.15f * w), 0, 0.96f);
+            sc = colmix(hexcol(0xe6eaf0), hexcol(0xd2dae6), v * 0.6f);
+        } else {
+            s = 0.3f + 0.25f * v + 0.15f * w + g_snow * 0.3f;               /* hoar frost */
+            sc = hexcol(0xd0d6de);
+        }
+        s *= up * tide;
+        if ((t.flag[k] & TF_PATH) || b == BIO_PATH || b == BIO_YARD || b == BIO_MUD) {
+            s *= 0.5f;                                                    /* trodden to slush */
+            sc = colmix(sc, hexcol(0x8a8a88), 0.35f);
+        }
+        c = colmix(c, sc, s);
+    }
+    return c;
+}
+
 static Col point_color(const Terrain &t, int i, int j)
 {
     int k = j * t.n + i;
@@ -408,7 +491,7 @@ static Col point_color(const Terrain &t, int i, int j)
     if (t.bio[k] == BIO_SAND && y < 0.45f) c = colscale(c, 0.78f);              /* wet sand */
     if (t.bio[k] == BIO_SEA) c = colmix(c, hexcol(0x2c4a50), rv_clampf(-y / 14.0f, 0, 1));
     if (t.flag[k] & TF_PATH) c = colmix(c, hexcol(biome_color(BIO_PATH)), 0.85f);
-    return c;
+    return season_ground(t, k, c, x, y, z);
 }
 
 static void build_chunk(Terrain &t, int cx, int cz, int step, Group *g)
@@ -494,6 +577,9 @@ void Terrain::build_meshes(int step, int far_step)
             /* clear over the shallows, opaque beyond the end of the sea floor */
             float al = rv_lerp(0.70f, 1.0f, rv_smooth((R - half * 0.75f) / (half * 0.25f)));
             Col c = colmix(hexcol(0x2f5560, al), hexcol(0x223f48, al), rv_smooth(R / (half * 1.5f)));
+            /* a leaden winter sea, a little grey in autumn */
+            if (g_season == SEASON_WINTER) c = colmix(c, hexcol(0x46525a, al), 0.3f);
+            else if (g_season == SEASON_AUTUMN) c = colmix(c, hexcol(0x3e4a50, al), 0.12f);
             for (int s = 0; s <= segs; ++s) {
                 float an = RV_TAU * (float)s / (float)segs;
                 b.vert(v3(rv_cos(an) * R, 0, rv_sin(an) * R), v3(0, 1, 0), c);
@@ -506,7 +592,10 @@ void Terrain::build_meshes(int step, int far_step)
                 b.tri(k + 1, k + segs + 2, k + segs + 1);
             }
         /* the middle */
-        int c = b.vert(v3(0, 0, 0), v3(0, 1, 0), hexcol(0x2f5560, 0.7f));
+        Col mid = hexcol(0x2f5560, 0.7f);
+        if (g_season == SEASON_WINTER) mid = colmix(mid, hexcol(0x46525a, 0.7f), 0.3f);
+        else if (g_season == SEASON_AUTUMN) mid = colmix(mid, hexcol(0x3e4a50, 0.7f), 0.12f);
+        int c = b.vert(v3(0, 0, 0), v3(0, 1, 0), mid);
         for (int s = 0; s < segs; ++s) b.tri(c, s + 1, s);
         b.finish(&water);
         g_frame.release(mk);
@@ -515,7 +604,13 @@ void Terrain::build_meshes(int step, int far_step)
         MB b;
         u32 mk = g_frame.mark();
         b.init(&g_frame, 64, 200);
-        b.color(hexcol(0x2b4034, 0.8f));
+        /* frozen over in winter, green with weed in summer, dark with
+         * fallen leaves in autumn */
+        Col pc = hexcol(0x2b4034, 0.8f);
+        if (g_season == SEASON_WINTER) pc = g_snow >= 0.5f ? hexcol(0xbcc8d0, 0.95f) : hexcol(0x8a9ca6, 0.9f);
+        else if (g_season == SEASON_SUMMER) pc = hexcol(0x34482c, 0.82f);
+        else if (g_season == SEASON_AUTUMN) pc = hexcol(0x2e3a2c, 0.82f);
+        b.color(pc);
         b.translate(pond_x, pond_y, pond_z);
         b.disk(pond_r * 1.15f, 24);
         b.finish(&pond);

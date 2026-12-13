@@ -41,7 +41,7 @@ WASM_FLAGS = --target=wasm32 -std=c++98 -O2 -ffreestanding -nostdlib -fno-except
 	-fno-threadsafe-statics -fno-math-errno -mbulk-memory -fvisibility=hidden \
 	-Wall -Wextra -Wno-unused-parameter
 WASM_EXPORTS = rv_boot rv_data_file rv_start rv_frame rv_key rv_char rv_mouse rv_button \
-	rv_wheel rv_focus rv_audio rv_audio_buffer rv_import rv_scratch rv_dev_visit rv_dev_thing rv_dev_examine rv_dev_bkind rv_dev_stairs rv_dev_give rv_dev_near rv_dev_ghost rv_dev_seed rv_dev_die rv_dev_love rv_dev_arrive
+	rv_wheel rv_focus rv_audio rv_audio_buffer rv_import rv_scratch rv_dev_visit rv_dev_thing rv_dev_examine rv_dev_bkind rv_dev_stairs rv_dev_give rv_dev_near rv_dev_ghost rv_dev_seed rv_dev_die rv_dev_love rv_dev_arrive rv_dev_hour
 WASM_LDFLAGS = -Wl,--no-entry -Wl,--allow-undefined -Wl,-z,stack-size=4194304 -Wl,--strip-all \
 	$(addprefix -Wl$(comma)--export=,$(WASM_EXPORTS))
 comma = ,

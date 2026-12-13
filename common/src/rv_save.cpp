@@ -22,9 +22,10 @@ const u32 SET_MAGIC = 0x52565331u;   /* RVS1 */
 const u32 CHAR_MAGIC = 0x52564332u;  /* RVC2: the points spent on traits after the look */
 const u32 CHAR_MAGIC1 = 0x52564331u; /* RVC1: before there were points to spend */
 const u32 SAVE_MAGIC = 0x52564731u;  /* RVG1 */
-const u32 SAVE_VERSION = 10;   /* 5: people's days, deeds and lies, the animals; 6: what is worn and wielded; 7: who the player has heard of;
+const u32 SAVE_VERSION = 11;   /* 5: people's days, deeds and lies, the animals; 6: what is worn and wielded; 7: who the player has heard of;
                                * 8: traits on the 0..50 scale, the points spent, standings, trait checks tried;
-                               * 9: love, and the scandal deed; 10: the visitor from the mainland */
+                               * 9: love, and the scandal deed; 10: the visitor from the mainland;
+                               * 11: the season (chosen or the seed's), which also weighs the story's theme */
 
 enum { LIFE_CAP = 12 * 1024 };
 
@@ -406,6 +407,7 @@ void put_game(Out &o)
     /* what makes the world */
     o.u32_(S.ng.seed); o.u8_((u32)S.ng.difficulty); o.u8_((u32)S.ng.size); o.i16(S.ng.theme); o.i16(S.ng.region);
     o.u8_((u32)S.ng.hours);
+    o.u8_((u32)(S.ng.season + 1));
     o.u8_((u32)G.quality.detail); o.f32(G.quality.flora); o.f32(G.quality.view); o.u8_((u32)G.quality.terrain_step);
     put_char(o, G.who);
     /* for the slot list */
@@ -490,6 +492,8 @@ bool peek(In &i, NewGame *ng, Quality *q, Character *who, char *island, int icap
     if (i.u32_() != SAVE_VERSION) return false;
     ng->seed = i.u32_(); ng->difficulty = (int)i.u8_(); ng->size = (int)i.u8_(); ng->theme = i.i16(); ng->region = i.i16();
     ng->hours = (int)i.u8_();
+    ng->season = (int)i.u8_() - 1;
+    if (ng->season >= SEASON_COUNT) ng->season = -1;
     q->detail = (int)i.u8_(); q->flora = i.f32(); q->view = i.f32(); q->terrain_step = (int)i.u8_();
     get_char(i, who);
     i.str(island, icap);
@@ -558,6 +562,7 @@ bool game_load_blob(const u8 *data, int len)
     G.told = (u8)i.u8_();
     G.known = i.u32_();
     g_sky.weather = (int)i.u8_();
+    g_sky.doom_weather(G.doom_stage);       /* a blizzard or a storm come back with it */
     for (int k = 0; k < MAX_NOTES; ++k) G.note_read[k] = (u8)i.u8_();
     for (int k = 0; k < MAX_PLACES; ++k) G.visited[k] = (u8)i.u8_();
     S.nthing = nthing;

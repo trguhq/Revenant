@@ -298,6 +298,28 @@ const int SHADE_FLAGS = RV_UNLIT | RV_BLEND | RV_TWOSIDED;
 
 float ground_of_terrain(float x, float z, void *u) { return ((const Terrain *)u)->height(x, z); }
 
+/* the season's plants among the year-round ones, chosen by the plant's own
+ * seed so the scatter is otherwise the same in every season: bluebells,
+ * foxgloves, lords-and-ladies or snowdrops among the woodland ferns,
+ * toadstools under the trees in autumn, flowers in the grass */
+static int season_plant(int k, int bio, u32 ps)
+{
+    float u = rv_hashf(rv_hash2(ps, 0x5ea5f1u));
+    static const float WOOD[SEASON_COUNT] = { 0.45f, 0.2f, 0.12f, 0.12f };
+    static const float SHROOM[SEASON_COUNT] = { 0.0f, 0.02f, 0.28f, 0.0f };
+    static const float MEAD[SEASON_COUNT] = { 0.35f, 0.4f, 0.12f, 0.05f };
+    int s = rv_clamp(g_season, 0, SEASON_COUNT - 1);
+    if (k == P_FERN && bio == BIO_FOREST) {
+        if (u < WOOD[s]) return P_WOODFLOWERS;
+        if (u < WOOD[s] + SHROOM[s]) return P_TOADSTOOL;
+    } else if (k == P_GRASS && (bio == BIO_GRASS || bio == BIO_MEADOW || bio == BIO_ROCK)) {
+        float m = MEAD[s] * (bio == BIO_MEADOW ? 1.3f : bio == BIO_ROCK ? 0.6f : 1.0f);
+        if (u < m) return P_FLOWERS;
+        if (g_season == SEASON_AUTUMN && u < m + 0.04f) return P_TOADSTOOL;
+    }
+    return k;
+}
+
 /* soft shadows on the ground: under the trees, bushes, stones and other
  * outdoor props a chunk at a time; about each building's walls, and under
  * whatever solid parts of it stand outside its rooms (piers, yard walls, a
@@ -330,7 +352,9 @@ void World::bake_shadows(const int *cnt)
                 if (T.height(pi.pos.x, pi.pos.z) < 0.05f) continue;      /* in the sea */
                 if (in.flags & PF_TREE) {
                     float cr = rv_clampf(h * 0.3f, 1.0f, 3.2f);
-                    sb.blob(pi.pos, cr, cr * 0.9f, pi.yaw, 0.22f, segs + 2, ground_of_terrain, &T, lift);
+                    /* bare boughs in winter cast a thin shade */
+                    bool bare = g_season == SEASON_WINTER && prop_deciduous(pi.kind);
+                    sb.blob(pi.pos, cr * (bare ? 0.7f : 1.0f), cr * (bare ? 0.63f : 0.9f), pi.yaw, bare ? 0.1f : 0.22f, segs + 2, ground_of_terrain, &T, lift);
                 } else if (in.flags & PF_SEGMENT) {
                     sb.blob_rect(pi.pos, 1.0f * pi.scale, rv_max(r, 0.12f), pi.yaw, 0.45f, 0.24f, true, ground_of_terrain, &T, lift);
                 } else if (in.flags & PF_PLANT) {
@@ -793,6 +817,7 @@ void World::generate(u32 sd, float radius, float hmax, const char *const *types,
                 default: break;
                 }
                 if (k < 0) continue;
+                k = season_plant(k, bio, ps);
                 const PropInfo &pi = prop_info(k);
                 /* a tree's crown clear of every wall, a bush clear of the door */
                 if (near_building(px, pz, (pi.flags & PF_TREE) ? 2.6f * sc : 0.9f * sc)) continue;
@@ -803,6 +828,16 @@ void World::generate(u32 sd, float radius, float hmax, const char *const *types,
 
     /* the pond and the sea's edge stop walkers */
     if (T.has_pond) add_circle(v3(T.pond_x, T.pond_y, T.pond_z), T.pond_r * 0.9f, T.pond_y - 5, T.pond_y + 5, AREA_ISLAND);
+
+    /* leaves fallen under the broad-leaved trees, in autumn and winter */
+    if (g_season == SEASON_AUTUMN || g_season == SEASON_WINTER)
+        for (int i = 0; i < props.n; ++i) {
+            const PropInst &pi = props[i];
+            if (pi.area != AREA_ISLAND || !prop_deciduous(pi.kind)) continue;
+            float cr = rv_clampf(prop_info(pi.kind).height * pi.scale * 0.3f, 1.0f, 3.2f);
+            float a = g_season == SEASON_AUTUMN ? 0.45f + 0.4f * rv_hashf(rv_hash2(pi.seed, 0x1ea5u)) : 0.3f;
+            T.drop_leaves(pi.pos.x, pi.pos.z, cr * 1.7f, a);
+        }
 
     T.build_meshes(q.terrain_step, q.terrain_step * 2);
 
@@ -826,6 +861,7 @@ void World::generate(u32 sd, float radius, float hmax, const char *const *types,
             int cx = c % nch, cz = c / nch;
             pb.reset();
             pb.detail = q.detail;
+            pb.snow = g_snow;
             for (int i = 0; i < props.n; ++i) {
                 const PropInst &pi = props[i];
                 if (pi.area != AREA_ISLAND) continue;

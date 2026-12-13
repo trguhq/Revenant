@@ -932,9 +932,10 @@ static bool beside(int n, float d)
     Game &G = g_game;
     World &W = g_world_data;
     const NpcRt &r = G.npc[n];
-    for (int k = 0; k < 12; ++k) {
+    /* d off, or nearer if that is all wall (someone in a small room) */
+    for (int k = 0; k < 36; ++k) {
         float a = (float)k * (RV_TAU / 12.0f);
-        V3 p = r.pos + v3(rv_sin(a), 0, rv_cos(a)) * d;
+        V3 p = r.pos + v3(rv_sin(a), 0, rv_cos(a)) * (d * (k < 12 ? 1.0f : k < 24 ? 0.6f : 0.375f));
         p.y = W.ground(p + v3(0, 1.0f, 0), r.area);
         if (W.blocked(p, 0.34f, r.area)) continue;
         if (W.inside(p + v3(0, 0.5f, 0), r.area) != W.inside(r.pos + v3(0, 0.5f, 0), r.area)) continue;
@@ -2218,6 +2219,7 @@ int main(int argc, char **argv)
     g_char_exists = true;
 
     int failures = 0;
+    int by_season[SEASON_COUNT] = {0, 0, 0, 0};
     for (int k = 0; k < count; ++k) {
         u32 seed = first + (u32)k;
         NewGame ng;
@@ -2249,8 +2251,13 @@ int main(int argc, char **argv)
         char why[512];
         int solved = story_solve_check(why, sizeof why, verbose);
         printf("seed %-6u %s  %s%s%s\n", seed, summary[0], solved ? "ok" : "UNSOLVABLE", solved ? "" : ": ", solved ? "" : why);
+        if (g_story.season >= 0 && g_story.season < SEASON_COUNT) ++by_season[g_story.season];
         if (verbose) {
             if (g_story.theme) printf("  theme %s\n", g_story.theme->id);
+            printf("  season %s: %s %d, %s; %s; the catastrophe %s\n", season_name(g_story.season), g_story.month, g_story.year,
+                   g_story.feast ? g_story.feast : "-",
+                   g_story.season != SEASON_WINTER ? "no snow" : g_story.snow >= 0.5f ? "snow lying" : "a hard frost",
+                   g_story.doom ? g_story.doom->id : "-");
             printf("  opens with %s at %02d:%02d\n", g_story.opening ? g_story.opening->id : "-", (int)g_story.start_hour, (int)(g_story.start_hour * 60) % 60);
             for (int i = 0; i < g_story.nnpc; ++i) {
                 const Npc &np = g_story.npc[i];
@@ -2533,6 +2540,8 @@ int main(int argc, char **argv)
             }
         }
     }
+    printf("seasons: spring %d, summer %d, autumn %d, winter %d (the seed favours autumn, 2:1:1:1)\n", by_season[SEASON_SPRING],
+           by_season[SEASON_SUMMER], by_season[SEASON_AUTUMN], by_season[SEASON_WINTER]);
     printf("most quest things carried at once: %d by the generator's reckoning", worst_carry);
     if (play) printf(", %d by one who takes everything (%d island(s) over 8)", worst_hoard, hoarders);
     printf("\n");

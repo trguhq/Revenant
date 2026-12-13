@@ -37,8 +37,8 @@ bool is_ghost(int n) { return S.npc[n].state == NS_GHOST; }
 bool living(int n) { return !(G.npc[n].flags & NF_DEAD) && !is_ghost(n) && S.npc[n].state != NS_UNDEAD; }
 bool present(int n) { return !(G.npc[n].flags & (NF_DEAD | NF_HIDDEN)); }
 float frac_played() { return G.played / rv_max(60.0f, S.limit); }
-bool night() { return G.clock >= 20.0f || G.clock < 5.5f; }
-bool dusk() { return (G.clock >= 17.5f && G.clock < 20.0f) || (G.clock >= 5.5f && G.clock < 7.0f); }
+bool night() { return g_sky.night_at(G.clock); }     /* by the season's sunrise and sunset */
+bool dusk() { return g_sky.dusk_at(G.clock); }
 
 /* ------------------------------------------------------------ words */
 
@@ -901,7 +901,7 @@ void remark(int n)
     else if (G.held >= 0 && roll < 0.4f) { key = "remark.carry"; c.item = thing_name(G.held); }
     else if (late > 0.75f && roll < 0.4f) key = "remark.late";
     else if (roll < 0.25f) {
-        key = g_sky.weather == WX_RAIN || g_sky.weather == WX_STORM ? "remark.rain" : g_sky.weather == WX_MIST ? "remark.fog" :
+        key = g_sky.falling() ? (g_sky.snowing ? "remark.snow" : "remark.rain") : g_sky.weather == WX_MIST ? "remark.fog" :
               night() ? "remark.night" : dusk() ? (G.clock < 12 ? "remark.dawn" : "remark.dusk") : 0;
     }
     if (!key && L.cur >= 0) {
@@ -1561,6 +1561,15 @@ bool terrain_spot(const char *word, Rng &r, V3 *out)
     return false;
 }
 
+/* the season: "season: winter 0" keeps a kind asleep or away, "summer
+ * 1.5" brings more of it */
+void season_animals(KindDef &K)
+{
+    float m = rec_season_weight(K.rec, "season", S.season, 1.0f);
+    K.chance = rv_clampf(K.chance * m, 0, 1);
+    K.most = (int)((float)K.most * m + 0.5f);
+}
+
 void spawn_animals()
 {
     nan = 0;
@@ -1580,6 +1589,7 @@ void spawn_animals()
         K.gmax = rv_word(g, 1, w, sizeof w) ? rv_atoi(w) : K.gmin;
         K.chance = K.rec->getf("chance", 0.5f);
         K.most = K.rec->geti("most", 8);
+        season_animals(K);
         const char *sn = K.rec->get_def("sound", "- 0 0");
         static char sbuf[AN_COUNT][24];
         rv_word(sn, 0, sbuf[k], sizeof sbuf[k]);
@@ -1674,7 +1684,7 @@ void spawn_animals()
         static const int LO[3] = {3, 2, 1}, HI[3] = {5, 4, 2};
         static const float RAD[3] = {12.0f, 22.0f, 16.0f};
         for (int q = 0; q < 3; ++q) {
-            if (!KD[NK[q]].rec) continue;
+            if (!KD[NK[q]].rec || !KD[NK[q]].most) continue;
             V3 c;
             if (!spot_near(S.spawn_pos, RAD[q], r.next(), &c, AREA_ISLAND)) continue;
             int n = r.range(LO[q], HI[q]);

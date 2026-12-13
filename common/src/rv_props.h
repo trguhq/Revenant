@@ -14,6 +14,7 @@ enum Prop {
     P_OAK, P_YEW, P_PINE, P_FIR, P_BIRCH, P_WILLOW, P_HAWTHORN, P_APPLE, P_CYPRESS, P_DEAD_TREE,
     /* small plants */
     P_GORSE, P_HEATHER, P_BRAMBLE, P_FERN, P_REED, P_BUSH, P_HEDGE, P_ROSE, P_TOADSTOOL, P_GRASS,
+    P_FLOWERS, P_WOODFLOWERS,
     /* stone */
     P_ROCK, P_BOULDER, P_SEA_STACK, P_PEBBLES,
     /* the dead */
@@ -58,10 +59,13 @@ struct PropInfo {
 
 const PropInfo &prop_info(int kind);
 int prop_by_name(const char *name);           /* -1 if none */
+/* a tree that sheds its leaves: russet in autumn, bare in winter */
+bool prop_deciduous(int kind);
 
 /* Build a prop. seed varies it (a tree's lean, a stone's tilt and shade,
  * the colours of a painting); scale is 1 for its usual size. The builder's
- * detail (0..3) sets how round things are. */
+ * detail (0..3) sets how round things are. Trees and plants are made for
+ * g_season: leaves, blossom, fruit and flowers, or bare in winter. */
 void prop_build(MB &b, int kind, u32 seed, float scale = 1.0f);
 /* a painting's picture, as its prop draws it from the seed: 0 a portrait,
  * 1 a landscape, 2 a sea piece, 3 a still life; its frame's size before

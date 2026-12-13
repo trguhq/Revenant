@@ -120,6 +120,20 @@ struct Rng {
     }
 };
 
+/* ---------------------------------------------------------------- seasons
+ * Every island is made in a season, chosen from the seed by a hash of its
+ * own (so the choice draws nothing from any generator's Rng): autumn two
+ * islands in five, and spring, summer and winter one in five each. The
+ * builders read g_season and g_snow while they make a world: the trees'
+ * leaves, the ground, the plants and the snow on the roofs. */
+enum Season { SEASON_SPRING, SEASON_SUMMER, SEASON_AUTUMN, SEASON_WINTER, SEASON_COUNT };
+int season_of_seed(u32 seed);
+/* in winter, how much snow lies: 0 for none (a hard frost) up to 1 */
+float season_snow(u32 seed, int season);
+const char *season_name(int season);   /* "autumn" */
+extern int g_season;      /* the season worlds are being made in (summer until a story says otherwise) */
+extern float g_snow;      /* how white the upward faces of the ground and the roofs are, 0..1 */
+
 /* ----------------------------------------------------------------- memory */
 void rv_memset(void *p, int c, u32 n);
 void rv_memcpy(void *d, const void *s, u32 n);

@@ -253,6 +253,25 @@ const char *Rec::pick(const char *key, Rng &r) const
     return n ? get(key, r.below(n)) : 0;
 }
 
+float rec_season_weight(const Rec *r, const char *key, int season, float def)
+{
+    const char *v = r ? r->get(key) : 0;
+    if (!v) return def;
+    const char *nm = season_name(season);
+    char w[24], k[16];
+    for (int i = 0; rv_word(v, i, w, sizeof w); ++i) {
+        if (!rv_streq(w, nm)) continue;
+        return rv_word(v, i + 1, k, sizeof k) && (rv_isdigit(k[0]) || k[0] == '.') ? rv_atof(k) : def;
+    }
+    return def;
+}
+
+bool rec_season_ok(const Rec *r, const char *key, int season)
+{
+    const char *v = r ? r->get(key) : 0;
+    return !v || rv_word_in(v, season_name(season));
+}
+
 float Rec::getf(const char *key, float def) const { const char *v = get(key); return v ? rv_atof(v) : def; }
 int Rec::geti(const char *key, int def) const { const char *v = get(key); return v ? rv_atoi(v) : def; }
 

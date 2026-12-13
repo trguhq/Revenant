@@ -33,6 +33,19 @@ workflow in `.github/workflows/pages.yml`).
   match its name (a ship, a bell, a dolphin, a black dog). Everything that
   stands on the ground or the floor casts a soft round shadow; ghosts cast
   none.
+- **Seasons:** each island is made in a season, from its seed: autumn two
+  times in five, spring, summer and winter once each (or as you choose on
+  the New Island page). The trees blossom, grow dark green, turn russet and
+  gold and drop their leaves, or stand bare; evergreens keep their green.
+  The grass is fresh, going to hay, tawny or dun; winter brings snow or a
+  hoar frost on the ground, the roofs and the stones, and ice on the pond.
+  Days are long in summer and short in winter (light from about 8 to 4), and
+  the weather is the season's: spring showers, summer thunder, autumn rain,
+  fog and gales, winter snow and blizzards, drawn falling. The flowers,
+  fruit, animals and birdsong change with it. So does the story: the month
+  and its feast, the themes most likely (the Wild Hunt at Yule, the seance
+  at Hallowtide, witches on May Eve, fairies at Midsummer), what people say,
+  and the catastrophe that ends the island.
 - **Stories:** 23 themes, among them the drowned bride, the resurrectionist,
   the witch of the hollow, the seance, the ghost ship and the unfading
   portrait. A theme casts the island's living, dead and undead in roles, then

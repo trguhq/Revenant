@@ -43,6 +43,7 @@ struct MB {
     float jitter;          /* random brightness per face, 0..0.2 */
     u32 jseed;
     int detail;            /* 0 coarse .. 3 fine */
+    float snow;            /* 0..1: how white upward faces are made (snow or frost lying on them) */
     short handles[32];
     int nh;
     bool dyn;

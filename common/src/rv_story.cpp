@@ -58,6 +58,7 @@ void newgame_defaults(NewGame *ng)
     ng->theme = -1;
     ng->region = -1;
     ng->hours = 0;
+    ng->season = -1;
 }
 
 const Person *role_person(int role)
@@ -169,6 +170,68 @@ const char *menace_words(const char *id)
 
 const char *const MONTHS[12] = {"January", "February", "March", "April", "May", "June", "July", "August",
                                 "September", "October", "November", "December"};
+/* the months of each season, spring to winter */
+const u8 SEASON_MONTHS[SEASON_COUNT][3] = {{2, 3, 4}, {5, 6, 7}, {8, 9, 10}, {11, 0, 1}};
+
+/* a theme's weight in the island's season: 2 unless its "season" line says
+ * otherwise (never less than 1, so no story is ruled out by the weather) */
+int theme_weight(const Rec *t)
+{
+    float w = rec_season_weight(t, "season", S.season, 2.0f);
+    return rv_clamp((int)(w + 0.5f), 1, 9);
+}
+
+/* one of a record's lines for key, with those for key.<season> among them:
+ * one draw from r, as Rec::pick makes */
+const char *pick_seasonal(const Rec *rec, const char *key, Rng &r)
+{
+    char sk[48];
+    rv_fmt(sk, sizeof sk, "%s.%s", key, season_name(S.season));
+    int n = rec->count(key), ns = rec->count(sk);
+    if (!ns) return rec->pick(key, r);
+    int k = r.below(n + ns);
+    return k < n ? rec->get(key, k) : rec->get(sk, k - n);
+}
+
+/* a list's entry chosen by a hash, or 0 */
+const char *list_hashed(const char *id, u32 h)
+{
+    const List *l = db_list(id);
+    return l && l->n ? l->e[h % (u32)l->n] : 0;
+}
+
+/* The catastrophe, again: the season's own are favoured. The theme's
+ * choice (made above, from the story's own draws) is weighed with the
+ * rest by a stream of its own, so nothing after it moves: each doom of the
+ * theme's counts 2, and each doom adds its weight for the season ("season:
+ * winter 4"); a doom that happens only in some seasons ("only: winter") is
+ * never chosen out of them. */
+void season_doom(const NewGame &ng)
+{
+    const Rec *const *ds;
+    int nd = db_recs("doom", &ds);
+    if (nd <= 0) return;
+    const char *tl = S.theme ? S.theme->get_def("doom", "") : "";
+    float *wt = g_frame.make<float>(nd);
+    float tot = 0;
+    for (int i = 0; i < nd; ++i) {
+        float w = (rv_word_in(tl, ds[i]->id) ? 2.0f : 0.0f) + rec_season_weight(ds[i], "season", S.season, 0.0f);
+        if (!rec_season_ok(ds[i], "only", S.season)) w = 0;
+        wt[i] = rv_max(0.0f, w);
+        tot += wt[i];
+    }
+    if (tot <= 0) return;
+    Rng dr;
+    dr.seed(ng.seed, "doom.season");
+    float x = dr.f() * tot;
+    for (int i = 0; i < nd; ++i) {
+        x -= wt[i];
+        if (x < 0 || i == nd - 1) {
+            if (wt[i] > 0) S.doom = ds[i];
+            break;
+        }
+    }
+}
 
 /* ------------------------------------------------------------- the cast */
 
@@ -2154,8 +2217,24 @@ u8 *done_buf;
 void plan_story(const NewGame &ng)
 {
     const Rec *const *rs;
+    /* the season first: from a hash of the seed, drawing nothing from R */
+    S.season = ng.season >= 0 && ng.season < SEASON_COUNT ? ng.season : season_of_seed(ng.seed);
+    S.snow = season_snow(ng.seed, S.season);
+    g_season = S.season;
+    g_snow = S.snow;
     int n = db_recs("theme", &rs);
-    S.theme = ng.theme >= 0 && ng.theme < n ? rs[ng.theme] : (n ? rs[R.below(n)] : 0);
+    if (ng.theme >= 0 && ng.theme < n) S.theme = rs[ng.theme];
+    else if (n) {
+        /* weighted by the season, with the one draw the plain choice made */
+        int tot = 0;
+        for (int i = 0; i < n; ++i) tot += theme_weight(rs[i]);
+        int x = R.below(tot);
+        S.theme = rs[n - 1];
+        for (int i = 0; i < n; ++i) {
+            x -= theme_weight(rs[i]);
+            if (x < 0) { S.theme = rs[i]; break; }
+        }
+    } else S.theme = 0;
     n = db_recs("region", &rs);
     S.region = ng.region >= 0 && ng.region < n ? rs[ng.region] : (n ? rs[R.below(n)] : 0);
     const Rec *rg = S.region;
@@ -2165,9 +2244,30 @@ void plan_story(const NewGame &ng)
     int y0 = rv_word(yr, 0, w, sizeof w) ? rv_atoi(w) : 1837;
     int y1 = rv_word(yr, 1, w, sizeof w) ? rv_atoi(w) : 1899;
     S.year = R.range(y0, rv_max(y0, y1));
-    int m = R.below(12);
+    /* a month of the season, with the draw the month always took */
+    int m = SEASON_MONTHS[S.season][R.below(12) % 3];
+    S.month_no = m;
     rv_strcpy(S.month, MONTHS[m], sizeof S.month);
-    rv_strcpy(S.season, m < 2 || m == 11 ? "winter" : m < 5 ? "spring" : m < 8 ? "summer" : "autumn", sizeof S.season);
+    {
+        /* the feast of the month and the look of the season, by hashes of their own */
+        char lid[32];
+        static const char *const ML[12] = {"january", "february", "march", "april", "may", "june", "july", "august",
+                                           "september", "october", "november", "december"};
+        rv_fmt(lid, sizeof lid, "feast.%s", ML[m]);
+        S.feast = list_hashed(lid, rv_hash2(ng.seed, 0xfea57u));
+        if (!S.feast) S.feast = "the feast";
+        /* the season's paragraphs and the month's together */
+        rv_fmt(lid, sizeof lid, "arrive.%s", season_name(S.season));
+        const List *ls = db_list(lid);
+        rv_fmt(lid, sizeof lid, "arrive.%s", ML[m]);
+        const List *lm = db_list(lid);
+        int ns = ls ? ls->n : 0, nm = lm ? lm->n : 0;
+        S.season_line = 0;
+        if (ns + nm > 0) {
+            int k = (int)(rv_hash2(ng.seed, 0xa441e5u) % (u32)(ns + nm));
+            S.season_line = k < ns ? ls->e[k] : lm->e[k - ns];
+        }
+    }
     S.start_hour = (float)(R.below(24 * 12)) / 12.0f;
     int hours = ng.hours > 0 ? rv_clamp(ng.hours, 1, 12) : R.range(2, 8);
     S.limit = (float)hours * 3600.0f;
@@ -2213,10 +2313,11 @@ void plan_story(const NewGame &ng)
         S.doom = db_rec("doom", w);
     }
     if (!S.doom) S.doom = pick_rec("doom", R);
+    season_doom(ng);
     /* the words of it */
     S.title = S.theme->get_def("title", "Revenant");
-    S.motive = S.theme->pick("motive", R);
-    S.intro = S.theme->pick("intro", R);
+    S.motive = pick_seasonal(S.theme, "motive", R);
+    S.intro = pick_seasonal(S.theme, "intro", R);
     for (int i = 0; i < 3; ++i) S.backstory[i] = S.theme->get("backstory", i);
     S.secret = S.theme->pick("secret", R);
     S.player.born = (short)(S.year - S.player.age);

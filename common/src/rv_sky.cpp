@@ -19,8 +19,18 @@ void Sky::update(float dt, u32 sd)
     if (flash > 0) flash -= dt * 3.0f;
     if (flash < 0) flash = 0;
 
-    float t = (hour - 6.0f) / 12.0f * RV_PI;
-    sun_dir = norm(v3(rv_cos(t), rv_sin(t) * 0.85f, 0.42f));
+    /* showers come and go, some minutes apiece (the clock keeps the
+     * player's time) */
+    if (showers) {
+        float w = rv_sin(hour * 41.0f + (float)(seed % 97u)) + 0.6f * rv_sin(hour * 17.0f + (float)(seed % 13u));
+        weather = w > 0.35f ? WX_RAIN : WX_OVERCAST;
+    }
+    /* the sun crosses the sky between sunrise and sunset, and the night
+     * side of its circle between sunset and sunrise */
+    float sr = sunrise(), ss = sunset(), t;
+    if (hour >= sr && hour <= ss) t = (hour - sr) / (ss - sr) * RV_PI;
+    else t = RV_PI + (hour < sr ? hour + 24.0f - ss : hour - ss) / (24.0f - (ss - sr)) * RV_PI;
+    sun_dir = norm(v3(rv_cos(t), rv_sin(t) * (sun_peak > 0 ? sun_peak : 0.85f), sun_south > 0 ? sun_south : 0.42f));
     float tm = t + RV_PI + (float)(moon_phase - 4) * 0.35f;
     moon_dir = norm(v3(rv_cos(tm), rv_sin(tm) * 0.75f, 0.30f));
     float daylight = rv_smooth((sun_dir.y + 0.10f) / 0.32f);
@@ -35,6 +45,13 @@ void Sky::update(float dt, u32 sd)
     static const float dusk_h[3] = {0.78f, 0.45f, 0.30f}, dusk_z[3] = {0.25f, 0.24f, 0.38f};
     mix3(zenith, night_z, day_z, daylight);
     mix3(horizon, night_h, day_h, daylight);
+    if (sun_peak > 0) {
+        /* a pale cold winter sky, a mellow autumn one */
+        static const float win_z[3] = {0.40f, 0.48f, 0.60f}, win_h[3] = {0.76f, 0.79f, 0.84f};
+        static const float aut_h[3] = {0.78f, 0.72f, 0.62f};
+        if (season == SEASON_WINTER) { mix3(zenith, zenith, win_z, daylight * 0.45f); mix3(horizon, horizon, win_h, daylight * 0.45f); }
+        else if (season == SEASON_AUTUMN) mix3(horizon, horizon, aut_h, daylight * 0.25f);
+    }
     mix3(zenith, zenith, dusk_z, twilight * 0.6f);
     mix3(horizon, horizon, dusk_h, twilight * 0.75f);
 
@@ -59,6 +76,8 @@ void Sky::update(float dt, u32 sd)
         float tint[3] = {0.35f, 0.08f, 0.05f};
         if (doom_sky == 3 || doom_sky == 5) set3(tint, 0.25f, 0.28f, 0.22f);      /* fog, plague: sickly */
         if (doom_sky == 2) set3(tint, 0.08f, 0.12f, 0.18f);                         /* flood */
+        if (doom_sky == 11 || doom_sky == 12) set3(tint, 0.55f, 0.60f, 0.68f);     /* blizzard, frost: white */
+        if (doom_sky == 13) set3(tint, 0.16f, 0.18f, 0.20f);                        /* gale: slate */
         mix3(zenith, zenith, tint, d * 0.6f);
         mix3(horizon, horizon, tint, d * 0.5f);
         far *= 1.0f - d * 0.4f;
@@ -176,6 +195,134 @@ void Sky::draw(MB &b, V3 cam)
             V3 u = norm(cross(moon_dir, v3(0, 1, 0.001f)));
             float off = (1.0f - ph) * 22.0f * ((float)moon_phase < 4 ? 1.0f : -1.0f);
             star_quad(b, cam + moon_dir * (R * 0.89f) + u * off, moon_dir, 18.5f, col(zenith[0], zenith[1], zenith[2], 1.0f));
+        }
+    }
+}
+
+void Sky::set_season(int s, float snow, int roll)
+{
+    /* sunrise and sunset: about 6 and 19.30 in spring, 4.30 and 21.30 in
+     * summer, 7 and 17.30 in autumn, 8 and 16 in winter; the noon sun
+     * high in summer and low in the south in winter */
+    static const float RISE[SEASON_COUNT] = { 6.0f, 4.5f, 7.0f, 8.0f };
+    static const float SET[SEASON_COUNT] = { 19.5f, 21.5f, 17.5f, 16.0f };
+    static const float PEAK[SEASON_COUNT] = { 0.8f, 0.95f, 0.7f, 0.5f };
+    static const float SOUTH[SEASON_COUNT] = { 0.42f, 0.32f, 0.5f, 0.7f };
+    season = rv_clamp(s, 0, SEASON_COUNT - 1);
+    rise = RISE[season];
+    set = SET[season];
+    sun_peak = PEAK[season];
+    sun_south = SOUTH[season];
+    snowing = season == SEASON_WINTER;
+    thunder = showers = false;
+    (void)snow;
+    int r = rv_clamp(roll, 0, 9);
+    switch (season) {
+    case SEASON_SPRING:   /* bright, with showers */
+        weather = r < 4 ? WX_CLEAR : r < 6 ? WX_OVERCAST : r < 7 ? WX_MIST : WX_RAIN;
+        showers = weather == WX_RAIN;
+        break;
+    case SEASON_SUMMER:   /* mostly fair; now and then thundery */
+        weather = r < 6 ? WX_CLEAR : r < 8 ? WX_OVERCAST : r < 9 ? WX_MIST : WX_RAIN;
+        showers = thunder = weather == WX_RAIN;
+        break;
+    case SEASON_AUTUMN:   /* rain, fog and gales */
+        weather = r < 2 ? WX_CLEAR : r < 4 ? WX_OVERCAST : r < 6 ? WX_MIST : r < 8 ? WX_RAIN : WX_STORM;
+        break;
+    default:              /* winter: hard bright frost, grey skies, snow, now and then a blizzard */
+        weather = r < 3 ? WX_CLEAR : r < 5 ? WX_OVERCAST : r < 6 ? WX_MIST : r < 9 ? WX_RAIN : WX_STORM;
+        break;
+    }
+}
+
+bool Sky::night_at(float h) const
+{
+    float dark = rv_min(sunset() + 2.0f, 23.5f);
+    return h >= dark || h < sunrise() - 0.5f;
+}
+
+bool Sky::dusk_at(float h) const
+{
+    float sr = sunrise(), ss = sunset();
+    return (h >= ss - 0.5f && h < rv_min(ss + 2.0f, 23.5f)) || (h >= sr - 0.5f && h < sr + 1.0f);
+}
+
+void Sky::doom_weather(int stage)
+{
+    if (stage < 2) return;
+    switch (doom_sky) {
+    case 1:     /* a storm: thunder with it in summer */
+    case 13:    /* a gale */
+        showers = false;
+        if (weather < WX_STORM) weather = stage == 2 ? WX_RAIN : WX_STORM;
+        if (doom_sky == 1 && season == SEASON_SUMMER) thunder = true;
+        break;
+    case 11:    /* a blizzard */
+        showers = false;
+        snowing = true;
+        if (weather < WX_STORM) weather = stage == 2 ? WX_RAIN : WX_STORM;
+        break;
+    case 12:    /* the great frost: a freezing fog */
+        showers = false;
+        if (weather != WX_MIST && weather < WX_RAIN) weather = WX_MIST;
+        break;
+    default: break;
+    }
+}
+
+void Sky::draw_fall(MB &b, V3 cam, float t, int detail)
+{
+    if (underground || !falling()) return;
+    bool storm = weather == WX_STORM;
+    int n = snowing ? (storm ? 420 : 260) : (storm ? 300 : 180);
+    if (detail <= 0) n /= 3;
+    else if (detail == 1) n = n * 2 / 3;
+    const float S = 26.0f, H = 14.0f;      /* the box about the camera they fall in */
+    float lite = rv_clampf(1.0f - darkness * 0.7f, 0.3f, 1.0f) + flash * 0.5f;
+    V3 wind = storm ? v3(2.6f, 0, 1.1f) : v3(0.5f, 0, 0.2f);
+    b.reserve(n * 4, n * 6);
+    for (int i = 0; i < n; ++i) {
+        u32 h = rv_hash2(seed + 77u, (u32)i);
+        float hx = rv_hashf(h), hz = rv_hashf(rv_hash32(h)), hy = rv_hashf(rv_hash32(h + 1u));
+        float sp = snowing ? 0.9f + 0.5f * hx : 9.0f + 3.0f * hz;
+        float y = hy * H - t * sp;
+        y -= rv_floor(y / H) * H;                       /* 0..H, falling and coming round */
+        float fall = H - y;                             /* how far it has come: the wind carries it */
+        float px = hx * S + wind.x * fall / sp, pz = hz * S + wind.z * fall / sp;
+        if (snowing) {
+            px += 0.35f * rv_sin(t * 1.3f + (float)i);
+            pz += 0.35f * rv_cos(t * 1.1f + (float)i * 1.7f);
+        }
+        px -= cam.x; pz -= cam.z;
+        px -= rv_floor(px / S) * S; pz -= rv_floor(pz / S) * S;
+        V3 p = v3(cam.x + px - S * 0.5f, cam.y + y - H * 0.45f, cam.z + pz - S * 0.5f);
+        V3 to = p - cam;
+        float d2 = to.x * to.x + to.y * to.y + to.z * to.z;
+        if (d2 < (snowing ? 7.0f : 4.0f)) continue;      /* none in the eye: they would be great blots */
+        V3 fwd = to * (1.0f / rv_sqrt(d2));
+        V3 side = norm(cross(fwd, v3(0, 1, 0.001f)));
+        if (snowing) {
+            /* a flake: a little diamond turned to the eye */
+            float r = 0.045f + 0.03f * hz;
+            V3 up = norm(cross(side, fwd));
+            Col k = col(0.92f * lite, 0.94f * lite, 0.98f * lite, 0.85f);
+            int v = b.vert(p + up * r, -fwd, k);
+            b.vert(p + side * r, -fwd, k);
+            b.vert(p - up * r, -fwd, k);
+            b.vert(p - side * r, -fwd, k);
+            b.tri(v, v + 1, v + 2);
+            b.tri(v, v + 2, v + 3);
+        } else {
+            /* a streak along its fall */
+            V3 dir = norm(v3(wind.x, -sp, wind.z));
+            float len = 0.45f, w = 0.012f;
+            Col k = col(0.70f * lite, 0.74f * lite, 0.80f * lite, 0.32f), k2 = col(0.70f * lite, 0.74f * lite, 0.80f * lite, 0.0f);
+            int v = b.vert(p - side * w, -fwd, k);
+            b.vert(p + side * w, -fwd, k);
+            b.vert(p + side * w - dir * len, -fwd, k2);
+            b.vert(p - side * w - dir * len, -fwd, k2);
+            b.tri(v, v + 1, v + 2);
+            b.tri(v, v + 2, v + 3);
         }
     }
 }

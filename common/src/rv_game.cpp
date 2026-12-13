@@ -931,7 +931,7 @@ int game_place_at(V3 p)
 const char *verb_label(int v)
 {
     static const char *const L[V_COUNT] = {"Walk", "Look", "Take", "Open", "Search", "Use", "Talk", "Attack", "Read",
-                                           "Pray", "Go", "Light", "Examine"};
+                                           "Pray", "Go", "Light", "Examine", "Uncover", "Say the name"};
     return v >= 0 && v < V_COUNT ? L[v] : "?";
 }
 
@@ -975,6 +975,7 @@ bool game_new_q(const NewGame &ng, const Quality &q)
               g_char.calling == CALL_SAILOR ? "Mr." : "Mr.", sizeof pl.title);
     if (pl.sex && g_char.calling == CALL_DOCTOR) rv_strcpy(pl.title, "Dr.", sizeof pl.title);
     if (!story_make(ng, pl, g_char.look, g_char.calling, q)) return false;
+    rv_log("story: theme %s", S.theme ? S.theme->id : "-");
     text_set_heard(game_heard);
     G.quality = q;
     G.who = g_char;
@@ -1254,6 +1255,60 @@ const char *game_npc_label(int n, char *buf, int cap)
     return buf;
 }
 
+/* ------------------------------------------------------ looking-glasses */
+
+namespace {
+
+int mirror_of(int h)
+{
+    if (h < 0) return -1;
+    for (int i = 0; i < W.nmirror; ++i)
+        if (W.mirror[i].hs == h) return i;
+    return -1;
+}
+
+/* how the house keeps its glasses: 0 bare, 1 draped in crape, 2 turned to
+ * the wall (until the player uncovers one) */
+int mirror_veil(int mi)
+{
+    if (mi < 0 || !S.theme) return 0;
+    const Mirror &m = W.mirror[mi];
+    if (m.hs >= 0 && (W.hs[m.hs].flags & HF_OPEN)) return 0;
+    const char *v = S.theme->get_def("mirrors", "");
+    return rv_streq(v, "draped") ? 1 : rv_streq(v, "turned") ? 2 : 0;
+}
+
+/* cracked from corner to corner: by the player's own folly, or every glass
+ * on the island when the doom's second warning says so */
+bool mirror_cracked(int mi)
+{
+    if (mi < 0) return false;
+    const Mirror &m = W.mirror[mi];
+    if (m.hs >= 0 && (W.hs[m.hs].flags & HF_BROKEN)) return true;
+    if (G.doom_stage < 2 || !S.doom) return false;
+    static u32 seed = 0;
+    static int known = -1;
+    if (known < 0 || seed != S.ng.seed) {
+        TextCtx c;
+        ctx_clear(&c, rv_hash2(S.ng.seed, 1u));
+        const char *t = rec_text(S.doom, "warn2", &c);
+        known = t && rv_strstr(t, "mirror") ? 1 : 0;
+        seed = S.ng.seed;
+    }
+    return known == 1;
+}
+
+/* dark enough, and a light in hand, for the old dare */
+bool glass_hour(int h)
+{
+    int mi = mirror_of(h);
+    if (mi < 0 || mirror_veil(mi) || (W.hs[h].flags & (HF_USED | HF_BROKEN))) return false;
+    bool dark = G.area != AREA_ISLAND || g_sky.darkness > 0.45f;
+    return dark && game_has_light();
+}
+
+}  // namespace
+
 int game_verbs(int h, int n, int *out, int cap)
 {
     int k = 0;
@@ -1265,7 +1320,7 @@ int game_verbs(int h, int n, int *out, int cap)
         /* one who passes for the living is not prayed for until they are
          * known, or seen to flicker */
         if (is_ghost(n) && k < cap &&
-            (ghost_form(n) != GF_SEEMING || (G.npc[n].flags & NF_INTRO) || ghost_presence(n) > 0.1f)) ADD(V_PRAY);
+            (ghost_form(n) != GF_SEEMING || (G.npc[n].flags & (NF_INTRO | NF_GLASS)) || ghost_presence(n) > 0.1f)) ADD(V_PRAY);
         return k;
     }
     if (h < 0) return 0;
@@ -1289,6 +1344,9 @@ int game_verbs(int h, int n, int *out, int cap)
     /* anything fixed in its place can be looked at closely, in a window
      * that shows it where it stands */
     if (e.kind != HS_ITEM && e.kind != HS_DOOR && e.kind != HS_STAIRS && e.kind != HS_WATER) ADD(V_EXAMINE);
+    int mi = mirror_of(h);
+    if (mi >= 0 && mirror_veil(mi)) ADD(V_UNCOVER);
+    if (mi >= 0 && glass_hour(h)) ADD(V_INVOKE);
 #undef ADD
     return k;
 }
@@ -1311,6 +1369,218 @@ void sitter_words(const Painting &pt, char *out, int cap)
     sitter_look(pt, &lk);
     if (lk.hat == HAT_NONE || lk.hat >= HAT_COUNT) rv_fmt(out, cap, "%s with %s hair", who, hair_word(lk.hair_col));
     else rv_strcpy(out, who, cap);
+}
+
+int ghost_in_glass(int n);   /* with the drawing: 0 not in it, 1 as in the room, 2 there whole */
+
+/* a person as the glass shows them: their name if the player has it */
+void glass_who(int n, char *out, int cap)
+{
+    const Npc &np = S.npc[n];
+    if (G.npc[n].flags & NF_INTRO) { person_name(&np.p, out, cap); return; }
+    const char *a = np.p.age < 14 ? "a child" : np.p.sex ? (np.p.age > 58 ? "an old woman" : "a woman") : (np.p.age > 58 ? "an old man" : "a man");
+    rv_strcpy(out, a, cap);
+}
+
+/* what the glass shows besides the player: who stands before it, and who
+ * does not show in it at all. A ghost the glass gives away is known for one
+ * after; finding out each is worth something */
+void glass_words(V3 c, V3 face, bool hand)
+{
+    int said = 0;
+    for (int n = 0; n < S.nnpc && said < 3; ++n) {
+        NpcRt &r = G.npc[n];
+        if (r.area != G.area || (r.flags & (NF_HIDDEN | NF_FREED))) continue;
+        V3 rel = r.pos - c;
+        if (len(rel) > 9.0f || dot(face, rel) < 0.2f) continue;
+        char who[96];
+        glass_who(n, who, sizeof who);
+        char Who[96];
+        rv_strcpy(Who, who, sizeof Who);
+        text_cap(Who);
+        if (!is_ghost(n)) {
+            if (dist(r.pos, G.pos) < 6.0f) {
+                game_messagef("Over your shoulder, in the glass, %s is watching you%s.", who, hand ? " look at yourself" : "");
+                ++said;
+            }
+            continue;
+        }
+        int gf = ghost_form(n), glass = ghost_in_glass(n);
+        bool in_room = r.alpha > 0.05f && gf != GF_LIGHT && gf != GF_UNSEEN;
+        bool tells = false;
+        if (glass == 0) {
+            if (!in_room) continue;
+            game_messagef("%s stands at your shoulder. In the glass the room behind you is empty.", Who);
+            tells = true;
+        } else if (glass == 2) {
+            game_messagef("In the glass, and only in the glass, %s stands behind you, quite still, looking at the back of your head.", who);
+            tells = true;
+        } else if (in_room) {
+            game_messagef("%s is in the glass as well, a shade fainter than the room around %s.", Who, S.npc[n].p.sex ? "her" : "him");
+        } else {
+            continue;
+        }
+        ++said;
+        if (tells && !(r.flags & NF_GLASS)) {
+            r.flags |= NF_GLASS;
+            G.score += 15;
+            rep(M_CURIOSITY, 1.0f);
+            rep(M_COURAGE, 0.5f);
+            sfx("heartbeat", 0.8f);
+            game_message("You know now what you are dealing with.", UI_GOLD);
+        }
+    }
+    if (!said) {
+        static const char *const OWN[4] = {
+            "Your own face looks back at you, paler than you remember it, and older.",
+            "Your own face, and behind it the room, all a little greener and further away than the room itself.",
+            "You look into your own eyes, and for a moment it seems that they are a fraction slower than you to look away.",
+            "Only yourself, salt-stained and tired, and the room behind you holding very still."};
+        u32 k = rv_hash2(S.ng.seed, (u32)(G.played / 30.0f)) & 3u;
+        game_message(OWN[k], UI_INK);
+    }
+}
+
+/* a glass at a glance */
+void mirror_brief(int h)
+{
+    int mi = mirror_of(h);
+    const Hotspot &e = W.hs[h];
+    bool cheval = e.prop == P_CHEVAL;
+    int veil = mirror_veil(mi);
+    if (veil == 1) game_message(cheval ? "A tall cheval glass, draped from top to foot in black crape, as is done in a house of mourning."
+                                       : "A looking-glass hung over with black crape, as is done in a house where someone has died.", UI_INK);
+    else if (veil == 2) game_message(cheval ? "A cheval glass swung round on its stand to face the wall."
+                                            : "A looking-glass turned with its face to the wall, its back of old brown deal showing.", UI_INK);
+    else if (mirror_cracked(mi)) game_message("A looking-glass cracked from corner to corner, so that the room in it is two rooms, not quite agreeing.", UI_INK);
+    else game_message(cheval ? "A tall cheval glass on its swing-stand, tilted a degree from true, so that the room in it leans a little."
+                             : "An old looking-glass, the silvering gone to freckles about the edges.", UI_INK);
+}
+
+/* a close look into it */
+void mirror_words(int h)
+{
+    int mi = mirror_of(h);
+    if (mi < 0) return;
+    if (mirror_veil(mi)) {
+        game_message(S.theme && rv_streq(S.theme->get_def("mirrors", ""), "draped")
+                     ? "In a house of mourning the glasses are covered, so that the dead may not see themselves in them and be caught there, or come back by them."
+                     : "Someone in this house could not bear to look, or could not bear to be looked at.", UI_DIM);
+        return;
+    }
+    const Mirror &m = W.mirror[mi];
+    glass_words(m.c, m.nrm, false);
+    if (glass_hour(h)) game_message("An old dare comes back to you from the nursery: one candle, a looking-glass in the dark, and a dead woman's name said into it three times.", UI_DIM);
+}
+
+void uncover_glass(int h)
+{
+    int mi = mirror_of(h);
+    if (mi < 0 || !mirror_veil(mi)) return;
+    bool draped = mirror_veil(mi) == 1;
+    W.hs[h].flags |= HF_OPEN;
+    rep(M_CURIOSITY, 1.0f);
+    rep(M_COURAGE, 0.5f);
+    sfx(draped ? "paper" : "creak_floor");
+    game_message(draped ? "You lift the crape away. It is heavier than it looks, and cold." : "You turn the glass round to face the room.", UI_INK);
+    /* the first glass uncovered: who was waiting in it */
+    bool first = true;
+    for (int i = 0; i < W.nmirror; ++i)
+        if (i != mi && W.mirror[i].hs >= 0 && (W.hs[W.mirror[i].hs].flags & HF_OPEN)) first = false;
+    int g = -1;
+    for (int n = 0; n < S.nnpc && g < 0; ++n)
+        if (is_ghost(n) && !(G.npc[n].flags & NF_FREED)) g = n;
+    if (first && g >= 0) {
+        char who[96];
+        glass_who(g, who, sizeof who);
+        game_messagef("For the space of a breath, before your own face comes into it, there is another face in the glass: %s, looking out as from a window, surprised to be seen.", who);
+        sfx("ghost_appear", 0.7f);
+        G.score += 10;
+    }
+    const Mirror &m = W.mirror[mi];
+    glass_words(m.c, m.nrm, false);
+}
+
+/* the old dare, said into the glass by candlelight */
+void invoke_glass(int h)
+{
+    Hotspot &e = W.hs[h];
+    int mi = mirror_of(h);
+    if (mi < 0 || !glass_hour(h)) { game_message("Not now: it wants the dark, and a light in your hand.", UI_DIM); return; }
+    /* whose name: a dead woman the player knows by name, else the rhyme's */
+    int who = -1;
+    for (int pass = 0; pass < 2 && who < 0; ++pass)
+        for (int n = 0; n < S.nnpc && who < 0; ++n) {
+            const NpcRt &r = G.npc[n];
+            if (!is_ghost(n) || S.npc[n].p.sex != 1 || (r.flags & NF_FREED)) continue;
+            if (pass == 0 && !(r.flags & NF_INTRO)) continue;
+            who = n;
+        }
+    char nm[64];
+    if (who >= 0 && (G.npc[who].flags & NF_INTRO)) rv_strcpy(nm, S.npc[who].p.first, sizeof nm);
+    else rv_strcpy(nm, "Mary", sizeof nm);
+    game_messagef("You hold the light low, look into your own eyes in the glass, and say it: \"%s.\" And again: \"%s.\" And a third time: \"%s.\"", nm, nm, nm);
+    e.flags |= HF_USED;
+    rep(M_CURIOSITY, 1.5f);
+    rep(M_COURAGE, 1.0f);
+    rep(M_PIETY, -1.0f);
+    sfx("whisper_name");
+    bool first = true;
+    for (int i = 0; i < W.nmirror; ++i)
+        if (i != mi && W.mirror[i].hs >= 0 && (W.hs[W.mirror[i].hs].flags & HF_USED)) first = false;
+    const Mirror &m = W.mirror[mi];
+    if (who >= 0 && !(G.npc[who].flags & (NF_HIDDEN | NF_DEAD))) {
+        NpcRt &r = G.npc[who];
+        /* she comes, and stands behind the one who called */
+        V3 f = flat(m.nrm);
+        f = len(f) > 0.1f ? norm(f) : v3(0, 0, 1);
+        V3 at = G.pos + f * 1.1f;
+        V3 sp;
+        if (stand_spot(at, 1.0f, G.area, at, &sp, m.bld)) {
+            r.pos = sp;
+            r.area = (u8)G.area;
+            V3 d = flat(G.pos - sp);
+            r.yaw = rv_atan2(d.x, d.z);
+        }
+        r.flags |= NF_GLASS;
+        sfx("ghost_appear");
+        char Nm[96];
+        glass_who(who, Nm, sizeof Nm);
+        text_cap(Nm);
+        int att = npc_attitude(who);
+        if (att == ATT_HOSTILE) {
+            game_messagef("The flame lies down flat. In the glass, close behind your own face, there is another face, and it is smiling. %s does not care to be called like a servant.", Nm);
+            r.flags |= NF_ANGRY;
+        } else if (att >= ATT_FRIENDLY) {
+            game_messagef("Behind you in the glass a face comes up out of the dark, the way a drowned face comes up through water, and it is %s, and %s is glad of you.", Nm, "she");
+            talk_to(who);
+        } else {
+            game_messagef("%s looks at you out of the glass for a long time, and then past you, at something over your shoulder, as if to show you which way to go.", Nm);
+            for (int s2 = 0; s2 < S.nstep; ++s2) {
+                Step &st = S.step[s2];
+                if ((st.flags & SF_DONE) || !(st.flags & SF_KNOWN) || !step_ready(s2)) continue;
+                char b[400];
+                step_hint(s2, rv_min((int)st.hints, 2), b, sizeof b);
+                game_message(b, UI_GOLD);
+                break;
+            }
+        }
+        if (first) G.score += 25;
+        return;
+    }
+    u32 roll = rv_hash3(S.ng.seed, (u32)h, 0x6d617279u) % 100u;
+    if (roll < 40) {
+        game_message("Nothing. Your own face, and the flame behind it. Then, from the far side of the glass and very close, something breathes on it, and the mist of that breath stays a long moment after the room has gone quiet again.", UI_INK);
+        sfx("breath");
+    } else if (roll < 72) {
+        game_message("The light gutters. In the dark the glass holds a faint grey shine of its own, and in it, for as long as you can bear to look, is a room very like this one, where someone sits with their back to you, waiting.", UI_INK);
+        sfx("candle_out");
+    } else {
+        game_message("A crack runs across the glass with a sound like ice going on a pond, from corner to corner, and divides your face in two.", UI_INK);
+        e.flags |= HF_BROKEN;
+        sfx("glass_break");
+    }
+    if (first) G.score += 10;
 }
 
 /* a painting at a glance */
@@ -1428,6 +1698,7 @@ void look_hs(int h)
         return;
     }
     if (e.lock != LK_NONE && e.kind != HS_WATER) { game_message(lock_words(e.lock), UI_DIM); return; }
+    if (mirror_of(h) >= 0) { mirror_brief(h); return; }
     if (e.prop == P_PAINTING && story_painting(h)) {
         painting_brief(h);
         /* the clue to what is behind it, whatever the picture */
@@ -1465,6 +1736,7 @@ void examine_hs(int h)
         if (e.flags & HF_OPEN) game_message(any ? "Something is still inside." : "You have been through it already.", UI_DIM);
     }
     if (e.prop == P_PAINTING) painting_words(h);
+    if (mirror_of(h) >= 0) mirror_words(h);
     msg_capture = false;
     if (!G.pop_ntext) game_messagef("%s.", e.name ? e.name : "Nothing remarkable");
     G.pop_hs = h;
@@ -1772,6 +2044,46 @@ void game_combine(int a, int b)
     rep(M_WIT, 1.0f);
 }
 
+bool game_is_glass(int t)
+{
+    if (t < 0 || t >= S.nthing) return false;
+    const char *id = item_def(S.thing[t].def).id;
+    return id && (rv_streq(id, "hand_mirror") || rv_streq(id, "obsidian_mirror"));
+}
+
+void game_look_glass(int t)
+{
+    if (!game_is_glass(t)) return;
+    G.pop_ntext = 0;
+    msg_capture = true;
+    const ItemDef &d = item_def(S.thing[t].def);
+    bool black = rv_streq(d.id, "obsidian_mirror");
+    game_message(black ? "You hold the black glass up before your face. What looks back is darker than you, and a little late."
+                       : "You hold the glass up before your face, and tilt it to see past your own shoulder.", UI_INK);
+    V3 f = v3(rv_sin(G.yaw), 0, rv_cos(G.yaw));
+    V3 c = G.pos + v3(0, 1.5f, 0) + f * 0.34f;
+    glass_words(c, f * -1.0f, true);
+    msg_capture = false;
+    rep(M_CURIOSITY, 0.3f);
+    G.pop_hs = HS_HAND_GLASS;
+    G.pop_glass = t;
+    G.popup = POP_SCENE;
+    G.pop_t = 0;
+}
+
+int game_glass_at_hand()
+{
+    for (int i = 0; i < G.ninv; ++i)
+        if (game_is_glass(G.inv[i])) return G.inv[i];
+    for (int mi = 0; mi < W.nmirror; ++mi) {
+        const Mirror &m = W.mirror[mi];
+        if (m.area != G.area || mirror_veil(mi) || dist2d(G.pos, m.c) > 2.8f || rv_fabs(m.c.y - G.pos.y) > 3.0f) continue;
+        if (dot(G.pos - m.c, m.nrm) < 0.1f) continue;   /* in front of it, not behind the wall */
+        return -2;
+    }
+    return -1;
+}
+
 void game_examine(int t)
 {
     if (t < 0) return;
@@ -1792,6 +2104,23 @@ void game_examine(int t)
             if (rv_streq(use, "clue_witch")) know_goal(G_BARGAIN);
             if (rv_streq(use, "clue_lover")) know_goal(G_LOVER);
             if (rv_streq(use, "lore")) know_goal(G_REST);
+        }
+        G.pop_mirrored = false;
+        if (S.note[ni].mirror) {
+            int gl = game_glass_at_hand();
+            G.pop_mirrored = gl == -1;
+            if (gl == -1) {
+                game_message("The hand runs backwards, right to left, every letter turned about, as if it was written to be read in a looking-glass.", UI_DIM);
+            } else {
+                game_message(gl >= 0 ? "You hold your glass up beside the page, and in it the backwards hand comes the right way round."
+                                     : "You hold the page up to the looking-glass, and in it the backwards hand comes the right way round.", UI_INK);
+                if (!(G.note_read[ni] & 2)) {
+                    G.note_read[ni] |= 2;
+                    G.score += 10;
+                    rep(M_INTELLECT, 1.5f);
+                    rep(M_WIT, 1.0f);
+                }
+            }
         }
         sfx("paper");
     }
@@ -2648,6 +2977,8 @@ void perform(int verb, int h, int n, int thing)
     switch (verb) {
     case V_LOOK: look_hs(h); break;
     case V_EXAMINE: examine_hs(h); break;
+    case V_UNCOVER: uncover_glass(h); break;
+    case V_INVOKE: invoke_glass(h); break;
     case V_READ: read_hs(h); break;
     case V_PRAY: pray_at(h, -1); break;
     case V_GO: go_stairs(h); break;
@@ -2748,6 +3079,23 @@ int game_dev_thing(int k)
 int game_dev_examine(int k)
 {
     if (!G.active) return -1;
+    if (k >= 3000) {
+        /* read the page written backwards, as things stand */
+        for (int t = 0; t < S.nthing; ++t) {
+            int ni = S.thing[t].note;
+            if (ni < 0 || !S.note[ni].mirror) continue;
+            if (!has_thing(t)) inv_add(t);
+            game_examine(t);
+            return t;
+        }
+        return -1;
+    }
+    if (k >= 2000) {
+        /* look into the first glass carried */
+        for (int i = 0; i < G.ninv; ++i)
+            if (game_is_glass(G.inv[i])) { game_look_glass(G.inv[i]); return G.inv[i]; }
+        return -1;
+    }
     int seen = 0;
     bool mirror = k >= 1000;
     if (mirror) k -= 1000;
@@ -3939,6 +4287,61 @@ int ghost_in_glass(int n)
 /* the world, its things, people and animals, from eye toward at, with the
  * camera already set: the player's view, a reflection, or a still picture
  * (which leaves out the player, who would stand in the way) */
+/* what lies over a glass: the crape or the wooden back of one turned to the
+ * wall, or the cracks across one broken */
+void draw_glass_marks(V3 eye)
+{
+    bool any = false;
+    for (int i = 0; i < W.nmirror; ++i) {
+        const Mirror &m = W.mirror[i];
+        if (m.area != G.area || dist(m.c, eye) > 40.0f) continue;
+        int veil = mirror_veil(i);
+        bool crack = !veil && mirror_cracked(i);
+        if (!veil && !crack) continue;
+        if (!any) { fx.dyn_begin(RV_TWOSIDED); any = true; }
+        if (veil) {
+            /* grown a little past the frame; crape hangs lower in the middle */
+            Col k = veil == 1 ? col(0.07f, 0.065f, 0.07f, 1) : col(0.30f, 0.21f, 0.13f, 1);
+            V3 o = m.nrm * (veil == 1 ? 0.03f : 0.02f);
+            float grow = veil == 1 ? 1.16f : 1.06f;
+            int c = fx.vert(m.c + o, m.nrm, k);
+            int first = -1, prev = -1;
+            float ymin = 1e9f;
+            for (int j = 0; j < m.n; ++j) ymin = rv_min(ymin, m.pt[j].y);
+            for (int j = 0; j < m.n; ++j) {
+                V3 p = m.c + (m.pt[j] - m.c) * grow + o;
+                if (veil == 1 && m.pt[j].y < ymin + 0.05f) p.y -= 0.14f;
+                int v = fx.vert(p, m.nrm, k);
+                if (first < 0) first = v;
+                if (prev >= 0) fx.tri(c, prev, v);
+                prev = v;
+            }
+            fx.tri(c, prev, first);
+        } else {
+            /* from a point off the middle to the rim, and across */
+            u32 hsh = rv_hash2(S.ng.seed, (u32)i * 977u);
+            V3 up = v3(0, 1, 0), right = norm(cross(m.nrm, up));
+            V3 o = m.nrm * 0.017f;
+            V3 c = m.c + right * (((float)(hsh & 255) / 255.0f - 0.5f) * m.rad * 0.5f) + up * (((float)((hsh >> 8) & 255) / 255.0f - 0.5f) * m.rad * 0.5f) + o;
+            Col k = col(0.85f, 0.88f, 0.9f, 1);
+            for (int j = 0; j < m.n; j += 2) {
+                V3 e = m.pt[j] + o;
+                V3 mid = (c + e) * 0.5f + right * (((float)((hsh >> (j % 24)) & 15) / 15.0f - 0.5f) * 0.05f);
+                V3 segs[3] = {c, mid, e};
+                for (int q = 0; q < 2; ++q) {
+                    V3 a = segs[q], b = segs[q + 1];
+                    V3 side = norm(cross(b - a, m.nrm)) * 0.004f;
+                    int i0 = fx.vert(a - side, m.nrm, k), i1 = fx.vert(a + side, m.nrm, k);
+                    int i2 = fx.vert(b + side, m.nrm, k), i3 = fx.vert(b - side, m.nrm, k);
+                    fx.tri(i0, i1, i2);
+                    fx.tri(i0, i2, i3);
+                }
+            }
+        }
+    }
+    if (any) fx.dyn_end();
+}
+
 void draw_scene(V3 eye, V3 at, int mode, bool sky_depth)
 {
     V3 keep_eye = G.cam_eye, keep_at = G.cam_at;
@@ -3972,6 +4375,7 @@ void draw_scene(V3 eye, V3 at, int mode, bool sky_depth)
             m->g.draw(&mm, 0);
         }
     }
+    draw_glass_marks(eye);
     /* people */
     for (int n = 0; n < S.nnpc; ++n) {
         NpcRt &r = G.npc[n];
@@ -4004,6 +4408,154 @@ void draw_scene(V3 eye, V3 at, int mode, bool sky_depth)
     draw_ghost_lights(look);
     G.cam_eye = keep_eye;
     G.cam_at = keep_at;
+}
+
+/* ---------------------------------------------------------------- mirrors
+ * One looking-glass a frame shows what is before it: the nearest worth it,
+ * on the player's storey, facing the camera. Its world is drawn first,
+ * turned about the glass and clipped by it, inside the glass's rectangle on
+ * the screen; then the depth is cleared, the glass is marked in depth alone,
+ * and the scene is drawn over it as usual, so that only what stands before
+ * the glass covers the reflection. */
+
+/* a point to the screen: false when behind the camera */
+bool to_screen(const M4 &vp, V3 p, int w, int h, float *sx, float *sy)
+{
+    float cx = vp.m[0] * p.x + vp.m[4] * p.y + vp.m[8] * p.z + vp.m[12];
+    float cy = vp.m[1] * p.x + vp.m[5] * p.y + vp.m[9] * p.z + vp.m[13];
+    float cw = vp.m[3] * p.x + vp.m[7] * p.y + vp.m[11] * p.z + vp.m[15];
+    if (cw < 0.02f) return false;
+    *sx = (cx / cw * 0.5f + 0.5f) * (float)w;
+    *sy = (cy / cw * 0.5f + 0.5f) * (float)h;
+    return true;
+}
+
+/* the glass's rectangle on the screen, in window pixels from the bottom
+ * left, for a view at vx, vy of vw by vh: false when it is not on it */
+bool mirror_rect(const Mirror &m, const M4 &vp, int vx, int vy, int vw, int vh, int *rect)
+{
+    float x0 = 1e9f, y0 = 1e9f, x1 = -1e9f, y1 = -1e9f;
+    bool all = false;
+    for (int k = 0; k < m.n && !all; ++k) {
+        float sx, sy;
+        if (!to_screen(vp, m.pt[k], vw, vh, &sx, &sy)) { all = true; break; }
+        x0 = rv_min(x0, sx); x1 = rv_max(x1, sx);
+        y0 = rv_min(y0, sy); y1 = rv_max(y1, sy);
+    }
+    if (all) { x0 = 0; y0 = 0; x1 = (float)vw; y1 = (float)vh; }
+    x0 = rv_max(0.0f, x0 - 2.0f); y0 = rv_max(0.0f, y0 - 2.0f);
+    x1 = rv_min((float)vw, x1 + 2.0f); y1 = rv_min((float)vh, y1 + 2.0f);
+    if (x1 - x0 < 3.0f || y1 - y0 < 3.0f) return false;
+    rect[0] = vx + (int)x0; rect[1] = vy + (int)y0;
+    rect[2] = (int)(x1 + 0.99f) - (int)x0; rect[3] = (int)(y1 + 0.99f) - (int)y0;
+    return true;
+}
+
+int pick_mirror(const M4 &vp, int w, int h, int *rect)
+{
+    if (!g_set.reflections || W.nmirror == 0) return -1;
+    int pb = W.inside(G.pos + v3(0, 0.5f, 0), G.area);
+    int best = -1;
+    float barea = 0;
+    for (int i = 0; i < W.nmirror; ++i) {
+        const Mirror &m = W.mirror[i];
+        if (m.area != G.area || (m.bld >= 0 && m.bld != pb) || mirror_veil(i)) continue;
+        if (dist(m.c, G.pos) > 14.0f || m.c.y < G.pos.y - 1.2f || m.c.y > G.pos.y + 3.2f) continue;
+        if (dot(m.nrm, G.cam_eye - m.c) < 0.05f) continue;
+        int r[4];
+        if (!mirror_rect(m, vp, 0, 0, w, h, r)) continue;
+        float a = (float)r[2] * (float)r[3];
+        if (a <= barea) continue;
+        barea = a;
+        best = i;
+        for (int k = 0; k < 4; ++k) rect[k] = r[k];
+    }
+    return best;
+}
+
+/* the glass, as a fan from its middle, pushed out toward the room by `out` */
+void mirror_glass_tris(const Mirror &m, float out, Col k)
+{
+    V3 o = m.nrm * out;
+    int c = fx.vert(m.c + o, m.nrm, k);
+    int first = -1, prev = -1;
+    for (int i = 0; i < m.n; ++i) {
+        int v = fx.vert(m.pt[i] + o, m.nrm, k);
+        if (first < 0) first = v;
+        if (prev >= 0) fx.tri(c, prev, v);
+        prev = v;
+    }
+    if (prev >= 0 && first >= 0) fx.tri(c, prev, first);
+}
+
+/* the world seen in the glass: a turned camera, a near plane on the glass */
+void draw_mirror_world(const Mirror &m, const M4 &view, const M4 &proj, const int *rect, V3 eye, V3 at)
+{
+    V3 n = m.nrm;
+    float d = dot(n, m.c);
+    M4 R = M4::identity();
+    R.m[0] = 1 - 2 * n.x * n.x; R.m[1] = -2 * n.x * n.y;    R.m[2] = -2 * n.x * n.z;
+    R.m[4] = -2 * n.y * n.x;    R.m[5] = 1 - 2 * n.y * n.y; R.m[6] = -2 * n.y * n.z;
+    R.m[8] = -2 * n.z * n.x;    R.m[9] = -2 * n.z * n.y;    R.m[10] = 1 - 2 * n.z * n.z;
+    R.m[12] = 2 * d * n.x;      R.m[13] = 2 * d * n.y;      R.m[14] = 2 * d * n.z;
+    M4 rv = view * R;
+    /* the glass's plane in the turned camera's space (it keeps lengths, so a
+     * plane goes as its normal and a point on it), then the near plane of
+     * the projection laid along it (Lengyel's oblique frustum) */
+    V3 nc = rv.dir(n), pc = rv.point(m.c);
+    float C[4] = {nc.x, nc.y, nc.z, -dot(nc, pc)};
+    M4 P = proj;
+    if (C[3] < 0.0f) {
+        float q[4];
+        q[0] = ((C[0] > 0 ? 1.0f : C[0] < 0 ? -1.0f : 0.0f) + P.m[8]) / P.m[0];
+        q[1] = ((C[1] > 0 ? 1.0f : C[1] < 0 ? -1.0f : 0.0f) + P.m[9]) / P.m[5];
+        q[2] = -1.0f;
+        q[3] = (1.0f + P.m[10]) / P.m[14];
+        float cq = C[0] * q[0] + C[1] * q[1] + C[2] * q[2] + C[3] * q[3];
+        if (rv_fabs(cq) > 1e-6f) {
+            float k = 2.0f / cq;
+            P.m[2] = C[0] * k; P.m[6] = C[1] * k; P.m[10] = C[2] * k + 1.0f; P.m[14] = C[3] * k;
+        }
+    }
+    plat_scissor(rect[0], rect[1], rect[2], rect[3]);
+    plat_camera(rv.m, P.m);
+    plat_winding(1);
+    /* what the glass can show is the room before it: no further */
+    float keep_view = W.q.view;
+    W.q.view = rv_min(W.q.view, 70.0f);
+    draw_scene(R.point(eye), R.point(at), SCN_MIRROR, false);
+    W.q.view = keep_view;
+    plat_winding(0);
+    plat_scissor(0, 0, 0, 0);
+}
+
+/* a view with a looking-glass in it: the glass's world, then the scene over
+ * it (the viewport is set and cleared already) */
+void draw_with_mirror(const Mirror &m, const int *rect, V3 eye, V3 at, const M4 &view, const M4 &proj, int mode, Col clear)
+{
+    draw_mirror_world(m, view, proj, rect, eye, at);
+    /* the room over it: depth afresh, the glass marked in depth alone */
+    plat_clear(0, 0, 0, 0, 1);
+    plat_camera(view.m, proj.m);
+    fx.dyn_begin(RV_UNLIT | RV_NOFOG | RV_NOCOLOR | RV_TWOSIDED);
+    mirror_glass_tris(m, 0.015f, col(0, 0, 0, 1));
+    fx.dyn_end();
+    /* what was cleared to, behind everything but the glass */
+    M4 id = M4::identity();
+    plat_camera(id.m, id.m);
+    fx.dyn_begin(RV_UNLIT | RV_NOFOG | RV_TWOSIDED);
+    V3 up = v3(0, 0, 1);
+    int a = fx.vert(v3(-1, -1, 0.9999f), up, clear), b = fx.vert(v3(1, -1, 0.9999f), up, clear);
+    int c = fx.vert(v3(1, 1, 0.9999f), up, clear), e = fx.vert(v3(-1, 1, 0.9999f), up, clear);
+    fx.tri(a, b, c);
+    fx.tri(a, c, e);
+    fx.dyn_end();
+    plat_camera(view.m, proj.m);
+    draw_scene(eye, at, mode, true);
+    /* a breath of silvering on the glass */
+    fx.dyn_begin(RV_UNLIT | RV_BLEND | RV_TWOSIDED);
+    mirror_glass_tris(m, 0.015f, col(0.78f, 0.84f, 0.88f, 0.10f));
+    fx.dyn_end();
 }
 
 /* a portrait's sitter, made for the window that shows it */
@@ -4048,10 +4600,118 @@ void painting_plate(int h, char *out, int cap)
     rv_fmt(out, cap, "%s, %s", pt->title, yr);
 }
 
+/* looking into a glass: from where the player stands before it, at the
+ * height of their eyes, with them in it */
+bool draw_into_mirror(int h, int x, int y, int w, int ht, int sh)
+{
+    int mi = -1;
+    for (int i = 0; i < W.nmirror && mi < 0; ++i)
+        if (W.mirror[i].hs == h) mi = i;
+    if (mi < 0 || !g_set.reflections || mirror_veil(mi)) return false;
+    const Mirror &m = W.mirror[mi];
+    V3 keep_pos = G.pos;
+    float keep_yaw = G.yaw;
+    /* stand square before it, an arm's length and a little off */
+    V3 f = flat(m.nrm);
+    if (len(f) < 0.1f) return false;
+    f = norm(f);
+    V3 stand = m.c + f * 1.25f;
+    V3 side = v3(f.z, 0, -f.x);
+    stand = stand + side * 0.18f;
+    stand.y = W.ground(v3(stand.x, m.c.y + 0.3f, stand.z), m.area);
+    G.pos = stand;
+    V3 d = flat(m.c - stand);
+    G.yaw = rv_atan2(d.x, d.z);
+    float eye_h = G.model_ok ? G.model.height * 0.93f : 1.55f;
+    V3 eye = stand + v3(0, eye_h, 0) - f * 0.05f;
+    V3 at = m.c;
+    plat_viewport(x, sh - (y + ht), w, ht);
+    Col clear = m.area != AREA_ISLAND ? col(0.01f, 0.01f, 0.012f, 1) : col(g_sky.L.fog[0], g_sky.L.fog[1], g_sky.L.fog[2], 1);
+    plat_clear(clear.r, clear.g, clear.b, 1, 1);
+    M4 view = M4::lookat(eye, at, v3(0, 1, 0));
+    M4 proj = M4::perspective(50.0f * RV_DEG, (float)w / (float)ht, 0.08f, 900.0f);
+    plat_camera(view.m, proj.m);
+    RvLights L = frame_L_ok ? frame_L : g_sky.L;
+    /* a candle's worth of light about the face */
+    int j = L.npoint < RV_MAX_POINT_LIGHTS ? L.npoint++ : RV_MAX_POINT_LIGHTS - 1;
+    V3 lp = stand + v3(0, eye_h + 0.2f, 0) + f * 0.4f - side * 0.5f;
+    L.ppos[j][0] = lp.x; L.ppos[j][1] = lp.y; L.ppos[j][2] = lp.z;
+    L.pcol[j][0] = 0.62f; L.pcol[j][1] = 0.52f; L.pcol[j][2] = 0.38f;
+    L.prange[j] = 5.0f;
+    plat_lights(&L);
+    int rect[4];
+    if (mirror_rect(m, proj * view, x, sh - (y + ht), w, ht, rect)) draw_with_mirror(m, rect, eye, at, view, proj, SCN_STILL, clear);
+    else draw_scene(eye, at, SCN_STILL, false);
+    G.pos = keep_pos;
+    G.yaw = keep_yaw;
+    return true;
+}
+
+/* a glass held up before the face: the player's own face in it, and what
+ * stands behind them */
+void game_draw_hand_glass(int x, int y, int w, int ht, int sh)
+{
+    if (!G.active || w < 4 || ht < 4) return;
+    int t = G.pop_glass;
+    bool black = t >= 0 && t < S.nthing && rv_streq(item_def(S.thing[t].def).id, "obsidian_mirror");
+    V3 f = v3(rv_sin(G.yaw), 0, rv_cos(G.yaw));
+    V3 right = v3(f.z, 0, -f.x);
+    float eye_h = G.model_ok ? G.model.height * 0.93f : 1.55f;
+    V3 eye = G.pos + v3(0, eye_h, 0) + f * 0.02f;
+    Mirror m;
+    m.c = eye + f * 0.34f + v3(0, -0.02f, 0) + right * 0.02f;
+    m.nrm = f * -1.0f;
+    m.n = MIRROR_PTS;
+    float rx = black ? 0.10f : 0.085f, ry = black ? 0.10f : 0.115f;
+    for (int i = 0; i < m.n; ++i) {
+        float a = (float)i / (float)m.n * RV_TAU;
+        m.pt[i] = m.c + right * (rv_cos(a) * rx) + v3(0, rv_sin(a) * ry, 0);
+    }
+    m.rad = ry;
+    m.hs = -1;
+    m.bld = (short)W.inside(G.pos + v3(0, 0.5f, 0), G.area);
+    m.area = (u8)G.area;
+    plat_viewport(x, sh - (y + ht), w, ht);
+    Col clear = G.area != AREA_ISLAND ? col(0.01f, 0.01f, 0.012f, 1) : col(g_sky.L.fog[0], g_sky.L.fog[1], g_sky.L.fog[2], 1);
+    plat_clear(clear.r, clear.g, clear.b, 1, 1);
+    M4 view = M4::lookat(eye, m.c, v3(0, 1, 0));
+    M4 proj = M4::perspective(42.0f * RV_DEG, (float)w / (float)ht, 0.05f, 900.0f);
+    plat_camera(view.m, proj.m);
+    RvLights L = frame_L_ok ? frame_L : g_sky.L;
+    int j = L.npoint < RV_MAX_POINT_LIGHTS ? L.npoint++ : RV_MAX_POINT_LIGHTS - 1;
+    V3 lp = eye + f * 0.3f + right * 0.3f + v3(0, 0.2f, 0);
+    L.ppos[j][0] = lp.x; L.ppos[j][1] = lp.y; L.ppos[j][2] = lp.z;
+    L.pcol[j][0] = 0.55f; L.pcol[j][1] = 0.47f; L.pcol[j][2] = 0.36f;
+    L.prange[j] = 4.0f;
+    plat_lights(&L);
+    int rect[4];
+    if (g_set.reflections && mirror_rect(m, proj * view, x, sh - (y + ht), w, ht, rect)) draw_with_mirror(m, rect, eye, m.c, view, proj, SCN_STILL, clear);
+    else draw_scene(eye, m.c, SCN_STILL, false);
+    /* the black glass gives back less, and darker */
+    if (black) {
+        fx.dyn_begin(RV_UNLIT | RV_BLEND | RV_TWOSIDED);
+        mirror_glass_tris(m, 0.016f, col(0.02f, 0.02f, 0.03f, 0.6f));
+        fx.dyn_end();
+    }
+    /* the rim of it, silver or carved wood, in the hand */
+    fx.dyn_begin(RV_TWOSIDED);
+    Col k = black ? col(0.22f, 0.14f, 0.08f, 1) : col(0.72f, 0.72f, 0.70f, 1);
+    for (int i = 0; i < m.n; ++i) {
+        V3 a = m.pt[i], b = m.pt[(i + 1) % m.n];
+        V3 a2 = m.c + (a - m.c) * 1.14f, b2 = m.c + (b - m.c) * 1.14f;
+        int i0 = fx.vert(a + m.nrm * 0.004f, m.nrm, k), i1 = fx.vert(b + m.nrm * 0.004f, m.nrm, k);
+        int i2 = fx.vert(b2 + m.nrm * 0.004f, m.nrm, k), i3 = fx.vert(a2 + m.nrm * 0.004f, m.nrm, k);
+        fx.tri(i0, i1, i2);
+        fx.tri(i0, i2, i3);
+    }
+    fx.dyn_end();
+}
+
 void game_draw_spot(int h, int x, int y, int w, int ht, int sw, int sh)
 {
     if (h < 0 || h >= W.nhs || w < 4 || ht < 4 || !G.active) return;
     const Hotspot &e = W.hs[h];
+    if (draw_into_mirror(h, x, y, w, ht, sh)) return;
     /* from in front of it: the way a thing on a wall faces, else the side the
      * player came to it from */
     V3 f = v3(rv_sin(e.yaw), 0, rv_cos(e.yaw));
@@ -4289,5 +4949,12 @@ void game_draw(int w, int h)
     plat_lights(&L);
     frame_L = L;
     frame_L_ok = true;
-    draw_scene(G.cam_eye, G.cam_at, SCN_MAIN, false);
+    int rect[4];
+    int mi = pick_mirror(proj * view, w, h, rect);
+    if (mi < 0) {
+        draw_scene(G.cam_eye, G.cam_at, SCN_MAIN, false);
+        return;
+    }
+    Col clear = G.area != AREA_ISLAND ? col(0.01f, 0.01f, 0.012f, 1) : col(fog[0], fog[1], fog[2], 1);
+    draw_with_mirror(W.mirror[mi], rect, G.cam_eye, G.cam_at, view, proj, SCN_MAIN, clear);
 }

@@ -145,6 +145,7 @@ quote: "Denn die Todten reiten schnell" (For the dead travel fast) -- Bram Stoke
 @theme doppelganger
 title: The Double
 mood: philosophical
+mirrors: draped
 lover: alive
 witch: none
 ghost: none
@@ -623,6 +624,7 @@ quote: "they took away the old planks as they decayed, putting in new and strong
 @theme portrait
 title: The Unfading Portrait
 mood: macabre
+mirrors: turned
 lover: alive
 witch: none
 ghost: ghost_lady
@@ -762,6 +764,7 @@ quote: "Son of man, can these bones live?" -- Ezekiel 37:3, King James Bible
 @theme morbid_devotion
 title: The Glass Coffin
 mood: tragic
+mirrors: turned
 lover: ghost
 witch: none
 ghost: ghost_bride

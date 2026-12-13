@@ -806,6 +806,7 @@ void draw_context()
         if (game_can_wield(H.c_thing)) { labels[n] = G.wield == H.c_thing ? "Put it away" : "Take in hand"; acts[n++] = 103; }
         if (game_can_wear(H.c_thing)) { labels[n] = G.charm == H.c_thing ? "Take it off" : "Wear"; acts[n++] = 104; }
         if (H.c_thing == game_lamp()) { labels[n] = G.lamp_shut ? "Open the shutter" : "Close the shutter"; acts[n++] = 105; }
+        if (game_is_glass(H.c_thing)) { labels[n] = "Look into it"; acts[n++] = 106; }
         labels[n] = "Put down"; acts[n++] = 102;
     }
     float w = rv_max(170 * s, g_draw.text_width(FONT_BOLD, 14 * s, head) + 30 * s);
@@ -826,6 +827,7 @@ void draw_context()
             else if (a == 103) game_wield(G.wield == t ? -1 : t);
             else if (a == 104) game_wear(G.charm == t ? -1 : t);
             else if (a == 105) game_lamp_toggle();
+            else if (a == 106) game_look_glass(t);
             else game_act(a, hs, np, -1);
             return;
         }
@@ -932,7 +934,7 @@ void draw_portrait(int n, float x, float y, float w, float h, bool still = false
     bool ghost = gf >= 0 && !((gf == GF_SEEMING || gf == GF_FITFUL) && G.npc[n].alpha > 0.9f);
     bool bodiless = gf == GF_LIGHT || ghost_hidden(n);
     if (still) {
-        ghost = gf >= 0 && (gf != GF_SEEMING || (G.npc[n].flags & NF_INTRO));
+        ghost = gf >= 0 && (gf != GF_SEEMING || (G.npc[n].flags & (NF_INTRO | NF_GLASS)));
         bodiless = gf == GF_LIGHT || gf == GF_UNSEEN;
     }
     bool dead = (G.npc[n].flags & NF_DEAD) != 0;
@@ -1179,10 +1181,44 @@ void gilt_frame(float x, float y, float w, float h, float fw)
 /* a fixed thing looked at closely: drawn where it stands (or, for a
  * painting, its picture close to), what is to be said of it, and what can be
  * done with it */
+/* a glass held up: the view in it, and what the player makes of it */
+void popup_hand_glass()
+{
+    float s = SC();
+    int t = G.pop_glass;
+    if (t < 0 || t >= S.nthing) { G.popup = POP_NONE; return; }
+    float w = rv_min(g_app.w - 40 * s, 760 * s);
+    float vw = rv_min(w * 0.48f, 360 * s), vh = vw;
+    float tw = w - vw - 72 * s;
+    float th = 0;
+    for (int i = 0; i < G.pop_ntext; ++i)
+        th += g_draw.wrap_height(i ? FONT_ITALIC : FONT_ROMAN, 14 * s, tw, G.pop_text[i], 1.45f) + 8 * s;
+    float ph = rv_min(g_app.h - 30 * s, rv_max(vh + 96 * s, 70 * s + th + 70 * s));
+    float x = (g_app.w - w) * 0.5f, y = (g_app.h - ph) * 0.45f;
+    ui_panel(x, y, w, ph);
+    char head[96];
+    rv_strcpy(head, thing_name(t), sizeof head);
+    text_cap(head);
+    ui_heading(x + 24 * s, y + 14 * s, 20 * s, head);
+    float vx = x + 24 * s, vy = y + 52 * s;
+    g_draw.rect(vx, vy, vw, vh, col(0.03f, 0.03f, 0.03f, 1));
+    g_draw.flush();
+    game_draw_hand_glass((int)vx, (int)vy, (int)vw, (int)vh, g_app.h);
+    plat_viewport(0, 0, g_app.w, g_app.h);
+    plat_camera(M4::identity().m, g_draw.proj.m);
+    g_draw.frame(vx, vy, vw, vh, 1, UI_EDGE);
+    float tx = vx + vw + 24 * s, ty = vy;
+    for (int i = 0; i < G.pop_ntext && ty < y + ph - 60 * s; ++i)
+        ty += g_draw.text_wrap(i ? FONT_ITALIC : FONT_ROMAN, tx, ty, 14 * s, tw, i ? G.pop_col[i] : UI_INK, G.pop_text[i], 1.45f) + 8 * s;
+    float bw = 104 * s;
+    if (ui_button(UI_ID(10) + (15 << 24), x + w - 24 * s - bw, y + ph - 44 * s, bw, 30 * s, "Close") || g_in.pressed[KEY_ESC]) G.popup = POP_NONE;
+}
+
 void popup_scene()
 {
     float s = SC();
     int h = G.pop_hs;
+    if (h == HS_HAND_GLASS) { popup_hand_glass(); return; }
     if (h < 0 || h >= W.nhs) { G.popup = POP_NONE; return; }
     if (H.scene_hs != h) { H.scene_hs = h; H.scene_back = false; }
     const Hotspot &e = W.hs[h];
@@ -1301,20 +1337,27 @@ void popup_note()
     float sz = (font == FONT_SCRIPT ? 17 : font == FONT_GOTHIC ? 15 : 15) * s;
     float w = rv_min(g_app.w - 40 * s, 640 * s), tw = w - 80 * s;
     float th = g_draw.wrap_height(font, sz, tw, body, 1.55f);
-    float ph = rv_min(g_app.h - 30 * s, th + 150 * s);
+    float top = (nt.mirror ? 82 : 66) * s;   /* where the writing starts, below the title */
+    float ph = rv_min(g_app.h - 30 * s, th + 84 * s + top);
     float x = (g_app.w - w) * 0.5f, y = (g_app.h - ph) * 0.45f;
     ui_panel(x, y, w, ph, true);
     g_draw.text_fit(FONT_ITALIC, x + w * 0.5f, y + 26 * s, 18 * s, tw, UI_PAPER_INK, title, ALIGN_CENTER);
+    bool backwards = nt.mirror && G.pop_mirrored;
+    if (nt.mirror)
+        g_draw.text_fit(FONT_ITALIC, x + w * 0.5f, y + 54 * s, 12 * s, tw, UI_DIM,
+                        backwards ? "written backwards, as if for a looking-glass" : "read in the glass", ALIGN_CENTER);
     static float scroll;
-    float area = ph - 130 * s;
-    float ty = ui_scroll_begin(UI_ID(3) + (4 << 24), x + 40 * s, y + 66 * s, tw + 10 * s, area, th, &scroll);
+    float area = ph - 64 * s - top;
+    float ty = ui_scroll_begin(UI_ID(3) + (4 << 24), x + 40 * s, y + top, tw + 10 * s, area, th, &scroll);
     (void)ty;
     /* a long note is shown from where it is scrolled to */
-    g_draw.text_wrap(font, x + 40 * s, y + 66 * s - scroll, sz, tw, UI_PAPER_INK, body, 1.55f);
+    if (backwards) g_draw.mirror(x + 40 * s + tw * 0.5f);
+    g_draw.text_wrap(font, x + 40 * s, y + top - scroll, sz, tw, UI_PAPER_INK, body, 1.55f);
+    if (backwards) g_draw.mirror(0);
     ui_scroll_end();
     /* cover what runs past the page */
     if (th > area) {
-        g_draw.rect(x, y + 4 * s, w, 60 * s, col(0, 0, 0, 0));
+        g_draw.rect(x, y + 4 * s, w, top - 6 * s, col(0, 0, 0, 0));
     }
     if (ui_button(UI_ID(1) + (4 << 24), x + w * 0.5f - 60 * s, y + ph - 50 * s, 120 * s, 30 * s, "Put it away") || g_in.pressed[KEY_ESC] || g_in.pressed[KEY_ENTER])
         G.popup = POP_NONE;
@@ -1551,6 +1594,7 @@ struct JPara {
     float size, before;
     Col c;
     const char *text;
+    bool mirror;           /* drawn backwards, as mirror-writing */
 };
 const int JPMAX = 96;
 JPara jpar[JPMAX];
@@ -1565,6 +1609,7 @@ void jp(int font, float size, Col c, const char *text, float before = 6)
     p.c = c;
     p.text = g_frame.dup(text);
     p.before = before;
+    p.mirror = false;
 }
 
 void jpf(int font, float size, Col c, float before, const char *fmt, ...)
@@ -1608,7 +1653,7 @@ const char *opening_title(char *buf, int cap)
 bool journal_ghost(int n)
 {
     int gf = ghost_form(n);
-    return gf >= 0 && (gf != GF_SEEMING || (G.npc[n].flags & NF_INTRO));
+    return gf >= 0 && (gf != GF_SEEMING || (G.npc[n].flags & (NF_INTRO | NF_GLASS)));
 }
 
 void journal_list(int tab)
@@ -1792,12 +1837,17 @@ void journal_lore_detail(int id)
     char title[200];
     text_expand(title, sizeof title, nt.rec->get_def("title", ""), &c);
     jp(FONT_ITALIC, 17, UI_GOLD, title, 0);
+    bool backwards = nt.mirror && !(G.note_read[ni] & 2);
+    if (nt.mirror)
+        jp(FONT_ITALIC, 13, UI_DIM, backwards ? "Written backwards, right to left. You have not yet read it in a glass."
+                                              : "Written backwards; read in the glass.", 6);
     int font = note_font(nt);
     int nl = nt.rec->count("text");
     for (int i = 0; i < nl; ++i) {
         char p[800];
         text_expand(p, sizeof p, nt.rec->get("text", i), &c);
         jp(font, font == FONT_SCRIPT ? 16 : 14, UI_INK, p, i ? 10 : 12);
+        if (backwards && njpar > 0) jpar[njpar - 1].mirror = true;
     }
 }
 
@@ -1953,7 +2003,11 @@ void draw_journal()
         const JPara &p = jpar[i];
         if (i) yy += p.before * s;
         float hh = g_draw.wrap_height(p.font, p.size * s, tw - 12 * s, p.text, 1.45f);
-        if (yy + hh >= ty && yy <= ty + th) g_draw.text_wrap(p.font, tx, yy, p.size * s, tw - 12 * s, p.c, p.text, 1.45f);
+        if (yy + hh >= ty && yy <= ty + th) {
+            if (p.mirror) g_draw.mirror(tx + (tw - 12 * s) * 0.5f);
+            g_draw.text_wrap(p.font, tx, yy, p.size * s, tw - 12 * s, p.c, p.text, 1.45f);
+            if (p.mirror) g_draw.mirror(0);
+        }
         yy += hh;
     }
     g_draw.unclip();

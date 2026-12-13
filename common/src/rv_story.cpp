@@ -1734,6 +1734,18 @@ void scatter_finds()
         used[h] = 1;
         put_in(t, h);
     }
+    /* a hand-glass on a dressing table, where the house keeps looking-glasses */
+    int hand = item_by_id("hand_mirror");
+    for (int i = 0; i < S.nthing && hand >= 0; ++i)
+        if (S.thing[i].def == hand) hand = -1;
+    if (W.nmirror > 0 && hand >= 0 && R.chance(0.75f)) {
+        int d = hand;
+        int h = -1;
+        for (int i = 0; i < W.nhs && h < 0; ++i)
+            if (W.hs[i].kind == HS_CONTAINER && W.hs[i].sub && rv_streq(W.hs[i].sub, "dresser") && !used[i]) h = i;
+        int t = d >= 0 && h >= 0 ? new_thing(d, false) : -1;
+        if (t >= 0) { used[h] = 1; put_in(t, h); }
+    }
     /* notes about the island's past, and its secret */
     static const char *const USES[] = {"lore", "lore", "lore", "warning", "clue_witch", "clue_lover", "lore", "warning"};
     int nn = 6 + S.ng.size * 2 + R.below(2);
@@ -2184,6 +2196,30 @@ void title_words(char *s)
 
 /* every painting's subject: whose face, which view, what lies on the table.
  * A portrait that keeps a code's year has its sitter already. */
+/* now and then one hand on the island writes backwards, as Leonardo did:
+ * the page is to be held up to a looking-glass */
+void make_mirror_writing()
+{
+    bool glass = W.nmirror > 0;
+    int hm = item_by_id("hand_mirror"), om = item_by_id("obsidian_mirror");
+    for (int t = 0; t < S.nthing && !glass; ++t) glass = S.thing[t].def == hm || S.thing[t].def == om;
+    if (!glass) return;
+    Rng M;
+    M.seed(S.ng.seed, "mirror writing");
+    if (!M.chance(0.65f)) return;
+    int open_note = S.open_thing >= 0 ? S.thing[S.open_thing].note : -1;
+    int cand[MAX_NOTES], k = 0;
+    for (int pass = 0; pass < 2 && !k; ++pass)
+        for (int i = 0; i < S.nnote; ++i) {
+            if (i == open_note || rv_streq(S.note[i].rec->get_def("font", "roman"), "gothic")) continue;
+            /* a clue the story leans on first, when there is one */
+            if (pass == 0 && S.note[i].step < 0) continue;
+            cand[k++] = i;
+        }
+    if (!k) return;
+    S.note[cand[M.below(k)]].mirror = true;
+}
+
 void make_paintings()
 {
     Rng P;
@@ -2452,6 +2488,7 @@ static bool story_make_(const NewGame &ng, const Person &player, const Look &loo
     }
     make_opening();
     make_paintings();
+    make_mirror_writing();
     /* everything there is to score */
     int pts = 0;
     for (int s = 0; s < S.nstep; ++s) pts += S.step[s].points;

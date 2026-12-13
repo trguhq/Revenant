@@ -57,7 +57,8 @@ enum {
     NF_MET = 1, NF_DEAD = 2, NF_FOLLOW = 4, NF_HIDDEN = 8,      /* hidden: not yet summoned or found */
     NF_GAVE = 16, NF_ANGRY = 32, NF_RIDDLE_OK = 64, NF_INTRO = 128, NF_FREED = 256, NF_STRUCK = 512,
     NF_WANT_KNOWN = 1024, NF_WAIT = 2048,     /* wait: kept on the shore by the opening */
-    NF_SPOKE = 4096                           /* an unseen ghost has spoken to the player first */
+    NF_SPOKE = 4096,                          /* an unseen ghost has spoken to the player first */
+    NF_GLASS = 8192                           /* a looking-glass has shown the player what they are */
 };
 
 struct Npc {
@@ -143,6 +144,7 @@ struct Note {
     u32 seed;
     char code[12];
     const char *spot, *spotm, *place, *item, *seq;
+    bool mirror;            /* written backwards, to be read in a looking-glass */
 };
 
 enum { MAX_NPCS = 20, MAX_PERSONS = 120, MAX_THINGS = 400, MAX_STEPS = 200, MAX_NOTES = 80, MAX_GOALS = 6,

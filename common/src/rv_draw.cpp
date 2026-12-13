@@ -130,6 +130,7 @@ void Draw2D::begin(int width, int height)
     ui = (float)h / 720.0f;
     if (ui < 0.5f) ui = 0.5f;
     proj = M4::ortho(0, (float)w, (float)h, 0, -1, 1);
+    cur = proj;
     M4 view = M4::identity();
     plat_viewport(0, 0, w, h);
     plat_camera(view.m, proj.m);
@@ -147,6 +148,7 @@ void Draw2D::clip(float x, float y, float cw, float ch)
     if (y1 <= y0) y1 = y0 + 1;
     plat_viewport(x0, h - y1, x1 - x0, y1 - y0);
     M4 p = M4::ortho((float)x0, (float)x1, (float)y1, (float)y0, -1, 1);
+    cur = p;
     plat_camera(M4::identity().m, p.m);
 }
 
@@ -154,7 +156,19 @@ void Draw2D::unclip()
 {
     flush();
     plat_viewport(0, 0, w, h);
+    cur = proj;
     plat_camera(M4::identity().m, proj.m);
+}
+
+void Draw2D::mirror(float axis)
+{
+    flush();
+    M4 v = M4::identity();
+    if (axis != 0) {
+        v.m[0] = -1;
+        v.m[12] = 2 * axis;
+    }
+    plat_camera(v.m, cur.m);
 }
 
 namespace {

@@ -43,6 +43,8 @@ int plat_mesh_create(const RvVert *, int, const u16 *, int) { return nmesh++; }
 void plat_mesh_free(int) {}
 void plat_frame_begin(void) {}
 void plat_viewport(int, int, int, int) {}
+void plat_scissor(int, int, int, int) {}
+void plat_winding(int) {}
 void plat_clear(float, float, float, int, int) {}
 void plat_camera(const float *, const float *) {}
 void plat_lights(const RvLights *) {}
@@ -1294,6 +1296,115 @@ static int hoard_peak()
  * shuttered and opened, a charm worn, a hat taken off; and all of it kept
  * through a save and a load. Returns false, with why, if any of it fails. */
 static int equip_islands, equip_weapon, equip_charm, equip_lamp;
+/* every looking-glass: examined, uncovered where it is draped or turned,
+ * and the old dare said into it in the dark with a light in hand */
+static int mir_glasses, mir_veiled, mir_uncovered, mir_dared, mir_dare_ok, mir_mute, mir_fails, mir_seen, mir_notes, mir_notes_read;
+
+static int msgs_since(int n0) { return g_game.nmsg - n0; }
+
+static void mirror_check(u32 seed)
+{
+    Game &G = g_game;
+    World &W = g_world_data;
+    if (game_lamp() >= 0 && !game_has_light()) game_lamp_toggle();
+    bool dared = false;
+    for (int i = 0; i < W.nmirror; ++i) {
+        int h = W.mirror[i].hs;
+        if (h < 0) continue;
+        ++mir_glasses;
+        int v[10];
+        int nv = game_verbs(h, -1, v, 10);
+        bool ex = false, un = false;
+        for (int k = 0; k < nv; ++k) { ex |= v[k] == V_EXAMINE; un |= v[k] == V_UNCOVER; }
+        if (!ex) { printf("  mirrors: seed %u glass %d cannot be examined\n", seed, i); ++mir_fails; continue; }
+        G.nmsg = 0;
+        act(V_LOOK, h, -1, -1);
+        if (msgs_since(0) < 1) { printf("  mirrors: seed %u glass %d says nothing when looked at\n", seed, i); ++mir_mute; }
+        if (un) {
+            ++mir_veiled;
+            act(V_UNCOVER, h, -1, -1);
+            if (!(W.hs[h].flags & HF_OPEN)) { printf("  mirrors: seed %u glass %d would not uncover\n", seed, i); ++mir_fails; continue; }
+            ++mir_uncovered;
+            nv = game_verbs(h, -1, v, 10);
+            for (int k = 0; k < nv; ++k)
+                if (v[k] == V_UNCOVER) { printf("  mirrors: seed %u glass %d still offers Uncover\n", seed, i); ++mir_fails; }
+        }
+        if (dared || game_lamp() < 0 || (W.hs[h].flags & HF_BROKEN)) continue;
+        /* the dare: in the dark, a light in hand */
+        stand_at(h, -1);
+        g_sky.darkness = 0.9f;
+        nv = game_verbs(h, -1, v, 10);
+        bool inv = false;
+        for (int k = 0; k < nv; ++k) inv |= v[k] == V_INVOKE;
+        if (!inv) { printf("  mirrors: seed %u glass %d offers no dare in the dark with a light\n", seed, i); ++mir_fails; continue; }
+        ++mir_dared;
+        dared = true;
+        int sc = G.score;
+        G.nmsg = 0;
+        g_sky.darkness = 0.9f;
+        game_act(V_INVOKE, h, -1, -1);
+        if (!(W.hs[h].flags & HF_USED) || G.score <= sc || msgs_since(0) < 2) {
+            printf("  mirrors: seed %u the dare at glass %d came to nothing (used %d, score %d->%d, %d lines)\n", seed, i,
+                   (W.hs[h].flags & HF_USED) != 0, sc, G.score, msgs_since(0));
+            ++mir_fails;
+        } else {
+            ++mir_dare_ok;
+            if (verbose)
+                for (int m = 0; m < G.nmsg; ++m) printf("    dare: %s\n", G.msg[m].text);
+        }
+        nv = game_verbs(h, -1, v, 10);
+        for (int k = 0; k < nv; ++k)
+            if (v[k] == V_INVOKE) { printf("  mirrors: seed %u the dare can be said twice at glass %d\n", seed, i); ++mir_fails; }
+        if (G.popup != POP_NONE) G.popup = POP_NONE;
+        G.dlg.open = false;
+    }
+    /* a page written backwards: unreadable away from any glass, read in one */
+    for (int ni = 0; ni < g_story.nnote; ++ni) {
+        if (!g_story.note[ni].mirror) continue;
+        int t = -1;
+        for (int k = 0; k < g_story.nthing && t < 0; ++k)
+            if (g_story.thing[k].note == ni) t = k;
+        if (t < 0) break;
+        ++mir_notes;
+        int clear = -1;
+        for (int i = 0; i < W.nmirror && clear < 0; ++i)
+            if (W.mirror[i].hs >= 0 && !(W.hs[W.mirror[i].hs].flags & HF_BROKEN)) clear = i;
+        G.area = AREA_ISLAND;
+        G.pos = g_story.spawn_pos;
+        G.note_read[ni] = 0;
+        game_examine(t);
+        bool held = game_glass_at_hand() >= 0;
+        if (G.pop_mirrored == held) { printf("  mirrors: seed %u backwards note: mirrored %d with a glass %s\n", seed, (int)G.pop_mirrored, held ? "carried" : "not to hand"); ++mir_fails; }
+        G.popup = POP_NONE;
+        if (clear < 0 || held) break;
+        const Mirror &m = W.mirror[clear];
+        G.area = m.area;
+        G.pos = m.c + m.nrm * 1.0f;
+        G.pos.y = m.c.y - 1.4f;
+        int sc = G.score;
+        game_examine(t);
+        if (G.pop_mirrored || !(G.note_read[ni] & 2) || G.score != sc + 10) {
+            printf("  mirrors: seed %u backwards note not read at glass %d (mirrored %d, read %d, score +%d)\n", seed, clear,
+                   (int)G.pop_mirrored, G.note_read[ni], G.score - sc);
+            ++mir_fails;
+        } else {
+            ++mir_notes_read;
+        }
+        G.popup = POP_NONE;
+        break;
+    }
+    /* the hand-glass, where one is carried */
+    for (int t = 0; t < g_story.nthing; ++t) {
+        if (!game_is_glass(t)) continue;
+        G.nmsg = 0;
+        game_look_glass(t);
+        if (G.pop_ntext < 1) { printf("  mirrors: seed %u the hand-glass shows nothing\n", seed); ++mir_fails; }
+        else ++mir_seen;
+        G.popup = POP_NONE;
+        break;
+    }
+}
+
 static bool equip_check(char *why, int cap)
 {
     Story &S = g_story;
@@ -1468,13 +1579,29 @@ int main(int argc, char **argv)
         int solved = story_solve_check(why, sizeof why, verbose);
         printf("seed %-6u %s  %s%s%s\n", seed, summary[0], solved ? "ok" : "UNSOLVABLE", solved ? "" : ": ", solved ? "" : why);
         if (verbose) {
+            if (g_story.theme) printf("  theme %s\n", g_story.theme->id);
             printf("  opens with %s at %02d:%02d\n", g_story.opening ? g_story.opening->id : "-", (int)g_story.start_hour, (int)(g_story.start_hour * 60) % 60);
             for (int i = 0; i < g_story.npaint; ++i) {
                 const Painting &pt = g_story.paint[i];
                 printf("  painting %d (hs %d, kind %d, place %d, npc %d, person %d, step %d): %s, %d\n", i, pt.hs, pt.kind, pt.place, pt.npc, pt.person, pt.step, pt.title, pt.year);
             }
-            /* where the player comes ashore: the nearest place */
             const World &W = g_world_data;
+            for (int i = 0; i < W.nmirror; ++i) {
+                const Mirror &m = W.mirror[i];
+                printf("  mirror %d (hs %d, bld %d, %d points, r %.2f) at %.1f %.1f %.1f facing %.2f %.2f %.2f\n", i, m.hs, m.bld, m.n, m.rad,
+                       m.c.x, m.c.y, m.c.z, m.nrm.x, m.nrm.y, m.nrm.z);
+            }
+            for (int i = 0; i < g_story.nnote; ++i)
+                if (g_story.note[i].mirror)
+                    printf("  backwards note %d (%s, step %d): %s\n", i, g_story.note[i].rec->get_def("use", "-"), g_story.note[i].step,
+                           g_story.note[i].rec->get_def("title", "-"));
+            for (int i = 0; i < g_story.nthing; ++i) {
+                const Thing &t = g_story.thing[i];
+                if (!game_is_glass(i)) continue;
+                const char *sub = t.where == 1 && t.at >= 0 && t.at < W.nhs && W.hs[t.at].sub ? W.hs[t.at].sub : "-";
+                printf("  glass thing %d (%s) where %d at %d (%s)\n", i, item_def(t.def).id, t.where, t.at, sub);
+            }
+            /* where the player comes ashore: the nearest place */
             int bp = -1;
             float bd = 1e9f;
             for (int p = 0; p < W.nplace; ++p)
@@ -1641,6 +1768,7 @@ int main(int argc, char **argv)
             life_check(seed);
             char ew[200];
             if (!equip_check(ew, sizeof ew)) { printf("  equip: %s\n", ew); ++failures; }
+            mirror_check(seed);
             game_free();
         }
         if (amb_out && solved && k == 0) {
@@ -1713,6 +1841,11 @@ int main(int argc, char **argv)
                equip_weapon, equip_islands, equip_charm, equip_lamp);
         printf("      the pointer on an unseen ghost's faint light found it on %d of %d (someone stood in front on %d)\n",
                life_ghost_pointed, life_ghost_tries, life_ghost_screened);
+        printf("      mirrors: %d glass(es), %d draped or turned and %d uncovered; the dare said on %d island(s), answered on %d; "
+               "%d hand-glass(es) looked into; %d glass(es) silent\n", mir_glasses, mir_veiled, mir_uncovered, mir_dared, mir_dare_ok,
+               mir_seen, mir_mute);
+        printf("      backwards writing on %d island(s), read in a glass on %d\n", mir_notes, mir_notes_read);
+        failures += mir_fails + mir_mute;
         failures += life_ghost_missed;
         if (life_ghost_spoke < life_ghost_tries) { printf("  ghosts: an unseen ghost kept silent\n"); ++failures; }
         failures += life_fails;

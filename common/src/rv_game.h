@@ -21,6 +21,7 @@ struct Settings {
     float render_scale;    /* share of the window's pixels drawn */
     int fog;               /* 0 thin, 1 normal, 2 thick */
     bool show_fps;
+    bool reflections;      /* mirrors show what is before them */
     /* input */
     float mouse_sens;
     bool invert_y;
@@ -63,7 +64,9 @@ void char_save();
 /* ------------------------------------------------------------ the game */
 
 enum Verb { V_WALK, V_LOOK, V_TAKE, V_OPEN, V_SEARCH, V_USE, V_TALK, V_ATTACK, V_READ, V_PRAY, V_GO, V_LIGHT,
-            V_EXAMINE, V_COUNT };
+            V_EXAMINE, V_UNCOVER, V_INVOKE, V_COUNT };
+/* the scene window's subject when it is a glass held in the hand */
+enum { HS_HAND_GLASS = -2 };
 const char *verb_label(int v);
 
 struct NpcRt {
@@ -166,6 +169,8 @@ struct Game {
     char pop_text[4][320];
     Col pop_col[4];
     int pop_ntext;
+    int pop_glass;          /* the glass held up, for the hand-glass window */
+    bool pop_mirrored;      /* the note open is written backwards, and no glass is at hand */
     float pop_t;           /* how long the window has been up */
     char code_buf[12];
     int code_len;
@@ -245,7 +250,14 @@ int game_dev_visit(int n);    /* testing: into the n-th building */
 int game_dev_bkind(int b);    /* testing: the kind of building b */
 int game_dev_stairs(int k);   /* testing: take the k-th stairs here */
 int game_dev_thing(int k);    /* testing: beside the k-th thing laid on furniture */
-int game_dev_examine(int k);  /* testing: before the k-th painting, or the (k-1000)th mirror, and examine it */
+int game_dev_examine(int k);
+/* a glass that can be held up and looked into */
+bool game_is_glass(int t);
+/* a glass to read backwards writing by: one carried (its thing), or a clear
+ * looking-glass close by (-2); -1 if none */
+int game_glass_at_hand();
+void game_look_glass(int t);
+void game_draw_hand_glass(int x, int y, int w, int h, int sh);  /* testing: before the k-th painting, or the (k-1000)th mirror, and examine it */
 int game_dev_give(int n);
 int game_dev_die();     /* testing: n things into the bag */
 void game_act(int verb, int hs, int npc, int thing);     /* walk there first if far */

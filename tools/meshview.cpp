@@ -70,6 +70,8 @@ int plat_mesh_create(const RvVert *v, int nv, const u16 *idx, int ni)
 void plat_mesh_free(int m) { if (m >= 0 && m < nmeshes) meshes[m].live = false; }
 void plat_frame_begin(void) {}
 void plat_viewport(int, int, int, int) {}
+void plat_scissor(int, int, int, int) {}
+void plat_winding(int) {}
 void plat_clear(float, float, float, int, int) {}
 void plat_camera(const float *, const float *) {}
 void plat_lights(const RvLights *) {}

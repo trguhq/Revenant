@@ -29,6 +29,7 @@ typedef struct {
 #define RV_TWOSIDED 8       /* no back-face culling */
 #define RV_NOFOG    16
 #define RV_ADDITIVE 32      /* blended by adding: glows, mist */
+#define RV_NOCOLOR  64      /* depth only: writes no colour (a mirror's glass, marking its place) */
 
 #define RV_MAX_POINT_LIGHTS 4
 
@@ -59,6 +60,12 @@ int plat_mesh_create(const RvVert *v, int nv, const u16 *idx, int ni);
 void plat_mesh_free(int mesh);
 void plat_frame_begin(void);
 void plat_viewport(int x, int y, int w, int h);   /* pixels from the bottom left */
+/* draw (and clear) only inside this rectangle, in pixels from the bottom
+ * left; w <= 0 for the whole viewport again */
+void plat_scissor(int x, int y, int w, int h);
+/* 1 while drawing the world seen in a mirror, where every face turns about:
+ * the faces that count as front are then the clockwise ones */
+void plat_winding(int cw);
 void plat_clear(float r, float g, float b, int color, int depth);
 void plat_camera(const float *view, const float *proj);
 void plat_lights(const RvLights *lights);

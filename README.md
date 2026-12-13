@@ -56,6 +56,12 @@ workflow in `.github/workflows/pages.yml`).
   runs out. What you are seen doing, good or bad, gets talked about. Their
   remarks are comic-book speech bubbles that don't stop you; a suspicious
   stranger may come over and demand an answer.
+- **Looking-glasses:** wall mirrors, cheval glasses and hand mirrors
+  really reflect the room, you and the people in it (one at a time, and it
+  can be turned off in Settings). Some ghosts cast no reflection and some
+  show only in the glass. A house in mourning drapes its glasses, and the old
+  dare can be said into one in the dark. Now and then a note is written
+  backwards, to be read in a glass.
 - **Ghosts:** each shows itself in its own way: a body shining with its own
   light, a body barely there, a drifting light with no body, a faint light
   you might walk past, one that passes for the living but for a flicker now

@@ -945,6 +945,30 @@ int add_surface(int kind, V3 wp, float wy, float scale, int area)
     return -1;
 }
 
+/* a looking-glass's glass, kept for drawing what it reflects */
+int add_mirror(int kind, u32 seed, float x, float y, float z, float yaw, float scale)
+{
+    float xy[2 * MIRROR_PTS], gz;
+    int n;
+    if (W->nmirror >= MAX_MIRRORS || !mirror_glass(kind, seed, xy, &n, MIRROR_PTS, &gz) || n < 3) return -1;
+    Mirror &m = W->mirror[W->nmirror];
+    M4 lm = BM * M4::translate(x, y, z) * M4::rot_y(yaw) * M4::scale(scale, scale, scale);
+    V3 c = v3(0, 0, 0);
+    for (int i = 0; i < n; ++i) {
+        m.pt[i] = lm.point(v3(xy[i * 2], xy[i * 2 + 1], gz));
+        c = c + m.pt[i];
+    }
+    m.n = n;
+    m.c = c * (1.0f / (float)n);
+    m.nrm = norm(lm.dir(v3(0, 0, 1)));
+    m.rad = 0;
+    for (int i = 0; i < n; ++i) m.rad = rv_max(m.rad, dist(m.pt[i], m.c));
+    m.hs = -1;
+    m.bld = (short)(B ? BI : -1);
+    m.area = (u8)(B ? (int)B->area : CUR_AREA);
+    return W->nmirror++;
+}
+
 int furn(MB &b, int kind, float x, float z, float yaw, float scale, int hk, const char *sub = 0, float y = 0)
 {
     if (kind < 0 || kind >= P_COUNT) return -1;
@@ -969,6 +993,7 @@ int furn(MB &b, int kind, float x, float z, float yaw, float scale, int hk, cons
         W->add_light(lp, lc, range, B ? (int)B->area : CUR_AREA, true);
     }
     int si = add_surface(kind, wp, wy, scale, B ? (int)B->area : CUR_AREA);
+    int mi = add_mirror(kind, seed, x, y, z, yaw, scale);
     if (hk == HS_NONE) return -1;
     float h = rv_max(0.6f, pi.height * scale);
     float r = rv_max(0.45f, pi.radius * scale);
@@ -982,6 +1007,7 @@ int furn(MB &b, int kind, float x, float z, float yaw, float scale, int hk, cons
         W->hs[hi].building = (short)(B ? BI : -1);
         W->hs[hi].seed = seed;
         if (si >= 0 && hk == HS_CONTAINER) W->surfs[si].hs = (short)hi;
+        if (mi >= 0) W->mirror[mi].hs = (short)hi;
     }
     return hi;
 }
@@ -1349,6 +1375,7 @@ void build_inn(V3 pos, float yaw)
     furn(mu, P_BED, -1.4f, zb + 1.1f, 0, 1.0f, HS_SPOT, "mattress", H);
     furn(mu, P_CHEST, -1.4f, zb + 2.5f, 0, 0.9f, HS_CONTAINER, "chest", H);
     furn(mu, P_WASHSTAND, -w * 0.5f + t + 0.4f, zf - 0.45f, RV_PI * 0.5f, 1, HS_NONE, 0, H);
+    furn(mu, P_MIRROR, -w * 0.5f + t + 0.02f, zf - 0.45f, RV_PI * 0.5f, 0.55f, HS_FEATURE, "mirror", H + 1.2f);
     furn(mu, P_WARDROBE, 1.05f, zf - 0.8f, -RV_PI * 0.5f, 1, HS_CONTAINER, "wardrobe", H);
     furn(mu, P_CHAIR, -w * 0.5f + t + 0.8f, zb + 0.7f, 0.8f, 1, HS_NONE, 0, H);
     furn(mu, P_RUG, -2.4f, 0.6f, 0, 1.0f, HS_NONE, 0, H);
@@ -1720,6 +1747,8 @@ void build_mansion(V3 pos, float yaw)
     furn(mu, P_WARDROBE, lx0 + 0.45f, zf - 1.2f, RV_PI * 0.5f, 1, HS_CONTAINER, "wardrobe", H);
     furn(mu, P_DRESSER, room_c + 1.2f, zf - 0.35f, RV_PI, 1, HS_CONTAINER, "dresser", H);
     furn(mu, P_WASHSTAND, lx0 + 0.4f, 0.0f, RV_PI * 0.5f, 1, HS_NONE, 0, H);
+    furn(mu, P_MIRROR, lx0 + 0.02f, 0.0f, RV_PI * 0.5f, 0.6f, HS_FEATURE, "mirror", H + 1.2f);
+    furn(mu, P_CHEVAL, -px - 0.7f, zf - 1.1f, -RV_PI * 0.5f - 0.45f, 1, HS_FEATURE, "cheval", H);
     furn(mu, P_RUG, room_c, 0.3f, 0, 1.1f, HS_NONE, 0, H);
     /* the east room: a nursery, or a study */
     if (R->chance(0.5f)) {

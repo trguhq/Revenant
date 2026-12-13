@@ -137,7 +137,7 @@ void main() { gl_FragColor = vCol; }`;
   }
 
   // draw flags, as in rv_plat.h
-  const UNLIT = 1, BLEND = 2, NODEPTH = 4, TWOSIDED = 8, NOFOG = 16, ADDITIVE = 32;
+  const UNLIT = 1, BLEND = 2, NODEPTH = 4, TWOSIDED = 8, NOFOG = 16, ADDITIVE = 32, NOCOLOR = 64;
   function setFlags(fl) {
     if (fl === curFlags) return;
     curFlags = fl;
@@ -154,7 +154,10 @@ void main() { gl_FragColor = vCol; }`;
     }
     if (fl & NODEPTH) gl.disable(gl.DEPTH_TEST); else gl.enable(gl.DEPTH_TEST);
     if (fl & TWOSIDED) gl.disable(gl.CULL_FACE); else gl.enable(gl.CULL_FACE);
+    if (fl & NOCOLOR) gl.colorMask(false, false, false, false); else gl.colorMask(true, true, true, true);
   }
+  // the scissor: the viewport's rectangle, or a smaller one while it is on
+  let vpRect = [0, 0, 1, 1], scissorOn = false;
 
   // --------------------------------------------------------------- storage
   const PREFIX = 'revenant.';
@@ -206,15 +209,26 @@ void main() { gl_FragColor = vCol; }`;
       meshes[id] = null;
       freeMeshes.push(id);
     },
-    plat_frame_begin() { curFlags = -1; },
-    plat_viewport(x, y, w, h) { gl.viewport(x, y, w, h); gl.scissor(x, y, w, h); },
+    plat_frame_begin() { curFlags = -1; gl.frontFace(gl.CCW); scissorOn = false; gl.disable(gl.SCISSOR_TEST); },
+    plat_viewport(x, y, w, h) {
+      gl.viewport(x, y, w, h);
+      vpRect = [x, y, w, h];
+      scissorOn = false;
+      gl.disable(gl.SCISSOR_TEST);
+      gl.scissor(x, y, w, h);
+    },
+    plat_scissor(x, y, w, h) {
+      if (w > 0 && h > 0) { scissorOn = true; gl.enable(gl.SCISSOR_TEST); gl.scissor(x, y, w, h); }
+      else { scissorOn = false; gl.disable(gl.SCISSOR_TEST); gl.scissor(vpRect[0], vpRect[1], vpRect[2], vpRect[3]); }
+    },
+    plat_winding(cw) { gl.frontFace(cw ? gl.CW : gl.CCW); },
     plat_clear(r, g, b, c, d) {
       let bits = 0;
-      if (c) { gl.clearColor(r, g, b, 1); bits |= gl.COLOR_BUFFER_BIT; }
+      if (c) { gl.clearColor(r, g, b, 1); gl.colorMask(true, true, true, true); curFlags = -1; bits |= gl.COLOR_BUFFER_BIT; }
       if (d) { gl.depthMask(true); curFlags = -1; bits |= gl.DEPTH_BUFFER_BIT; }
       gl.enable(gl.SCISSOR_TEST);
       gl.clear(bits);
-      gl.disable(gl.SCISSOR_TEST);
+      if (!scissorOn) gl.disable(gl.SCISSOR_TEST);
     },
     plat_camera(vp, pp) {
       views();

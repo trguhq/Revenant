@@ -33,6 +33,8 @@ int plat_mesh_create(const RvVert *, int, const u16 *, int) { return 0; }
 void plat_mesh_free(int) {}
 void plat_frame_begin(void) {}
 void plat_viewport(int, int, int, int) {}
+void plat_scissor(int, int, int, int) {}
+void plat_winding(int) {}
 void plat_clear(float, float, float, int, int) {}
 void plat_camera(const float *, const float *) {}
 void plat_lights(const RvLights *) {}

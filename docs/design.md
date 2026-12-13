@@ -45,8 +45,9 @@ random numbers doesn't disturb the others.
 `common/src/rv_plat.h` is the only contact with a platform. It covers:
 
 - mesh creation and drawing with flags (unlit, blended, no depth, two-sided,
-  no fog, additive);
-- lights, camera and viewport;
+  no fog, additive, depth only);
+- lights, camera, viewport, a scissor box and the front-face winding (the
+  last two for drawing the world reflected in a looking-glass);
 - key-value storage for saves and settings;
 - file export and import;
 - opening a URL;
@@ -241,6 +242,59 @@ A four-figure lock may take its code from the year on a portrait in the same
 building: the year the sitter was painted, in Roman numerals on hard. The
 hints for such a lock point to the sitter by name. A painting that hides
 something behind it hangs askew.
+
+## Looking-glasses
+
+There are wall mirrors (in the mansion hall and bedrooms, and over the inn's
+washstand), tall cheval glasses on swing-stands, and hand mirrors, one of
+which is laid in a dresser on most islands that have looking-glasses.
+
+**Reflections.** A looking-glass really reflects what is in front of it,
+the player and the people included. Each frame the game picks the one glass
+that matters most: in the player's own building and storey, within 14 m,
+seen from in front, and largest on the screen. It draws the world a second
+time, reflected in the glass's plane (with the near plane bent to the glass,
+so nothing behind it shows), clipped to the glass's outline on the screen,
+out to 70 m. Then it seals the glass in the depth buffer and draws the world
+as usual. Other glasses show a dim sheen. That is one extra pass of the
+scene, within the budget of the Sun target, and it can be turned off under
+Settings, Graphics, "Reflections in mirrors". Examining a glass shows the
+player standing before it, lit by a candle; looking into a hand mirror shows
+the player's own face over their shoulder.
+
+**Ghosts in the glass.** Each ghost behaves in its own way before a glass:
+- most show in it as they show in the room;
+- some cast no reflection at all, so the room behind the player is empty;
+- some show only in the glass, standing behind the player.
+
+Catching a ghost either way tells the player what they are dealing with
+(the people list in the journal says "ghost" from then on), for a few
+points.
+
+**Veils.** In a house of mourning, as in the doppelganger stories, the
+glasses are draped in black crape; where the story is about a portrait or
+morbid devotion they are turned to the wall. Uncover puts them right, and the
+first glass uncovered shows a ghost's face for a moment. On the doom's second
+warning, when it speaks of mirrors, every glass on the island cracks.
+
+**The dare.** In the dark, with a lit lamp, the right-click menu of a clear
+glass offers "Say the name". That is the old dare said three times into a
+glass by candlelight, best known as Bloody Mary. The name is that of a dead
+woman of the island whom the player knows, else the rhyme's "Mary". If the
+island has such a woman and she can come, she appears behind the player.
+- If she is hostile, she is furious at being called like a servant.
+- If she is friendly, she speaks.
+- Otherwise she looks past the player, which shows the next step.
+
+With no one to answer, the glass mists with breath, the candle gutters, or
+the glass cracks. Each glass answers once.
+
+**Backwards writing.** On about two islands in three with a glass, one
+note, preferably a clue the story leans on, is written backwards, right to
+left, every letter turned about. In the note window and the journal it is
+drawn mirrored, and can be puzzled out that way. Holding a hand mirror, or
+standing at a clear looking-glass, it reads the right way round and earns a
+few points the first time.
 
 ## The journal
 

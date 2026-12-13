@@ -302,7 +302,7 @@ void World::generate(u32 sd, float radius, float hmax, const char *const *types,
     q = qq;
     flora = flora_list;
     sea_y = 0;
-    nplace = nbld = ndoor = nhs = nfloor = nlight = nway = 0;
+    nplace = nbld = ndoor = nhs = nfloor = nlight = nway = nmirror = 0;
     ncol = 0;
     col = g_world.make<Collider>(MAX_COLLIDERS);
     props.init(&g_world, 4096);
@@ -866,8 +866,8 @@ void World::generate(u32 sd, float radius, float hmax, const char *const *types,
         }
         search_init(nav_n);
     }
-    rv_log("world: %d places, %d buildings, %d hotspots, %d colliders, %d props, %d lights",
-           nplace, nbld, nhs, ncol, props.n, nlight);
+    rv_log("world: %d places, %d buildings, %d hotspots, %d colliders, %d props, %d lights, %d mirrors",
+           nplace, nbld, nhs, ncol, props.n, nlight, nmirror);
 }
 
 /* ---- queries ---- */

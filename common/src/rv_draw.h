@@ -31,6 +31,10 @@ struct Draw2D {
      * so it works wherever a viewport does) */
     void clip(float x, float y, float cw, float ch);
     void unclip();
+    /* draw everything after this reflected about the vertical line x = axis,
+     * as writing seen in a looking-glass; mirror(0) ends it */
+    void mirror(float axis);
+    M4 cur;                /* the projection in force (the screen's, or a clip's) */
 
     void rect(float x, float y, float rw, float rh, Col c);
     void rect_grad(float x, float y, float rw, float rh, Col top, Col bottom);

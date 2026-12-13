@@ -11,7 +11,8 @@
 #include "rv_sky.h"
 
 enum { AREA_ISLAND = 0, MAX_AREAS = 10, MAX_PLACES = 48, MAX_BUILDINGS = 64, MAX_DOORS = 96,
-       MAX_HOTSPOTS = 1200, MAX_COLLIDERS = 12000, MAX_FLOORS = 320, MAX_LIGHTS = 160, MAX_WAYS = 192 };
+       MAX_HOTSPOTS = 1200, MAX_COLLIDERS = 12000, MAX_FLOORS = 320, MAX_LIGHTS = 160, MAX_WAYS = 192,
+       MAX_MIRRORS = 24, MIRROR_PTS = 12 };
 
 enum { COL_BOX, COL_CIRCLE };
 
@@ -205,6 +206,16 @@ struct Light {
     bool on, flicker;
 };
 
+/* a looking-glass: the outline of its glass, in the world */
+struct Mirror {
+    V3 pt[MIRROR_PTS];     /* round the glass, as seen from in front */
+    int n;
+    V3 c, nrm;             /* its middle, and the way it faces */
+    float rad;             /* from the middle to the furthest corner */
+    short hs, bld;         /* its hotspot (or -1), its building (or -1) */
+    u8 area;
+};
+
 /* how many triangles the world may draw */
 struct Quality {
     int detail;            /* 0..3 for the builder */
@@ -225,6 +236,8 @@ struct World {
     int ndoor;
     Hotspot hs[MAX_HOTSPOTS];
     int nhs;
+    Mirror mirror[MAX_MIRRORS];
+    int nmirror;
     Collider *col;
     int ncol;
     Floor floor[MAX_FLOORS];

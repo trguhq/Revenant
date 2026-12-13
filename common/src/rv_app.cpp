@@ -500,6 +500,7 @@ void settings_page()
         if (ui_choice(UI_ID(5), lx, ly, lw, "Fog", FOG, 3, &g_set.fog)) g_sky.fog_scale = g_set.fog == 0 ? 0.6f : g_set.fog == 2 ? 1.5f : 1.0f;
         ly += row;
         ui_check(UI_ID(6), lx, ly, "Show frames per second", &g_set.show_fps);
+        ui_check(UI_ID(7), lx + lw * 0.5f, ly, "Reflections in mirrors", &g_set.reflections);
         ly += row;
         g_draw.text_wrap(FONT_ITALIC, lx, ly, 13 * s, lw, UI_DIM,
                          "Detail, distance and plants take effect on the next island you make.");
@@ -807,6 +808,12 @@ extern "C" int rv_dev_ghost(int f) { g_dev_ghost_form = f; return 1; }
 /* testing: the seed the New Island page will use */
 extern "C" int rv_dev_seed(int seed)
 {
+    if (!g_app.seed_txt[0]) {
+        newgame_defaults(&g_app.ng);
+        g_app.ng.difficulty = g_set.difficulty;
+        g_app.ng.size = g_set.size;
+    }
+    g_app.ng.seed = (u32)seed;
     rv_fmt(g_app.seed_txt, sizeof g_app.seed_txt, "%u", (u32)seed);
     return 1;
 }

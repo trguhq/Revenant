@@ -114,6 +114,7 @@ void settings_defaults()
     g_set.flora = 0.7f;
     g_set.render_scale = 1.0f;
     g_set.fog = 1;
+    g_set.reflections = true;
     g_set.mouse_sens = 1.0f;
     g_set.click_move = true;
     g_set.edge_hold = true;
@@ -137,6 +138,7 @@ void settings_save()
     o.f32(g_set.mouse_sens); o.u8_(g_set.invert_y); o.u8_(g_set.click_move); o.u8_(g_set.edge_hold);
     o.u8_(g_set.autohide); o.u8_(g_set.tracker); o.u8_(g_set.subtitles_slow); o.u8_((u32)g_set.difficulty); o.u8_((u32)g_set.size);
     o.f32(g_set.master); o.f32(g_set.sfx); o.f32(g_set.music); o.u8_(g_set.music_on);
+    o.u8_(g_set.reflections);
     plat_store_write("settings", buf, (u32)o.n);
 }
 
@@ -156,6 +158,7 @@ void settings_load()
     s.size = (int)i.u8_();
     s.master = i.f32(); s.sfx = i.f32(); s.music = i.f32(); s.music_on = i.u8_() != 0;
     if (i.bad) return;
+    if (i.n < i.len) s.reflections = i.u8_() != 0;   /* added later: may be missing */
     s.detail = rv_clamp(s.detail, 0, 3);
     s.view = rv_clamp(s.view, 80.0f, 600.0f);
     s.flora = rv_clamp(s.flora, 0.2f, 1.5f);

@@ -294,7 +294,7 @@ struct World {
     /* a way across the upper storey of building b, through its doorways */
     int upper_path(int b, V3 from, V3 to, V3 *out, int cap) const;
     /* the nearest floor (a gallery, a deck, a storey) a ray meets, or -1 */
-    int ray_floor(V3 o, V3 d, int ar, float maxt, float *tout) const;
+    int ray_floor(V3 o, V3 d, int ar, float maxt, float *tout, int skip_bld = -1) const;
     void nav_update_door(int d);
     int through_doorways(V3 from, V3 *pts, int m, int cap) const;
     int grid_path(V3 from, V3 to, int ar, V3 *out, int cap) const;

@@ -27,6 +27,7 @@ CORE = \
 	common/src/rv_text.cpp \
 	common/src/rv_story.cpp \
 	common/src/rv_game.cpp \
+	common/src/rv_karma.cpp \
 	common/src/rv_save.cpp \
 	common/src/rv_hud.cpp \
 	common/src/rv_app.cpp

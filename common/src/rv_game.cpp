@@ -9,6 +9,7 @@
 #include "rv_model.h"
 #include "rv_audio.h"
 #include "rv_life.h"
+#include "rv_karma.h"
 #include <stdarg.h>
 
 Game g_game;
@@ -160,6 +161,11 @@ void taking_seen(int h, int t)
     int pl = e.place;
     if (pl < 0 || pl >= W.nplace) return;
     const char *ty = W.place[pl].type;
+    if (e.kind == HS_ALTAR && e.sub && rv_streq(e.sub, "fairy")) {
+        game_message("A small cold wind goes once round the ring.", UI_DIM);
+        fame(FA_FAIRIES, -6.0f);
+        return;
+    }
     if (e.kind == HS_GRAVE || rv_word_in("crypt mausoleum", ty)) { life_deed(D_GRAVE, e.pos, -1); return; }
     if (e.kind == HS_ALTAR || (rv_word_in("church chapel abbey ruined_church", ty) && e.building >= 0)) {
         life_deed(D_DESECRATE, e.pos, -1);
@@ -312,7 +318,14 @@ void step_done(int s)
         consume(t);
     }
     rep(M_INTELLECT, st.tmpl == T_CONTAINER_CODE || st.tmpl == T_SEQUENCE || st.tmpl == T_RIDDLE ? 2.0f : 0.5f);
-    rep(M_WIT, st.tmpl == T_COMBINE ? 1.0f : 0.2f);
+    /* a thing done for someone who asked it: loyalty to them, and their kind
+     * think the better of the player */
+    if (st.npc >= 0 && st.npc < S.nnpc && st.tmpl != T_SUMMON) {
+        rep(M_LOYALTY, 1.0f);
+        fame(npc_fac(st.npc), 2.0f);
+    }
+    if (st.tmpl == T_REACH) rep(M_AGILITY, 1.0f);
+    if (st.tmpl == T_FORCE) rep(M_STRENGTH, 0.5f);
     for (int g = 0; g < S.ngoal; ++g) {
         Goal &gl = S.goal[g];
         if (gl.final_step == s && !gl.done) {
@@ -473,6 +486,59 @@ void mark_seen_steps(int h, int npc)
     }
 }
 
+/* a tool the story laid down for a lock now opened without it: no longer
+ * the story's, and the finding of it no longer asked */
+void moot_tool(int h)
+{
+    for (int s = 0; s < S.nstep; ++s) {
+        Step &st = S.step[s];
+        if (st.hs != h || (st.flags & SF_DONE)) continue;
+        int t = st.need;
+        st.need = -1;
+        if (t < 0 || has_thing(t)) continue;
+        bool wanted = false;
+        for (int o = 0; o < S.nstep && !wanted; ++o)
+            if (o != s && !(S.step[o].flags & SF_DONE) && (S.step[o].need == t || S.step[o].need2 == t)) wanted = true;
+        if (wanted) continue;
+        S.thing[t].quest = false;
+        for (int o = 0; o < S.nstep; ++o)
+            if (S.step[o].thing == t && !(S.step[o].flags & SF_DONE)) S.step[o].flags |= SF_DONE;
+    }
+}
+
+/* a lock that wants a bar or a hook, tried bare-handed: a strong arm may
+ * force it, an agile body climb to it. Only from a moderate trait up, and
+ * once for each word the trait reaches. True when it was tried. */
+bool bare_handed(int h)
+{
+    Hotspot &e = W.hs[h];
+    int m = e.lock == LK_FORCE ? M_STRENGTH : e.lock == LK_REACH ? M_AGILITY : -1;
+    if (m < 0 || trait_lv(m) < 2) return false;
+    int k = 0;
+    while (k < G.nltried && G.ltried_hs[k] != h) ++k;
+    if (k < G.nltried && G.ltried_lv[k] >= trait_lv(m) + 1) return false;
+    int diff = m == M_STRENGTH ? (e.kind == HS_DOOR ? 18 : 15) : 15;
+    bool ok = trait_check(m, diff, rv_hash2((u32)h * 7u + 3u, 0x0b4eu), true);
+    if (!ok) {
+        if (k == G.nltried && G.nltried < 32) { G.ltried_hs[k] = (short)h; ++G.nltried; }
+        if (k < G.nltried) G.ltried_lv[k] = (u8)(trait_lv(m) + 1);
+        game_message(m == M_STRENGTH ? "You strain at it until your arms shake, but it holds." : "You climb, and reach, and slither back down.", UI_DIM);
+        rep(m, 0.3f);
+        return true;
+    }
+    rep(m, 1.0f);
+    if (m == M_STRENGTH) { sfx("lever"); life_deed(D_BREAK, e.pos, -1); }
+    else sfx("rope");
+    moot_tool(h);
+    unlock(h, m == M_STRENGTH ? "You set your shoulder to it, and heave, and with a shriek of iron it gives."
+                              : "You find a hold, and another, and at full stretch you have it.");
+    for (int s = 0; s < S.nstep; ++s) {
+        const Step &st = S.step[s];
+        if (st.hs == h && st.thing < 0 && st.tmpl != T_SUMMON && st.tmpl != T_ASSEMBLE && st.tmpl != T_SIGNAL) step_done(s);
+    }
+    return true;
+}
+
 void try_open(int h)
 {
     Hotspot &e = W.hs[h];
@@ -512,6 +578,7 @@ void try_open(int h)
         unlock(h, 0);
         return;
     }
+    if (bare_handed(h)) return;
     game_message(lock_words(e.lock), UI_DIM);
     sfx(e.lock == LK_KEY ? "door_locked" : "hit");
 }
@@ -553,7 +620,7 @@ void press_stone(int h)
 void dlg_add(int kind, int topic, int tone, int arg, const char *text)
 {
     Dialog &D = G.dlg;
-    if (D.nch >= 10) return;
+    if (D.nch >= 10 || (D.nch >= 9 && kind != CH_BYE)) return;   /* the last place is kept for goodbye */
     Choice &c = D.ch[D.nch++];
     c.kind = (u8)kind;
     c.topic = (u8)topic;
@@ -665,15 +732,24 @@ void game_messagef(const char *fmt, ...)
 void rep(int m, float amount)
 {
     if (m < 0 || m >= M_COUNT) return;
-    G.metric[m] = clampf(G.metric[m] + amount, -30.0f, 30.0f);
+    G.metric[m] = clampf(G.metric[m] + amount, (float)TRAIT_MIN, (float)TRAIT_MAX);
 }
 
 float npc_regard(int n)
 {
     const Npc &np = S.npc[n];
-    float a = np.base + G.npc[n].regard;
-    for (int m = 0; m < M_COUNT; ++m) a += np.like[m] * G.metric[m] * 1.5f;
+    const NpcRt &r = G.npc[n];
+    float a = np.base + r.regard;
+    for (int m = 0; m < M_COUNT; ++m) a += np.like[m] * G.metric[m];
     if (np.role == R_LOVER) a += 15;
+    /* what the player's kind of deeds has earned among their kind */
+    int f = npc_fac(n);
+    if (f >= 0) a += G.stand[f] * 0.8f;
+    /* a trickster, once known for one, is watched by those who value plain
+     * dealing */
+    if (r.flags & NF_WARY) a -= 10;
+    if ((r.flags & (NF_WARY | NF_MET)) && G.metric[M_WIT] >= 16 && np.like[M_HONESTY] > 0)
+        a -= rv_min(15.0f, (G.metric[M_WIT] - 15) * 0.6f * np.like[M_HONESTY]);
     return a;
 }
 
@@ -1029,19 +1105,9 @@ bool game_new_q(const NewGame &ng, const Quality &q)
     G.seq_place = -1;
     G.last_place = -1;
     chance_seed = rv_hash32(ng.seed ^ 0x5bd1e995u);
-    /* what the player's calling makes of them */
-    static const signed char CB[CALL_COUNT][M_COUNT] = {
-        /* cur kin int ste str wit cha pie cou hon */
-        {0, 1, 1, 0, 1, 1, 2, 0, 1, 1},    /* gentleman */
-        {2, 0, 3, 0, -1, 1, 0, 0, 0, 1},   /* scholar */
-        {1, 2, 2, 0, 0, 0, 0, 0, 1, 1},    /* doctor */
-        {0, 2, 1, 0, 0, 0, 0, 3, 0, 2},    /* cleric */
-        {2, 1, 0, 0, 0, 2, 2, 0, 0, 0},    /* artist */
-        {0, 0, 0, 1, 3, 1, 0, 0, 2, 0},    /* sailor */
-        {3, 0, 1, 1, 0, 0, 1, 1, 0, -1},   /* spiritualist */
-        {0, 2, 0, 1, 0, 0, 1, 2, 1, 1},    /* widow(er) */
-    };
-    for (int m = 0; m < M_COUNT; ++m) G.metric[m] = CB[rv_clamp((int)g_char.calling, 0, (int)CALL_COUNT - 1)][m];
+    /* what the player's calling makes of them, and the points they spent */
+    trait_start(g_char, G.metric);
+    for (int f = 0; f < FA_COUNT; ++f) G.stand[f] = 0;
     /* the people */
     for (int i = 0; i < S.nnpc; ++i) {
         NpcRt &r = G.npc[i];
@@ -1082,6 +1148,7 @@ bool game_new_q(const NewGame &ng, const Quality &q)
     G.wield = G.charm = -1;
     G.charm_spent = G.lamp_shut = G.hat_off = G.specs_off = false;
     game_dress();
+    karma_start();
     /* the sky */
     rv_memset(&g_sky, 0, sizeof g_sky);
     g_sky.hour = S.start_hour;
@@ -1223,9 +1290,11 @@ Pick game_pick(float mx, float my, int w, int h)
     if (G.area == AREA_ISLAND && W.inside(G.pos + v3(0, 0.5f, 0), G.area) < 0) {
         V3 hit;
         if (W.T.ray(o, d, 600.0f, &hit)) { tg = len(hit - o); p.ground = hit; p.has_ground = true; }
-        /* a gallery, a deck or a pier before the ground */
+        /* a gallery, a deck or a pier before the ground (not the upper
+         * floor of a building the camera has backed into, which is not shown) */
         float tf;
-        if (W.ray_floor(o, d, G.area, p.has_ground ? tg : 600.0f, &tf) >= 0) { tg = tf; p.ground = o + d * tf; p.has_ground = true; }
+        int cb = W.inside(o, G.area, 0);
+        if (W.ray_floor(o, d, G.area, p.has_ground ? tg : 600.0f, &tf, cb) >= 0) { tg = tf; p.ground = o + d * tf; p.has_ground = true; }
     }
     if (!p.has_ground && rv_fabs(d.y) > 1e-4f) {
         float t = (G.pos.y - o.y) / d.y;
@@ -1857,8 +1926,38 @@ void go_stairs(int h)
         if (G.npc[n].flags & NF_FOLLOW) { G.npc[n].area = (u8)G.area; G.npc[n].pos = G.pos - f * 1.2f; }
 }
 
+/* something left in the fairy ring: taken, by morning or sooner, and the
+ * fair folk think the better of whoever left it; iron they hate */
+bool fairy_gift(int t)
+{
+    int def = S.thing[t].def;
+    const ItemDef &id = item_def(def);
+    if (item_tag(def, "iron") || item_verb(def, "force")) {
+        game_message("The grass shivers back from the iron, and the ring seems to draw in on itself.", UI_DIM);
+        fame(FA_FAIRIES, -4.0f);
+        return true;
+    }
+    bool gift = id.kind == IK_FOOD || id.kind == IK_GIFT || id.kind == IK_TRINKET || id.kind == IK_TREASURE;
+    if (!gift) return false;
+    if (game_thing_wanted(t)) { game_messagef("You may yet need %s.", thing_name(t)); return true; }
+    float f = id.kind == IK_TREASURE ? 10.0f : id.kind == IK_FOOD ? 4.0f : 6.0f;
+    game_messagef("You leave %s in the ring. When you look again, it is gone, and the grass is not even pressed where it lay.", thing_name(t));
+    consume(t);
+    sfx("fairy");
+    fame(FA_FAIRIES, f);
+    rep(M_CURIOSITY, 0.3f);
+    return true;
+}
+
 void pray_at(int h, int n)
 {
+    if (h >= 0 && W.hs[h].kind == HS_ALTAR && W.hs[h].sub && rv_streq(W.hs[h].sub, "fairy")) {
+        game_message("You kneel in the ring and pray. The grass is very still, as if it listened, and did not like what it heard.", UI_DIM);
+        fame(FA_FAIRIES, -2.0f);
+        rep(M_PIETY, 0.3f);
+        return;
+    }
+    if (n >= 0 && is_ghost(n)) fame(FA_DEAD, 2.0f);
     rep(M_PIETY, 1.0f);
     life_deed(D_PIETY, G.pos, -1);
     sfx("sigh");
@@ -1929,6 +2028,8 @@ bool use_on_summon(int t, int h)
             game_message("The air grows cold. Someone is standing beside the grave who was not there before.", UI_GOLD);
         } else if (kind == G_REST) {
             G.rested = true;
+            fame(FA_DEAD, 8.0f);
+            rep(M_MERCY, 2.0f);
             game_message("The last words are said. All across the island, it seems to you, something lies down to sleep.", UI_GOLD);
             if (n >= 0 && is_ghost(n)) G.npc[n].flags |= NF_FREED;
         } else if (kind == G_RESURRECT && n >= 0) {
@@ -2037,10 +2138,10 @@ void game_use_thing(int t, int h, int n)
         break;
     case LK_FORCE: ok = item_verb(def, "force"); how = "You set your weight against it, and with a shriek of iron it gives."; if (ok) { sfx("lever"); rep(M_STRENGTH, 1); life_deed(D_BREAK, e.pos, -1); } break;
     case LK_DIG: ok = item_verb(def, "dig"); how = "You dig, and the blade strikes something that is not stone."; if (ok) { sfx("dig"); rep(M_STRENGTH, 0.5f); rep(M_COURAGE, 0.5f); if (e.kind == HS_GRAVE) life_deed(D_GRAVE, e.pos, -1); } break;
-    case LK_CUT: ok = item_verb(def, "cut"); how = "You cut a way through."; if (ok) sfx("saw"); break;
-    case LK_BURN: ok = item_verb(def, "burn") || item_tag(def, "fire"); how = "The dry stuff catches, flares, and is gone."; if (ok) sfx("fire"); break;
+    case LK_CUT: ok = item_verb(def, "cut"); how = "You cut a way through."; if (ok) { sfx("saw"); fame(FA_WILD, -3.0f); } break;
+    case LK_BURN: ok = item_verb(def, "burn") || item_tag(def, "fire"); how = "The dry stuff catches, flares, and is gone."; if (ok) { sfx("fire"); fame(FA_WILD, -3.0f); } break;
     case LK_REACH: ok = item_verb(def, "reach"); how = "At full stretch you just reach it."; if (ok) sfx("rope"); break;
-    case LK_FISH: ok = item_verb(def, "fish"); how = "You cast, and wait, and something heavy comes up on the line."; if (ok) sfx("splash"); break;
+    case LK_FISH: ok = item_verb(def, "fish"); how = "You cast, and wait, and something heavy comes up on the line."; if (ok) { sfx("splash"); fame(FA_WILD, -1.0f); } break;
     default: break;
     }
     if (ok) {
@@ -2053,6 +2154,7 @@ void game_use_thing(int t, int h, int n)
         }
         return;
     }
+    if (e.kind == HS_ALTAR && e.sub && rv_streq(e.sub, "fairy") && fairy_gift(t)) return;
     if (e.lock != LK_NONE) { game_message(lock_words(e.lock), UI_DIM); return; }
     if (e.kind == HS_ALTAR && item_tag(def, "holy")) { pray_at(h, -1); return; }
     const char *s = list_line("cant.use");
@@ -2102,7 +2204,7 @@ void game_combine(int a, int b)
     int before = G.ninv;
     inv_add(nt);
     (void)before;
-    rep(M_WIT, 1.0f);
+    rep(M_INTELLECT, 0.6f);
 }
 
 bool game_is_glass(int t)
@@ -2178,8 +2280,7 @@ void game_examine(int t)
                 if (!(G.note_read[ni] & 2)) {
                     G.note_read[ni] |= 2;
                     G.score += 10;
-                    rep(M_INTELLECT, 1.5f);
-                    rep(M_WIT, 1.0f);
+                    rep(M_INTELLECT, 2.0f);
                 }
             }
         }
@@ -2302,12 +2403,231 @@ bool escape_ready()
 
 bool fresh(const NpcRt &r, int topic) { return !(r.asked & (1u << topic)); }
 
-/* a threat that would make them give up what they hold back */
-bool threat_works(int n)
+int npc_open_step(int n);
+
+/* ------------------------------------------------- trait checks in talk */
+
+/* the checks a person can be tried with, each its own way to get what
+ * they hold back or to turn them: talked round with charm, tricked with
+ * cunning, threatened with strength; faced down with valor, a ghost bidden
+ * be still with piety, and a lie pressed on with cleverness */
+enum { CK_TALK, CK_TRICK, CK_THREAT, CK_STAND, CK_BID, CK_PRESS, CK_COUNT };
+const int CK_TRAIT[CK_COUNT] = {M_CHARM, M_WIT, M_STRENGTH, M_COURAGE, M_PIETY, M_INTELLECT};
+
+/* tried before and lost: only once the trait's word has risen */
+bool check_open(int n, int ck)
+{
+    u8 t = G.npc[n].tried[ck];
+    if (t == 0xff) return false;
+    return t == 0 || trait_lv(CK_TRAIT[ck]) + 1 > t;
+}
+
+void check_mark(int n, int ck, bool ok) { G.npc[n].tried[ck] = ok ? 0xff : (u8)(trait_lv(CK_TRAIT[ck]) + 1); }
+
+/* the open matter they hold something back over, or -1: a thing they
+ * would give if asked nicely enough (persuade), or one they would trade */
+int held_back(int n, bool trade)
 {
     const Npc &np = S.npc[n];
-    return !is_ghost(n) && G.metric[M_STRENGTH] >= 4 && np.step >= 0 && !(S.step[np.step].flags & SF_DONE) &&
-           S.step[np.step].tmpl == T_PERSUADE && np.gives >= 0;
+    int s = npc_open_step(n);
+    if (s < 0 || (S.step[s].flags & SF_DONE)) return -1;
+    const Step &st = S.step[s];
+    const NpcRt &r = G.npc[n];
+    if (st.tmpl == T_PERSUADE && r.help_step == s + 1 && st.thing >= 0) return s;
+    if (trade && (st.tmpl == T_TRADE || st.tmpl == T_PAY) && np.want >= 0 && np.gives >= 0 && (r.flags & NF_WANT_KNOWN)) return s;
+    return -1;
+}
+
+int persuade_need(int s, int n)
+{
+    bool keeper = S.step[s].goal < S.ngoal && S.goal[S.step[s].goal].kind == G_KEEPER;
+    return keeper ? ATT_AFFECTION : (S.npc[n].role == R_HELPER ? ATT_NEUTRAL : ATT_FRIENDLY);
+}
+
+int check_diff(int n, int ck)
+{
+    const Npc &np = S.npc[n];
+    const NpcRt &r = G.npc[n];
+    int att = npc_attitude(n);
+    int d = 10;
+    switch (ck) {
+    case CK_TALK: {
+        int s = held_back(n, false);
+        int need = s >= 0 ? persuade_need(s, n) : ATT_FRIENDLY;
+        d = need == ATT_AFFECTION ? 24 : 8 + 5 * rv_max(0, need - att);
+        if (att == ATT_HOSTILE) d += 6;
+        break;
+    }
+    case CK_TRICK: d = 12 + (int)(np.like[M_INTELLECT] * 2) + (np.state == NS_WITCH ? 6 : 0); break;
+    case CK_THREAT: d = 9 + (np.aggressive ? 8 : 0) + (int)(np.like[M_COURAGE] * 2); break;
+    case CK_STAND: d = 12 + (np.aggressive ? 6 : 0); break;
+    case CK_BID: d = 16 + (np.role == R_GHOST ? 4 : 0); break;
+    case CK_PRESS: d = 10; break;
+    }
+    if (r.flags & NF_WARY) d += ck == CK_TRICK ? 10 : 4;
+    return d;
+}
+
+/* the line the player says for a check, the tag before it */
+const char *check_line(int n, int ck)
+{
+    static const char *const LINES[CK_COUNT] = {
+        "{\"Come now. Is it so very much to ask, of someone who has come so far?\"|\"I think you want to help me, really. You only need a reason, and I am giving you one.\"|\"You have a good face. I would be glad to owe you a kindness.\"}",
+        "{\"I was sent for it, you know. It was promised; I am only here to collect.\"|\"Strange -- I was told you had already agreed. Shall I say you went back on your word?\"|\"Give it here and I will see you are paid twice over, tomorrow.\"}",
+        "{\"Hand it over, or I take it.\"|\"I am asking once more, and then I stop asking.\"|\"You would not want me to lose my temper. Give it to me.\"}",
+        "{\"I am not afraid of you. Say what you have to say.\"|\"Enough. You will not frighten me off.\"|\"Look at me. I am not going anywhere.\"}",
+        "{\"In God's name, be still.\"|\"Rest. You are done with this world, and it with you.\"|\"By all that is holy, I bid you be at peace.\"}",
+        "{\"What you told me before -- that was not true, was it?\"|\"You lied to me. I would like to know why.\"|\"Tell me again what you told me before. Slowly.\"}",
+    };
+    TextCtx c;
+    ctx_clear(&c, rv_hash3(S.npc[n].voice, (u32)ck * 41u + 3u, (u32)G.npc[n].tried[ck]));
+    int was = text_learn(0);
+    const char *l = text_frame(LINES[ck], &c);
+    text_learn(was);
+    return g_frame.fmt("%s%s", check_tag(CK_TRAIT[ck], check_diff(n, ck)), l);
+}
+
+/* the checks to offer now: at most two, the likeliest to matter first */
+void check_choices(int n)
+{
+    const Npc &np = S.npc[n];
+    const NpcRt &r = G.npc[n];
+    int att = npc_attitude(n);
+    bool ghost = is_ghost(n) || np.state == NS_UNDEAD;
+    int shown = 0;
+    int s = held_back(n, false);
+    if (s >= 0 && att < persuade_need(s, n) && check_open(n, CK_TALK) && shown < 2) {
+        dlg_add(CH_CHECK, 0, TN_CHARM, CK_TALK, check_line(n, CK_TALK));
+        ++shown;
+    }
+    if (!ghost && held_back(n, true) >= 0 && check_open(n, CK_TRICK) && shown < 2) {
+        dlg_add(CH_CHECK, 0, TN_LIE, CK_TRICK, check_line(n, CK_TRICK));
+        ++shown;
+    }
+    if (!ghost && s >= 0 && np.gives >= 0 && check_open(n, CK_THREAT) && shown < 2 && fresh(r, TP_THREATEN)) {
+        dlg_add(CH_CHECK, 0, TN_THREAT, CK_THREAT, check_line(n, CK_THREAT));
+        ++shown;
+    }
+    bool hostile = att == ATT_HOSTILE || (r.flags & NF_ANGRY);
+    if (hostile && !ghost && check_open(n, CK_STAND) && shown < 2) {
+        dlg_add(CH_CHECK, 0, TN_PLAIN, CK_STAND, check_line(n, CK_STAND));
+        ++shown;
+    }
+    if (hostile && ghost && check_open(n, CK_BID) && shown < 2) {
+        dlg_add(CH_CHECK, 0, TN_PIOUS, CK_BID, check_line(n, CK_BID));
+        ++shown;
+    }
+    if (life_lie_open(n) && check_open(n, CK_PRESS) && shown < 2) {
+        dlg_add(CH_CHECK, 0, TN_PLAIN, CK_PRESS, check_line(n, CK_PRESS));
+        ++shown;
+    }
+}
+
+/* the thing held back given up: by charm, a trick or a threat */
+void hand_over(int n, int s)
+{
+    Npc &np = S.npc[n];
+    const Step &st = S.step[s];
+    int t = st.tmpl == T_PERSUADE ? st.thing : np.gives;
+    if (t >= 0) inv_add(t);
+    if (np.gives == t) np.gives = -1;
+    if (st.tmpl != T_PERSUADE) np.want = -1;
+    step_done(s);
+}
+
+void check_chosen(int n, int ck)
+{
+    NpcRt &r = G.npc[n];
+    const Npc &np = S.npc[n];
+    int m = CK_TRAIT[ck];
+    u32 salt = rv_hash3((u32)n * 97u + 11u, (u32)ck, (u32)r.tried[ck]);
+    bool ok = trait_check(m, check_diff(n, ck), salt, true);
+    check_mark(n, ck, ok);
+    switch (ck) {
+    case CK_TALK: {
+        int s = held_back(n, false);
+        if (ok && s >= 0) {
+            npc_say(n, "thanks");
+            dlg_line("\"Oh, very well. You have talked me round.\"");
+            r.regard += 6;
+            rep(M_CHARM, 1.0f);
+            hand_over(n, s);
+            if (np.role == R_LOVER) dlg_line("\"Yes. Yes -- take me away from here.\"");
+        } else {
+            npc_say(n, "refuse");
+            r.regard -= 2;
+        }
+        break;
+    }
+    case CK_TRICK: {
+        int s = held_back(n, true);
+        rep(M_WIT, 1.2f);
+        rep(M_HONESTY, -1.0f);
+        if (ok && s >= 0) {
+            dlg_line("\"Is that so? Well -- if it was promised. Here.\"");
+            hand_over(n, s);
+            /* they will work it out, given time */
+            r.flags |= NF_WARY;
+        } else {
+            dlg_line("\"Do you take me for a fool? I know a lie when I hear one.\"");
+            r.flags |= NF_WARY;
+            r.regard -= 10;
+            life_annoy(n, 1.5f);
+            fame(npc_fac(n), -1.0f);
+        }
+        break;
+    }
+    case CK_THREAT: {
+        int s = held_back(n, true);
+        if (s < 0) s = npc_open_step(n);
+        r.asked |= (u16)(1u << TP_THREATEN);
+        rep(M_KINDNESS, -0.8f);
+        rep(M_STRENGTH, 0.6f);
+        fame(npc_fac(n), -2.0f);
+        if (ok && s >= 0 && !(S.step[s].flags & SF_DONE)) {
+            npc_say(n, "refuse");
+            dlg_line("\"All right! All right -- take it, and leave me be.\"");
+            hand_over(n, s);
+            r.regard -= 30;
+        } else {
+            r.regard -= 12;
+            npc_say(n, "attacked");
+            life_annoy(n, 2.0f);
+            if (np.aggressive && npc_attitude(n) == ATT_HOSTILE) r.flags |= NF_ANGRY;
+        }
+        break;
+    }
+    case CK_STAND:
+        rep(M_COURAGE, ok ? 1.0f : 0.3f);
+        if (ok) {
+            r.flags &= (u16)~NF_ANGRY;
+            r.regard += 8 + np.like[M_COURAGE] * 4;
+            TextCtx c;
+            ctx_clear(&c, rv_hash2(np.voice, 0x57a4du));
+            dlg_line(text_frame("{\"Hm. You have some nerve, I'll give you that.\"|\"All right. All right. No need for that.\"|They look at you a long moment, and then away.}", &c));
+        } else {
+            r.regard -= 3;
+            dlg_line("\"Your voice is shaking. Go home, if you have one.\"");
+        }
+        break;
+    case CK_BID:
+        rep(M_PIETY, ok ? 1.0f : 0.3f);
+        if (ok) {
+            r.flags &= (u16)~NF_ANGRY;
+            r.regard += 15;
+            fame(FA_DEAD, 2.0f);
+            dlg_line("The cold draws back from you, as a tide draws back. \"...Very well. For now.\"");
+        } else {
+            r.regard -= 4;
+            dlg_line("The words die in the cold. \"Your God is not here.\"");
+        }
+        break;
+    case CK_PRESS:
+        rep(M_INTELLECT, ok ? 1.0f : 0.2f);
+        if (ok) life_expose_lie(n);
+        else dlg_line("\"I told you what I know. Believe it or not, as you like.\"");
+        break;
+    }
 }
 
 int npc_open_step(int n);
@@ -2325,6 +2645,18 @@ bool help_worth(int n)
     case T_RIDDLE: return S.npc[n].riddle >= 0;
     case T_PERSUADE: return npc_attitude(n) > r.help_att;
     default: return false;
+    }
+}
+
+/* the gentler checks: a word of comfort, a prayer, a compliment */
+int soft_diff(int n, int topic)
+{
+    const Npc &np = S.npc[n];
+    switch (topic) {
+    case TP_FLIRT: return (np.role == R_LOVER ? 4 : 10) + (is_ghost(n) ? 4 : 0) + (G.npc[n].flags & NF_WARY ? 4 : 0);
+    case TP_COMFORT: return npc_attitude(n) == ATT_HOSTILE ? 14 : 8;
+    case TP_PRAY: return npc_attitude(n) == ATT_HOSTILE ? 14 : 8;
+    default: return 10;
     }
 }
 
@@ -2359,6 +2691,11 @@ void build_choices(int n)
         dlg_add(CH_ENDING, 1, 0, 0, "\"Very well. I will make your bargain.\"");
     if (np.role == R_HELPER && escape_ready() && !(r.flags & NF_ANGRY))
         dlg_add(CH_LEAVE, 0, 0, 0, "\"She's ready. Take me off this island.\"");
+    /* what a trait might win */
+    int nck = D.nch;
+    check_choices(n);
+    bool threat_ck = false;
+    for (int k = nck; k < D.nch; ++k) threat_ck = threat_ck || D.ch[k].arg == CK_THREAT;
     /* things to give */
     for (int i = 0; i < G.ninv && D.nch < 7; ++i) {
         int t = G.inv[i];
@@ -2387,13 +2724,15 @@ void build_choices(int n)
     int ht = att >= ATT_FRIENDLY ? TN_KIND : ASK_TONES[cr.below(5)];
     if (help_worth(n)) dlg_add(CH_TOPIC, TP_HELP, ht, 0, player_line(TP_HELP, ht));
     if ((np.role == R_LOVER || att >= ATT_FRIENDLY) && fresh(r, TP_FLIRT))
-        dlg_add(CH_TOPIC, TP_FLIRT, TN_CHARM, 0, player_line(TP_FLIRT, TN_CHARM));
+        dlg_add(CH_TOPIC, TP_FLIRT, TN_CHARM, 0, g_frame.fmt("%s%s", check_tag(M_CHARM, soft_diff(n, TP_FLIRT)), player_line(TP_FLIRT, TN_CHARM)));
     int ct = is_ghost(n) ? TP_PRAY : TP_COMFORT;
+    int cm = is_ghost(n) ? M_PIETY : M_KINDNESS;
     if ((is_ghost(n) || rv_streq(np.arch->id, "widow") || att == ATT_HOSTILE) && fresh(r, ct))
-        dlg_add(CH_TOPIC, ct, is_ghost(n) ? TN_PIOUS : TN_KIND, 0, player_line(ct, is_ghost(n) ? TN_PIOUS : TN_KIND));
-    /* a hard word: an insult or a threat, whichever is left; a threat again
-     * when it would now get somewhere */
-    bool ins = fresh(r, TP_INSULT), thr = fresh(r, TP_THREATEN) || threat_works(n);
+        dlg_add(CH_TOPIC, ct, is_ghost(n) ? TN_PIOUS : TN_KIND, 0,
+                g_frame.fmt("%s%s", check_tag(cm, soft_diff(n, ct)), player_line(ct, is_ghost(n) ? TN_PIOUS : TN_KIND)));
+    /* a hard word: an insult or a threat, whichever is left (a threat that
+     * could win something is a Strength check, above) */
+    bool ins = fresh(r, TP_INSULT), thr = fresh(r, TP_THREATEN) && !threat_ck;
     if (ins && thr) { if (cr.chance(0.5f)) thr = false; else ins = false; }
     if (ins) dlg_add(CH_TOPIC, TP_INSULT, TN_RUDE, 0, player_line(TP_INSULT, TN_RUDE));
     else if (thr) dlg_add(CH_TOPIC, TP_THREATEN, TN_THREAT, 0, player_line(TP_THREATEN, TN_THREAT));
@@ -2752,6 +3091,8 @@ void game_dialog_choose(int i)
         G.released = true;
         G.npc[n].flags |= NF_FREED;
         G.score += 40;
+        fame(FA_DEAD, 8.0f);
+        rep(M_MERCY, 3.0f);
         D.open = false;
         game_message("The cold goes out of the air. Where they stood there is only morning, or something like it.", UI_GOLD);
         sfx("fairy");
@@ -2759,6 +3100,7 @@ void game_dialog_choose(int i)
     }
     if (ch.kind == CH_FOLLOW && n >= 0) {
         G.npc[n].flags |= NF_FOLLOW;
+        rep(M_LOYALTY, 2.0f);
         D.line[0] = 0;
         npc_say(n, "thanks");
         D.nch = 0;
@@ -2783,6 +3125,13 @@ void game_dialog_choose(int i)
     }
     if (n < 0) { D.open = false; return; }
     D.line[0] = 0;
+    if (ch.kind == CH_CHECK) {
+        react(n, ch.tone);
+        check_chosen(n, ch.arg);
+        if (!D.line[0]) npc_say(n, "bark");
+        build_choices(n);
+        return;
+    }
     if (ch.kind == CH_GIVE) {
         give(n, ch.arg);
     } else {
@@ -2817,24 +3166,38 @@ void game_dialog_choose(int i)
         }
         case TP_ABOUT: subject_npc = ch.arg; npc_say(n, "gossip"); break;
         case TP_HELP: ask_help(n); if (D.riddle >= 0) return; break;
-        case TP_FLIRT: rep(M_CHARM, 0.5f); npc_say(n, npc_attitude(n) >= ATT_FRIENDLY ? "greet.affection" : "refuse"); break;
-        case TP_COMFORT: case TP_PRAY: rep(ch.topic == TP_PRAY ? M_PIETY : M_KINDNESS, 0.8f); r.regard += 3; npc_say(n, "thanks"); break;
-        case TP_INSULT: r.regard -= 8; npc_say(n, "attacked"); life_annoy(n, 1.5f); break;
+        case TP_FLIRT: {
+            rep(M_CHARM, 0.5f);
+            bool ok = trait_check(M_CHARM, soft_diff(n, TP_FLIRT), rv_hash2((u32)n * 31u + 5u, (u32)TP_FLIRT), true);
+            if (ok) { r.regard += 6; fame(npc_fac(n), 0.5f); }
+            else r.regard -= 2;
+            npc_say(n, ok ? "greet.affection" : "refuse");
+            break;
+        }
+        case TP_COMFORT: case TP_PRAY: {
+            bool pray = ch.topic == TP_PRAY;
+            int m = pray ? M_PIETY : M_KINDNESS;
+            rep(m, 0.8f);
+            bool ok = trait_check(m, soft_diff(n, ch.topic), rv_hash2((u32)n * 31u + 7u, (u32)ch.topic), true);
+            if (ok) {
+                r.regard += 8;
+                rep(M_MERCY, 0.5f);
+                if (pray) fame(FA_DEAD, 2.0f);
+                npc_say(n, "thanks");
+            } else {
+                r.regard += 1;
+                dlg_line(pray ? "The words seem to pass through it, as the cold passes through you." : "\"Kind of you, I'm sure. It does not help.\"");
+            }
+            break;
+        }
+        case TP_INSULT: r.regard -= 8; npc_say(n, "attacked"); life_annoy(n, 1.5f); fame(npc_fac(n), -1.5f); break;
         case TP_THREATEN: {
             const Npc &np = S.npc[n];
-            if (!is_ghost(n) && G.metric[M_STRENGTH] >= 4 && np.step >= 0 && S.step[np.step].tmpl == T_PERSUADE && np.gives >= 0) {
-                npc_say(n, "refuse");
-                dlg_line("\"All right! All right -- take it, and leave me be.\"");
-                inv_add(np.gives);
-                S.npc[n].gives = -1;
-                step_done(np.step);
-                r.regard -= 30;
-            } else {
-                r.regard -= 12;
-                npc_say(n, "attacked");
-                life_annoy(n, 2.0f);
-                if (np.aggressive && npc_attitude(n) == ATT_HOSTILE) r.flags |= NF_ANGRY;
-            }
+            r.regard -= 12;
+            npc_say(n, "attacked");
+            life_annoy(n, 2.0f);
+            fame(npc_fac(n), -2.0f);
+            if (np.aggressive && npc_attitude(n) == ATT_HOSTILE) r.flags |= NF_ANGRY;
             break;
         }
         default: break;
@@ -2898,6 +3261,7 @@ void npc_dies(int n)
     r.pose.t = 0;
     sfx("death");
     rep(M_KINDNESS, -10);
+    rep(M_MERCY, -10);
     rep(M_STRENGTH, 3);
     char nm[80];
     game_messagef("%s is dead.", game_npc_label(n, nm, sizeof nm));
@@ -2943,10 +3307,25 @@ void game_attack(int n)
     G.yaw = rv_atan2(r.pos.x - G.pos.x, r.pos.z - G.pos.z);
     rep(M_STRENGTH, 0.5f);
     rep(M_KINDNESS, -1.0f);
+    rep(M_MERCY, -0.5f);
+    /* striking someone who thought well of you */
+    if (npc_attitude(n) >= ATT_FRIENDLY && !(r.flags & NF_ANGRY)) rep(M_LOYALTY, -2.0f);
     life_deed(D_VIOLENCE, r.pos, n);
     if (is_ghost(n)) {
         sfx("ghost_moan");
         if (r.flags & NF_STRUCK) {
+            /* a prayer said in time, the once */
+            if (r.tried[6] == 0) {
+                r.tried[6] = 1;
+                if (trait_check(M_PIETY, 22, rv_hash2((u32)n * 13u + 1u, 0x9e11u), true)) {
+                    r.flags &= (u16)~NF_ANGRY;
+                    G.hp = rv_min(G.hp, 3.0f);
+                    rep(M_PIETY, 1.0f);
+                    game_message("The cold closes round your heart, and you pray aloud, and it falters, and lets you go.", UI_GOLD);
+                    sfx("bell_toll");
+                    return;
+                }
+            }
             if (game_charm_holy()) {
                 G.charm_spent = true;
                 r.flags &= (u16)~NF_ANGRY;
@@ -3449,9 +3828,12 @@ void move_player(float dt)
         if (g_in.pressed['Z']) { G.sneak = !G.sneak; game_message(G.sneak ? "You go carefully, keeping to the shadows." : "You walk openly.", UI_DIM); }
         /* a jump, over a fallen stone or a low wall */
         if (g_in.pressed[KEY_SPACE] && G.jump_y <= 0 && G.jump_v == 0 && G.pose.act != ACT_DEAD) {
-            G.jump_v = 4.7f;
+            /* an agile player jumps higher (a third again, at the most) */
+            G.jump_v = 4.7f * (1.0f + rv_clampf(G.metric[M_AGILITY], 0, 50) * 0.0035f);
             G.jump_y = 0.001f;
             snd_play("step_grass", 0.35f, 0, 1);
+            /* and practice makes a little more so, now and then */
+            if (G.played - G.agile_t > 30.0f) { G.agile_t = G.played; rep(M_AGILITY, 0.15f); }
         }
     }
     if (G.jump_y > 0) {
@@ -4004,6 +4386,7 @@ void game_update(float dt)
     camera_update(dt);
     life_update(dt);
     for (int n = 0; n < S.nnpc; ++n) update_npc(n, dt);
+    karma_update(dt);
     W.update(dt);
     /* healing, slowly */
     if (G.hp < G.hp_max) G.hp = rv_min(G.hp_max, G.hp + dt * 0.08f);
@@ -4015,6 +4398,7 @@ void game_update(float dt)
         if (!G.visited[pl]) {
             G.visited[pl] = 1;
             rep(M_CURIOSITY, 1.0f);
+            if (rv_word_in("grotto cave pond marsh stone_circle fairy_circle orchard wood holy_well", W.place[pl].type)) fame(FA_WILD, 0.7f);
             rep(M_COURAGE, G.area != AREA_ISLAND ? 1.0f : 0.2f);
             const Rec *pr = W.place[pl].rec;
             TextCtx c;
@@ -4090,11 +4474,14 @@ void draw_glints()
         const Hotspot &e = W.hs[i];
         if (e.kind != HS_ITEM || e.area != G.area || (e.flags & HF_TAKEN)) continue;
         float d = dist(e.pos, G.cam_eye);
-        if (d > 48.0f) continue;
+        /* the fair folk, when they like the player, show where things lie
+         * from further off; when they do not, the glints come late */
+        float fk = 1.0f + rv_clampf(G.stand[FA_FAIRIES], -30.0f, 50.0f) * 0.01f;
+        if (d > 48.0f * fk) continue;
         bool has = false;
         for (int k = 0; k < 4; ++k) if (e.contents[k] >= 0) has = true;
         if (!has) continue;
-        float fade = d < 32.0f ? 1.0f : 1.0f - (d - 32.0f) / 16.0f;
+        float fade = d < 32.0f * fk ? 1.0f : 1.0f - (d - 32.0f * fk) / (16.0f * fk);
         u32 h = rv_hash32((u32)i * 2654435761u + 17u);
         for (int k = 0; k < 3; ++k) {
             float rate = 0.42f + 0.11f * k + (float)((h >> (k * 5)) & 15) * 0.01f;

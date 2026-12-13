@@ -46,6 +46,11 @@ void life_talk_lines(int n);
 void life_annoy(int n, float amount);
 /* a code entered at a lock: a lie given by someone may be found out */
 void life_code_tried(int hs, const char *code);
+/* someone has told the player a lie not yet found out */
+bool life_lie_open(int n);
+/* pressed on it, they own it (or are caught in it): their answer goes in
+ * the dialogue, and the console says what the lie was */
+void life_expose_lie(int n);
 /* a step done: the clock of idleness restarts, a warning may be found false */
 void life_progress(int step);
 

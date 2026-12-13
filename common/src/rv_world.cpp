@@ -1066,14 +1066,14 @@ bool World::blocked(V3 p, float radius, int ar) const
  * walking grid finds the way between them out of doors. (Rooms are small
  * and furnished, so the grid is no use within them: a walker crosses a room
  * straight.) */
-int World::ray_floor(V3 o, V3 d, int ar, float maxt, float *tout) const
+int World::ray_floor(V3 o, V3 d, int ar, float maxt, float *tout, int skip_bld) const
 {
     int best = -1;
     float bt = maxt;
     if (d.y > -1e-4f) return -1;
     for (int i = 0; i < nfloor; ++i) {
         const Floor &f = floor[i];
-        if (f.area != ar || f.y > o.y) continue;
+        if (f.area != ar || f.y > o.y || (skip_bld >= 0 && f.building == skip_bld)) continue;
         float t = (f.y - o.y) / d.y;
         if (t <= 0 || t >= bt) continue;
         V3 p = o + d * t;
@@ -1605,7 +1605,10 @@ void World::draw(V3 eye, V3 look, int ar, const Sky &sky, float time, int player
         if (close) {
             B.inner.draw(none, 0);
             B.shade.draw(none, SHADE_FLAGS);
-            if (two && !(in && lv == 0)) { B.inner_up.draw(none, 0); B.shade_up.draw(none, SHADE_FLAGS); }
+            /* not while the camera, but not the player, is up in it: its
+             * floor would shut out the view of the player below */
+            bool cam_up = two && !in && inside(eye, ar, 0) == b;
+            if (two && !(in && lv == 0) && !cam_up) { B.inner_up.draw(none, 0); B.shade_up.draw(none, SHADE_FLAGS); }
         }
         M4 bm = M4::translate(B.pos.x, B.pos.y, B.pos.z) * M4::rot_y(B.yaw);
         /* inner walls */

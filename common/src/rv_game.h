@@ -54,6 +54,7 @@ struct Character {
     char first[24], last[32];
     u8 sex, age, calling, pad;
     Look look;
+    u8 spend[N_SHOWN];      /* the player's own points, one count per shown trait (rv_karma.h) */
 };
 extern Character g_char;
 extern bool g_char_exists;
@@ -87,9 +88,12 @@ struct NpcRt {
     u16 asked_about;       /* the people already asked about, one bit per role */
     short help_step;       /* the step asked about for help, plus one; 0 for none */
     s8 help_att;           /* their attitude when asked */
+    u8 tried[8];           /* the trait checks tried on them: the trait's word plus one when it
+                            * failed (tried again only once the word rises), 0xff once won */
 };
 
-enum ChoiceKind { CH_TOPIC, CH_GIVE, CH_ANSWER, CH_ENDING, CH_FOLLOW, CH_LEAVE, CH_RELEASE, CH_BYE, CH_CODE_OK };
+enum ChoiceKind { CH_TOPIC, CH_GIVE, CH_ANSWER, CH_ENDING, CH_FOLLOW, CH_LEAVE, CH_RELEASE, CH_BYE, CH_CODE_OK,
+                  CH_CHECK };  /* a trait check: arg is which (rv_game.cpp's CK_) */
 
 struct Choice {
     u8 kind;
@@ -146,6 +150,13 @@ struct Game {
     float wade;            /* seconds in deep water */
     int warned_sea;
     float metric[M_COUNT];
+    float stand[FA_COUNT];  /* the good opinion of each kind of being, -50..50 */
+    float agile_t;          /* since a jump last made the player more agile */
+    /* locks tried bare-handed (forced by strength, climbed to by agility)
+     * and the trait's word plus one when they held */
+    short ltried_hs[32];
+    u8 ltried_lv[32];
+    int nltried;
     int score;
     int inv[MAX_INV];
     int ninv;

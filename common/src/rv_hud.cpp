@@ -9,6 +9,7 @@
 #include "rv_model.h"
 #include "rv_audio.h"
 #include "rv_life.h"
+#include "rv_karma.h"
 
 namespace {
 
@@ -35,6 +36,7 @@ struct Hud {
     float trk_scroll;
     /* the character (C), inventory (I) and journal (J) windows */
     bool win_char, win_inv, win_journal;
+    int ctab;              /* the character window: what is worn, or the player's nature */
     int jtab;              /* Quests, Places, Lore, People */
     int jsel[4];           /* the entry chosen on each tab, by its id */
     float jlist_scroll[4], jlist_h;
@@ -439,12 +441,73 @@ void char_slot(int slot, float x, float y, float sl)
     }
 }
 
+/* colours for the words */
+Col trait_col(int lv) { return lv == 0 ? fade(UI_DIM, 0.85f) : lv >= 3 ? UI_GOLD : UI_INK; }
+Col stand_col(int lv) { return lv <= 1 ? UI_RED : lv == 2 ? col(0.85f, 0.62f, 0.45f, 1) : lv == 3 ? UI_DIM : lv == 6 ? UI_GOLD : UI_GREEN; }
+
+/* a row of pips: how far along a scale a word is */
+void pips(float x, float y, float s, int n, int on, Col c)
+{
+    for (int k = 0; k < n; ++k) {
+        float px = x + k * 9 * s;
+        if (k < on) g_draw.rect(px, y, 7 * s, 7 * s, c);
+        g_draw.frame(px, y, 7 * s, 7 * s, 1, fade(UI_EDGE, 0.8f));
+    }
+}
+
+/* the Nature tab: the traits shown, in words, and the standing with each
+ * kind of being */
+void char_nature(float x, float y, float cw, float ch)
+{
+    float s = SC();
+    float lx = x + 20 * s, rx = x + cw - 20 * s, ly = y;
+    ui_heading(x + cw * 0.5f, ly, 15 * s, "Nature", ALIGN_CENTER);
+    ly += 22 * s;
+    static char tip[200];
+    for (int k = 0; k < N_SHOWN; ++k) {
+        int m = SHOWN_TRAIT[k];
+        int lv = trait_lv(m);
+        float rh = 18 * s;
+        bool over = ui_hover(lx - 4 * s, ly - 2 * s, rx - lx + 8 * s, rh);
+        if (over) g_draw.rect(lx - 4 * s, ly - 2 * s, rx - lx + 8 * s, rh, col(0.25f, 0.2f, 0.14f, 0.5f));
+        g_draw.text(FONT_ROMAN, lx, ly, 13 * s, UI_INK, trait_label(m));
+        pips(lx + 134 * s, ly + 4 * s, s, 5, lv + 1, trait_col(lv));
+        char w[24];
+        rv_strcpy(w, trait_word(lv), sizeof w);
+        text_cap(w);
+        g_draw.text(FONT_ITALIC, rx, ly, 13 * s, trait_col(lv), w, ALIGN_RIGHT);
+        if (over) {
+            u32 id = UI_ID(40 + k) + (9 << 24);
+            g_ui.hot_next = id;
+            rv_strcpy(tip, trait_about(m), sizeof tip);
+            ui_tooltip(id, tip);
+        }
+        ly += rh;
+    }
+    ly += 8 * s;
+    ui_heading(x + cw * 0.5f, ly, 15 * s, "Standing", ALIGN_CENTER);
+    ly += 22 * s;
+    for (int f = 0; f < FA_COUNT; ++f) {
+        int lv = stand_level(G.stand[f]);
+        g_draw.text(FONT_ROMAN, lx, ly, 13 * s, UI_INK, fac_label(f));
+        char w[24];
+        rv_strcpy(w, stand_word(lv), sizeof w);
+        text_cap(w);
+        g_draw.text(FONT_ITALIC, rx, ly, 13 * s, stand_col(lv), w, ALIGN_RIGHT);
+        ly += 17 * s;
+    }
+    ly += 6 * s;
+    if (ly < y + ch - 30 * s)
+        g_draw.text_wrap(FONT_ITALIC, lx, ly, 10.5f * s, rx - lx, UI_DIM,
+                         "What you do here changes these. Hover over a trait to see what it is good for.", 1.3f);
+}
+
 /* C: who you are, what you wear, and what you have ready */
 void draw_charwin()
 {
     if (!H.win_char) return;
     float s = SC();
-    float cw = CHARWIN_W * s, ch = 440 * s;
+    float cw = CHARWIN_W * s, ch = 470 * s;
     float x = 16 * s, y = rv_max(64 * s, (g_app.h - ch) * 0.5f - 24 * s);
     if (y + ch > g_app.h - 80 * s) y = rv_max(8 * s, g_app.h - 80 * s - ch);
     ui_panel(x, y, cw, ch);
@@ -458,9 +521,15 @@ void draw_charwin()
     text_cap(sub);
     g_draw.text_fit(FONT_ITALIC, x + cw * 0.5f, y + 46 * s, 12 * s, cw - 30 * s, UI_DIM, sub, ALIGN_CENTER);
     if (ui_button(UI_ID(20) + (9 << 24), x + cw - 30 * s, y + 8 * s, 20 * s, 20 * s, "x", BTN_SMALL)) H.win_char = false;
+    static const char *const CTABS[2] = {"Dress", "Nature"};
+    H.ctab = ui_tabs(UI_ID(22) + (9 << 24), x + 16 * s, y + 66 * s, cw - 32 * s, CTABS, 2, H.ctab);
+    if (H.ctab == 1) {
+        char_nature(x, y + 104 * s, cw, ch - 104 * s);
+        return;
+    }
     /* the figure between the slots */
     float sl = SLOT * s;
-    float fx = x + 22 * s + sl, fw = cw - 2 * (22 * s + sl), fy = y + 70 * s, fh = 268 * s;
+    float fx = x + 22 * s + sl, fw = cw - 2 * (22 * s + sl), fy = y + 100 * s, fh = 268 * s;
     g_draw.rect(fx, fy, fw, fh, col(0.03f, 0.03f, 0.03f, 0.6f));
     g_draw.frame(fx, fy, fw, fh, 1, col(UI_EDGE.r, UI_EDGE.g, UI_EDGE.b, 0.5f));
     draw_figure(fx + 2 * s, fy + 2 * s, fw - 4 * s, fh - 4 * s);
@@ -1879,10 +1948,28 @@ void journal_person_detail(int n)
     } else if (met && np.state == NS_UNDEAD) jp(FONT_ROMAN, 13, UI_INK, "Neither living nor dead.", 10);
     else if (met && np.p.age > 0 && np.state == NS_LIVING) jpf(FONT_ROMAN, 13, UI_INK, 10, "About %d years old.", ((np.p.age + 2) / 5) * 5);
     if (met && !dead) {
-        int a = npc_attitude(n);
-        const char *how = a == ATT_HOSTILE ? "They bear you ill will." : a == ATT_NEUTRAL ? "Civil to you, and no more." :
-                          a == ATT_FRIENDLY ? "Well disposed towards you." : "Fond of you.";
-        jp(FONT_ROMAN, 13, a == ATT_HOSTILE ? UI_RED : UI_INK, how, 6);
+        /* where the player stands with them, as the console last told it */
+        int lv = npc_stand_level(n);
+        static const char *const HOW[7] = {
+            "They count you an enemy.", "They bear you ill will.", "They do not trust you.", "Civil to you, and no more.",
+            "Cordial towards you.", "Well disposed towards you.", "Firmly on your side.",
+        };
+        char w[24];
+        rv_strcpy(w, stand_word(lv), sizeof w);
+        text_cap(w);
+        jpf(FONT_ROMAN, 13, stand_col(lv), 6, "Standing: %s. %s", w, HOW[lv]);
+        if (lv >= 5 && npc_attitude(n) == ATT_AFFECTION && !(r.flags & NF_ANGRY)) jp(FONT_ITALIC, 13, UI_GOLD, "Fond of you.", 2);
+        if (r.flags & NF_WARY) jp(FONT_ITALIC, 13, UI_DIM, "They have you down for a trickster.", 2);
+        int f = npc_fac(n);
+        if (f >= 0) {
+            int fl = stand_level(G.stand[f]);
+            if (fl != 3) {
+                char fl_[40];
+                rv_strcpy(fl_, fac_label(f), sizeof fl_);
+                if (fl_[0] >= 'A' && fl_[0] <= 'Z') fl_[0] = (char)(fl_[0] + 32);
+                jpf(FONT_ITALIC, 12, UI_DIM, 2, "(With %s as a whole, your standing is %s.)", fl_, stand_word(fl));
+            }
+        }
     }
     int home = np.place;
     if (home >= 0 && home < W.nplace && home < MAX_PLACES && G.visited[home] && met) {

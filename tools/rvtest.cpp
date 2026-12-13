@@ -31,6 +31,7 @@
 #include "../common/src/rv_game.h"
 #include "../common/src/rv_input.h"
 #include "../common/src/rv_life.h"
+#include "../common/src/rv_karma.h"
 #include "../common/src/rv_audio.h"
 #include "../common/src/rv_sky.h"
 
@@ -966,6 +967,8 @@ static bool talk_once(int n)
     return ok;
 }
 
+static int start_away, start_door, start_about;
+
 static void life_check(u32 seed)
 {
     Game &G = g_game;
@@ -1017,6 +1020,7 @@ static void life_check(u32 seed)
             {
                 life_ticks(0.1f);
                 const int W = 1280, H = 720;
+                World &W_ = g_world_data;
                 M4 view, proj;
                 game_camera(&view, &proj, W, H);
                 M4 vp = proj * view;
@@ -1029,10 +1033,17 @@ static void life_check(u32 seed)
                     float sx = (c.x / cw * 0.5f + 0.5f) * W, sy = (0.5f - c.y / cw * 0.5f) * H;
                     if (sx >= 0 && sx < W && sy >= 0 && sy < H) {
                         Pick p = game_pick(sx, sy, W, H);
+                        V3 hitp;
                         ok = p.npc == g;
                         if (!ok && p.npc >= 0 && p.t < len(lp - G.cam_eye)) ++life_ghost_screened;   /* someone in front */
+                        else if (!ok && g_world_data.T.ray(G.cam_eye, norm(lp - G.cam_eye), len(lp - G.cam_eye) - 0.3f, &hitp))
+                            ++life_ghost_screened;   /* a rise of the ground in front */
                         else if (!ok) {
                             printf("  ghost: %d, the pointer on its faint light found npc %d hs %d\n", g, p.npc, p.hs);
+                            if (verbose) printf("    ghost at %.1f %.1f %.1f in bld %d, act %d; player %.1f %.1f %.1f in bld %d; eye %.1f %.1f %.1f; screen %.0f %.0f\n",
+                                                G.npc[g].pos.x, G.npc[g].pos.y, G.npc[g].pos.z, W_.inside(G.npc[g].pos + v3(0, 0.5f, 0), G.npc[g].area, 0), (int)(npc_visible(g) * 100 + G.npc[g].alpha * 10),
+                                                G.pos.x, G.pos.y, G.pos.z, W_.inside(G.pos + v3(0, 0.5f, 0), G.area, 0), G.cam_eye.x, G.cam_eye.y, G.cam_eye.z, sx, sy);
+                            if (verbose) printf("    ground %d at %.1f, light at %.1f, ghost h %.2f, terrain under eye %.2f\n", (int)p.has_ground, p.has_ground ? len(p.ground - G.cam_eye) : -1.0f, len(lp - G.cam_eye), S.npc[g].look.height, W_.T.height(G.cam_eye.x, G.cam_eye.z));
                             ++life_ghost_missed;
                         }
                     } else if (verbose) printf("  ghost: %d, light off screen\n", g);
@@ -1425,6 +1436,130 @@ static void key_check(u32 seed)
     }
 }
 
+/* the player's nature and standing: the start each calling gives, the
+ * console telling of a word changed, the standing with a kind of being and
+ * a person, a check in talk (charm talking round someone who would not
+ * help), and a strong arm forcing what wanted a bar */
+static int kc_islands, kc_fails, kc_talk_offered, kc_talk_won, kc_talk_lost, kc_force_tries, kc_force_won;
+
+static bool msg_has(const char *needle)
+{
+    for (int i = 0; i < g_game.nmsg; ++i)
+        if (strstr(g_game.msg[i].text, needle)) return true;
+    return false;
+}
+
+static void karma_check(u32 seed)
+{
+    Game &G = g_game;
+    Story &S = g_story;
+    World &W = g_world_data;
+    ++kc_islands;
+    for (int call = 0; call < CALL_COUNT; ++call) {
+        int tot = 0;
+        for (int k = 0; k < N_SHOWN; ++k) tot += calling_trait(call, SHOWN_TRAIT[k]);
+        Character c;
+        memset(&c, 0, sizeof c);
+        c.calling = (u8)call;
+        float t[M_COUNT];
+        trait_start(c, t);
+        float shown = 0;
+        for (int k = 0; k < N_SHOWN; ++k) shown += t[SHOWN_TRAIT[k]];
+        c.spend[3] = 4; c.spend[7] = 1;
+        float t2[M_COUNT];
+        trait_start(c, t2);
+        if (tot != CALLING_POINTS || shown != CALLING_POINTS + FREE_POINTS || t2[SHOWN_TRAIT[3]] != calling_trait(call, SHOWN_TRAIT[3]) + 4) {
+            printf("  karma: calling %d gives %d points, %.0f with the five; spent points do not land\n", call, tot, shown);
+            ++kc_fails;
+        }
+    }
+    /* a word rises and falls, and is told */
+    G.nmsg = 0;
+    float was = G.metric[M_CHARM];
+    G.metric[M_CHARM] = 20.0f;
+    tick(20);
+    if (!msg_has("Your Charm is now ample")) { printf("  karma: seed %u charm rose to ample untold\n", seed); ++kc_fails; }
+    G.metric[M_CHARM] = was;
+    tick(20);
+    if (!msg_has("Your Charm has fallen")) { printf("  karma: seed %u charm fell untold\n", seed); ++kc_fails; }
+    G.stand[FA_DEAD] = 0;
+    tick(20);
+    G.nmsg = 0;
+    fame(FA_DEAD, 10.0f);
+    tick(20);
+    if (!msg_has("The dead now regard you as cordial")) { printf("  karma: seed %u the dead's good opinion untold\n", seed); ++kc_fails; }
+    fame(FA_DEAD, -10.0f);
+    tick(20);
+    /* a person */
+    int who = -1;
+    for (int n = 0; n < S.nnpc && who < 0; ++n)
+        if (!(G.npc[n].flags & (NF_DEAD | NF_HIDDEN)) && !(G.npc[n].flags & NF_ANGRY)) who = n;
+    if (who >= 0) {
+        G.npc[who].flags |= NF_MET;
+        tick(20);
+        G.nmsg = 0;
+        G.npc[who].regard += 75.0f - npc_regard(who);   /* to allies, whatever earlier checks made of them */
+        tick(20);
+        if (!msg_has("now regards you as allies")) {
+            printf("  karma: seed %u a person's warmer regard untold (npc %d, regard %.0f)\n", seed, who, npc_regard(who));
+            if (verbose) for (int k = 0; k < G.nmsg; ++k) printf("    > %s\n", G.msg[k].text);
+            ++kc_fails;
+        }
+        G.npc[who].regard -= 90;
+        tick(20);
+    }
+    /* talked round: someone who would not hand over what a step wants */
+    for (int s = 0; s < S.nstep; ++s) {
+        const Step &st = S.step[s];
+        if (st.tmpl != T_PERSUADE || (st.flags & SF_DONE) || st.npc < 0 || st.thing < 0) continue;
+        int n = st.npc;
+        if (G.npc[n].flags & (NF_DEAD | NF_HIDDEN)) continue;
+        G.npc[n].regard -= npc_regard(n) + (S.npc[n].role == R_HELPER ? 40.0f : 0.0f);
+        act(V_TALK, -1, n, -1);
+        if (!G.dlg.open) break;
+        int hi = find_choice(CH_TOPIC, 4);
+        if (hi < 0) { printf("  karma: seed %u no help to ask of the one who holds it back\n", seed); ++kc_fails; break; }
+        game_dialog_choose(hi);
+        if (step_is_done(s)) { G.dlg.open = false; break; }
+        int ci = -1;
+        for (int j = 0; j < G.dlg.nch; ++j)
+            if (G.dlg.ch[j].kind == CH_CHECK && G.dlg.ch[j].arg == 0) ci = j;
+        if (ci < 0) { printf("  karma: seed %u refused, and no Charm check offered\n", seed); ++kc_fails; G.dlg.open = false; break; }
+        ++kc_talk_offered;
+        if (!strstr(G.dlg.ch[ci].text, "[Charm, ")) { printf("  karma: seed %u the check is not tagged: %s\n", seed, G.dlg.ch[ci].text); ++kc_fails; }
+        G.metric[M_CHARM] = 50.0f;
+        game_dialog_choose(ci);
+        bool won = step_is_done(s);
+        if (won) ++kc_talk_won;
+        else ++kc_talk_lost;
+        if (won && S.thing[st.thing].where != IN_INV) { printf("  karma: seed %u talked round, but nothing handed over\n", seed); ++kc_fails; }
+        if (!won) {
+            for (int j = 0; j < G.dlg.nch; ++j)
+                if (G.dlg.ch[j].kind == CH_CHECK && G.dlg.ch[j].arg == 0) { printf("  karma: seed %u a lost check offered again at once\n", seed); ++kc_fails; }
+        }
+        G.dlg.open = false;
+        G.metric[M_CHARM] = was;
+        break;
+    }
+    /* a strong arm, and a weak one */
+    for (int h = 0; h < W.nhs; ++h) {
+        Hotspot &e = W.hs[h];
+        if (e.lock != LK_FORCE || e.area != AREA_ISLAND) continue;
+        float ws = G.metric[M_STRENGTH];
+        G.metric[M_STRENGTH] = 2.0f;
+        act(default_verb(h), h, -1, -1);
+        if (e.lock != LK_FORCE) { printf("  karma: seed %u a weak arm forced %s\n", seed, e.name); ++kc_fails; }
+        G.metric[M_STRENGTH] = 50.0f;
+        ++kc_force_tries;
+        act(default_verb(h), h, -1, -1);
+        if (e.lock == LK_NONE) ++kc_force_won;
+        G.metric[M_STRENGTH] = ws;
+        G.popup = POP_NONE;
+        G.dlg.open = false;
+        break;
+    }
+}
+
 static void mirror_check(u32 seed)
 {
     Game &G = g_game;
@@ -1704,6 +1839,11 @@ int main(int argc, char **argv)
         if (verbose) {
             if (g_story.theme) printf("  theme %s\n", g_story.theme->id);
             printf("  opens with %s at %02d:%02d\n", g_story.opening ? g_story.opening->id : "-", (int)g_story.start_hour, (int)(g_story.start_hour * 60) % 60);
+            for (int i = 0; i < g_story.nnpc; ++i) {
+                const Npc &np = g_story.npc[i];
+                printf("  npc %d: %s%s%s %s, %s %d, %s\n", i, np.p.title, np.p.title[0] ? " " : "", np.p.first, np.p.last,
+                       np.p.sex ? "woman" : "man", (int)np.p.age, np.arch ? np.arch->id : "-");
+            }
             {
                 int nin = 0, nout = 0;
                 for (int i = 0; i < g_story.nnpc; ++i) {
@@ -1904,6 +2044,18 @@ int main(int argc, char **argv)
         if (verbose) story_dump();
         if (life && solved) {
             if (!game_new(ng)) { printf("  life: game_new failed\n"); ++failures; continue; }
+            /* where people begin: away at their hour's business, about their
+             * own place, or by its door */
+            for (int i = 0; i < g_story.nnpc; ++i) {
+                const Npc &np = g_story.npc[i];
+                const NpcRt &rt = g_game.npc[i];
+                if (i == g_story.open_npc || np.place < 0 || rt.area != AREA_ISLAND) continue;
+                const Place &pl = g_world_data.place[np.place];
+                float dd = dist2d(rt.pos, pl.entry), dp = dist2d(rt.pos, pl.pos);
+                if (dp > pl.r + 15.0f) ++start_away;
+                else if (dd < 4.0f) ++start_door;
+                else ++start_about;
+            }
             char ow[300];
             g_game.popup = POP_NONE;
             if (!do_opening(ow, sizeof ow) && verbose) printf("  life: opening: %s\n", ow);
@@ -1914,6 +2066,7 @@ int main(int argc, char **argv)
             pet_check(seed);
             far_look_check(seed);
             key_check(seed);
+            karma_check(seed);
             game_free();
         }
         if (amb_out && solved && k == 0) {
@@ -1942,6 +2095,13 @@ int main(int argc, char **argv)
             if (ok && !topic_check(pwhy, sizeof pwhy)) { printf("  talk: %s\n", pwhy); ++failures; }
             ok = ok && play_escape(pwhy, sizeof pwhy, &ns);
             printf("  play: %s after %d steps: %s\n", ok ? "ok" : "FAILED", ns, pwhy);
+            if (verbose) {
+                printf("  traits at the end:");
+                for (int m = 0; m < M_COUNT; ++m) printf(" %s %.1f", trait_label(m), g_game.metric[m]);
+                printf("\n  standing:");
+                for (int f = 0; f < FA_COUNT; ++f) printf(" %s %.1f", fac_label(f), g_game.stand[f]);
+                printf("; %d changes told\n", g_karma_said);
+            }
             if (!ok) {
                 ++failures;
                 for (int i = 0; i < g_game.nmsg; ++i) printf("    > %s\n", g_game.msg[i].text);
@@ -1977,6 +2137,7 @@ int main(int argc, char **argv)
                life_tries_nudge, life_lied, life_tries_lie);
         printf("      said aloud %d, gossip %d, brought %d, led %d\n", life_said, life_gossip, life_brought, life_led);
         printf("      people standing inside one another: %d of %d pairs sampled\n", life_overlaps, life_pairs);
+        printf("      people begin: %d away at their hour's business, %d about their own place, %d by its door\n", start_away, start_about, start_door);
         printf("      the black cat set off to lead on %d of %d island(s), and got the player there on %d\n",
                life_lead_began, life_tries_lead, life_lead_arrived);
         printf("      ghosts: glow %d, faint %d, light %d, unseen %d, seeming %d, fitful %d; an unseen one spoke first on %d of %d island(s)\n",
@@ -1996,7 +2157,9 @@ int main(int argc, char **argv)
                far_tries, far_walked);
         printf("      keys: %d locked door(s) or box(es) unlocked, locked and unlocked again with their key, %d of %d\n", key_ok,
                key_ok, key_tries);
-        failures += mir_fails + mir_mute + pet_fails + far_fails + key_fails;
+        printf("      nature: %d island(s); talked round with charm %d of %d (%d lost); forced bare-handed %d of %d\n", kc_islands,
+               kc_talk_won, kc_talk_offered, kc_talk_lost, kc_force_won, kc_force_tries);
+        failures += mir_fails + mir_mute + pet_fails + far_fails + key_fails + kc_fails;
         failures += life_ghost_missed;
         if (life_ghost_spoke < life_ghost_tries) { printf("  ghosts: an unseen ghost kept silent\n"); ++failures; }
         failures += life_fails;

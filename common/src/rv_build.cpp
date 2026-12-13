@@ -2006,7 +2006,8 @@ void build_shipwreck(V3 pos, float yaw)
     prop_build(mo, P_MAST, W->seed, 0.8f);
     mo.pop();
     W->add_box(pos, 2.4f, L * 0.5f, BYAW, pos.y - 1, pos.y + 3, AREA_ISLAND);
-    W->add_hotspot(HS_SPOT, wpt(-1.6f, 1.2f, 0.0f), 2.2f, 2.4f, "the wreck's hull", PL, AREA_ISLAND);
+    /* at the keel line, so it can be reached from whichever side is dry */
+    W->add_hotspot(HS_SPOT, wpt(0.0f, 1.2f, 0.0f), 2.4f, 2.4f, "the wreck's hull", PL, AREA_ISLAND);
     int hs = W->nhs - 1;
     if (hs >= 0) W->hs[hs].sub = "boat_hull";
     outdoor(P_CRATE, 3.5f, -3.0f, 0.5f, 1.0f);

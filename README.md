@@ -48,10 +48,18 @@ workflow in `.github/workflows/pages.yml`).
   that ends the island when its time runs out, death, and murder. Each island
   allows from 2 to 8 hours of real time, chosen by the seed or by you.
 - **People:** a character generator makes everyone on the island, and you
-  design your own character, who is kept between games. Each person has
-  hidden tastes. Your curiosity, kindness, wit, courage, honesty, stealth and
-  the rest are counted as you act, and people become hostile, neutral,
-  friendly or affectionate according to them. Dialogue opens in pop-up panels
+  design your own character, who is kept between games. Your calling gives
+  ten points among nine traits (Strength, Nimbleness, Stealth, Intellect,
+  Guile, Charm, Kindness, Valour, Piety) and you add five of your own; a few more
+  (curiosity, honesty, mercy, loyalty, light fingers) are kept hidden. Traits
+  run up to 50, grow or wither with what you do, and are shown in words, from
+  little to exceptional. They are tried in dialogue (talking someone round,
+  a trick, a threat, standing your ground) and in the world (forcing a lock
+  bare-handed, a climb, a slip of the hand), and people weigh them: a known
+  trickster is trusted less. Men, women, the dead, witches, the fair folk,
+  beasts and the wild each come to regard you somewhere from enemy to ally;
+  so does every person, and the journal says where you stand with each. A
+  change of word is announced as it happens. Dialogue opens in pop-up panels
   with numbered choices, beneath a 3D portrait of whoever is speaking.
   Fighting is possible but rarely wise; striking a ghost is usually the last
   thing you do.

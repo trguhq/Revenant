@@ -25,12 +25,30 @@ const char *const TMPL[T_COUNT] = {
 const u8 TMPL_POINTS[T_COUNT] = {5, 10, 15, 20, 15, 10, 15, 15, 10, 15, 20, 15, 10, 25, 20, 20, 10, 15, 10, 30, 10, 20, 50};
 
 const char *const METRIC[M_COUNT] = {"curiosity", "kindness", "intellect", "stealth", "strength", "wit", "charm",
-                                     "piety", "courage", "honesty"};
+                                     "piety", "courage", "honesty", "agility", "mercy", "loyalty", "larceny"};
 
 }  // namespace
 
 const char *tmpl_name(int t) { return t >= 0 && t < T_COUNT ? TMPL[t] : "?"; }
 const char *metric_name(int m) { return m >= 0 && m < M_COUNT ? METRIC[m] : "?"; }
+
+/* the body, then the mind, then the manner and the heart, then the soul */
+const int SHOWN_TRAIT[N_SHOWN] = {M_STRENGTH, M_AGILITY, M_STEALTH, M_INTELLECT, M_WIT, M_CHARM, M_KINDNESS,
+                                  M_COURAGE, M_PIETY};
+
+int metric_by_name(const char *w)
+{
+    for (int m = 0; m < M_COUNT; ++m)
+        if (rv_streq(w, METRIC[m])) return m;
+    /* the names the player sees */
+    static const struct { const char *w; int m; } ALIAS[] = {
+        {"cleverness", M_INTELLECT}, {"cunning", M_WIT}, {"valor", M_COURAGE}, {"valour", M_COURAGE},
+        {"stealing", M_LARCENY}, {"theft", M_LARCENY},
+    };
+    for (int k = 0; k < (int)RV_COUNT(ALIAS); ++k)
+        if (rv_streq(w, ALIAS[k].w)) return ALIAS[k].m;
+    return -1;
+}
 
 void newgame_defaults(NewGame *ng)
 {
@@ -223,8 +241,16 @@ int add_npc(const Rec *a, int role, int sex_want)
     n.state = rv_streq(st, "ghost") ? NS_GHOST : rv_streq(st, "witch") ? NS_WITCH : rv_streq(st, "undead") ? NS_UNDEAD : NS_LIVING;
     const char *era = a->get_def("era", "victorian");
     bool old = rv_streq(era, "medieval") || rv_streq(era, "ancient");
-    make_name(&n.p, old ? "medieval" : pick_culture(r), r);
-    if (old && !db_list("first.male.medieval")) make_name(&n.p, pick_culture(r), r);
+    /* nobody on an island shares a first name with another, so that a name
+     * spoken always means one person */
+    for (int tries = 0; tries < 12; ++tries) {
+        make_name(&n.p, old ? "medieval" : pick_culture(r), r);
+        if (old && !db_list("first.male.medieval")) make_name(&n.p, pick_culture(r), r);
+        bool clash = false;
+        for (int j = 0; j < S.nnpc && !clash; ++j)
+            clash = &S.npc[j] != &n && rv_streq(S.npc[j].p.first, n.p.first);
+        if (!clash) break;
+    }
     int back = n.state == NS_GHOST ? (old ? r.range(300, 650) : rv_streq(era, "georgian") ? r.range(60, 130) : r.range(2, 40)) : 0;
     n.p.died = (short)(back ? S.year - back : 0);
     n.p.born = (short)((back ? S.year - back : S.year) - n.p.age);
@@ -266,8 +292,8 @@ int add_npc(const Rec *a, int role, int sex_want)
     for (int k = 0; rv_word(lk, k, w, sizeof w); k += 2) {
         char v[8];
         if (!rv_word(lk, k + 1, v, sizeof v)) break;
-        for (int m = 0; m < M_COUNT; ++m)
-            if (rv_streq(w, METRIC[m])) n.like[m] = (float)rv_atoi(v);
+        int m = metric_by_name(w);
+        if (m >= 0) n.like[m] = (float)rv_atoi(v);
     }
     n.aggressive = a->geti("aggressive", 0) != 0;
     n.hp_max = (float)a->geti("hp", 4);
@@ -1845,50 +1871,59 @@ void scatter_finds()
 
 /* ------------------------------------------------------------- the cast in the world */
 
-/* Where someone is found at home: inside the house, out about its grounds,
- * or (when neither will do) by the door. False leaves it to the door. */
+/* Where someone is found at home: inside the house, or out about its
+ * grounds; by the door only when neither will do (false). */
+bool home_in(const Place &p, V3 *out)
+{
+    /* somewhere on the ground floor of one of its rooms */
+    int b = p.building;
+    const Building &B = W.bld[b];
+    for (int t = 0; t < 16; ++t) {
+        const Section &sc = B.sec[R.below(B.nsec)];
+        float hw = sc.w * 0.5f - 0.9f, hd = sc.d * 0.5f - 0.9f;
+        if (hw < 0.2f || hd < 0.2f) continue;
+        M4 m = M4::translate(B.pos.x, B.pos.y, B.pos.z) * M4::rot_y(B.yaw) * M4::translate(sc.c.x, sc.c.y, sc.c.z) *
+               M4::rot_y(sc.yaw);
+        V3 q = m.point(v3(R.f(-hw, hw), 0.0f, R.f(-hd, hd)));
+        q.y = W.ground(q + v3(0, 1.0f, 0), AREA_ISLAND);
+        if (rv_fabs(q.y - (B.pos.y + sc.c.y)) > 1.2f) continue;           /* not up a stair */
+        if (W.inside(q + v3(0, 0.5f, 0), AREA_ISLAND, 0) != b) continue;
+        if (W.blocked(q, 0.45f, AREA_ISLAND)) continue;
+        *out = q;
+        return true;
+    }
+    return false;
+}
+
+bool home_about(const Place &p, V3 *out)
+{
+    /* out about the place: in its garden, among its stones, by its wall,
+     * or out a little way from a small one */
+    float rr = rv_max(p.r, 7.0f);
+    for (int t = 0; t < 16; ++t) {
+        float a = R.f(0, RV_TAU), d = R.f(0.3f, 0.95f) * rr;
+        V3 q = p.pos + v3(rv_cos(a) * d, 0, rv_sin(a) * d);
+        q.y = W.ground(q + v3(0, 1.0f, 0), AREA_ISLAND);
+        if (W.deep_water(q, AREA_ISLAND) || W.T.slope(q.x, q.z) > 0.45f) continue;
+        if (dist2d(q, p.entry) < 3.5f) continue;                            /* not on the step */
+        int ib = W.inside(q + v3(0, 0.5f, 0), AREA_ISLAND, 0);
+        if (ib >= 0 && ib != p.building) continue;   /* not shut in someone else's house */
+        if (W.blocked(q, 0.45f, AREA_ISLAND)) continue;
+        *out = q;
+        return true;
+    }
+    return false;
+}
+
 bool home_spot(const Place &p, const Npc &n, V3 *out)
 {
-    float roll = R.f();
     bool ghost = n.state == NS_GHOST || n.state == NS_UNDEAD;
     int b = p.building;
     bool house = b >= 0 && W.bld[b].nsec > 0;
-    float p_in = house ? (ghost ? 0.4f : 0.45f) : 0.0f;
-    float p_about = house ? (ghost ? 0.4f : 0.35f) : 0.6f;
-    if (roll < p_in) {
-        /* somewhere on the ground floor of one of its rooms */
-        const Building &B = W.bld[b];
-        for (int t = 0; t < 12; ++t) {
-            const Section &sc = B.sec[R.below(B.nsec)];
-            float hw = sc.w * 0.5f - 0.9f, hd = sc.d * 0.5f - 0.9f;
-            if (hw < 0.2f || hd < 0.2f) continue;
-            M4 m = M4::translate(B.pos.x, B.pos.y, B.pos.z) * M4::rot_y(B.yaw) * M4::translate(sc.c.x, sc.c.y, sc.c.z) *
-                   M4::rot_y(sc.yaw);
-            V3 q = m.point(v3(R.f(-hw, hw), 0.0f, R.f(-hd, hd)));
-            q.y = W.ground(q + v3(0, 1.0f, 0), AREA_ISLAND);
-            if (rv_fabs(q.y - (B.pos.y + sc.c.y)) > 1.2f) continue;           /* not up a stair */
-            if (W.inside(q + v3(0, 0.5f, 0), AREA_ISLAND, 0) != b) continue;
-            if (W.blocked(q, 0.45f, AREA_ISLAND)) continue;
-            *out = q;
-            return true;
-        }
-        return false;
-    }
-    if (roll < p_in + p_about && p.r > 3.0f) {
-        /* out about the place: in its garden, among its stones, by its wall */
-        for (int t = 0; t < 12; ++t) {
-            float a = R.f(0, RV_TAU), d = R.f(0.35f, 0.9f) * p.r;
-            V3 q = p.pos + v3(rv_cos(a) * d, 0, rv_sin(a) * d);
-            q.y = W.ground(q + v3(0, 1.0f, 0), AREA_ISLAND);
-            if (W.deep_water(q, AREA_ISLAND) || W.T.slope(q.x, q.z) > 0.45f) continue;
-            int ib = W.inside(q + v3(0, 0.5f, 0), AREA_ISLAND, 0);
-            if (ib >= 0 && ib != b) continue;   /* not shut in someone else's house */
-            if (W.blocked(q, 0.45f, AREA_ISLAND)) continue;
-            *out = q;
-            return true;
-        }
-    }
-    return false;
+    bool in_first = house && R.f() < (ghost ? 0.45f : 0.55f);
+    if (in_first && home_in(p, out)) return true;
+    if (home_about(p, out)) return true;
+    return house && !in_first && home_in(p, out);
 }
 
 void place_people()

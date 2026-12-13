@@ -7,6 +7,7 @@
 #include "rv_props.h"
 #include "rv_ui.h"
 #include "rv_model.h"
+#include "rv_karma.h"
 
 namespace {
 
@@ -708,7 +709,12 @@ bool counsel(int n, bool in_dialog)
     }
     bool ok = in_dialog ? dlg_say(n, key, &c) : bark(n, key, &c);
     if (!ok) --nlies;
-    else ++n_lies;
+    else {
+        ++n_lies;
+        /* a quick head may hear the lie in it (told only when it does) */
+        if (trait_check(M_INTELLECT, 14, rv_hash2(S.npc[n].voice, (u32)nlies * 977u), false))
+            game_message("(Intellect) Something in the way that was said rings false.", UI_GOLD);
+    }
     return ok;
 }
 
@@ -724,6 +730,8 @@ bool sees(int n, V3 at)
     if (G.area == AREA_ISLAND && g_sky.darkness > 0.5f) range = game_lamp_lit() ? 14.0f : 8.0f;
     if (g_sky.weather == WX_MIST) range *= 0.6f;
     if (G.sneak) range *= 0.55f;
+    /* a stealthy player is easier to miss */
+    range *= 1.0f - rv_clampf(G.metric[M_STEALTH], 0, 40) * 0.01f;
     if (dist(r.pos, at) > range) return false;
     /* walls: in the same building, or both outside */
     int bp = W.inside(at + v3(0, 0.5f, 0), G.area, 0), bn = W.inside(r.pos + v3(0, 0.5f, 0), r.area, 0);
@@ -1128,6 +1136,31 @@ void life_person(int n, float dt)
 
 /* -------------------------------------------------------------- deeds */
 
+/* what a deed does to the player's name among the kinds of being, whether
+ * anyone saw it or not: the dead know who digs at their graves */
+void deed_fame(int deed, int victim, bool seen)
+{
+    int vf = victim >= 0 && victim < S.nnpc ? npc_fac(victim) : -1;
+    bool beast = victim >= ANIMAL_BASE;
+    switch (deed) {
+    case D_VIOLENCE:
+        if (vf >= 0) fame(vf, -4);
+        if (beast) { fame(FA_BEASTS, -4); fame(FA_WILD, -1); }
+        break;
+    case D_MURDER: if (vf >= 0) fame(vf, -12); fame(FA_MEN, -3); fame(FA_WOMEN, -3); break;
+    case D_CRUELTY: fame(FA_BEASTS, -5); fame(FA_WILD, -2); break;
+    case D_KINDNESS: if (vf >= 0) fame(vf, 1); break;
+    case D_PIETY: fame(FA_DEAD, 1); break;
+    case D_GRAVE: fame(FA_DEAD, -3); break;
+    case D_DESECRATE: fame(FA_DEAD, -2); fame(FA_MEN, -1); fame(FA_WOMEN, -1); break;
+    case D_WITCHCRAFT: fame(FA_WITCHES, 3); fame(FA_DEAD, 1); break;
+    case D_THEFT: case D_BREAK: case D_TRESPASS:
+        if (seen) { fame(FA_MEN, -0.8f); fame(FA_WOMEN, -0.8f); }
+        break;
+    default: break;
+    }
+}
+
 void life_deed(int deed, V3 at, int victim)
 {
     if (deed < 0 || deed >= D_COUNT || !G.active) return;
@@ -1136,6 +1169,7 @@ void life_deed(int deed, V3 at, int victim)
     int d = -1;
     for (int i = 0; i < ndeeds; ++i)
         if (deeds[i].kind == deed && deeds[i].place == pl && deeds[i].victim == victim && G.played - deeds[i].at < 90.0f) d = i;
+    bool fresh = d < 0;
     if (d < 0) {
         if (ndeeds >= MAX_DEEDS) {
             for (int i = 1; i < MAX_DEEDS; ++i) { deeds[i - 1] = deeds[i]; rv_memcpy(told_by[i - 1], told_by[i], sizeof told_by[0]); }
@@ -1151,7 +1185,19 @@ void life_deed(int deed, V3 at, int victim)
     deeds[d].at = G.played;
     bool bad = deed != D_PIETY && deed != D_KINDNESS;
     bool seen = false;
-    for (int n = 0; n < S.nnpc; ++n) {
+    /* light fingers: a theft under someone's nose may still go unnoticed */
+    bool slip = false;
+    if (deed == D_THEFT) {
+        int eyes = 0;
+        for (int n = 0; n < S.nnpc; ++n)
+            if (n != victim && sees(n, at) && !(G.dlg.open && G.dlg.npc == n)) ++eyes;
+        if (eyes > 0 && trait_check(M_LARCENY, 10 + 3 * eyes, rv_hash2((u32)d, (u32)(G.played * 2.0f)), false)) {
+            slip = true;
+            game_message("Nobody saw your hand move.", UI_DIM);
+            rep(M_LARCENY, 0.8f);
+        }
+    }
+    for (int n = 0; n < S.nnpc && !slip; ++n) {
         if (n == victim || !sees(n, at)) continue;
         bool knew = (deeds[d].know & (1u << n)) != 0;
         learn(n, d, -1);
@@ -1180,7 +1226,10 @@ void life_deed(int deed, V3 at, int victim)
     if (bad) {
         if (!seen) rep(M_STEALTH, 0.4f);
         else if (deed == D_THEFT || deed == D_BREAK || deed == D_GRAVE) rep(M_HONESTY, -0.3f);
+        if (deed == D_THEFT) rep(M_LARCENY, seen ? 0.2f : 0.6f);
+        if (deed == D_BREAK && !seen) rep(M_LARCENY, 0.3f);
     }
+    if (fresh || deed == D_MURDER) deed_fame(deed, victim, seen);
     if (victim >= 0 && victim < MAX_NPCS) { deeds[d].know |= 1u << victim; told_by[d][victim] = -1; deeds[d].said |= 1u << victim; }
 }
 
@@ -1232,6 +1281,27 @@ void life_talk_lines(int n)
 void life_annoy(int n, float amount)
 {
     if (n >= 0 && n < S.nnpc) annoy(n, amount);
+}
+
+bool life_lie_open(int n) { return n >= 0 && n < S.nnpc && unfound_lie(n); }
+
+void life_expose_lie(int n)
+{
+    for (int i = 0; i < nlies; ++i) {
+        Lie &l = lies[i];
+        if (l.npc != n || l.caught) continue;
+        l.caught = l.said = true;
+        if (!dlg_say(n, "lie.caught")) dlg_text("So I lied. What of it?");
+        char nm[80];
+        person_name(&S.npc[n].p, nm, sizeof nm);
+        const char *pn = l.place >= 0 ? place_name(l.place) : "that place";
+        switch (l.kind) {
+        case LIE_WARN: game_messagef("There was never any danger at %s; %s only wanted you away from it.", pn, nm); break;
+        case LIE_CODE: game_messagef("The number %s gave you, %s, is false.", nm, l.code); break;
+        default: game_messagef("You were right to doubt it: there is nothing for you at %s.", pn); break;
+        }
+        return;
+    }
 }
 
 void life_code_tried(int hs, const char *code)
@@ -1316,11 +1386,13 @@ bool when_now(const KindDef &k)
 }
 
 /* what the crows, and the cat, think of the player */
-float crow_regard() { return G.metric[M_CURIOSITY] * 1.5f + G.metric[M_WIT] - G.metric[M_STRENGTH] * 0.7f + crow_mood; }
+float beast_fame() { return G.stand[FA_BEASTS] * 0.5f + G.stand[FA_WILD] * 0.25f; }
+float crow_regard() { return G.metric[M_CURIOSITY] * 1.5f + G.metric[M_WIT] - G.metric[M_STRENGTH] * 0.7f + crow_mood + beast_fame(); }
 float cat_regard()
 {
     float pi = G.metric[M_PIETY] > 5 ? G.metric[M_PIETY] * 0.5f : 0;
-    return G.metric[M_STEALTH] * 1.5f + G.metric[M_CURIOSITY] + G.metric[M_KINDNESS] * 0.5f - G.metric[M_STRENGTH] - pi + cat_mood;
+    return G.metric[M_STEALTH] * 1.5f + G.metric[M_CURIOSITY] + G.metric[M_KINDNESS] * 0.5f - G.metric[M_STRENGTH] - pi + cat_mood +
+           beast_fame();
 }
 
 const char *animal_line(int k, const char *key, TextCtx *c)
@@ -2313,7 +2385,7 @@ void lies_update(float dt)
             snd_play("fall", 0.6f, 0, 1);
             game_messagef("The ground gives under you, and you only just keep your footing. There was never anything here. %s meant you harm.", nm);
         } else game_messagef("There is nothing here. %s sent you on a fool's errand.", nm);
-        rep(M_WIT, 0.3f);
+        rep(M_INTELLECT, 0.3f);
     }
 }
 
@@ -2434,6 +2506,36 @@ void life_new()
         L.remark_t = 10.0f + r.f() * 20.0f;
         L.gossip_t = r.f() * 60.0f;
         L.talk_t = 1000.0f;
+    }
+    /* everyone begins where their day has them at this hour: at the altar,
+     * by a grave, on the shore, over a drink, out walking; only those whose
+     * hour is spent at home begin there, in it or about it */
+    for (int n = 0; n < S.nnpc; ++n) {
+        NpcRt &rt = G.npc[n];
+        if (n == S.open_npc || (rt.flags & (NF_DEAD | NF_FOLLOW | NF_WAIT))) continue;
+        PLife &L = P[n];
+        int hn = haunt_now(n);
+        if (hn < 0) continue;
+        const Haunt &h = L.haunt[hn];
+        if (story_bound(n) && (h.where == WH_ISLAND || (h.area == S.npc[n].area && dist2d(h.pos, S.npc[n].home_pos) > 110.0f))) continue;
+        if (h.where == WH_HOME) continue;
+        L.cur = hn;
+        choose_goal(n, true);
+        V3 at = L.goal;
+        if (h.where == WH_ISLAND) {
+            /* on the way there, not at its door */
+            float a = r.f(0, RV_TAU), d = r.f(4.0f, 12.0f);
+            V3 q = on_ground(at + fwd_of(a) * d, AREA_ISLAND);
+            if (!W.blocked(q, 0.4f, AREA_ISLAND) && !W.deep_water(q, AREA_ISLAND) && W.inside(q + v3(0, 0.5f, 0), AREA_ISLAND, 0) < 0) at = q;
+        }
+        int area = h.where == WH_WANDER || h.where == WH_ISLAND ? (int)rt.area : (int)h.area;
+        if (W.blocked(at, 0.3f, (u8)area) && !L.goal_seat) continue;
+        rt.area = (u8)area;
+        rt.pos = rt.dest = at;
+        rt.yaw = L.goal_yaw;
+        L.arrived = true;
+        L.npath = 0;
+        L.want_path = false;
     }
     if (!built) { animals_build(G.quality.detail); built = true; }
     spawn_animals();
@@ -2603,6 +2705,12 @@ void life_animal_act(int id, int verb, int thing)
             if (wary) startle(a);      /* and backs off, still growling */
             return;
         }
+        if (wary && !(k == AN_CAT && cat_regard() < -10)) {
+            /* the beasts' friend, or a kind enough hand, is let near */
+            bool calm = stand_level(G.stand[FA_BEASTS]) >= 5 ||
+                        (trait_lv(M_KINDNESS) >= 2 && trait_check(M_KINDNESS, 14, rv_hash2((u32)a * 29u + 5u, (u32)an.var), true));
+            if (calm) { wary = false; game_message("It hesitates, and then it lets you.", UI_INK); }
+        }
         if (wary) {
             /* off it goes, before the hand is near */
             sound_at(k == AN_CAT ? "cat" : "dog", an.pos, 0.25f);
@@ -2621,6 +2729,8 @@ void life_animal_act(int id, int verb, int thing)
             an.flags |= AF_PETTED;
             if (k == AN_CAT) cat_mood += 6.0f;
             rep(M_KINDNESS, 0.3f);
+            fame(FA_BEASTS, 1.0f);
+            if (an.owner < 0) fame(FA_WILD, 0.3f);
             life_deed(D_KINDNESS, an.pos, an.owner >= 0 ? an.owner : -1);
         }
         return;
@@ -2693,6 +2803,9 @@ void life_animal_act(int id, int verb, int thing)
             an.think = 4.0f;
             life_deed(D_KINDNESS, an.pos, an.owner >= 0 ? an.owner : -1);
             rep(M_KINDNESS, 0.5f);
+            rep(M_MERCY, 0.2f);
+            fame(FA_BEASTS, 2.0f);
+            if (an.owner < 0) fame(FA_WILD, 1.0f);
             if ((k == AN_CAT || k == AN_DOG) && (an.flags & AF_SHY)) animal_tell(a, "fed", 0, UI_INK);
             if (can_talk(a)) animal_speak(a);
             return;

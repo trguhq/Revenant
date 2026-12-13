@@ -6,6 +6,7 @@
 #include "rv_app.h"
 #include "rv_version.h"
 #include "rv_life.h"
+#include "rv_karma.h"
 #include "rv_ui.h"
 #include "rv_model.h"
 #include "rv_audio.h"
@@ -20,6 +21,7 @@ bool title_mb_ok;
 CharModel preview;
 bool preview_ok;
 Character edit;            /* the character being designed */
+int design_tab;            /* the look, or the calling and nature */
 float preview_yaw;
 float set_scroll;
 int confirm_slot = -1;
@@ -309,6 +311,66 @@ int idx_of(const u32 *pal, int n, u32 v)
     return -1;
 }
 
+/* the calling, and the five points the player spends on their own
+ * nature, beside the ten the calling gives */
+void nature_fields(float lx, float ly, float lw)
+{
+    float s = g_ui.s, row = 30 * s;
+    const char *cn[CALL_COUNT];
+    u8 keep = g_char.sex;
+    g_char.sex = edit.sex;
+    for (int i = 0; i < CALL_COUNT; ++i) cn[i] = calling_name(i);
+    int call = edit.calling;
+    if (ui_choice(UI_ID(4), lx, ly, lw, "Calling", cn, CALL_COUNT, &call)) edit.calling = (u8)call;
+    g_char.sex = keep;
+    ly += row - 4 * s;
+    float dh = g_draw.text_wrap(FONT_ITALIC, lx, ly, 13 * s, lw, UI_DIM, calling_desc(edit.calling));
+    ly += dh + 10 * s;
+    int left = FREE_POINTS - char_spent(edit);
+    char b[120];
+    rv_fmt(b, sizeof b, left == 1 ? "Ten points from your calling; 1 of your own to spend." :
+                        left ? "Ten points from your calling; %d of your own to spend." :
+                               "Ten points from your calling, and your own five spent.", left);
+    g_draw.text_fit(FONT_ROMAN, lx, ly, 13.5f * s, lw, left ? UI_GOLD : UI_DIM, b);
+    ly += 24 * s;
+    static char tip[200];
+    for (int k = 0; k < N_SHOWN; ++k) {
+        int m = SHOWN_TRAIT[k];
+        int base = calling_trait(edit.calling, m), mine = edit.spend[k];
+        float rh = 27 * s;
+        bool over = ui_hover(lx - 4 * s, ly - 3 * s, lw + 8 * s, rh);
+        if (over) {
+            g_draw.rect(lx - 4 * s, ly - 3 * s, lw + 8 * s, rh, col(0.25f, 0.2f, 0.14f, 0.5f));
+            u32 id = UI_ID(60 + k);
+            g_ui.hot_next = id;
+            rv_strcpy(tip, trait_about(m), sizeof tip);
+            ui_tooltip(id, tip);
+        }
+        g_draw.text(FONT_ROMAN, lx, ly + 3 * s, 14 * s, UI_INK, trait_label(m));
+        /* the points: the calling's in gold, the player's in green */
+        float px = lx + lw * 0.30f;
+        for (int p = 0; p < 9; ++p) {
+            float qx = px + p * 12 * s;
+            Col c = p < base ? UI_GOLD : p < base + mine ? UI_GREEN : col(0, 0, 0, 0);
+            if (c.a > 0) g_draw.rect(qx, ly + 6 * s, 9 * s, 9 * s, c);
+            g_draw.frame(qx, ly + 6 * s, 9 * s, 9 * s, 1, col(UI_EDGE.r, UI_EDGE.g, UI_EDGE.b, 0.7f));
+        }
+        float bx = px + 9 * 12 * s + 8 * s;
+        if (ui_button(UI_ID(70 + k), bx, ly, 22 * s, 22 * s, "-", BTN_SMALL, mine > 0)) --edit.spend[k];
+        if (ui_button(UI_ID(80 + k), bx + 26 * s, ly, 22 * s, 22 * s, "+", BTN_SMALL, left > 0)) ++edit.spend[k];
+        int lv = trait_level((float)(base + mine));
+        char w[24];
+        rv_strcpy(w, trait_word(lv), sizeof w);
+        text_cap(w);
+        g_draw.text(FONT_ITALIC, lx + lw, ly + 3 * s, 13 * s, lv >= 2 ? UI_GOLD : lv == 0 ? UI_DIM : UI_INK, w, ALIGN_RIGHT);
+        ly += rh;
+    }
+    ly += 6 * s;
+    g_draw.text_wrap(FONT_ITALIC, lx, ly, 11.5f * s, lw, UI_DIM,
+                     "Traits grow, or wither, with what you do on the island. The people there will weigh them; some "
+                     "will be tried against what you attempt. Other things about you are weighed too, unshown.", 1.3f);
+}
+
 void char_page(float dt)
 {
     float s = g_ui.s;
@@ -326,6 +388,15 @@ void char_page(float dt)
     /* the fields */
     float lx = fx + fw + 24 * s, lw = x + pw - 24 * s - lx, ly = y + 62 * s;
     float row = 30 * s;
+    int left = FREE_POINTS - char_spent(edit);
+    char natl[40];
+    rv_fmt(natl, sizeof natl, left > 0 ? "Calling & Nature (%d to spend)" : "Calling & Nature", left);
+    const char *DTABS[2] = {"Appearance", natl};
+    design_tab = ui_tabs(UI_ID(30), lx, ly, lw, DTABS, 2, design_tab);
+    ly += 38 * s;
+    if (design_tab == 1) {
+        nature_fields(lx, ly, lw);
+    } else {
     g_draw.text(FONT_ROMAN, lx, ly + 5 * s, 15 * s, UI_INK, "Name");
     ui_field(UI_ID(0), lx + lw * 0.30f, ly, lw * 0.33f, edit.first, sizeof edit.first);
     ui_field(UI_ID(1), lx + lw * 0.65f, ly, lw * 0.35f, edit.last, sizeof edit.last);
@@ -345,19 +416,7 @@ void char_page(float dt)
         edit.look.age = edit.age;
     }
     if (g_in.brelease[MB_LEFT] && g_ui.hot == UI_ID(3)) changed = true;
-    ly += row;
-    const char *cn[CALL_COUNT];
-    u8 keep = g_char.sex;
-    g_char.sex = edit.sex;
-    for (int i = 0; i < CALL_COUNT; ++i) cn[i] = calling_name(i);
-    int call = edit.calling;
-    if (ui_choice(UI_ID(4), lx, ly, lw, "Calling", cn, CALL_COUNT, &call)) edit.calling = (u8)call;
-    char cap[64];
-    rv_strcpy(cap, calling_name(edit.calling), sizeof cap);
-    g_char.sex = keep;
-    ly += row - 4 * s;
-    float dh = g_draw.text_wrap(FONT_ITALIC, lx, ly, 13 * s, lw, UI_DIM, calling_desc(edit.calling));
-    ly += dh + 10 * s;
+    ly += row + 6 * s;
     static const char *const BUILD[] = {"Slight", "Average", "Stout"};
     int b = rv_min((int)edit.look.build, 2);
     if (ui_choice(UI_ID(5), lx, ly, lw * 0.5f - 8 * s, "Build", BUILD, 3, &b)) { edit.look.build = (u8)b; changed = true; }
@@ -438,6 +497,7 @@ void char_page(float dt)
         g_draw.text(FONT_ROMAN, lx, ly + 2 * s, 14 * s, UI_INK, CL[k]);
         if (ui_swatches(UI_ID(14 + k * 32), lx + lw * 0.22f, ly, sw, CLOTH_PAL, RV_COUNT(CLOTH_PAL), cv[k], 11)) changed = true;
         ly += 2 * (sw + 4 * s) + 6 * s;
+    }
     }
     (void)idx_of;
     if (changed) preview_rebuild();

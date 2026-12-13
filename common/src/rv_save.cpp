@@ -10,6 +10,7 @@
 #include "rv_ui.h"
 #include "rv_audio.h"
 #include "rv_life.h"
+#include "rv_karma.h"
 
 Settings g_set;
 Character g_char;
@@ -18,9 +19,11 @@ bool g_char_exists;
 namespace {
 
 const u32 SET_MAGIC = 0x52565331u;   /* RVS1 */
-const u32 CHAR_MAGIC = 0x52564331u;  /* RVC1 */
+const u32 CHAR_MAGIC = 0x52564332u;  /* RVC2: the points spent on traits after the look */
+const u32 CHAR_MAGIC1 = 0x52564331u; /* RVC1: before there were points to spend */
 const u32 SAVE_MAGIC = 0x52564731u;  /* RVG1 */
-const u32 SAVE_VERSION = 7;   /* 5: people's days, deeds and lies, the animals; 6: what is worn and wielded; 7: who the player has heard of */
+const u32 SAVE_VERSION = 8;   /* 5: people's days, deeds and lies, the animals; 6: what is worn and wielded; 7: who the player has heard of;
+                               * 8: traits on the 0..50 scale, the points spent, standings, trait checks tried */
 
 enum { LIFE_CAP = 12 * 1024 };
 
@@ -90,14 +93,22 @@ void put_char(Out &o, const Character &c)
     o.str(c.last, 31);
     o.u8_(c.sex); o.u8_(c.age); o.u8_(c.calling);
     put_look(o, c.look);
+    for (int k = 0; k < N_SHOWN; ++k) o.u8_(c.spend[k]);
 }
 
-void get_char(In &i, Character *c)
+void get_char(In &i, Character *c, bool spend = true)
 {
     i.str(c->first, sizeof c->first);
     i.str(c->last, sizeof c->last);
     c->sex = (u8)i.u8_(); c->age = (u8)i.u8_(); c->calling = (u8)i.u8_();
     get_look(i, &c->look);
+    int left = 5;
+    for (int k = 0; k < N_SHOWN; ++k) {
+        int p = spend ? (int)i.u8_() : 0;
+        p = rv_clamp(p, 0, left);
+        c->spend[k] = (u8)p;
+        left -= p;
+    }
     c->magic = CHAR_MAGIC;
 }
 
@@ -226,6 +237,17 @@ void char_defaults(Character *c, u32 seed)
     rv_strcpy(c->first, f ? f : (c->sex ? "Eleanor" : "Arthur"), sizeof c->first);
     rv_strcpy(c->last, l ? l : "Pendleton", sizeof c->last);
     look_random(&c->look, r, c->sex, c->age, -1, -1);
+    /* the five points, mostly where the calling leans */
+    for (int p = 0; p < 5; ++p) {
+        int tot = 0;
+        for (int k = 0; k < N_SHOWN; ++k) tot += calling_trait(c->calling, SHOWN_TRAIT[k]) + 1;
+        int pick = r.below(tot), k = 0;
+        for (; k < N_SHOWN - 1; ++k) {
+            pick -= calling_trait(c->calling, SHOWN_TRAIT[k]) + 1;
+            if (pick < 0) break;
+        }
+        ++c->spend[k];
+    }
 }
 
 bool char_load()
@@ -235,10 +257,11 @@ bool char_load()
     g_char_exists = false;
     if (n < 8) return false;
     In i = {buf, 0, n, false};
-    if (i.u32_() != CHAR_MAGIC) return false;
+    u32 mg = i.u32_();
+    if (mg != CHAR_MAGIC && mg != CHAR_MAGIC1) return false;
     Character c;
     rv_memset(&c, 0, sizeof c);
-    get_char(i, &c);
+    get_char(i, &c, mg == CHAR_MAGIC);
     if (i.bad || !c.first[0]) return false;
     g_char = c;
     g_char_exists = true;
@@ -398,6 +421,9 @@ void put_game(Out &o)
     o.f32(G.cam_yaw); o.f32(G.cam_pitch); o.f32(G.cam_dist);
     o.u8_(G.sneak);
     for (int m = 0; m < M_COUNT; ++m) o.f32(G.metric[m]);
+    for (int f = 0; f < FA_COUNT; ++f) o.f32(G.stand[f]);
+    o.u8_((u32)G.nltried);
+    for (int k = 0; k < G.nltried; ++k) { o.i16(G.ltried_hs[k]); o.u8_(G.ltried_lv[k]); }
     o.u8_((u32)G.ninv);
     for (int i = 0; i < G.ninv; ++i) o.i16(G.inv[i]);
     o.i16(G.wield); o.i16(G.charm);
@@ -425,6 +451,7 @@ void put_game(Out &o)
         o.u8_(np.state); o.u32_(np.look.skin); o.i16(np.want); o.i16(np.gives); o.i16(np.step);
         o.v3_(r.pos); o.f32(r.yaw); o.u8_(r.area); o.f32(r.hp); o.u16_(r.flags); o.f32(r.regard);
         o.u16_(r.asked); o.u16_(r.asked_about); o.i16(r.help_step); o.u8_((u8)r.help_att);
+        for (int k = 0; k < 8; ++k) o.u8_(r.tried[k]);
     }
     /* the world's changes */
     for (int h = 0; h < W.nhs; ++h) {
@@ -508,6 +535,9 @@ bool game_load_blob(const u8 *data, int len)
     G.cam_yaw = i.f32(); G.cam_pitch = i.f32(); G.cam_dist = i.f32();
     G.sneak = i.u8_() != 0;
     for (int m = 0; m < M_COUNT; ++m) G.metric[m] = i.f32();
+    for (int f = 0; f < FA_COUNT; ++f) G.stand[f] = i.f32();
+    G.nltried = rv_min((int)i.u8_(), 32);
+    for (int k = 0; k < G.nltried; ++k) { G.ltried_hs[k] = (short)i.i16(); G.ltried_lv[k] = (u8)i.u8_(); }
     G.ninv = (int)i.u8_();
     if (G.ninv > MAX_INV) G.ninv = MAX_INV;
     for (int k = 0; k < G.ninv; ++k) G.inv[k] = i.i16();
@@ -543,6 +573,7 @@ bool game_load_blob(const u8 *data, int len)
         np.step = (short)i.i16();
         r.pos = i.v3_(); r.yaw = i.f32(); r.area = (u8)i.u8_(); r.hp = i.f32(); r.flags = (u16)i.u16_(); r.regard = i.f32();
         r.asked = (u16)i.u16_(); r.asked_about = (u16)i.u16_(); r.help_step = (short)i.i16(); r.help_att = (s8)i.u8_();
+        for (int k = 0; k < 8; ++k) r.tried[k] = (u8)i.u8_();
         if (r.flags & NF_DEAD) { r.pose.act = ACT_DEAD; }
     }
     for (int h = 0; h < nhs; ++h) {
@@ -583,6 +614,7 @@ bool game_load_blob(const u8 *data, int len)
     if (G.wield >= 0 && (G.wield >= S.nthing || S.thing[G.wield].where != IN_INV)) G.wield = -1;
     if (G.charm >= 0 && (G.charm >= S.nthing || S.thing[G.charm].where != IN_INV)) G.charm = -1;
     game_dress();
+    karma_start();
     game_message("The game is restored.", UI_DIM);
     return true;
 }

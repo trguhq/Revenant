@@ -45,10 +45,22 @@ struct Person {
     const char *eyes, *hair;
 };
 
-/* what the player has done that the island's people weigh */
+/* the player's traits, which the island's people weigh: what the player was
+ * made with, and what their deeds have made of them since (0..50; see
+ * rv_karma.h for which are shown and how they read). intellect is shown as
+ * Intellect, wit as Guile, courage as Valour, agility as Nimbleness and
+ * larceny as Light fingers */
 enum Metric { M_CURIOSITY, M_KINDNESS, M_INTELLECT, M_STEALTH, M_STRENGTH, M_WIT, M_CHARM, M_PIETY, M_COURAGE,
-              M_HONESTY, M_COUNT };
+              M_HONESTY, M_AGILITY, M_MERCY, M_LOYALTY, M_LARCENY, M_COUNT };
 const char *metric_name(int m);
+int metric_by_name(const char *w);   /* the data name, or one of the shown names; -1 if none */
+/* the traits the player is shown, in the order shown; the rest (curiosity,
+ * honesty, mercy, loyalty, larceny) are kept hidden */
+enum { N_SHOWN = 9 };
+extern const int SHOWN_TRAIT[N_SHOWN];
+
+/* the kinds of being whose good opinion the player earns or loses */
+enum Fac { FA_MEN, FA_WOMEN, FA_DEAD, FA_WITCHES, FA_FAIRIES, FA_BEASTS, FA_WILD, FA_COUNT };
 
 enum Attitude { ATT_HOSTILE, ATT_NEUTRAL, ATT_FRIENDLY, ATT_AFFECTION };
 enum NpcState { NS_LIVING, NS_GHOST, NS_WITCH, NS_UNDEAD };
@@ -58,7 +70,8 @@ enum {
     NF_GAVE = 16, NF_ANGRY = 32, NF_RIDDLE_OK = 64, NF_INTRO = 128, NF_FREED = 256, NF_STRUCK = 512,
     NF_WANT_KNOWN = 1024, NF_WAIT = 2048,     /* wait: kept on the shore by the opening */
     NF_SPOKE = 4096,                          /* an unseen ghost has spoken to the player first */
-    NF_GLASS = 8192                           /* a looking-glass has shown the player what they are */
+    NF_GLASS = 8192,                          /* a looking-glass has shown the player what they are */
+    NF_WARY = 16384                           /* has the player down for a trickster */
 };
 
 struct Npc {

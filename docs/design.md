@@ -454,8 +454,49 @@ whom to ask about. `rvtest -p` fails if a choice names anyone unheard of.
 
 ## Reputation
 
-Your actions add to hidden measures: curiosity, kindness, cruelty,
-cleverness, courage, honesty, stealth, strength, piety and charm. Each person
-weighs those measures by their own tastes, adds what your dealings with them
-have earned, and becomes hostile, neutral, friendly or affectionate. Help,
-trades, secrets and some endings depend on that attitude.
+The player has fourteen traits (`Metric`, 0..50; `rv_karma.cpp`). Nine are
+shown, in words, body first, then mind, manner, heart and soul: Strength,
+Nimbleness, Stealth, Intellect, Guile, Charm, Kindness, Valour and Piety. Five are hidden: curiosity, honesty, mercy,
+loyalty and light fingers. The words are little (0-2), some (3-7), moderate
+(8-15), ample (16-29) and exceptional (30-50).
+
+**At the start** each calling (gentleman, scholar, doctor, cleric, artist,
+sailor, spiritualist, widow) gives ten points among the shown traits, and
+leans on some hidden ones; the player spends five more in the character
+designer (`Character::spend`, kept with the character). Points not spent are
+put where the calling leans.
+
+**As you play** deeds move them: puzzles solved by thought raise Intellect,
+tricks Guile (and lower honesty), climbs Nimbleness, forcing Strength,
+prayer Piety, kindness to the grieving Kindness and mercy, a killing mercy
+greatly down, a theft light fingers, and so on.
+
+**Standing.** Seven kinds of being keep their own regard of the player
+(`Game::stand`, -50..50): men, women, the dead, witches, the fair folk, beasts
+and the wild. Violence, murder, robbing graves, cruelty to animals, cutting
+and burning the wild, and iron at a fairy ring lower it with the kind
+wronged; kindness, prayer for the dead, gifts left in a fairy ring, feeding
+animals and doing what people ask raise it. A person's regard adds their own
+tastes weighed against your traits, what your dealings with them have earned,
+and part of their kind's standing; it reads as enemy, hostile, suspicious,
+neutral, cordial, friendly or allies, and decides help, trades, secrets and
+some endings. Someone who has caught you in a trick, or simply knows you for
+guileful and values honesty, trusts you less.
+
+**Checks.** `trait_check` rolls a trait against a difficulty: the chance is
+0.5 + 0.05 for each point above it (from 5% to 95%). The roll is fixed by the
+seed, the trait's word and the difficulty, so trying again at the same level
+gives the same answer; raising the trait to the next word earns a new try.
+Dialogue offers at most two checks at once, tagged with the trait and the
+odds ("[Charm, likely]"): talking round (Charm) someone who holds back help,
+a trick (Guile), a threat (Strength), standing your ground (Valour) against
+the hostile, bidding the dead be calm (Piety), and pressing a liar (Intellect).
+Flirting, comfort and prayer are checks too. In the world: forcing a lock
+bare-handed (Strength) or reaching what needs a ladder (Nimbleness) once the
+trait is at least moderate; a slip of the hand under watching eyes (light
+fingers); hearing a lie for what it is (Intellect); calming a shy cat or dog
+(Kindness); and a prayer against a ghost's second blow (Piety).
+
+**Words announced.** Whenever a shown trait, a kind's standing or a met
+person's regard crosses to a new word it is said in the message log ("Your
+Charm is now ample.", "The dead now regard you as cordial.").

@@ -111,6 +111,14 @@ screen. `tools/rvtest -n 20 -d` walks through every door of every building,
 clicks to walk to every spot inside, climbs every stair, and checks that the
 player wakes somewhere clear. `make test` runs both.
 
+## Version
+
+The version is shown in the corner of the title screen. It is kept in
+`common/src/rv_version.h` and goes up by one with every push of the code:
+0.1.0, 0.1.1 ... 0.1.99, then 0.2.0 ... 0.99.99, then 1.0.0, and so on.
+Run `tools/bump_version.py` before each push (`--show` prints the current
+version without changing it).
+
 ## Layout
 
 | Path | |

@@ -94,6 +94,13 @@ WebAssembly build needs.
    every prop that should stop the player has a collider. The path finder
    walks the 1 m grid outdoors and within a building, and goes in and out of
    buildings through their doorways, square through the middle.
+   Windows stand in rows and columns: each upper window is over a lower one
+   (over the door, above), and a column goes without only where something is
+   in the way, such as the inn's stairs up its east end. A wall's faces are
+   built on a grid cut at every opening's edges (`wall_grid`), so each piece
+   meets its neighbours corner to corner and the wall reads as one surface;
+   the bands above and below a storey, and the gable over them, are cut at
+   the same places.
 3. **Story** (`rv_story`): the theme supplies a premise, the goals (escape,
    a lover among the dead, laying a ghost to rest, a bargain, resurrection,
    staying as keeper) and roles. The character generator casts people in
@@ -155,6 +162,11 @@ down by it (`World::upper_path`), and only what is on the player's storey
 can be picked or used. The church's door has a carved stone panel above it.
 Space jumps, over a fallen stone or a low wall; the boulders in ruins are
 small and stand against the walls.
+People are solid to one another and to the player (`people_push`): someone
+walking into another steps round them to the right, and stops short of a
+spot someone else already has. The player shoves people gently aside rather
+than being stuck behind them. Ghosts pass through everyone, and creatures on
+the ground keep out from under people's feet.
 Things lying in the open glint with a few small winking stars, seen from up
 to 48 m away and fading in from 32 m. They lie still; the glint is what
 draws the eye.

@@ -1046,6 +1046,9 @@ void life_person(int n, float dt)
         bool last = approach || flee || L.ipath >= L.npath - 1;
         V3 np2 = r.pos + d * (rv_min(speed * dt, l) / l);
         bool seat_in = last && L.goal_seat && dist2d(np2, L.goal) < 1.1f;
+        /* others are solid: walk round them, and stop short of a spot
+         * someone else already has */
+        bool bumped = !ghost && people_push(&np2, r.pos, n, r.area, 0.3f);
         if (!ghost && !seat_in) W.collide(&np2, 0.3f, r.area);
         np2.y = W.ground(np2 + v3(0, 0.6f, 0), r.area);
         float moved = dist2d(np2, r.pos);
@@ -1054,7 +1057,12 @@ void life_person(int n, float dt)
         r.pose.phase += moved / 1.3f;
         if (r.pose.phase > 1) r.pose.phase -= (float)(int)r.pose.phase;
         moving = moved > 0.002f;
-        if (!moving && !approach && !flee) {
+        if (bumped && !approach && !flee && last && dist2d(r.pos, L.goal) < 1.6f) {
+            L.arrived = true;
+            L.act_t = 0;
+            L.vary_t = 6.0f + rv_hashf(np.voice ^ (u32)G.played) * 8.0f;
+            moving = false;
+        } else if (!moving && !approach && !flee) {
             /* stuck: skip on, or give up on this spot */
             if (L.ipath < L.npath - 1) ++L.ipath;
             else { L.arrived = true; }
@@ -1762,6 +1770,9 @@ bool walk(Animal &an, V3 to, float speed, float dt)
     float l = len(d);
     if (l < 0.2f) return true;
     V3 np2 = an.pos + d * (rv_min(speed * dt, l) / l);
+    /* creatures on the ground keep out from under people's feet */
+    if (an.kind != AN_GRIM && an.kind != AN_SWAN && an.alt < 0.3f)
+        people_push(&np2, an.pos, -2, an.area, an.kind == AN_SHEEP ? 0.4f : an.kind == AN_DOG ? 0.3f : 0.15f);
     if (an.kind != AN_GRIM && an.kind != AN_SWAN) W.collide(&np2, 0.12f, an.area);
     if (an.kind == AN_SWAN) np2.y = W.T.pond_y;
     else np2.y = W.ground(np2 + v3(0, 0.6f, 0), an.area);

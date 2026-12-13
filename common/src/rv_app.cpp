@@ -4,6 +4,7 @@
  * GPL-3.0-or-later; see LICENSE.
  */
 #include "rv_app.h"
+#include "rv_version.h"
 #include "rv_life.h"
 #include "rv_ui.h"
 #include "rv_model.h"
@@ -748,6 +749,9 @@ extern "C" void rv_frame(float dt, int w, int h)
         if (g_app.page == MP_MAIN) g_draw.text(FONT_GOTHIC, tx, ty, 60 * s, col(0.88f, 0.80f, 0.62f, 0.95f), "Revenant Risen", ALIGN_CENTER);
         if (g_app.page == MP_MAIN) g_draw.text(FONT_ITALIC, tx, ty + 84 * s, 15 * s, col(0.75f, 0.70f, 0.60f, 0.8f), "an island, a story, and a way off it", ALIGN_CENTER);
         if (g_app.status[0]) g_draw.text(FONT_ITALIC, tx, ty + 112 * s, 14 * s, UI_RED, g_app.status, ALIGN_CENTER);
+        /* the version, in the corner */
+        g_draw.text(FONT_ROMAN, g_app.w - 14 * s, g_app.h - 22 * s, 14 * s, col(0.75f, 0.70f, 0.60f, 0.7f),
+                    "version " RV_VERSION, ALIGN_RIGHT);
     }
     menu_frame(dt);
     if (g_set.show_fps) {

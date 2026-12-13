@@ -895,6 +895,7 @@ static void door_walk(u32 seed)
 static int life_far, life_fails, life_people_bad, life_animals_bad, life_samples, life_at, life_ppl;
 static int life_animals[AN_COUNT], life_messengers, life_familiars, life_islands;
 static int life_spread, life_nudged, life_lied, life_said, life_brought, life_led, life_gossip, life_tries_nudge, life_tries_lie;
+static int life_overlaps, life_pairs;
 static int life_tries_lead, life_lead_began, life_lead_arrived;
 static int life_gforms[GF_COUNT], life_ghost_tries, life_ghost_spoke, life_ghost_pointed, life_ghost_screened, life_ghost_missed;
 
@@ -1032,6 +1033,21 @@ static void life_check(u32 seed)
         }
         life_ticks(60.0f);
         life_stats(&st);
+        /* people are solid: none should stand inside another */
+        for (int i = 0; i < S.nnpc; ++i) {
+            const NpcRt &a1 = G.npc[i];
+            if ((a1.flags & (NF_DEAD | NF_HIDDEN)) || S.npc[i].state == NS_GHOST) continue;
+            for (int j = i + 1; j < S.nnpc; ++j) {
+                const NpcRt &a2 = G.npc[j];
+                if ((a2.flags & (NF_DEAD | NF_HIDDEN)) || S.npc[j].state == NS_GHOST || a2.area != a1.area) continue;
+                if (rv_fabs(a1.pos.y - a2.pos.y) > 1.5f) continue;
+                ++life_pairs;
+                if (dist2d(a1.pos, a2.pos) < 0.45f) {
+                    ++life_overlaps;
+                    if (verbose) printf("  life: %d and %d stand %.2f m apart\n", i, j, dist2d(a1.pos, a2.pos));
+                }
+            }
+        }
         bad_p += st.people_bad;
         bad_a += st.animals_bad;
         life_far += st.people_far;
@@ -1667,6 +1683,7 @@ int main(int argc, char **argv)
         printf("      word spread on %d island(s); friends nudged on %d of %d; enemies lied on %d of %d\n", life_spread, life_nudged,
                life_tries_nudge, life_lied, life_tries_lie);
         printf("      said aloud %d, gossip %d, brought %d, led %d\n", life_said, life_gossip, life_brought, life_led);
+        printf("      people standing inside one another: %d of %d pairs sampled\n", life_overlaps, life_pairs);
         printf("      the black cat set off to lead on %d of %d island(s), and got the player there on %d\n",
                life_lead_began, life_tries_lead, life_lead_arrived);
         printf("      ghosts: glow %d, faint %d, light %d, unseen %d, seeming %d, fitful %d; an unseen one spoke first on %d of %d island(s)\n",

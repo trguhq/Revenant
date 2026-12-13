@@ -522,7 +522,60 @@ void dlg_add(int kind, int topic, int tone, int arg, const char *text)
     rv_strcpy(c.text, text, sizeof c.text);
 }
 
+/* a person the player walks into gives way, if they can */
+bool shove_npc(int j, V3 by)
+{
+    NpcRt &o = G.npc[j];
+    if (G.dlg.open && G.dlg.npc == j) return false;
+    V3 np = o.pos + by;
+    W.collide(&np, 0.3f, o.area);
+    float g = W.ground(np + v3(0, 0.6f, 0), o.area);
+    if (rv_fabs(g - o.pos.y) > 0.4f) return false;     /* not off a step or a landing */
+    np.y = g;
+    o.pos = np;
+    return true;
+}
+
 }  // namespace
+
+bool people_push(V3 *p, V3 from, int self, int area, float r)
+{
+    bool hit = false;
+    V3 step = flat(*p - from);
+    float sl = len(step);
+    for (int j = -1; j < S.nnpc; ++j) {
+        if (j == self) continue;
+        V3 q;
+        float rj;
+        if (j < 0) {
+            if (!G.active || G.over || G.area != area) continue;
+            q = G.pos;
+            rj = 0.32f;
+        } else {
+            const NpcRt &o = G.npc[j];
+            if (o.area != area || (o.flags & (NF_DEAD | NF_HIDDEN)) || is_ghost(j)) continue;
+            q = o.pos;
+            rj = 0.3f;
+        }
+        if (rv_fabs(q.y - p->y) > 1.5f) continue;     /* another storey */
+        V3 dv = flat(*p - q);
+        float l = len(dv), m = r + rj;
+        if (l >= m) continue;
+        V3 n = l > 0.001f ? dv * (1.0f / l) : (sl > 0.001f ? step * (-1.0f / sl) : v3(1, 0, 0));
+        float over = m - rv_max(l, 0.0f);
+        /* the player shoves: half the overlap is the other giving way */
+        if (self == -1 && j >= 0 && shove_npc(j, n * (-over * 0.5f))) over *= 0.5f;
+        p->x += n.x * over;
+        p->z += n.z * over;
+        /* walking straight into them: step aside to the right */
+        if (sl > 0.001f && self != -1) {
+            V3 sd = step * (1.0f / sl);
+            if (dot(sd, n) < -0.7f) *p = *p + v3(-sd.z, 0, sd.x) * (sl * 0.8f);
+        }
+        hit = true;
+    }
+    return hit;
+}
 
 bool npc_visible(int n)
 {
@@ -2635,6 +2688,28 @@ int game_dev_visit(int n)
         }
         return -1;
     }
+    if (n >= 1000) {
+        /* 1000 + 10k + side: stand well out from a side of the k-th
+         * building with rooms (0 the front, 1 the east end, 2 the back,
+         * 3 the west end), looking at it */
+        int k = (n - 1000) / 10, side = (n - 1000) % 10;
+        for (int b = 0; b < W.nbld; ++b) {
+            const Building &B = W.bld[b];
+            if (B.area != AREA_ISLAND || B.nsec == 0) continue;
+            if (seen++ != k) continue;
+            V3 fz = v3(rv_sin(B.yaw), 0, rv_cos(B.yaw)), fx = v3(rv_cos(B.yaw), 0, -rv_sin(B.yaw));
+            V3 out = side == 0 ? fz : side == 1 ? fx : side == 2 ? fz * -1.0f : fx * -1.0f;
+            G.area = AREA_ISLAND;
+            G.pos = B.pos + out * (B.radius > 0 ? B.radius : 12.0f);
+            G.pos.y = W.ground(G.pos + v3(0, 1.0f, 0), G.area);
+            G.yaw = rv_atan2(-out.x, -out.z);
+            G.cam_yaw = G.yaw + RV_PI;
+            G.npath = 0;
+            G.popup = POP_NONE;
+            return b;
+        }
+        return -1;
+    }
     for (int b = 0; b < W.nbld; ++b) {
         const Building &B = W.bld[b];
         if (B.area != AREA_ISLAND || B.nsec == 0) continue;
@@ -2826,6 +2901,7 @@ void move_player(float dt)
             V3 q = old + tries[k] * dt;
             /* in the air, what is lower than the feet does not stop them */
             q.y += G.jump_y;
+            people_push(&q, old, -1, G.area, 0.32f);
             W.collide(&q, 0.32f, G.area);
             q.y = old.y;
             bool of;
@@ -2985,7 +3061,10 @@ void update_npc(int n, float dt)
     bool moving = false;
     if (l > (chase ? 1.1f : 0.4f) && !(G.dlg.open && G.dlg.npc == n)) {
         V3 np2 = r.pos + d * (rv_min(speed * dt, l) / l);
-        if (!is_ghost(n)) W.collide(&np2, 0.32f, r.area);
+        if (!is_ghost(n)) {
+            people_push(&np2, r.pos, n, r.area, 0.3f);
+            W.collide(&np2, 0.32f, r.area);
+        }
         np2.y = W.ground(np2 + v3(0, 0.6f, 0), r.area);
         if (is_ghost(n)) np2.y += 0.08f + 0.05f * rv_sin(G.played * 1.7f + n);
         float moved = dist2d(np2, r.pos);

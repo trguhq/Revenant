@@ -224,6 +224,12 @@ struct Pick { int hs, npc; float t; V3 ground; bool has_ground; };
 Pick game_pick(float mx, float my, int w, int h);
 /* the verbs that make sense for a hotspot or person, default first */
 bool npc_visible(int n);
+/* People are solid to one another, the player included (ghosts pass
+ * through and are passed through): pushes a step that would end inside
+ * someone back out, steering a head-on walker to its right. self is the
+ * mover: an npc, -1 the player (who shoves people gently aside), -2 an
+ * animal. True when it touched someone. */
+bool people_push(V3 *p, V3 from, int self, int area, float r);
 int game_verbs(int hs, int npc, int *out, int cap);
 const char *game_hs_label(int hs, char *buf, int cap);
 const char *game_npc_label(int npc, char *buf, int cap);

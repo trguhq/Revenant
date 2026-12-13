@@ -159,7 +159,8 @@ void Sky::draw(MB &b, V3 cam)
             float az = rv_hashf(h) * RV_TAU, el = rv_hashf(rv_hash32(h)) * 1.4f + 0.05f;
             V3 d = v3(rv_cos(az) * rv_cos(el), rv_sin(el), rv_sin(az) * rv_cos(el));
             float br = 0.4f + 0.6f * rv_hashf(rv_hash32(h + 1u));
-            star_quad(b, cam + d * (R * 0.95f), d, 1.3f + br * 1.2f, col(br, br, br * 1.1f, a));
+            /* points of light: two or three pixels across at most */
+            star_quad(b, cam + d * (R * 0.95f), d, 0.6f + br * 0.6f, col(br, br, br * 1.1f, a));
         }
     }
     /* sun and moon */

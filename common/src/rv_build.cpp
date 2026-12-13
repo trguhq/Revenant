@@ -175,18 +175,95 @@ M4 side_matrix(const Section &s, int i, float t, float *len)
  * It is cut into upright strips at the openings' edges; each strip is solid
  * where no opening covers it. Adds colliders where a strip is solid at foot
  * height. ragged > 0 breaks the top (a ruin). */
+/* Breaks along a wall, sorted, inside [lo, hi], those closer than 2 mm
+ * to the one before dropped. */
+int sort_breaks(float *v, int n, float lo, float hi)
+{
+    for (int i = 0; i < n; ++i) v[i] = rv_clampf(v[i], lo, hi);
+    for (int i = 1; i < n; ++i)
+        for (int j = i; j > 0 && v[j] < v[j - 1]; --j) rv_swap(v[j], v[j - 1]);
+    int m = 0;
+    for (int i = 0; i < n; ++i)
+        if (m == 0 || v[i] > v[m - 1] + 0.002f) v[m++] = v[i];
+    return m;
+}
+
+/* Every break along the whole of the side being built, over both storeys:
+ * each band of wall is cut at all of them, so the band below and the band
+ * above (and the gable over them) meet vertex to vertex. */
+const float *XB = 0;
+int NXB = 0;
+bool WALL_COVERED = false;   /* more wall stands on this band: no top faces */
+
+bool wall_solid(const Opening *op, int nop, float x, float y)
+{
+    for (int i = 0; i < nop; ++i) {
+        const Opening &q = op[i];
+        if (x <= q.t - q.w * 0.5f || x >= q.t + q.w * 0.5f || y <= q.y0) continue;
+        if (q.kind == OP_GAP || y < q.y1) return false;
+    }
+    return true;
+}
+
+/* A wall's faces on a grid cut at every opening's edges, so that each piece
+ * meets its neighbours corner to corner. Pieces meeting partway along an
+ * edge leave hairline cracks there, and those showed as lines up the wall
+ * beside the windows. Only the reveals of the openings and the wall's own
+ * ends and top get faces across its thickness. */
+void wall_grid(MB &b, float h, float t, const Opening *op, int nop, const float *xs, int nx)
+{
+    enum { MX = 72, MY = 40 };
+    float ys[MY];
+    int ny = 0;
+    ys[ny++] = 0;
+    ys[ny++] = h;
+    for (int i = 0; i < nop && ny < MY - 2; ++i) {
+        if (op[i].y0 > 0.002f && op[i].y0 < h - 0.002f) ys[ny++] = op[i].y0;
+        if (op[i].kind != OP_GAP && op[i].y1 > 0.002f && op[i].y1 < h - 0.002f) ys[ny++] = op[i].y1;
+    }
+    ny = sort_breaks(ys, ny, 0, h);
+    if (nx > MX) nx = MX;
+    static bool cell[MX][MY];
+    for (int i = 0; i + 1 < nx; ++i)
+        for (int j = 0; j + 1 < ny; ++j)
+            cell[i][j] = wall_solid(op, nop, (xs[i] + xs[i + 1]) * 0.5f, (ys[j] + ys[j + 1]) * 0.5f);
+    u8 e = b.expo;
+    float z0 = -t, z1 = 0;
+    for (int i = 0; i + 1 < nx; ++i) {
+        for (int j = 0; j + 1 < ny; ++j) {
+            if (!cell[i][j]) continue;
+            float x0 = xs[i], x1 = xs[i + 1], y0 = ys[j], y1 = ys[j + 1];
+            bool top = j + 2 >= ny ? !WALL_COVERED : !cell[i][j + 1];
+            if (WALL_IN) b.exposure(IN_EXPO);
+            else b.expo = 255;
+            b.fquad(v3(x0, y0, z1), v3(x1, y0, z1), v3(x1, y1, z1), v3(x0, y1, z1));       /* outer */
+            if (top) b.fquad(v3(x0, y1, z0), v3(x0, y1, z1), v3(x1, y1, z1), v3(x1, y1, z0));
+            b.exposure(IN_EXPO);
+            b.fquad(v3(x1, y0, z0), v3(x0, y0, z0), v3(x0, y1, z0), v3(x1, y1, z0));       /* inner */
+            b.exposure(MID_EXPO);
+            if (j > 0 && !cell[i][j - 1])                                                    /* under a lintel */
+                b.fquad(v3(x0, y0, z0), v3(x1, y0, z0), v3(x1, y0, z1), v3(x0, y0, z1));
+            if (i == 0 || !cell[i - 1][j])                                                   /* reveals and ends */
+                b.fquad(v3(x0, y0, z0), v3(x0, y0, z1), v3(x0, y1, z1), v3(x0, y1, z0));
+            if (i + 2 >= nx || !cell[i + 1][j])
+                b.fquad(v3(x1, y0, z1), v3(x1, y0, z0), v3(x1, y1, z0), v3(x1, y1, z1));
+        }
+    }
+    b.expo = e;
+}
+
 void wall_run(MB &b, const M4 &m, float len, float h, float t, const Opening *op, int nop, float ragged, bool collide, int area)
 {
-    float xs[32];
+    float xs[72];
     int nx = 0;
     xs[nx++] = 0;
     xs[nx++] = len;
-    for (int i = 0; i < nop && nx < 30; ++i) {
-        xs[nx++] = rv_clampf(op[i].t - op[i].w * 0.5f, 0, len);
-        xs[nx++] = rv_clampf(op[i].t + op[i].w * 0.5f, 0, len);
+    for (int i = 0; i < nop && nx < 38; ++i) {
+        xs[nx++] = op[i].t - op[i].w * 0.5f;
+        xs[nx++] = op[i].t + op[i].w * 0.5f;
     }
-    for (int i = 1; i < nx; ++i)
-        for (int j = i; j > 0 && xs[j] < xs[j - 1]; --j) rv_swap(xs[j], xs[j - 1]);
+    for (int i = 0; i < NXB && nx < 70; ++i) xs[nx++] = XB[i];
+    nx = sort_breaks(xs, nx, 0, len);
     V3 ax = m.dir(v3(1, 0, 0));
     float wyaw = rv_atan2(ax.x, ax.z) - RV_PI * 0.5f;
     float run0 = -1;    /* the start of a run of strips that block */
@@ -208,11 +285,11 @@ void wall_run(MB &b, const M4 &m, float len, float h, float t, const Opening *op
             for (int k = 0; k < n; ++k) {
                 const Opening &q = op[ids[k]];
                 if (q.y0 <= 0.01f) blocks = false;
-                if (q.y0 > y && y < top) wall_box(b, x0, x1, y, rv_min(q.y0, top), t, true);
+                if (q.y0 > y && y < top && ragged > 0) wall_box(b, x0, x1, y, rv_min(q.y0, top), t, true);
                 if (q.kind == OP_GAP) { y = top; break; }
                 y = rv_max(y, q.y1);
             }
-            if (y < top) wall_box(b, x0, x1, y, top, t, true);
+            if (y < top && ragged > 0) wall_box(b, x0, x1, y, top, t, true);
         }
         if (blocks && run0 < 0) run0 = x0;
         bool end_run = run0 >= 0 && (!blocks || si + 2 >= nx);
@@ -227,6 +304,8 @@ void wall_run(MB &b, const M4 &m, float len, float h, float t, const Opening *op
         }
         if (!blocks) run0 = -1;
     }
+    /* a whole wall's faces (a ruin's ragged top is piece by piece) */
+    if (ragged <= 0) wall_grid(b, h, t, op, nop, xs, nx);
     /* heads, panes, bars and sills */
     for (int i = 0; i < nop; ++i) {
         const Opening &q = op[i];
@@ -266,12 +345,21 @@ void wall_run(MB &b, const M4 &m, float len, float h, float t, const Opening *op
 }
 
 /* the triangle of wall under a gable end, in wall space */
-void gable_end(MB &b, float len, float h, float rh, float t)
+/* (its foot meets the wall below vertex to vertex: a fan from the apex to
+ * the side's breaks, moved by shift into the gable's own space) */
+void gable_end(MB &b, float len, float h, float rh, float t, float shift)
 {
+    float bx[80];
+    int n = 0;
+    bx[n++] = 0;
+    bx[n++] = len;
+    for (int i = 0; i < NXB && n < 78; ++i) bx[n++] = XB[i] + shift;
+    n = sort_breaks(bx, n, 0, len);
+    V3 ao = v3(len * 0.5f, h + rh, 0), ai = v3(len * 0.5f, h + rh, -t);
     b.expo = 255;
-    b.ftri(v3(0, h, 0), v3(len, h, 0), v3(len * 0.5f, h + rh, 0));
+    for (int k = 0; k + 1 < n; ++k) b.ftri(v3(bx[k], h, 0), v3(bx[k + 1], h, 0), ao);
     b.exposure(IN_EXPO);
-    b.ftri(v3(len, h, -t), v3(0, h, -t), v3(len * 0.5f, h + rh, -t));
+    for (int k = 0; k + 1 < n; ++k) b.ftri(v3(bx[k + 1], h, -t), v3(bx[k], h, -t), ai);
     b.expo = 255;
 }
 
@@ -283,7 +371,7 @@ struct SecDesc {
     float roof_h;
     u32 wall_col, roof_col;
     float ragged;          /* > 0: a ruin, roofless */
-    Opening op[4][12];
+    Opening op[4][16];
     int nop[4];
     u32 floor_col;
     bool no_floor;
@@ -306,7 +394,7 @@ void sec_init(SecDesc &s, float cx, float cz, float w, float d, float h, float t
 
 void sec_open(SecDesc &s, int side, float t, float w, float y0, float y1, int kind, u32 glass = 0)
 {
-    if (s.nop[side] >= 12) return;
+    if (s.nop[side] >= 16) return;
     Opening &o = s.op[side][s.nop[side]++];
     o.t = t; o.w = w; o.y0 = y0; o.y1 = y1; o.kind = kind; o.glass = glass;
 }
@@ -343,12 +431,22 @@ int build_section(const SecDesc &d)
          * the strips beside doors and windows */
         mw.jitter = 0.0f;
         mw.jseed = (u32)(BI * 17 + si * 5 + i);
+        float xb[34];
+        int nxb = 0;
+        xb[nxb++] = 0;
+        xb[nxb++] = len;
+        for (int k = 0; k < d.nop[i]; ++k) {
+            xb[nxb++] = d.op[i][k].t - d.op[i][k].w * 0.5f;
+            xb[nxb++] = d.op[i][k].t + d.op[i][k].w * 0.5f;
+        }
+        XB = xb;
+        NXB = sort_breaks(xb, nxb, 0, len);
         /* with an upper storey, the wall in two bands, each with the
          * openings (or the parts of them) that fall in it */
-        Opening up[12];
+        Opening up[16];
         int nup = 0;
         if (s.storey > 0) {
-            Opening lo[12];
+            Opening lo[16];
             int nlo = 0;
             for (int k = 0; k < d.nop[i]; ++k) {
                 const Opening &q = d.op[i][k];
@@ -360,7 +458,9 @@ int build_section(const SecDesc &d)
                     ++nup;
                 }
             }
+            WALL_COVERED = true;
             wall_run(mw, m, len, s.storey, d.t, lo, nlo, 0, true, B->area);
+            WALL_COVERED = false;
         } else {
             wall_run(mw, m, len, d.h, d.t, d.op[i], d.nop[i], d.ragged, true, B->area);
         }
@@ -398,11 +498,13 @@ int build_section(const SecDesc &d)
                 /* the gable end spans the full side: widen it over the corners */
                 mw.push();
                 if (i & 1) mw.translate(-d.t, 0, 0);
-                gable_end(mw, (i & 1) ? len + 2 * d.t : len, gh, d.roof_h, d.t);
+                gable_end(mw, (i & 1) ? len + 2 * d.t : len, gh, d.roof_h, d.t, (i & 1) ? d.t : 0.0f);
                 mw.pop();
             }
         }
         mw.finish(s.storey > 0 ? &s.wall_up[i] : &s.wall[i]);
+        XB = 0;
+        NXB = 0;
     }
     /* roof */
     M4 sm = BM * M4::translate(d.cx, 0, d.cz) * M4::rot_y(d.yaw);
@@ -1176,26 +1278,26 @@ void build_inn(V3 pos, float yaw)
     s.storey = H;
     float zb = -d * 0.5f + t, zf = d * 0.5f - t;
     /* The taproom below; above, a bedroom on the west and a landing on the
-     * east, where the stairs come up along the east wall. Windows keep
-     * clear of the stairs, the inner wall and the chimney. */
+     * east, where the stairs come up along the east wall. The windows go in
+     * rows and columns, each upper one over a lower one (over the door
+     * above), clear of the stairs, the inner wall and the chimney. */
     float door_t = mid(s, 0, 0);
     sec_open(s, 0, door_t, 1.2f, 0, 2.2f, OP_DOOR);
-    sec_open(s, 0, mid(s, 0, -3.2f), 1.1f, 0.9f, 2.1f, OP_WINDOW);
-    sec_open(s, 0, mid(s, 0, 3.0f), 1.1f, 0.9f, 2.1f, OP_WINDOW);
-    sec_open(s, 0, mid(s, 0, -3.4f), 0.9f, 3.3f, 4.5f, OP_WINDOW);
-    sec_open(s, 0, mid(s, 0, -1.0f), 0.9f, 3.3f, 4.5f, OP_WINDOW);
-    sec_open(s, 0, mid(s, 0, 3.0f), 0.9f, 3.3f, 4.5f, OP_WINDOW);
-    /* the east end: past the top of the stairs, both storeys */
-    sec_open(s, 1, mid(s, 1, 1.9f), 0.9f, 1.0f, 2.0f, OP_WINDOW);
-    sec_open(s, 1, mid(s, 1, 1.9f), 0.9f, 3.3f, 4.5f, OP_WINDOW);
-    /* the back (side 2 runs from east to west) */
-    sec_open(s, 2, mid(s, 2, -3.67f), 0.9f, 1.0f, 2.0f, OP_WINDOW);
-    sec_open(s, 2, mid(s, 2, 3.67f), 0.9f, 1.0f, 2.0f, OP_WINDOW);
-    sec_open(s, 2, mid(s, 2, 2.6f), 0.9f, 3.3f, 4.5f, OP_WINDOW);
-    sec_open(s, 2, mid(s, 2, -3.0f), 0.9f, 3.3f, 4.5f, OP_WINDOW);
-    /* the west end: the chimney stack in the middle, a window either side above */
-    sec_open(s, 3, mid(s, 3, -1.8f), 0.9f, 3.3f, 4.5f, OP_WINDOW);
-    sec_open(s, 3, mid(s, 3, 1.8f), 0.9f, 3.3f, 4.5f, OP_WINDOW);
+    sec_open(s, 0, mid(s, 0, 0), 1.0f, 3.3f, 4.5f, OP_WINDOW);
+    for (int k = -1; k <= 1; k += 2) {
+        for (int f = 0; f < 2; ++f) {
+            float y0 = f ? 3.3f : 0.9f, y1 = f ? 4.5f : 2.1f;
+            sec_open(s, 0, mid(s, 0, 3.3f * k), 1.0f, y0, y1, OP_WINDOW);
+            /* the back (side 2 runs from east to west) */
+            sec_open(s, 2, mid(s, 2, 3.3f * k), 1.0f, y0, y1, OP_WINDOW);
+            /* the west end: either side of the chimney stack */
+            sec_open(s, 3, mid(s, 3, 1.8f * k), 1.0f, y0, y1, OP_WINDOW);
+        }
+    }
+    /* the east end: past the top of the stairs, both storeys (the flight
+     * climbs past where a second column would be) */
+    sec_open(s, 1, mid(s, 1, 1.9f), 1.0f, 0.9f, 2.1f, OP_WINDOW);
+    sec_open(s, 1, mid(s, 1, 1.9f), 1.0f, 3.3f, 4.5f, OP_WINDOW);
     int si = build_section(s);
     add_door(s, si, 0, door_t, 1.2f, 2.2f, PICK(TIMBER));
     set_entry(side_point(s, si, 0, door_t, 0), BYAW);
@@ -1226,18 +1328,19 @@ void build_inn(V3 pos, float yaw)
     /* the stairs up the east wall, climbing toward the back */
     stair_flight(w * 0.5f - t - 0.7f, 2.0f, RV_PI, 1.1f, true, false, 0x4a3424);
     upper_floor(s, w * 0.5f - t - 1.3f, 2.0f - 9 * 0.31f, w * 0.5f - t, 2.3f, 1 | 8, 0x5a4232);
-    /* the bedroom's wall, its doorway near the back */
-    screen(v3(1.0f, 0, zb), v3(1.0f, 0, zf), 0.24f, h - H, 1, 1.3f, 1.1f, 2.1f, 0x8a7a62);
-    /* the bedroom */
-    furn(mu, P_BED, -3.0f, zb + 1.1f, 0, 1.0f, HS_SPOT, "mattress", H);
-    furn(mu, P_CHEST, -3.0f, zb + 2.5f, 0, 0.9f, HS_CONTAINER, "chest", H);
-    furn(mu, P_WASHSTAND, -w * 0.5f + t + 0.4f, 2.4f, RV_PI * 0.5f, 1, HS_NONE, 0, H);
-    furn(mu, P_WARDROBE, 0.45f, zf - 0.8f, -RV_PI * 0.5f, 1, HS_CONTAINER, "wardrobe", H);
-    furn(mu, P_CHAIR, -1.2f, zb + 0.5f, 0, 1, HS_NONE, 0, H);
+    /* the bedroom's wall, its doorway near the back, well clear of the
+     * window over the door */
+    screen(v3(1.6f, 0, zb), v3(1.6f, 0, zf), 0.24f, h - H, 1, 1.3f, 1.1f, 2.1f, 0x8a7a62);
+    /* the bedroom: the bed between the back windows */
+    furn(mu, P_BED, -1.4f, zb + 1.1f, 0, 1.0f, HS_SPOT, "mattress", H);
+    furn(mu, P_CHEST, -1.4f, zb + 2.5f, 0, 0.9f, HS_CONTAINER, "chest", H);
+    furn(mu, P_WASHSTAND, -w * 0.5f + t + 0.4f, zf - 0.45f, RV_PI * 0.5f, 1, HS_NONE, 0, H);
+    furn(mu, P_WARDROBE, 1.05f, zf - 0.8f, -RV_PI * 0.5f, 1, HS_CONTAINER, "wardrobe", H);
+    furn(mu, P_CHAIR, -w * 0.5f + t + 0.8f, zb + 0.7f, 0.8f, 1, HS_NONE, 0, H);
     furn(mu, P_RUG, -2.4f, 0.6f, 0, 1.0f, HS_NONE, 0, H);
     /* the landing */
     furn(mu, P_CHEST, 2.2f, zf - 0.4f, RV_PI, 0.9f, HS_CONTAINER, "linen_chest", H);
-    furn(mu, P_CHAIR, 1.6f, zb + 0.5f, 0.4f, 1, HS_NONE, 0, H);
+    furn(mu, P_CHAIR, 2.3f, zb + 0.5f, 0.4f, 1, HS_NONE, 0, H);
     W->add_light(wpt(-2.2f, H + 2.0f, 0.4f), 0xffb060, 6.0f, AREA_ISLAND, true);
     end_building(9);
 }
@@ -1499,8 +1602,9 @@ void build_mansion(V3 pos, float yaw)
     s.floor_col = 0x5a4232;
     s.storey = H;
     /* three rooms a storey: the hall between inner walls at x = +-px, the
-     * library and the drawing room below, two bedrooms above. Every window
-     * keeps clear of those walls: two to a room, centred in it. */
+     * library and the drawing room below, two bedrooms above. The windows
+     * stand in rows and columns, each upper one over a lower one, clear of
+     * the inner walls: two to a room, centred in it. */
     float px = 3.0f;
     float lx0 = -w * 0.5f + t, rx1 = w * 0.5f - t, zb = -d * 0.5f + t, zf = d * 0.5f - t;
     float room_c = (lx0 - px) * 0.5f, room_w = -px - lx0;      /* the west rooms' middle (east mirrors it) */
@@ -1508,57 +1612,52 @@ void build_mansion(V3 pos, float yaw)
     float door_t = mid(s, 0, 0);
     sec_open(s, 0, door_t, 1.5f, 0, 2.7f, OP_DOOR);
     u32 glass = gothic ? 0x8a9aa0 : 0;
-    /* the front: by the door in the hall, and in each room */
-    sec_open(s, 0, mid(s, 0, -1.85f), 0.9f, 0.8f, 2.9f, OP_WINDOW, glass);
-    sec_open(s, 0, mid(s, 0, 1.85f), 0.9f, 0.8f, 2.9f, OP_WINDOW, glass);
-    for (int k = -1; k <= 1; k += 2) {
-        sec_open(s, 0, mid(s, 0, room_c - off * k), 1.1f, 0.8f, 2.9f, OP_WINDOW, glass);
-        sec_open(s, 0, mid(s, 0, -room_c - off * k), 1.1f, 0.8f, 2.9f, OP_WINDOW, glass);
-        sec_open(s, 0, mid(s, 0, room_c - off * k), 1.0f, H + 0.6f, H + 2.4f, OP_WINDOW, glass);
-        sec_open(s, 0, mid(s, 0, -room_c - off * k), 1.0f, H + 0.6f, H + 2.4f, OP_WINDOW, glass);
-    }
+    /* the window above the door, over the porch roof */
     sec_open(s, 0, door_t, 1.2f, H + 0.6f, H + 2.4f, OP_WINDOW, glass);
-    /* the back: the rooms only below (the stairs climb the hall's back
-     * wall); above, the rooms and the landing */
-    for (int k = -1; k <= 1; k += 2) {
-        sec_open(s, 2, mid(s, 2, room_c - off * k), 1.1f, 0.8f, 2.9f, OP_WINDOW, glass);
-        sec_open(s, 2, mid(s, 2, -room_c - off * k), 1.1f, 0.8f, 2.9f, OP_WINDOW, glass);
-        sec_open(s, 2, mid(s, 2, room_c - off * k), 1.0f, H + 0.6f, H + 2.4f, OP_WINDOW, glass);
-        sec_open(s, 2, mid(s, 2, -room_c - off * k), 1.0f, H + 0.6f, H + 2.4f, OP_WINDOW, glass);
-    }
-    sec_open(s, 2, mid(s, 2, 2.0f), 1.0f, H + 0.6f, H + 2.4f, OP_WINDOW, glass);
-    /* the ends: either side of the chimney breast */
-    for (int k = -1; k <= 1; k += 2) {
-        sec_open(s, 1, mid(s, 1, 2.6f * k), 1.1f, 0.8f, 2.9f, OP_WINDOW, glass);
-        sec_open(s, 3, mid(s, 3, 2.6f * k), 1.1f, 0.8f, 2.9f, OP_WINDOW, glass);
-        sec_open(s, 1, mid(s, 1, 2.6f * k), 1.0f, H + 0.6f, H + 2.4f, OP_WINDOW, glass);
-        sec_open(s, 3, mid(s, 3, 2.6f * k), 1.0f, H + 0.6f, H + 2.4f, OP_WINDOW, glass);
+    for (int f = 0; f < 2; ++f) {
+        float y0 = f ? H + 0.6f : 0.8f, y1 = f ? H + 2.4f : 2.9f;
+        for (int k = -1; k <= 1; k += 2) {
+            /* the front: the hall either side of the door, and each room */
+            sec_open(s, 0, mid(s, 0, 1.85f * k), 0.9f, y0, y1, OP_WINDOW, glass);
+            sec_open(s, 0, mid(s, 0, room_c - off * k), 1.1f, y0, y1, OP_WINDOW, glass);
+            sec_open(s, 0, mid(s, 0, -room_c - off * k), 1.1f, y0, y1, OP_WINDOW, glass);
+            /* the back: each room, and the hall either side of the great
+             * staircase, at its foot and under the landing (it climbs the
+             * wall between them) */
+            sec_open(s, 2, mid(s, 2, 2.1f * k), 0.9f, y0, y1, OP_WINDOW, glass);
+            sec_open(s, 2, mid(s, 2, room_c - off * k), 1.1f, y0, y1, OP_WINDOW, glass);
+            sec_open(s, 2, mid(s, 2, -room_c - off * k), 1.1f, y0, y1, OP_WINDOW, glass);
+            /* the ends: either side of the chimney breast */
+            sec_open(s, 1, mid(s, 1, 2.6f * k), 1.1f, y0, y1, OP_WINDOW, glass);
+            sec_open(s, 3, mid(s, 3, 2.6f * k), 1.1f, y0, y1, OP_WINDOW, glass);
+        }
     }
     int si = build_section(s);
     add_door(s, si, 0, door_t, 1.5f, 2.7f, gothic ? 0x3a2a1e : 0x1e2a22);
     set_entry(side_point(s, si, 0, door_t, 0) + v3(rv_sin(BYAW), 0, rv_cos(BYAW)) * 2.2f, BYAW);
-    /* porch: columns and pediment, or a gothic gable */
+    /* porch: columns and pediment, or a gothic gable, both topping out
+     * under the sills of the windows above */
     if (!gothic) {
         for (int i = 0; i < 4; ++i) {
             float cx = -2.4f + i * 1.6f;
-            column(mo, cx, d * 0.5f + 2.2f, 4.2f, 0.25f, 0xd8d2c4);
+            column(mo, cx, d * 0.5f + 2.2f, 3.2f, 0.25f, 0xd8d2c4);
             V3 c0 = wpt(cx, 0, d * 0.5f + 2.2f);
-            W->add_circle(c0, 0.3f, c0.y - 1, c0.y + 4.2f, AREA_ISLAND);
+            W->add_circle(c0, 0.3f, c0.y - 1, c0.y + 3.2f, AREA_ISLAND);
         }
         mo.hex(0xd8d2c4);
-        mo.box(-2.9f, 4.2f, d * 0.5f, 2.9f, 4.6f, d * 0.5f + 2.6f);
-        mo.push(); mo.translate(0, 4.6f, d * 0.5f + 1.3f); mo.rotate_y(RV_PI * 0.5f); mo.gable(2.6f, 5.8f, 1.2f, 0.05f); mo.pop();
-        mo.ftri(v3(-2.9f, 4.6f, d * 0.5f + 2.6f), v3(2.9f, 4.6f, d * 0.5f + 2.6f), v3(0, 5.8f, d * 0.5f + 2.6f));
+        mo.box(-2.9f, 3.2f, d * 0.5f, 2.9f, 3.5f, d * 0.5f + 2.6f);
+        mo.push(); mo.translate(0, 3.5f, d * 0.5f + 1.3f); mo.rotate_y(RV_PI * 0.5f); mo.gable(2.6f, 5.8f, 0.55f, 0.05f); mo.pop();
+        mo.ftri(v3(-2.9f, 3.5f, d * 0.5f + 2.6f), v3(2.9f, 3.5f, d * 0.5f + 2.6f), v3(0, 4.05f, d * 0.5f + 2.6f));
     } else {
         mo.hex(wall);
-        mo.box(-1.6f, 0, d * 0.5f, -1.1f, 3.6f, d * 0.5f + 2.0f);
-        mo.box(1.1f, 0, d * 0.5f, 1.6f, 3.6f, d * 0.5f + 2.0f);
-        W->add_box(wpt(-1.35f, 0, d * 0.5f + 1.0f), 0.25f, 1.0f, BYAW, pos.y - 1, pos.y + 3.6f, AREA_ISLAND);
-        W->add_box(wpt(1.35f, 0, d * 0.5f + 1.0f), 0.25f, 1.0f, BYAW, pos.y - 1, pos.y + 3.6f, AREA_ISLAND);
+        mo.box(-1.6f, 0, d * 0.5f, -1.1f, 3.0f, d * 0.5f + 2.0f);
+        mo.box(1.1f, 0, d * 0.5f, 1.6f, 3.0f, d * 0.5f + 2.0f);
+        W->add_box(wpt(-1.35f, 0, d * 0.5f + 1.0f), 0.25f, 1.0f, BYAW, pos.y - 1, pos.y + 3.0f, AREA_ISLAND);
+        W->add_box(wpt(1.35f, 0, d * 0.5f + 1.0f), 0.25f, 1.0f, BYAW, pos.y - 1, pos.y + 3.0f, AREA_ISLAND);
         mo.hex(s.roof_col);
-        mo.push(); mo.translate(0, 3.6f, d * 0.5f + 1.0f); mo.rotate_y(RV_PI * 0.5f); mo.gable(2.0f, 3.2f, 1.6f, 0.2f); mo.pop();
+        mo.push(); mo.translate(0, 3.0f, d * 0.5f + 1.0f); mo.rotate_y(RV_PI * 0.5f); mo.gable(2.0f, 3.2f, 1.05f, 0.2f); mo.pop();
         mo.hex(wall);
-        mo.ftri(v3(-1.6f, 3.6f, d * 0.5f + 2.0f), v3(1.6f, 3.6f, d * 0.5f + 2.0f), v3(0, 5.2f, d * 0.5f + 2.0f));
+        mo.ftri(v3(-1.6f, 3.0f, d * 0.5f + 2.0f), v3(1.6f, 3.0f, d * 0.5f + 2.0f), v3(0, 4.05f, d * 0.5f + 2.0f));
     }
     steps(mo, 0, d * 0.5f + 3.2f, 3.0f, 1, 0.12f, 0.6f, 0x9a958a);
     /* chimney stacks up the end walls, over the fireplaces, between the
@@ -1599,8 +1698,8 @@ void build_mansion(V3 pos, float yaw)
     furn(mi, P_RUG, -room_c, 0.6f, 0, 1.2f, HS_NONE);
     W->add_light(wpt(0, 2.4f, 1.4f), 0xffc070, 8.0f, AREA_ISLAND, true);
     /* upstairs: the landing and the gallery over the hall */
-    furn(mu, P_PAINTING, 0.0f, zf, RV_PI, 1.1f, HS_FEATURE, "ancestor", H + 1.7f);
-    furn(mu, P_CHEST, -px + 0.7f, zf - 0.5f, RV_PI, 0.9f, HS_CONTAINER, "linen_chest", H);
+    furn(mu, P_PAINTING, -px + 0.15f, 2.4f, RV_PI * 0.5f, 1.1f, HS_FEATURE, "ancestor", H + 1.7f);
+    furn(mu, P_CHEST, px - 0.45f, 2.6f, -RV_PI * 0.5f, 0.9f, HS_CONTAINER, "linen_chest", H);
     furn(mu, P_TELESCOPE, 0.0f, zf - 0.9f, 0, 0.9f, HS_FEATURE, "telescope", H);
     /* the west bedroom */
     furn(mu, P_BED, room_c, zb + 1.2f, 0, 1.1f, HS_SPOT, "mattress", H);

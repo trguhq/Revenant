@@ -39,6 +39,8 @@ const PropInfo INFO[] = {
     {"rose", 0.4f, 0.9f, PF_PLANT},
     {"toadstool", 0.1f, 0.2f, PF_PLANT},
     {"grass", 0.2f, 0.4f, PF_PLANT},
+    {"flowers", 0.2f, 0.45f, PF_PLANT},
+    {"woodflowers", 0.2f, 0.45f, PF_PLANT},
     /* stone */
     {"rock", 0.5f, 0.7f, PF_BLOCK},
     {"boulder", 1.3f, 2.2f, PF_BLOCK},
@@ -354,6 +356,83 @@ void lean(MB &b, Rng &r, float amt)
     b.rotate_x(r.f(-amt, amt));
 }
 
+/* --------------------------------------------------------------- seasons
+ * The leaves, flowers and fruit follow g_season. What varies from one plant
+ * to the next in its season (which autumn colour, whether a bush is holly)
+ * comes from a hash of the prop's seed, never from its Rng, so the shapes
+ * are drawn the same in every season. */
+
+u32 PSEED;      /* the seed of the prop being built */
+
+float phash(u32 salt) { return rv_hashf(rv_hash2(PSEED, salt)); }
+
+bool winter() { return g_season == SEASON_WINTER; }
+
+/* a crown of leaves: its colour, the colour of some of its faces, and of
+ * some of those that look up */
+struct Leaf {
+    u32 base, c2, top;
+    float p2, ptop;
+};
+
+Leaf leaf(u32 base, u32 c2, float p2, u32 top, float ptop)
+{
+    Leaf l;
+    l.base = base; l.c2 = c2; l.p2 = p2; l.top = top; l.ptop = ptop;
+    return l;
+}
+
+/* the turning leaves of autumn, one tree to the next: russet, gold, orange,
+ * brown, and green going over to gold; warm picks the redder ones */
+Leaf autumn_leaf(float warm)
+{
+    static const u32 K[6][3] = {
+        {0x8a4422, 0x6a3018, 0xa85a2a},   /* russet */
+        {0xa8822a, 0x84641e, 0xc49c36},   /* gold */
+        {0xa85a26, 0x84421e, 0xc4762e},   /* orange */
+        {0x6a4c2a, 0x52381e, 0x86603a},   /* brown */
+        {0x76762e, 0x5a6024, 0x9c8c36},   /* turning */
+        {0x94301e, 0x702418, 0xb0482a}    /* scarlet */
+    };
+    float u = phash(0xa07u);
+    int k = u < warm * 0.5f ? (phash(0xa08u) < 0.5f ? 0 : 5) : (int)(phash(0xa09u) * 5.0f);
+    if (k > 5) k = 5;
+    /* a second colour from a neighbour, so the crown is never one flat shade */
+    int k2 = (k + 1 + (int)(phash(0xa0au) * 3.0f)) % 6;
+    return leaf(K[k][0], K[k2][1], 0.35f, K[k][2], 0.3f);
+}
+
+/* the leaves of a broadleaved tree in the season, from its summer colours */
+Leaf season_leaf(u32 base, u32 c2, u32 top, float warm)
+{
+    switch (g_season) {
+    case SEASON_SPRING: return leaf(0x6e9a38, 0x5a8430, 0.3f, 0x9ac052, 0.3f);
+    case SEASON_AUTUMN: return autumn_leaf(warm);
+    case SEASON_WINTER: return leaf(0x4a3c32, 0x3a3029, 0.3f, 0x5a4a3c, 0.3f);   /* only for what keeps a twiggy mass */
+    default: return leaf(base, c2, 0.3f, top, 0.35f);
+    }
+}
+
+void crown_colour(MB &b, Rng &r, const Leaf &l, Rough *st)
+{
+    *st = rough(l.c2, l.p2, l.top, l.ptop);
+    tone(b, r, l.base, 0.1f);
+}
+
+/* winter: limbs bare to the twig, forking out from p along dir */
+void bare_limbs(MB &b, Rng &r, V3 p, V3 dir, float l, float rad, int depth)
+{
+    V3 q = p + dir * l;
+    limb(b, p, q, rad, rad * 0.5f, depth >= 2 ? b.segs(4) : 3);
+    if (depth <= 0) return;
+    int n = depth >= 2 ? 3 : 2;
+    for (int i = 0; i < n; ++i) {
+        V3 d = norm(dir * 1.2f + v3(r.f(-0.8f, 0.8f), r.f(0.1f, 0.6f), r.f(-0.8f, 0.8f)));
+        V3 from = lerp(p, q, depth >= 2 ? r.f(0.55f, 0.9f) : r.f(0.7f, 0.95f));
+        bare_limbs(b, r, from, d, l * r.f(0.5f, 0.7f), rad * 0.5f, depth - 1);
+    }
+}
+
 /* ---------------------------------------------------------------- trees */
 
 void oak(MB &b, Rng &r)
@@ -370,9 +449,18 @@ void oak(MB &b, Rng &r)
         at[i] = v3(rv_cos(a) * d, th + r.f(1.5f, 2.4f) * cs, rv_sin(a) * d);
         limb(b, v3(0, th - 0.3f, 0), at[i], 0.28f, 0.1f, b.segs(4) - 1);
     }
-    Rough st = rough(0x3c4e22, 0.3f, 0x6a7a36, 0.35f);
+    if (winter()) {
+        /* bare: a leader up the middle and the two limbs spreading into twigs */
+        bare_limbs(b, r, v3(0, th + 0.3f, 0), norm(v3(r.f(-0.2f, 0.2f), 1, r.f(-0.2f, 0.2f))), 3.4f * cs, 0.3f, 2);
+        for (int i = 0; i < 2; ++i) {
+            V3 d = norm(at[i] - v3(0, th - 0.3f, 0) + v3(0, 1.5f, 0));
+            bare_limbs(b, r, at[i], d, 2.4f * cs, 0.1f, 1);
+        }
+        return;
+    }
+    Rough st;
     b.jitter = 0.12f;
-    tone(b, r, 0x4d6229, 0.1f);
+    crown_colour(b, r, season_leaf(0x405a24, 0x30481c, 0x5c7230, 0.3f), &st);
     lump(b, r, v3(r.f(-0.5f, 0.5f), th + 4.0f * cs, r.f(-0.5f, 0.5f)), 3.3f * cs, 2.7f * cs, 3.1f * cs, b.segs(6), 3,
          0.2f, &st);
     for (int i = 0; i < 2; ++i)
@@ -477,9 +565,23 @@ void birch(MB &b, Rng &r)
         float a = tw + PI * (float)i;
         limb(b, v3(0, th * 0.55f, 0), v3(rv_cos(a) * 1.3f, th * 0.8f, rv_sin(a) * 1.3f), 0.07f, 0.03f, 3);
     }
-    Rough st = rough(0x6a7a2c, 0.3f, 0xa0a850, 0.3f);
+    if (winter()) {
+        /* the fine purple-brown twigs of a birch in winter */
+        tone(b, r, 0x4a3a38, 0.08f);
+        bare_limbs(b, r, v3(0, th * 0.6f, 0), norm(v3(r.f(-0.2f, 0.2f), 1, r.f(-0.2f, 0.2f))), h * 0.4f, 0.07f, 2);
+        for (int i = 0; i < 2; ++i) {
+            float a = tw + PI * (float)i;
+            bare_limbs(b, r, v3(rv_cos(a) * 1.3f, th * 0.8f, rv_sin(a) * 1.3f), norm(v3(rv_cos(a), 1.4f, rv_sin(a))), 1.6f, 0.03f, 1);
+        }
+        return;
+    }
+    Rough st;
     b.jitter = 0.12f;
-    tone(b, r, 0x87963e, 0.1f);
+    /* birches go to gold, not red */
+    Leaf lf = g_season == SEASON_AUTUMN ? (phash(0xb1u) < 0.7f ? leaf(0xc0a032, 0xa08428, 0.35f, 0xd8bc44, 0.3f)
+                                                               : leaf(0x98902e, 0xb89a30, 0.35f, 0xc8b040, 0.3f))
+                                        : season_leaf(0x7a9038, 0x5e7228, 0x9aa64c, 0.0f);
+    crown_colour(b, r, lf, &st);
     lump(b, r, v3(0, h * 0.7f, 0), 1.5f, h * 0.28f, 1.5f, b.segs(6), 3, 0.22f, &st);
     lump(b, r, v3(rv_cos(tw) * 1.2f, h * 0.55f, rv_sin(tw) * 1.2f), 1.2f, 1.4f, 1.2f, b.segs(4), 3, 0.25f, &st);
     b.jitter = 0;
@@ -491,9 +593,14 @@ void willow(MB &b, Rng &r)
     lean(b, r, 0.08f);
     tone(b, r, 0x4e4636, 0.1f);
     b.cyl(0.55f, 0.35f, 3.2f * s, b.segs(6), 0, true);
-    Rough st = rough(0x5e7038, 0.3f, 0x9aa868, 0.3f);
+    /* in winter the hanging curtain is bare withies, ochre and gold */
+    Leaf lf = g_season == SEASON_SPRING ? leaf(0x98b04c, 0x80983e, 0.3f, 0xb8c868, 0.3f)
+            : g_season == SEASON_AUTUMN ? leaf(0xa09a3a, 0x86802e, 0.35f, 0xc0b04a, 0.3f)
+            : g_season == SEASON_WINTER ? leaf(0x8a7a42, 0x6a5c34, 0.35f, 0xa08c4c, 0.25f)
+                                        : leaf(0x728448, 0x566a34, 0.3f, 0x92a262, 0.3f);
+    Rough st;
     b.jitter = 0.1f;
-    tone(b, r, 0x7c8c4c, 0.1f);
+    crown_colour(b, r, lf, &st);
     float cy = 5.6f * s, cr = 3.4f * s;
     lump(b, r, v3(0, cy, 0), cr, 2.0f * s, cr, b.segs(6), 3, 0.15f, &st);
     /* the hanging curtain: cones point down from under the dome */
@@ -507,7 +614,7 @@ void willow(MB &b, Rng &r)
         b.rotate_y(-a);
         b.rotate_z(-0.12f);
         b.rotate_x(PI);
-        float prof[4] = {r.f(1.0f, 1.4f) * s, 0, 0, l};
+        float prof[4] = {r.f(1.0f, 1.4f) * s * (winter() ? 0.7f : 1.0f), 0, 0, l};
         rlathe(b, r, prof, 2, 4, 1, 1, 0.15f, 0.1f, &st);
         b.pop();
     }
@@ -528,11 +635,24 @@ void hawthorn(MB &b, Rng &r)
         at[i] = v3(rv_cos(a) * 1.3f * s, r.f(2.6f, 3.2f) * s, rv_sin(a) * 1.3f * s);
         limb(b, fork, at[i], 0.13f, 0.06f, b.segs(4) - 1);
     }
-    /* in May blossom, in autumn the red of haws */
     u32 fleck = r.chance(0.5f) ? 0x949a78 : 0x6a3426;
-    Rough st = rough(fleck, 0.2f, 0x56703a, 0.25f);
+    (void)fleck;
+    if (winter()) {
+        /* black and thorny, a few red haws left on it */
+        tone(b, r, 0x3a3430, 0.08f);
+        for (int i = 0; i < 2; ++i) bare_limbs(b, r, at[i], norm(at[i] - fork + v3(0, 0.8f, 0)), 1.5f * s, 0.06f, 1);
+        bare_limbs(b, r, fork, norm(v3(r.f(-0.3f, 0.3f), 1, r.f(-0.3f, 0.3f))), 2.0f * s, 0.1f, 1);
+        b.hex(0x8a1c16);
+        for (int i = 0; i < 2; ++i) diamond(b, at[i] + v3(r.f(-0.3f, 0.3f), 0.2f, r.f(-0.3f, 0.3f)), 0.07f, 0.06f, 0.06f, 3);
+        return;
+    }
+    /* in May the blossom, in summer green haws, in autumn the red of haws */
+    Leaf lf = g_season == SEASON_SPRING ? leaf(0x6a8c3a, 0xe8e4d6, 0.45f, 0xf2f0e6, 0.55f)
+            : g_season == SEASON_AUTUMN ? leaf(phash(0xb2u) < 0.5f ? 0x6a4a28 : 0x5a5a28, 0x8a1e16, 0.3f, 0x8a4a24, 0.3f)
+                                        : leaf(0x3c5226, 0x52703a, 0.2f, 0x56703a, 0.25f);
+    Rough st;
     b.jitter = 0.12f;
-    tone(b, r, 0x3f5428, 0.1f);
+    crown_colour(b, r, lf, &st);
     lump(b, r, v3(0, 3.4f * s, 0), 2.0f * s, 1.4f * s, 2.0f * s, b.segs(5), 3, 0.25f, &st);
     for (int i = 0; i < 2; ++i)
         lump(b, r, at[i] + v3(0, 0.2f, 0), 1.5f * s, 1.1f * s, 1.5f * s, b.segs(5), 3, 0.25f, &st);
@@ -552,9 +672,20 @@ void apple(MB &b, Rng &r)
         at[i] = v3(rv_cos(a) * 1.6f * s, r.f(2.5f, 3.0f) * s, rv_sin(a) * 1.6f * s);
         limb(b, v3(0, 1.3f * s, 0), at[i], 0.13f, 0.06f, b.segs(4) - 1);
     }
-    Rough st = rough(0x4a6028, 0.3f, 0x7a8c48, 0.3f);
+    if (winter()) {
+        /* pruned and bare; no fruit */
+        tone(b, r, 0x4e4236, 0.08f);
+        for (int i = 0; i < 3; ++i) bare_limbs(b, r, at[i], norm(at[i] - v3(0, 1.3f * s, 0) + v3(0, 1.2f, 0)), 1.3f * s, 0.06f, 1);
+        return;
+    }
+    /* blossom in spring; small green apples in summer, ripe ones in autumn */
+    Leaf lf = g_season == SEASON_SPRING ? leaf(0x7a9a46, 0xeccace, 0.45f, 0xf6e6e8, 0.5f)
+            : g_season == SEASON_AUTUMN ? (phash(0xb3u) < 0.6f ? leaf(0x6a7a2e, 0x9a8a2e, 0.35f, 0xa89a3a, 0.3f)
+                                                                : leaf(0x8a7a2a, 0x6a6a28, 0.35f, 0xb08a34, 0.3f))
+                                        : leaf(0x50682c, 0x425824, 0.3f, 0x708440, 0.3f);
+    Rough st;
     b.jitter = 0.12f;
-    tone(b, r, 0x5a7232, 0.1f);
+    crown_colour(b, r, lf, &st);
     /* the corners of the crown's middle rings: the apples hang there, half
      * in the leaves (the faces between the corners lie further in, so an
      * apple anywhere else would float clear of them) */
@@ -564,8 +695,12 @@ void apple(MB &b, Rng &r)
     lump(b, r, ctr, 2.4f * s, 1.5f * s, 2.4f * s, b.segs(6), 3, 0.18f, &st, 2.0f, crn, &nc, 40);
     lump(b, r, at[0] + v3(0, 0.3f * s, 0), 1.6f * s, 1.1f * s, 1.6f * s, b.segs(5), 3, 0.22f, &st);
     b.jitter = 0;
-    b.hex(r.chance(0.6f) ? 0x9a2a1e : 0x9a7a2a);
-    int na = b.detail >= 2 ? 5 : 3;
+    bool red = r.chance(0.6f);
+    if (g_season == SEASON_SPRING) return;
+    bool ripe = g_season == SEASON_AUTUMN;
+    b.hex(!ripe ? 0x7a9a3a : red ? 0x9a2a1e : 0x9a7a2a);
+    int na = ripe ? (b.detail >= 2 ? 7 : 4) : (b.detail >= 2 ? 3 : 2);
+    float ar = ripe ? 0.14f : 0.1f;
     bool used[40] = {false};
     for (int i = 0; i < na; ++i) {
         int k = -1;
@@ -576,7 +711,12 @@ void apple(MB &b, Rng &r)
         if (k < 0) continue;
         used[k] = true;
         V3 p = ctr + (crn[k] - ctr) * 0.97f;
-        diamond(b, p, 0.14f, 0.12f, 0.12f, 3);
+        diamond(b, p, ar, ar * 0.86f, ar * 0.86f, 3);
+    }
+    /* and windfalls in the grass */
+    for (int i = 0; ripe && i < 3; ++i) {
+        float a = r.f(0, RV_TAU), d = r.f(0.6f, 1.9f) * s;
+        diamond(b, v3(rv_cos(a) * d, 0.07f, rv_sin(a) * d), 0.12f, 0.1f, 0.07f, 3);
     }
 }
 
@@ -620,7 +760,11 @@ void dead_tree(MB &b, Rng &r)
 void gorse(MB &b, Rng &r)
 {
     float s = r.f(0.8f, 1.2f);
-    Rough st = rough(0xb8962c, 0.3f, 0xc8a83a, 0.2f);
+    /* "when gorse is out of blossom, kissing's out of fashion": always a
+     * little, and most in spring */
+    static const float BLOOM[SEASON_COUNT] = {0.5f, 0.3f, 0.15f, 0.1f};
+    float p = BLOOM[g_season];
+    Rough st = rough(g_season == SEASON_SPRING ? 0xd0b030 : 0xb8962c, p, 0xc8a83a, p * 0.7f);
     b.jitter = 0.15f;
     tone(b, r, 0x3a4824, 0.1f);
     lump(b, r, v3(0, 0.45f * s, 0), 0.8f * s, 0.6f * s, 0.7f * s, b.segs(6), 3, 0.3f, &st, 0.7f);
@@ -630,9 +774,12 @@ void gorse(MB &b, Rng &r)
 void heather(MB &b, Rng &r)
 {
     float s = r.f(0.8f, 1.2f);
-    Rough st = rough(0x564634, 0.35f, 0x8a5a8a, 0.4f);
+    /* purple in flower from high summer into autumn; brown and wiry else */
+    static const u32 BASE[SEASON_COUNT] = {0x4e4a36, 0x6e4a6a, 0x6a4058, 0x584034};
+    static const u32 TOP[SEASON_COUNT] = {0x5e6a3a, 0x8a5a8a, 0x7a4a6a, 0x6a4a3a};
+    Rough st = rough(0x564634, 0.35f, TOP[g_season], 0.4f);
     b.jitter = 0.15f;
-    tone(b, r, 0x6e4a6a, 0.12f);
+    tone(b, r, BASE[g_season], 0.12f);
     lump(b, r, v3(0, 0.15f * s, 0), 0.7f * s, 0.32f * s, 0.6f * s, b.segs(5), 3, 0.3f, &st, 0.45f);
     b.jitter = 0;
 }
@@ -640,10 +787,15 @@ void heather(MB &b, Rng &r)
 void bramble(MB &b, Rng &r)
 {
     float s = r.f(0.8f, 1.2f);
-    Rough st = rough(0x3e2632, 0.2f, 0x4a5a30, 0.3f);
+    /* flowers in summer, blackberries and reddening leaves in autumn */
+    Rough st = g_season == SEASON_SPRING   ? rough(0x3e2632, 0.1f, 0x5e7a3a, 0.35f)
+               : g_season == SEASON_SUMMER ? rough(0xdcccd0, 0.14f, 0x4a5a30, 0.3f)
+               : g_season == SEASON_AUTUMN ? rough(0x22142a, 0.28f, 0x7a3a26, 0.35f)
+                                           : rough(0x2e3a24, 0.2f, 0x4a3430, 0.3f);
+    static const u32 BASE[SEASON_COUNT] = {0x3a5230, 0x30402a, 0x3a4228, 0x3e2a2c};
     b.jitter = 0.15f;
-    tone(b, r, 0x30402a, 0.1f);
-    lump(b, r, v3(0, 0.3f * s, 0), 0.9f * s, 0.55f * s, 0.75f * s, b.segs(5), 3, 0.32f, &st, 0.5f);
+    tone(b, r, BASE[g_season], 0.1f);
+    lump(b, r, v3(0, 0.3f * s, 0), 0.9f * s, 0.55f * s * (winter() ? 0.8f : 1.0f), 0.75f * s, b.segs(5), 3, 0.32f, &st, 0.5f);
     /* an arching cane */
     b.hex(0x4a2e30);
     float a = r.f(0, RV_TAU);
@@ -657,7 +809,18 @@ void bramble(MB &b, Rng &r)
 void fern(MB &b, Rng &r)
 {
     float s = r.f(0.75f, 1.2f);
-    tone(b, r, r.chance(0.25f) ? 0x8a5a2a : 0x4f7432, 0.1f);
+    /* bracken: young and pale in spring, bronze in autumn, dead brown and
+     * beaten down in winter */
+    bool bronze = r.chance(0.25f);
+    u32 k = bronze ? 0x8a5a2a : 0x4f7432;
+    float lift = 1.0f;
+    switch (g_season) {
+    case SEASON_SPRING: k = bronze ? 0x7a6a3a : 0x6a9a3c; s *= 0.8f; break;
+    case SEASON_AUTUMN: k = phash(0xf1u) < 0.7f ? (phash(0xf2u) < 0.5f ? 0x9a5a2a : 0x8a6a2e) : 0x6a7a34; break;
+    case SEASON_WINTER: k = phash(0xf3u) < 0.5f ? 0x6a4a30 : 0x5a4434; lift = 0.45f; break;
+    default: break;
+    }
+    tone(b, r, k, 0.1f);
     int n = b.detail >= 2 ? 6 : 4;
     float tw = r.f(0, RV_TAU);
     for (int i = 0; i < n; ++i) {
@@ -665,8 +828,8 @@ void fern(MB &b, Rng &r)
         V3 d = v3(rv_cos(a), 0, rv_sin(a)), w = v3(-d.z, 0, d.x);
         float l = r.f(0.6f, 0.85f) * s;
         V3 base = d * 0.05f + v3(0, 0.02f, 0);
-        V3 mid = d * (l * 0.45f) + v3(0, l * 0.62f, 0);
-        V3 tip = d * l + v3(0, l * r.f(0.1f, 0.3f), 0);
+        V3 mid = d * (l * 0.45f) + v3(0, l * 0.62f * lift, 0);
+        V3 tip = d * l + v3(0, l * r.f(0.1f, 0.3f) * lift, 0);
         float hw = l * 0.14f;
         blade(b, base, mid - w * hw, mid + w * hw);
         blade(b, mid - w * hw, mid + w * hw, tip);
@@ -676,7 +839,8 @@ void fern(MB &b, Rng &r)
 void reed(MB &b, Rng &r)
 {
     float s = r.f(0.8f, 1.15f);
-    tone(b, r, 0x7a8048, 0.1f);
+    static const u32 K[SEASON_COUNT] = {0x7a9048, 0x7a8048, 0x9a8a50, 0xa89a6a};   /* green to tawny to straw */
+    tone(b, r, K[g_season], 0.1f);
     int n = b.detail >= 2 ? 7 : 5;
     for (int i = 0; i < n; ++i) {
         float a = r.f(0, RV_TAU), d = r.f(0, 0.25f);
@@ -703,10 +867,24 @@ void reed(MB &b, Rng &r)
 void bush(MB &b, Rng &r)
 {
     float s = r.f(0.75f, 1.25f);
-    Rough st = rough(0x34482a, 0.3f, 0x6a7c44, 0.3f);
-    b.jitter = 0.12f;
-    tone(b, r, 0x45592f, 0.12f);
-    lump(b, r, v3(0, 0.6f * s, 0), 0.9f * s, 0.75f * s, 0.85f * s, b.segs(6), 3, 0.25f, &st, 0.75f);
+    /* one bush in three is holly: dark and glossy the year round, with red
+     * berries from autumn through the winter; the rest go with the season */
+    bool holly = phash(0x401u) < 0.35f;
+    Rough st;
+    if (holly) {
+        bool berries = g_season == SEASON_AUTUMN || g_season == SEASON_WINTER;
+        st = rough(berries ? 0xa01a16 : 0x2a4a2c, berries ? 0.16f : 0.3f, 0x3a5a3a, 0.3f);
+        b.jitter = 0.12f;
+        tone(b, r, 0x1e3a22, 0.1f);
+    } else {
+        Leaf lf = season_leaf(0x45592f, 0x34482a, 0x6a7c44, 0.6f);
+        if (g_season == SEASON_AUTUMN && phash(0x402u) < 0.4f) lf.c2 = 0x9a1e18;   /* hips and haws */
+        b.jitter = winter() ? 0.2f : 0.12f;
+        crown_colour(b, r, lf, &st);
+    }
+    float sy = !holly && winter() ? 0.8f : 1.0f;
+    lump(b, r, v3(0, 0.6f * s * sy, 0), 0.9f * s, 0.75f * s * sy, 0.85f * s, b.segs(6), 3, winter() && !holly ? 0.35f : 0.25f,
+         &st, 0.75f);
     b.jitter = 0;
 }
 
@@ -724,9 +902,18 @@ void hedge(MB &b, Rng &r)
             g[i][k] = v3(x, sec[k][1] + r.f(-n, n), sec[k][0] * (1.0f + r.f(-n, n)));
         }
     }
+    /* a hawthorn hedge: may blossom in spring, red haws in autumn, bare
+     * brown twigs in winter */
     Rough st = rough(0x24381f, 0.3f, 0x4e6634, 0.35f);
+    u32 k = 0x33492a;
+    switch (g_season) {
+    case SEASON_SPRING: st = rough(0xe4e0d2, 0.18f, 0x6a9040, 0.35f); k = 0x4a6a30; break;
+    case SEASON_AUTUMN: st = rough(0x8a2418, 0.18f, 0x7a6a30, 0.35f); k = 0x4a4a26; break;
+    case SEASON_WINTER: st = rough(0x3a2e28, 0.35f, 0x5a4a3e, 0.3f); k = 0x4a3c32; break;
+    default: break;
+    }
     b.jitter = 0.14f;
-    tone(b, r, 0x33492a, 0.08f);
+    tone(b, r, k, 0.08f);
     for (int i = 0; i < NX - 1; ++i)
         for (int k = 0; k < 4; ++k) {
             rough_tri(b, r, &st, g[i][k], g[i + 1][k], g[i + 1][k + 1]);
@@ -743,20 +930,27 @@ void hedge(MB &b, Rng &r)
 void rose(MB &b, Rng &r)
 {
     float s = r.f(0.8f, 1.15f);
-    Rough st = rough(0x2c3c22, 0.3f, 0x4e6236, 0.2f);
+    Rough st = winter() ? rough(0x3a2a24, 0.35f, 0x4a3a2e, 0.2f) : rough(0x2c3c22, 0.3f, 0x4e6236, 0.2f);
     b.jitter = 0.12f;
-    tone(b, r, 0x3a4c2a, 0.1f);
-    lump(b, r, v3(0, 0.45f * s, 0), 0.5f * s, 0.45f * s, 0.5f * s, b.segs(5), 3, 0.28f, &st, 0.8f);
+    tone(b, r, winter() ? 0x3a3428 : g_season == SEASON_SPRING ? 0x4a6232 : 0x3a4c2a, 0.1f);
+    lump(b, r, v3(0, 0.45f * s, 0), 0.5f * s, 0.45f * s * (winter() ? 0.8f : 1.0f), 0.5f * s, b.segs(5), 3, 0.28f, &st, 0.8f);
     b.jitter = 0;
     static const u32 bloom[4] = {0x9a1e2c, 0x6a1020, 0xd8cfc0, 0xc89a9a};
-    b.hex(bloom[r.below(4)]);
+    u32 k = bloom[r.below(4)];
+    /* in bloom all summer; a few buds in spring; hips in autumn and winter,
+     * with a last rose or two in autumn */
     int n = b.detail >= 2 ? 4 : 2;
+    if (g_season == SEASON_SUMMER) n += 2;
+    if (g_season == SEASON_SPRING) n = 1;
     for (int i = 0; i < n; ++i) {
         float a = r.f(0, RV_TAU), e = r.f(0.2f, 1.0f);
         V3 p = v3(rv_cos(a) * rv_cos(e) * 0.5f * s, 0.42f * s + rv_sin(e) * 0.45f * s, rv_sin(a) * rv_cos(e) * 0.5f * s);
+        bool hip = (g_season == SEASON_AUTUMN && i > 0) || winter();
+        b.hex(hip ? (winter() ? 0x8a2218 : 0xc04a1a) : k);
         b.push();
         b.translate(p);
-        b.cyl(0.09f, 0, 0.07f, 3, 0, false);
+        if (hip) diamond(b, v3(0, 0.03f, 0), 0.04f, 0.04f, 0.04f, 3);
+        else b.cyl(g_season == SEASON_SPRING ? 0.05f : 0.09f, 0, 0.07f, 3, 0, false);
         b.pop();
     }
 }
@@ -784,7 +978,11 @@ void toadstool(MB &b, Rng &r)
 void grass(MB &b, Rng &r)
 {
     float s = r.f(0.7f, 1.2f);
-    tone(b, r, r.chance(0.3f) ? 0x8a8448 : 0x5e7a36, 0.1f);
+    /* fresh in spring, seeding and yellowing in summer, tawny in autumn,
+     * dead and pale in winter */
+    static const u32 K[SEASON_COUNT][2] = {{0x7a9a44, 0x6a9a3a}, {0x9a9450, 0x7a8a40}, {0x8a7a44, 0x7a7a3e}, {0x8a8468, 0x7a7454}};
+    bool dry = r.chance(0.3f);
+    tone(b, r, K[g_season][dry ? 0 : 1], 0.1f);
     int n = b.detail >= 2 ? 7 : 4;
     for (int i = 0; i < n; ++i) {
         float a = r.f(0, RV_TAU), d = r.f(0, 0.08f);
@@ -792,6 +990,128 @@ void grass(MB &b, Rng &r)
         V3 side = v3(-rv_sin(a), 0, rv_cos(a)) * 0.025f;
         V3 tip = base + v3(rv_cos(a) * r.f(0.05f, 0.2f), r.f(0.2f, 0.42f) * s, rv_sin(a) * r.f(0.05f, 0.2f));
         blade(b, base - side, base + side, tip);
+    }
+}
+
+/* a few leaves at the foot of a flowering plant */
+void leaves_at(MB &b, Rng &r, V3 c, float l, int n, u32 k)
+{
+    tone(b, r, k, 0.1f);
+    float tw = r.f(0, RV_TAU);
+    for (int i = 0; i < n; ++i) {
+        float a = tw + RV_TAU * (float)i / (float)n;
+        V3 d = v3(rv_cos(a), 0, rv_sin(a)), w = v3(-d.z, 0, d.x) * (l * 0.25f);
+        blade(b, c + v3(0, 0.02f, 0) - w, c + v3(0, 0.02f, 0) + w, c + d * l + v3(0, l * 0.35f, 0));
+    }
+}
+
+/* a stalk with a flower at its top (a small cone, or a nodding bell) */
+void bloom_on(MB &b, V3 foot, V3 top, u32 stalk, u32 k, float r0, bool nod)
+{
+    b.hex(stalk);
+    V3 w = v3(0.012f, 0, 0.012f);
+    blade(b, foot - w, foot + w, top);
+    b.hex(k);
+    if (nod) diamond(b, top - v3(0, r0, 0), r0, r0 * 0.6f, r0 * 1.2f, 3);
+    else diamond(b, top, r0, r0 * 0.5f, r0 * 0.5f, 4);
+}
+
+/* a spike of bells up a stem: a foxglove, a bluebell */
+void spike(MB &b, V3 foot, float h, float lean_x, int n, u32 k, float r0)
+{
+    b.hex(0x4a6a32);
+    V3 top = foot + v3(lean_x, h, 0);
+    V3 w = v3(0.014f, 0, 0.014f);
+    blade(b, foot - w, foot + w, top);
+    b.hex(k);
+    for (int i = 0; i < n; ++i) {
+        float t = 0.45f + 0.55f * (float)i / (float)n;
+        V3 p = lerp(foot, top, t) + v3(i & 1 ? 0.03f : -0.03f, 0, 0);
+        diamond(b, p, r0 * (1.1f - 0.4f * t), r0 * 0.4f, r0 * 0.8f, 3);
+    }
+}
+
+/* Wild flowers in the open, as the season has them: primroses, cowslips
+ * and buttercups in spring; ox-eye daisies, poppies and foxgloves in
+ * summer; knapweed and Michaelmas daisies in autumn; a few snowdrops in
+ * winter. */
+void flowers(MB &b, Rng &r)
+{
+    float s = r.f(0.8f, 1.2f);
+    int kind = (int)(phash(0xf10u) * 3.0f);
+    int n = b.detail >= 2 ? 5 : 3;
+    u32 leaf_k = g_season == SEASON_WINTER ? 0x3e5a3a : g_season == SEASON_AUTUMN ? 0x5a6a34 : 0x4e7a34;
+    leaves_at(b, r, v3(0, 0, 0), 0.16f * s, 4, leaf_k);
+    static const u32 SPRING[3] = {0xe8dc82, 0xd8b030, 0xe0c834};    /* primrose, cowslip, buttercup */
+    static const u32 SUMMER[3] = {0xe8e6dc, 0xb82418, 0xa04a8a};    /* ox-eye, poppy, foxglove */
+    static const u32 AUTUMN[3] = {0x9a88c8, 0x7a3a7a, 0xb8a0d0};    /* Michaelmas daisy, knapweed */
+    if (g_season == SEASON_SUMMER && kind == 2) {
+        for (int i = 0; i < 2; ++i) spike(b, v3(r.f(-0.15f, 0.15f), 0, r.f(-0.15f, 0.15f)), r.f(0.8f, 1.1f) * s, r.f(-0.08f, 0.08f), 6, SUMMER[2], 0.06f);
+        return;
+    }
+    if (g_season == SEASON_WINTER) n = 3;
+    for (int i = 0; i < n; ++i) {
+        float a = r.f(0, RV_TAU), d = r.f(0.03f, 0.22f) * s;
+        V3 foot = v3(rv_cos(a) * d, 0, rv_sin(a) * d);
+        float h;
+        u32 k;
+        bool nod = false;
+        switch (g_season) {
+        case SEASON_SPRING: h = kind == 0 ? 0.1f : 0.25f; k = SPRING[kind]; nod = kind == 1; break;
+        case SEASON_SUMMER: h = r.f(0.3f, 0.5f); k = SUMMER[kind]; break;
+        case SEASON_AUTUMN: h = r.f(0.35f, 0.55f); k = AUTUMN[kind]; break;
+        default: h = 0.14f; k = 0xeeeeea; nod = true; break;      /* snowdrops */
+        }
+        V3 top = foot * 1.3f + v3(0, h * s, 0);
+        bloom_on(b, foot, top, 0x4a6a32, k, (g_season == SEASON_SUMMER && kind == 1 ? 0.06f : 0.04f) * s, nod);
+        if (g_season == SEASON_SUMMER && kind == 0) {   /* the daisy's eye */
+            b.hex(0xd8b030);
+            diamond(b, top + v3(0, 0.02f, 0), 0.015f, 0.01f, 0.01f, 3);
+        }
+    }
+}
+
+/* Under the trees: bluebells and wood anemones in spring, foxgloves at
+ * the wood's edge in summer, the red berries of lords-and-ladies in
+ * autumn, snowdrops in winter. */
+void woodflowers(MB &b, Rng &r)
+{
+    float s = r.f(0.8f, 1.2f);
+    bool second = phash(0xf20u) < 0.3f;
+    switch (g_season) {
+    case SEASON_SPRING: {
+        leaves_at(b, r, v3(0, 0, 0), 0.22f * s, 5, 0x3e6a30);
+        int n = b.detail >= 2 ? 5 : 3;
+        for (int i = 0; i < n; ++i) {
+            float a = r.f(0, RV_TAU), d = r.f(0.03f, 0.25f) * s;
+            V3 foot = v3(rv_cos(a) * d, 0, rv_sin(a) * d);
+            if (second) bloom_on(b, foot, foot + v3(0, 0.14f * s, 0), 0x4a6a32, 0xecece4, 0.035f * s, false);
+            else spike(b, foot, r.f(0.22f, 0.32f) * s, r.f(0.03f, 0.07f), 4, 0x4c4cb0, 0.035f * s);
+        }
+        break;
+    }
+    case SEASON_SUMMER:
+        leaves_at(b, r, v3(0, 0, 0), 0.25f * s, 5, 0x4a6a34);
+        spike(b, v3(0, 0, 0), r.f(0.9f, 1.25f) * s, r.f(-0.08f, 0.08f), 7, second ? 0xd8c8d8 : 0xa04a8a, 0.065f * s);
+        if (b.detail >= 2) spike(b, v3(0.12f, 0, 0.08f), r.f(0.6f, 0.9f) * s, 0.05f, 5, 0xa04a8a, 0.06f * s);
+        break;
+    case SEASON_AUTUMN:
+        leaves_at(b, r, v3(0, 0, 0), 0.2f * s, 3, 0x6a6a30);
+        b.hex(0x5a6a32);
+        blade(b, v3(-0.01f, 0, 0), v3(0.01f, 0, 0), v3(0, 0.3f * s, 0));
+        b.hex(0xc0281a);
+        for (int i = 0; i < 5; ++i) diamond(b, v3(0, (0.16f + 0.03f * (float)i) * s, 0) + v3(i & 1 ? 0.02f : -0.02f, 0, 0), 0.025f, 0.02f, 0.02f, 3);
+        break;
+    default: {
+        int n = 3;
+        leaves_at(b, r, v3(0, 0, 0), 0.1f * s, 3, 0x3e5a3a);
+        for (int i = 0; i < n; ++i) {
+            float a = r.f(0, RV_TAU), d = r.f(0.02f, 0.12f) * s;
+            V3 foot = v3(rv_cos(a) * d, 0, rv_sin(a) * d);
+            bloom_on(b, foot, foot + v3(0, 0.13f * s, 0), 0x4a6a42, 0xeeeeea, 0.03f * s, true);
+        }
+        break;
+    }
     }
 }
 
@@ -2254,7 +2574,12 @@ void altar(MB &b, Rng &r)
     b.jitter = 0;
     /* the frontal in the colour of the season, and the fair linen */
     static const u32 season[5] = {0x6e2226, 0x2e5034, 0x4a2a4e, 0xc8c0a8, 0x1e1c1e};
-    b.hex(season[r.below(5)]);
+    /* white or purple in spring (Lent, Easter), red or green in summer
+     * (Whitsun and after), green or white in autumn (All Saints), purple or
+     * white in winter (Advent, Christmas); black for a requiem */
+    static const u8 BY[SEASON_COUNT][4] = {{3, 2, 3, 2}, {0, 1, 1, 1}, {1, 1, 3, 1}, {2, 3, 2, 2}};
+    int fk = r.below(5);
+    b.hex(season[fk == 4 ? 4 : BY[g_season][fk]]);
     b.box(-0.84f, 0.12f, 0.375f, 0.84f, 0.92f, 0.385f, F_PZ | F_NY | F_NX | F_PX);
     b.hex(LINEN);
     b.box(-0.95f, 0.78f, -0.42f, 0.95f, 1.01f, 0.46f, F_ALL & ~F_NY);
@@ -3656,6 +3981,7 @@ void prop_build(MB &b, int kind, u32 seed, float scale)
     if (kind < 0 || kind >= P_COUNT) return;
     Rng r;
     r.seed(seed, "prop");
+    PSEED = seed;
     Col c0 = b.c;
     float j0 = b.jitter;
     u32 js0 = b.jseed;
@@ -3685,6 +4011,8 @@ void prop_build(MB &b, int kind, u32 seed, float scale)
     case P_ROSE: rose(b, r); break;
     case P_TOADSTOOL: toadstool(b, r); break;
     case P_GRASS: grass(b, r); break;
+    case P_FLOWERS: flowers(b, r); break;
+    case P_WOODFLOWERS: woodflowers(b, r); break;
     case P_ROCK: rock(b, r); break;
     case P_BOULDER: boulder(b, r); break;
     case P_SEA_STACK: sea_stack(b, r); break;

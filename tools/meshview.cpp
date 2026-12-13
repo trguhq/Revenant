@@ -25,6 +25,8 @@
  *       -cN  cells of N pixels; -zY,R  frame posed people about height Y with radius
  *       R (a close look); -yA  turn the view by A radians (default -0.6);
  *       -pA  look down at A radians (0.35); -bRRGGBB  the background colour;
+ *       -sN[,S]  props in season N (0 spring, 1 summer, the default, 2 autumn,
+ *       3 winter), with snow S (0..1) on their upward faces;
  *       animals only: -g  the grim drawn as the game draws it (dark, translucent);
  *       -m  a yellow marker where animal_mouth puts a carried thing
  *
@@ -371,8 +373,14 @@ int main(int argc, char **argv)
 {
     int detail = 2;
     unsigned char bg[3] = { 46, 52, 60 };
-    while (argc > 1 && argv[1][0] == '-' && argv[1][1] && strchr("dczypbgm", argv[1][1])) {
+    while (argc > 1 && argv[1][0] == '-' && argv[1][1] && strchr("dczypbgms", argv[1][1])) {
         if (argv[1][1] == 'd') detail = atoi(argv[1] + 2);
+        if (argv[1][1] == 's') {
+            /* -sN: props in season N (0 spring .. 3 winter); -sN,S with S snow 0..1 */
+            g_season = atoi(argv[1] + 2) % SEASON_COUNT;
+            const char *c = strchr(argv[1], ',');
+            g_snow = c ? (float)atof(c + 1) : 0.0f;
+        }
         if (argv[1][1] == 'b') {
             unsigned v = (unsigned)strtoul(argv[1] + 2, 0, 16);
             bg[0] = (unsigned char)(v >> 16); bg[1] = (unsigned char)(v >> 8); bg[2] = (unsigned char)v;
@@ -427,7 +435,7 @@ int main(int argc, char **argv)
             int kind = prop_by_name(ids[k]);
             if (kind < 0) { fprintf(stderr, "no prop %s\n", ids[k]); continue; }
             static MB b; static bool ok; if (!ok) { b.init(&g_perm, 60000, 180000); ok = true; }
-            b.reset(); b.detail = 2;
+            b.reset(); b.detail = 2; b.snow = g_snow;
             prop_build(b, kind, 12345u + k, 1.0f);
             Group g; b.finish(&g);
             for (int i = 0; i < g.n; ++i) { inst[ni].mesh = g.h[i]; inst[ni].m = M4::identity(); ++ni; }

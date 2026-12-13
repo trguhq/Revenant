@@ -192,6 +192,9 @@ void inv_add(int t)
     th.where = IN_INV;
     th.at = -1;
     G.inv[G.ninv++] = t;
+    /* onto the bar's first empty place, if there is one */
+    for (int k = 0; k < BAR_N; ++k)
+        if (G.bar[k] < 0) { G.bar[k] = t; break; }
     const ItemDef &d = item_def(th.def);
     if (!th.quest && (d.kind == IK_TRINKET || d.kind == IK_TREASURE) && d.points > 0) {
         G.score += d.points;
@@ -224,6 +227,7 @@ void inv_add(int t)
 
 void inv_remove(int t)
 {
+    game_bar_take(t);
     int i = inv_index(t);
     if (i < 0) return;
     for (int k = i; k < G.ninv - 1; ++k) G.inv[k] = G.inv[k + 1];
@@ -1108,6 +1112,7 @@ bool game_new_q(const NewGame &ng, const Quality &q)
     G.base_nhs = W.nhs;
     G.active = true;
     G.held = -1;
+    for (int k = 0; k < BAR_N; ++k) G.bar[k] = -1;
     G.go_hs = G.go_npc = G.go_thing = -1;
     G.hp = G.hp_max = 10;
     G.area = AREA_ISLAND;
@@ -2303,6 +2308,61 @@ void game_examine(int t)
 }
 
 bool game_has_thing(int t) { return t >= 0 && has_thing(t); }
+
+u32 game_thing_classes(int t)
+{
+    if (t < 0 || t >= S.nthing) return 0;
+    u32 c = item_def(S.thing[t].def).classes;
+    if (game_thing_wanted(t)) c |= IC_QUEST;
+    if (S.thing[t].note >= 0) c |= IC_PAPER;
+    return c;
+}
+
+int game_bar_slot(int t)
+{
+    for (int k = 0; k < BAR_N; ++k)
+        if (G.bar[k] == t && t >= 0) return k;
+    return -1;
+}
+
+void game_bar_take(int t)
+{
+    for (int k = 0; k < BAR_N; ++k)
+        if (G.bar[k] == t) G.bar[k] = -1;
+}
+
+void game_bar_put(int t, int slot)
+{
+    if (t < 0 || !has_thing(t)) return;
+    if (slot < 0) {
+        if (game_bar_slot(t) >= 0) return;
+        for (int k = 0; k < BAR_N && slot < 0; ++k)
+            if (G.bar[k] < 0) slot = k;
+        if (slot < 0) return;
+    }
+    if (slot >= BAR_N) return;
+    int from = game_bar_slot(t);
+    if (from == slot) return;
+    int was = G.bar[slot];
+    G.bar[slot] = t;
+    if (from >= 0) { G.bar[from] = was; return; }
+    /* what it pushed aside takes the first empty place, if the bar has one */
+    if (was < 0) return;
+    for (int k = 0; k < BAR_N; ++k)
+        if (G.bar[k] < 0) { G.bar[k] = was; return; }
+}
+
+/* nothing on the bar that is not carried, and nothing on it twice */
+void game_bar_fix()
+{
+    for (int k = 0; k < BAR_N; ++k) {
+        int t = G.bar[k];
+        if (t < 0) continue;
+        if (t >= S.nthing || !has_thing(t)) { G.bar[k] = -1; continue; }
+        for (int j = 0; j < k; ++j)
+            if (G.bar[j] == t) { G.bar[k] = -1; break; }
+    }
+}
 void game_spend(int t) { if (has_thing(t)) consume(t); }
 bool game_thing_wanted(int t)
 {
@@ -3077,7 +3137,7 @@ void game_dialog_choose(int i)
     if (!D.open || i < 0 || i >= D.nch) return;
     Choice ch = D.ch[i];
     int n = D.npc;
-    sfx("ui_click");
+    snd_play_ui("ui_click", 0.8f);
     if (ch.kind == CH_BYE) {
         if (n >= 0 && D.riddle < 0 && !(G.npc[n].flags & NF_DEAD)) npc_bark(n, "bye");
         D.open = false;
@@ -4530,6 +4590,7 @@ void star(V3 c, V3 right, V3 up, float sz, Col k)
 
 void draw_glints()
 {
+    if (!g_set.glints) return;
     if (game_dark_here() && G.area != AREA_ISLAND) return;
     V3 look = norm(G.cam_at - G.cam_eye);
     V3 right = norm(cross(look, v3(0, 1, 0)));

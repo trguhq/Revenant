@@ -395,6 +395,13 @@ blows of ghosts and the dead and turns death aside once), `light` with `fire`
 `@combine a b = c` lines in a `@list combine` (`keep` after the result keeps
 an ingredient).
 
+`class` sorts an item for the inventory window's filter, and an item may have
+several: `key tool part light paper book food drink clothing jewellery weapon
+keepsake toy trinket treasure money gift flower holy magic remedy poison`. An
+item without a `class` line takes one from its `kind`. The game adds two of its
+own as it plays: "wanted for a task" for a thing an open task still needs, and
+"paper" for any thing that carries a note.
+
 ### Models: `models.txt`
 
 `@model <id>` with one line per primitive (see `common/src/rv_model.cpp`).

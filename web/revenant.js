@@ -294,6 +294,16 @@ void main() { gl_FragColor = vCol; }`;
       return bytes.length;
     },
     plat_store_delete(kp) { try { localStorage.removeItem(PREFIX + cstr(kp)); } catch (e) { /* none */ } },
+    plat_store_clear() {
+      try {
+        const ks = [];
+        for (let i = 0; i < localStorage.length; ++i) {
+          const k = localStorage.key(i);
+          if (k && k.startsWith(PREFIX)) ks.push(k);
+        }
+        ks.forEach(k => localStorage.removeItem(k));
+      } catch (e) { /* storage refused */ }
+    },
     plat_export(np, dp, len) {
       views();
       const blob = new Blob([u8.slice(dp, dp + len)], { type: 'application/octet-stream' });

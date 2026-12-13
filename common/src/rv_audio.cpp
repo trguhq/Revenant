@@ -587,10 +587,10 @@ float g_inv_rate;
 int mixL[BLOCK_MAX], mixR[BLOCK_MAX];
 
 /* levels: what was asked, and what is heard (moved there smoothly) */
-float want_master = 1.0f, want_sfx = 1.0f, want_music = 1.0f;
+float want_master = 1.0f, want_sfx = 1.0f, want_music = 1.0f, want_ui = 0.6f;
 bool music_on = true;
-float lv_sfx = 1.0f, lv_music = 1.0f;
-float sfx_att, deck_att[2];
+float lv_sfx = 1.0f, lv_music = 1.0f, lv_ui = 0.6f;
+float sfx_att, ui_att, deck_att[2];
 float lim;                          /* the limiter: how far the mix is turned down */
 
 u32 hz_step(float hz)
@@ -935,6 +935,7 @@ struct Sound {
     const Sfx *sfx;
     u32 gen;
     int used, stopping, holdv, alive;
+    int ui;                         /* an interface sound, at the interface's level */
     int left;                       /* plays still to come; -1 for ever */
     float next;                     /* seconds to the next */
     float vol, pan, pitch;
@@ -1052,7 +1053,7 @@ void sounds_step(int n, float dt)
     for (int i = 0; i < MAXSND; ++i) {
         Sound &s = sounds[i];
         if (!s.used) continue;
-        s.att = att_of(s.vol) + sfx_att;
+        s.att = att_of(s.vol) + (s.ui ? ui_att : sfx_att);
         pan_att(s.pan, s.pl, s.pr);
         while (s.left != 0 && !s.stopping && s.next < dt) {
             int off = rv_clamp((int)(s.next * (float)g_rate), 0, n - 1);
@@ -1441,6 +1442,10 @@ void levels_step(float dt)
 {
     float k = fmin2(1.0f, dt / 0.05f);
     float ts = want_master * want_sfx, tm = music_on ? want_master * want_music : 0.0f;
+    float tu = want_master * want_ui;
+    lv_ui += (tu - lv_ui) * k;
+    if (rv_fabs(tu - lv_ui) < 0.0005f) lv_ui = tu;
+    ui_att = att_of(lv_ui) + BASE + lim;
     lv_sfx += (ts - lv_sfx) * k;
     lv_music += (tm - lv_music) * k;
     if (rv_fabs(ts - lv_sfx) < 0.0005f) lv_sfx = ts;
@@ -1557,6 +1562,20 @@ void audio_levels(float master, float sfx, float music, bool on)
 int snd_play(const char *id, float vol, float pan, float pitch)
 {
     return sound_new(id, vol, pan, pitch, false);
+}
+
+void audio_ui_level(float ui) { want_ui = sane(ui, 0.0f, 1.0f, 0.6f); }
+
+int snd_play_ui(const char *id, float vol, float pitch)
+{
+    if (want_ui <= 0.001f) return -1;
+    int h = sound_new(id, vol, 0.0f, pitch, false);
+    Sound *s = sound_get(h);
+    if (s) {
+        s->ui = 1;
+        s->att = att_of(s->vol) + ui_att;
+    }
+    return h;
 }
 
 int snd_loop(const char *id, float vol, float pan)

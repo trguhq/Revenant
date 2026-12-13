@@ -34,6 +34,7 @@ void app_open_menu(int page);
 /* the interface over the world, while playing */
 void hud_frame(float dt);
 void hud_reset();
+void hud_layout_reset();   /* the windows and tracker back where they began */
 
 /* the menus (title and pause) */
 void menu_frame(float dt);

@@ -14,10 +14,25 @@
 
 enum ItemKind { IK_QUEST, IK_TOOL, IK_TRINKET, IK_TREASURE, IK_GIFT, IK_WEAPON, IK_FOOD, IK_NOTE, IK_COUNT };
 
+/* What sort of thing an item is, for sorting and showing what is carried
+ * (an item may be several): the `class:` line of its record. IC_QUEST is
+ * never written there: the story decides it, island by island. */
+enum ItemClass {
+    IC_KEY = 1u << 0, IC_TOOL = 1u << 1, IC_PART = 1u << 2, IC_LIGHT = 1u << 3,
+    IC_PAPER = 1u << 4, IC_BOOK = 1u << 5, IC_FOOD = 1u << 6, IC_DRINK = 1u << 7,
+    IC_CLOTHING = 1u << 8, IC_JEWELLERY = 1u << 9, IC_WEAPON = 1u << 10, IC_KEEPSAKE = 1u << 11,
+    IC_TOY = 1u << 12, IC_TRINKET = 1u << 13, IC_TREASURE = 1u << 14, IC_MONEY = 1u << 15,
+    IC_GIFT = 1u << 16, IC_FLOWER = 1u << 17, IC_HOLY = 1u << 18, IC_MAGIC = 1u << 19,
+    IC_REMEDY = 1u << 20, IC_POISON = 1u << 21, IC_QUEST = 1u << 22,
+    IC_NCLASS = 23
+};
+extern const char *const CLASS_NAMES[IC_NCLASS];
+
 struct ItemDef {
     const Rec *rec;
     const char *id, *name, *model, *desc, *examine, *tags, *verbs;
     int kind, points, damage;
+    u32 classes;           /* IC_ flags */
 };
 
 void items_init();                       /* after the database is loaded */

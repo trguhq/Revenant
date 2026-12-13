@@ -18,6 +18,10 @@ const char *const KIND_NAMES[IK_COUNT] = {"quest", "tool", "trinket", "treasure"
 
 }  // namespace
 
+const char *const CLASS_NAMES[IC_NCLASS] = {"key", "tool", "part", "light", "paper", "book", "food", "drink",
+                                            "clothing", "jewellery", "weapon", "keepsake", "toy", "trinket", "treasure", "money",
+                                            "gift", "flower", "holy", "magic", "remedy", "poison", "quest"};
+
 void items_init()
 {
     const Rec *const *rs;
@@ -41,6 +45,21 @@ void items_init()
         const char *k = r->get("kind");
         for (int j = 0; k && j < IK_COUNT; ++j)
             if (rv_streq(k, KIND_NAMES[j])) d.kind = j;
+        /* its classes; without a class line, what its kind suggests */
+        d.classes = 0;
+        const char *cl = r->get("class");
+        char w[24];
+        for (int j = 0; cl && rv_word(cl, j, w, sizeof w); ++j) {
+            int c = -1;
+            for (int q = 0; q < IC_NCLASS - 1 && c < 0; ++q)
+                if (rv_streq(w, CLASS_NAMES[q])) c = q;
+            if (c < 0) rv_log("items: %s has an unknown class '%s'", d.id, w);
+            else d.classes |= 1u << c;
+        }
+        if (!d.classes) {
+            static const u32 BY_KIND[IK_COUNT] = {IC_KEEPSAKE, IC_TOOL, IC_TRINKET, IC_TREASURE, IC_GIFT, IC_WEAPON, IC_FOOD, IC_PAPER};
+            d.classes = BY_KIND[d.kind];
+        }
     }
     const List *l = db_list("combine");
     nrecipes = 0;

@@ -118,15 +118,24 @@ workflow in `.github/workflows/pages.yml`).
   beneath it and no label. A quest tracker you can hide with T, where the ?
   beside each line gives three hints, each plainer than the last. An
   inventory bar of turning 3D models, where you examine, use and combine
-  things, and windows for everything you carry (I) and for your character
-  (C), with the clothes you came in, a weapon in hand, a light that can be
-  shuttered, and a charm worn; both can be open at once. A map (M), and a menu with New, Load, Save, Character, Settings,
-  Help and About. Games save in the browser, and you can export them to a
-  file and import them again.
+  things, and windows for everything you carry (I), for your character (C),
+  with the clothes you came in, a weapon in hand, a light that can be
+  shuttered, and a charm worn, for your journal (J) and for the map (M).
+  The windows and the tracker can be dragged by their tops, overlap, and come
+  to the front when clicked; Settings puts them back. The inventory window
+  filters what you carry by sort (keys, tools, papers, food and drink, holy
+  things, witchery, things wanted for a task...) and orders it by when found,
+  name, kind or worth. Things drag between the bar and the inventory window,
+  onto your character, onto each other to combine, and into the world to use
+  them there. A menu with New, Load, Save, Character, Settings, Help and
+  About. Games save in the browser, and you can export them to a file and
+  import them again; Settings can clear the settings, the saved games, your
+  traveller, or everything the game keeps in the browser.
 - **Sound:** software FM synthesis, as in xglbench's cgsixdemo. There are 145
   sound effects, 37 instruments, 28 songs (public-domain hymns, ballads and
   airs, as well as ambient pieces) and 20 ambient beds, with separate volumes
-  for music and effects. The sea comes in in waves, now and then a set of
+  for music, effects, and the soft clicks and rustles of the buttons and
+  windows. The sea comes in in waves, now and then a set of
   bigger ones, and the wind in gusts; in a storm both are at full, all the
   time.
 

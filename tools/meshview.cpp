@@ -98,6 +98,7 @@ void plat_frame_end(void) {}
 int plat_store_write(const char *, const u8 *, u32) { return 0; }
 int plat_store_read(const char *, u8 *, u32) { return -1; }
 void plat_store_delete(const char *) {}
+void plat_store_clear() {}
 void plat_export(const char *, const u8 *, u32) {}
 void plat_import(void) {}
 u32 plat_entropy(void) { return 1; }

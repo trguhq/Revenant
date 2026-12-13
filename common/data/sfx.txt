@@ -927,17 +927,61 @@ layer: freq=180 ratio=1 index=3 fb=2 a=2 d=120 s=0.5 len=120 r=40 vol=0.3
 repeat: 2
 every: 170
 
+# The interface: short and soft, felt more than heard, played at the
+# interface's own level (Settings, Sound). Wood and paper rather than bleeps:
+# a tock for a button, a page for a tab, a drawer for a window.
+
+# a button pressed: a small wooden tock
 @sfx ui_click
-layer: freq=1200 ratio=1 index=1 index2=0 idecay=15 a=1 d=20 s=0 len=10 r=10 vol=0.3
+layer: freq=620 ratio=2.01 index=1.6 index2=0 idecay=10 a=1 d=28 s=0 len=12 r=18 vol=0.22
+layer: noise=1 ncolor=0.85 a=1 d=6 s=0 len=4 r=4 vol=0.07
 
+# the pointer comes onto something that can be pressed: barely a tick
 @sfx ui_hover
-layer: freq=1800 ratio=1 index=0 a=1 d=25 s=0 len=15 r=15 vol=0.12
+layer: freq=2400 ratio=1 index=0.3 index2=0 idecay=4 a=1 d=7 s=0 len=3 r=6 vol=0.05
 
+# a tab: a page turned over quickly
+@sfx ui_tab
+layer: noise=1 ncolor=0.3 a=6 d=55 s=0 len=40 r=30 vol=0.11
+layer: freq=880 ratio=2 index=1 index2=0 idecay=8 a=1 d=18 s=0 len=8 r=12 vol=0.09
+
+# a box ticked or unticked: two small clicks
+@sfx ui_toggle
+layer: freq=760 ratio=2.01 index=1.4 index2=0 idecay=8 a=1 d=16 s=0 len=8 r=10 vol=0.15
+layer: freq=1020 ratio=2.01 index=1.2 index2=0 idecay=8 a=1 d=14 s=0 len=8 r=10 vol=0.11 delay=45
+
+# a slider or chooser moved a notch
+@sfx ui_tick
+layer: freq=1500 ratio=1 index=0.6 index2=0 idecay=5 a=1 d=8 s=0 len=4 r=6 vol=0.07
+
+# a key typed into a field
+@sfx ui_key
+layer: noise=1 ncolor=0.9 a=1 d=5 s=0 len=3 r=4 vol=0.06
+layer: freq=1900 ratio=1 index=0.5 a=1 d=5 s=0 len=3 r=4 vol=0.035
+
+# a window opens: paper drawn out, and a low rising note
 @sfx ui_open
-layer: freq=600 freq2=900 glide=80 ratio=1 index=0.8 index2=0 idecay=100 a=2 d=150 s=0 len=100 r=60 vol=0.3
+layer: noise=1 ncolor=0.25 a=20 d=90 s=0 len=60 r=50 vol=0.09
+layer: freq=196 freq2=262 glide=90 ratio=1 index=0.7 index2=0 idecay=60 a=4 d=120 s=0 len=80 r=60 vol=0.11
 
+# a window closes: shorter, and falling
 @sfx ui_close
-layer: freq=900 freq2=600 glide=80 ratio=1 index=0.8 index2=0 idecay=100 a=2 d=150 s=0 len=100 r=60 vol=0.3
+layer: noise=1 ncolor=0.2 a=8 d=70 s=0 len=40 r=40 vol=0.07
+layer: freq=262 freq2=175 glide=70 ratio=1 index=0.7 index2=0 idecay=50 a=2 d=100 s=0 len=60 r=50 vol=0.1
+
+# a thing lifted to be carried somewhere
+@sfx ui_pick
+layer: noise=1 ncolor=0.4 a=4 d=40 s=0 len=20 r=20 vol=0.07
+layer: freq=700 freq2=900 glide=40 ratio=2 index=1 index2=0 idecay=20 a=1 d=40 s=0 len=20 r=20 vol=0.11
+
+# a thing set down in its place
+@sfx ui_drop
+layer: freq=330 ratio=1.5 index=1.4 index2=0 idecay=15 a=1 d=45 s=0 len=20 r=30 vol=0.17
+layer: noise=1 ncolor=0.6 a=1 d=12 s=0 len=6 r=8 vol=0.07
+
+# it will not go there
+@sfx ui_deny
+layer: freq=180 freq2=150 glide=60 ratio=1.41 index=1.2 index2=0 idecay=40 a=2 d=90 s=0 len=60 r=40 vol=0.13
 
 # ------------------------------------------------------------ endings
 

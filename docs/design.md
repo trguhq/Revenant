@@ -274,6 +274,35 @@ Nothing lies on a floor under a roof. `rvtest -v` counts where things lie.
 the mouse into actions. `rv_app` holds the menus, the character designer and
 settings. `rv_save` holds the save files.
 
+The character, inventory, journal and map windows are kept in a back-to-front
+order; a click brings one to the front, and its top strip drags it. The
+tracker drags the same way but always stays under the windows. Every window
+is held wholly on the screen. Only the window under the pointer takes the
+mouse, and panels drawn over all of them (the dialogue, the verb menu, the
+buttons) are noted each frame so that a click on them never reaches a window
+beneath. Where each window was put, and the inventory window's filter and
+order, are kept in the browser under `ui`; Settings can put them back.
+
+The bar along the bottom holds twelve places. A thing picked up takes the
+first empty one; one dragged from the inventory window onto a place takes it,
+and what was there moves to an empty place, or off the bar into the bag.
+Dragging works between the bar, the inventory window, the character window's
+places and the world (a thing dropped in the world is used there). The bar's
+contents are saved with the game.
+
+Each item carries one or more classes (`class:` in `items.txt`), and the
+inventory window's filter groups them: keys, tools and parts, lights,
+papers and books, food and drink, clothes and jewels, weapons, keepsakes and
+toys, trinkets and treasure, gifts and flowers, holy things, witchery, physic
+and poison, and what an open task still wants. Groups with nothing in them
+are stepped over.
+
+The interface's sounds (a soft tock for a button, a page for a tab, a rustle
+for a window opening, a faint tick for the pointer passing over things) are
+made by the same FM synthesis as everything else, in their own group with
+their own volume. While a window or the menu holds the mouse, the world
+beneath it makes no interface sounds.
+
 A save records the seed and settings that made the island, along with what
 has changed since: where things are, what is open, solved or taken, people's
 states and regard, and the clock. Loading builds the island again from the

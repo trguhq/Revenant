@@ -24,6 +24,11 @@ void audio_levels(float master, float sfx, float music, bool music_on);
  * frequency multiplier. Returns a handle, or -1 if there is no such sound. */
 int snd_play(const char *id, float vol = 1.0f, float pan = 0.0f, float pitch = 1.0f);
 
+/* The interface's own small sounds (clicks, windows opening) go at their
+ * own level, under the master, not the effects' level. */
+void audio_ui_level(float ui);
+int snd_play_ui(const char *id, float vol = 1.0f, float pitch = 1.0f);
+
 /* Start a sound that holds until stopped (an sfx with loop: 1, or any sfx
  * held at its sustain). Returns a handle or -1. */
 int snd_loop(const char *id, float vol = 1.0f, float pan = 0.0f);

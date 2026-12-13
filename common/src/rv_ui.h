@@ -25,12 +25,19 @@ struct UI {
     float tip_t;
     int last_tip_id;
     bool key_used;
+    bool mute;                   /* the mouse is over something drawn above: widgets ignore it */
+    int hover_snd;               /* the last thing the hover tick sounded for */
+    float snd_t;                 /* time of the last interface sound */
 
     void begin(float dt);
     void end();
 };
 
 extern UI g_ui;
+
+/* the interface's small sounds, at their own level */
+enum { UIS_HOVER, UIS_PRESS, UIS_TAB, UIS_TOGGLE, UIS_TICK, UIS_KEY, UIS_OPEN, UIS_CLOSE, UIS_PICK, UIS_DROP, UIS_DENY };
+void ui_sound(int what);
 
 /* blocks the mouse from the world, and draws an ornate panel */
 void ui_panel(float x, float y, float w, float h, bool paper = false);

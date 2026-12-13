@@ -2,6 +2,7 @@
  * GPL-3.0-or-later; see LICENSE.
  */
 #include "rv_ui.h"
+#include "rv_audio.h"
 
 Input g_in;
 
@@ -32,8 +33,22 @@ void UI::begin(float dt)
     if (g_in.bpress[MB_LEFT]) focus = 0;    /* a click elsewhere takes the keys away */
 }
 
+void ui_sound(int what)
+{
+    static const char *const ID[] = {"ui_hover", "ui_click", "ui_tab", "ui_toggle", "ui_tick", "ui_key",
+                                     "ui_open", "ui_close", "ui_pick", "ui_drop", "ui_deny"};
+    if (what < 0 || what >= (int)RV_COUNT(ID)) return;
+    /* the small ones do not pile up */
+    if ((what == UIS_HOVER || what == UIS_TICK) && g_ui.time - g_ui.snd_t < 0.045f) return;
+    g_ui.snd_t = g_ui.time;
+    snd_play_ui(ID[what], 1.0f, what == UIS_HOVER || what == UIS_TICK ? 0.97f + 0.06f * (float)((int)(g_ui.time * 977.0f) % 7) / 7.0f : 1.0f);
+}
+
 void UI::end()
 {
+    /* a faint tick as the pointer comes onto something new that can be pressed */
+    if (hot_next && hot_next != hover_snd && !g_in.btn[MB_LEFT]) ui_sound(UIS_HOVER);
+    hover_snd = hot_next;
     if (tip && tip_t > 0.45f) {
         float sz = 13 * s;
         float w = g_draw.text_width(FONT_ROMAN, sz, tip) + 16 * s;
@@ -48,6 +63,7 @@ void UI::end()
 
 bool ui_hover(float x, float y, float w, float h)
 {
+    if (g_ui.mute) return false;
     return g_in.mx >= x && g_in.mx < x + w && g_in.my >= y && g_in.my < y + h;
 }
 
@@ -129,6 +145,7 @@ bool ui_button(int id, float x, float y, float w, float h, const char *label, in
     bool inside = ui_hover(x, y, w, h);
     bool fire = press_logic(id, inside, enabled);
     bool hot = inside && enabled, down = g_ui.active == id && inside;
+    if (fire) ui_sound(style == BTN_TAB ? UIS_TAB : UIS_PRESS);
     float sz = (style == BTN_MENU ? 24 : style == BTN_SMALL ? 13 : 15) * s;
     Col ink = !enabled ? colscale(UI_DIM, 0.6f) : hot ? UI_GOLD : UI_INK;
     if (style == BTN_MENU) {
@@ -146,7 +163,7 @@ bool ui_button(int id, float x, float y, float w, float h, const char *label, in
         Col bg = hot ? col(0.30f, 0.22f, 0.14f, 0.95f) : col(0.16f, 0.12f, 0.09f, 0.95f);
         g_draw.rect(x, y, w, h, bg);
         g_draw.frame(x, y, w, h, 1, UI_EDGE);
-        g_draw.text(FONT_ROMAN, x + w * 0.5f, y + (h - sz) * 0.5f, sz, ink, label, ALIGN_CENTER);
+        g_draw.text_fit(FONT_ROMAN, x + w * 0.5f, y + (h - sz) * 0.5f, sz, w - 8 * s, ink, label, ALIGN_CENTER);
     } else {
         Col top = down ? col(0.12f, 0.09f, 0.07f, 0.95f) : hot ? col(0.36f, 0.27f, 0.17f, 0.95f) : col(0.25f, 0.19f, 0.13f, 0.95f);
         Col bot = down ? col(0.20f, 0.15f, 0.10f, 0.95f) : col(0.13f, 0.10f, 0.07f, 0.95f);
@@ -167,7 +184,7 @@ bool ui_check(int id, float x, float y, const char *label, bool *v)
     float w = b + 10 * s + g_draw.text_width(FONT_ROMAN, sz, label);
     bool inside = ui_hover(x, y, w, b);
     bool fire = press_logic(id, inside, true);
-    if (fire) *v = !*v;
+    if (fire) { *v = !*v; ui_sound(UIS_TOGGLE); }
     g_draw.rect(x, y, b, b, col(0.08f, 0.06f, 0.05f, 0.95f));
     g_draw.frame(x, y, b, b, 1, inside ? UI_GOLD : UI_EDGE);
     if (*v) {
@@ -198,6 +215,8 @@ bool ui_slider(int id, float x, float y, float w, const char *label, float *v, f
     float kx = tx + tw * t;
     g_draw.quad(kx, y + 1 * s, kx + 7 * s, y + th * 0.5f, kx, y + th - 1 * s, kx - 7 * s, y + th * 0.5f,
                 (inside || g_ui.active == id) ? UI_GOLD : UI_INK);
+    /* a tick each twentieth of the way */
+    if (g_ui.active == id && hi > lo && (int)((old - lo) / (hi - lo) * 20.0f) != (int)((*v - lo) / (hi - lo) * 20.0f)) ui_sound(UIS_TICK);
     char buf[32];
     rv_fmt(buf, sizeof buf, fmt, *v);
     g_draw.text(FONT_ROMAN, x + w, y + (th - sz) * 0.5f, sz, UI_DIM, buf, ALIGN_RIGHT);
@@ -215,7 +234,7 @@ bool ui_choice(int id, float x, float y, float w, const char *label, const char 
     if (ui_button(id * 2 + 2, cx + cw - h, y, h, h, ">", BTN_SMALL)) { *cur = (*cur + 1) % n; changed = true; }
     bool inside = ui_hover(cx + h, y, cw - 2 * h, h);
     if (inside) { g_ui.over_next = true; g_ui.hot_next = id; }
-    if (inside && g_in.wheel != 0) { *cur = (*cur + (g_in.wheel > 0 ? 1 : n - 1)) % n; changed = true; }
+    if (inside && g_in.wheel != 0) { *cur = (*cur + (g_in.wheel > 0 ? 1 : n - 1)) % n; changed = true; ui_sound(UIS_TICK); }
     g_draw.rect(cx + h + 2 * s, y, cw - 2 * h - 4 * s, h, col(0.08f, 0.06f, 0.05f, 0.9f));
     if (*cur >= 0 && *cur < n)
         g_draw.text_fit(FONT_ROMAN, cx + cw * 0.5f, y + (h - sz) * 0.5f, sz, cw - 2 * h - 10 * s, UI_GOLD, names[*cur], ALIGN_CENTER);
@@ -230,7 +249,7 @@ int ui_tabs(int id, float x, float y, float w, const char *const *labels, int n,
         if (i == cur) {
             g_draw.rect_grad(tx, y, tw, h, col(0.40f, 0.30f, 0.17f, 0.98f), col(0.22f, 0.16f, 0.10f, 0.98f));
             g_draw.frame(tx, y, tw, h, 1, UI_GOLD);
-            g_draw.text(FONT_ROMAN, tx + tw * 0.5f, y + (h - 15 * s) * 0.5f, 15 * s, UI_GOLD, labels[i], ALIGN_CENTER);
+            g_draw.text_fit(FONT_ROMAN, tx + tw * 0.5f, y + (h - 15 * s) * 0.5f, 15 * s, tw - 8 * s, UI_GOLD, labels[i], ALIGN_CENTER);
             ui_block(tx, y, tw, h);
         } else if (ui_button(id + i, tx, y, tw, h, labels[i], BTN_TAB)) {
             cur = i;
@@ -254,9 +273,9 @@ bool ui_field(int id, float x, float y, float w, char *buf, int cap, bool digits
             int c = g_in.chars[i];
             if (c < 32 || c > 126) continue;
             if (digits_only && !rv_isdigit(c)) continue;
-            if (n < cap - 1) { buf[n++] = (char)c; buf[n] = 0; }
+            if (n < cap - 1) { buf[n++] = (char)c; buf[n] = 0; ui_sound(UIS_KEY); }
         }
-        if (g_in.pressed[KEY_BACKSPACE] && n > 0) buf[--n] = 0;
+        if (g_in.pressed[KEY_BACKSPACE] && n > 0) { buf[--n] = 0; ui_sound(UIS_KEY); }
         if (g_in.pressed[KEY_ENTER]) { enter = true; g_ui.focus = 0; }
         if (g_in.pressed[KEY_ESC]) g_ui.focus = 0;
         g_ui.key_used = true;
@@ -279,7 +298,7 @@ bool ui_swatches(int id, float x, float y, float size, const u32 *pal, int n, u3
     for (int i = 0; i < n; ++i) {
         float sx = x + (i % per_row) * (size + gap), sy = y + (i / per_row) * (size + gap);
         bool inside = ui_hover(sx, sy, size, size);
-        if (press_logic(id + i, inside, true)) { *cur = pal[i]; changed = true; }
+        if (press_logic(id + i, inside, true)) { *cur = pal[i]; changed = true; ui_sound(UIS_PRESS); }
         g_draw.rect(sx, sy, size, size, hexcol(pal[i]));
         bool sel = *cur == pal[i];
         g_draw.frame(sx - (sel ? 2 * s : 0), sy - (sel ? 2 * s : 0), size + (sel ? 4 * s : 0), size + (sel ? 4 * s : 0),
@@ -296,7 +315,7 @@ float ui_scroll_begin(int id, float x, float y, float w, float h, float content_
 {
     float s = g_ui.s;
     bool inside = ui_hover(x, y, w, h);
-    if (inside) { g_ui.over_next = true; *scroll -= g_in.wheel * 0.5f * s; }
+    if (inside) { g_ui.over_next = true; *scroll += g_in.wheel * 0.5f * s; }   /* the wheel turned down reads on */
     float maxs = content_h - h;
     if (maxs < 0) maxs = 0;
     *scroll = rv_clampf(*scroll, 0, maxs);
@@ -310,9 +329,9 @@ float ui_scroll_begin(int id, float x, float y, float w, float h, float content_
         if (g_ui.active == id && g_in.btn[MB_LEFT]) *scroll = rv_clampf((g_in.my - y - bar_h * 0.5f) / (h - bar_h) * maxs, 0, maxs);
     }
     scr_x = x; scr_y = y; scr_w = w; scr_h = h;
-    g_draw.flush();
-    /* clip by viewport is not available everywhere: the caller skips lines outside */
+    /* what runs past the area is cut off at its edges */
+    g_draw.clip(x, y, maxs > 0 ? w - 8 * s : w, h);
     return y - *scroll;
 }
 
-void ui_scroll_end() { g_draw.flush(); }
+void ui_scroll_end() { g_draw.unclip(); }

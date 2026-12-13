@@ -33,9 +33,11 @@ struct Settings {
     bool subtitles_slow;   /* keep messages up longer */
     int difficulty;        /* the default for a new game */
     int size;
+    bool glints;           /* sparkles over things lying in the open */
     /* sound */
     float master, sfx, music;
     bool music_on;
+    float ui_vol;          /* the interface's clicks and rustles */
 };
 extern Settings g_set;
 void settings_defaults();
@@ -126,7 +128,7 @@ struct Msg {
     Col col;
 };
 
-enum { MAX_INV = 64, MAX_MSG = 6 };
+enum { MAX_INV = 64, MAX_MSG = 6, BAR_N = 12 };
 
 /* the visitor from the mainland (rv_visit.cpp) */
 struct VisitRt {
@@ -174,6 +176,7 @@ struct Game {
     int score;
     int inv[MAX_INV];
     int ninv;
+    int bar[BAR_N];        /* the bar along the bottom of the screen: things carried, or -1 for an empty place */
     int held;              /* the thing the cursor holds, or -1 */
     /* what the player has about them, besides the clothes they came in */
     int wield;             /* the weapon in hand, or -1: bare hands */
@@ -296,6 +299,16 @@ void game_combine(int a, int b);
 void game_examine(int thing);
 void game_drop(int thing);
 bool game_has_thing(int thing);
+/* the bar: a thing put in a place on it (taken from any other place; the
+ * place's old thing goes to where this one was, or off the bar), or taken
+ * off it; the first empty place, or -1 */
+void game_bar_put(int thing, int slot);
+void game_bar_take(int thing);
+int game_bar_slot(int thing);
+void game_bar_fix();
+/* what sort of thing it is: its item's classes, IC_QUEST while the story
+ * still wants it, IC_PAPER for any thing carrying a note */
+u32 game_thing_classes(int thing);
 void game_spend(int thing);                              /* out of the bag for good */
 bool game_thing_wanted(int thing);                       /* the story still needs it */
 void game_dialog_choose(int i);
@@ -373,6 +386,7 @@ bool game_load_blob(const u8 *data, int len);
 bool game_save_slot(int slot);
 bool game_load_slot(int slot);
 bool game_slot_info(int slot, char *out, int cap);       /* false if empty */
+void game_slots_clear();                                /* forget every saved game */
 void game_export();
 /* a person named in something shown to the player: now heard of */
 void game_heard(const Person *p);

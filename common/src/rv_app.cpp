@@ -107,6 +107,13 @@ void draw_title_backdrop(float dt)
 
 float PW() { return 560 * g_ui.s; }
 
+/* the pause menu put away, back to the island */
+void menu_close()
+{
+    if (g_app.page != MP_NONE && g_app.state == AS_PLAY) ui_sound(UIS_CLOSE);
+    g_app.page = MP_NONE;
+}
+
 void page_frame(float pw, float ph, float *x, float *y)
 {
     *x = (g_app.w - pw) * 0.5f;
@@ -149,14 +156,13 @@ void main_page()
     float by = y + (title ? 14 * s : 120 * s);
     for (int i = 0; i < n; ++i) {
         if (ui_button(UI_ID(i), x + 20 * s, by, pw - 40 * s, bh - 4 * s, items[i], BTN_MENU)) {
-            snd_play("ui_click", 0.6f, 0, 1);
-            if (ids[i] == 99) g_app.page = MP_NONE;
+            if (ids[i] == 99) menu_close();
             else if (ids[i] == MP_NEW && !g_char_exists) app_open_menu(MP_CHAR), g_app.new_after_char = true;
             else app_open_menu(ids[i]);
         }
         by += bh;
     }
-    if (g_in.pressed[KEY_ESC] && ingame && !g_ui.key_used) g_app.page = MP_NONE;
+    if (g_in.pressed[KEY_ESC] && ingame && !g_ui.key_used) menu_close();
 }
 
 void new_page()
@@ -241,7 +247,7 @@ void slots_page(bool saving)
                     rv_strcpy(g_app.status, "Click again to save over it.", sizeof g_app.status);
                 } else {
                     confirm_slot = -1;
-                    if (game_save_slot(i)) { g_app.page = MP_NONE; g_app.status[0] = 0; }
+                    if (game_save_slot(i)) { menu_close(); g_app.status[0] = 0; }
                 }
             } else {
                 g_app.load_slot = i;
@@ -541,14 +547,78 @@ void char_page(float dt)
 
 /* -------------------------------------------------------------- settings */
 
+/* what the Data tab is about to clear, waiting for "are you sure" */
+enum { CLR_NONE, CLR_SETTINGS, CLR_SAVES, CLR_CHAR, CLR_ALL };
+int clr_ask = CLR_NONE;
+float clr_said_t;              /* when the last clearing was done, for its message */
+char clr_said[96];
+/* settings as they stood just after being cleared: Back saves them only if changed since */
+Settings set_cleared;
+bool set_was_cleared;
+
+bool bytes_differ(const void *a, const void *b, u32 n)
+{
+    const u8 *p = (const u8 *)a, *q = (const u8 *)b;
+    for (u32 i = 0; i < n; ++i)
+        if (p[i] != q[i]) return true;
+    return false;
+}
+
+void settings_apply()
+{
+    audio_levels(g_set.master, g_set.sfx, g_set.music, g_set.music_on);
+    audio_ui_level(g_set.ui_vol);
+    plat_render_scale(g_set.render_scale);
+    g_sky.fog_scale = g_set.fog == 0 ? 0.6f : g_set.fog == 2 ? 1.5f : 1.0f;
+    char_set_detail(g_set.detail);
+}
+
+void do_clear(int what)
+{
+    switch (what) {
+    case CLR_SETTINGS:
+        plat_store_delete("settings");
+        settings_defaults();
+        settings_apply();
+        rv_memcpy(&set_cleared, &g_set, sizeof g_set);
+        set_was_cleared = true;
+        rv_strcpy(clr_said, "Settings are back as they began.", sizeof clr_said);
+        break;
+    case CLR_SAVES:
+        game_slots_clear();
+        rv_strcpy(clr_said, "The saved games are gone.", sizeof clr_said);
+        break;
+    case CLR_CHAR:
+        /* the game being played keeps its traveller; the next new game asks for one */
+        plat_store_delete("character");
+        g_char_exists = false;
+        rv_strcpy(clr_said, "Your traveller is forgotten; you will make another.", sizeof clr_said);
+        break;
+    case CLR_ALL:
+        plat_store_clear();
+        settings_defaults();
+        settings_apply();
+        rv_memcpy(&set_cleared, &g_set, sizeof g_set);
+        set_was_cleared = true;
+        g_char_exists = false;
+        hud_layout_reset();
+        plat_store_delete("ui");
+        rv_strcpy(clr_said, "Everything the game kept here is gone.", sizeof clr_said);
+        break;
+    }
+    clr_said_t = g_app.t;
+}
+
 void settings_page()
 {
     float s = g_ui.s;
-    float pw = PW(), ph = 440 * s, x, y;
+    float pw = PW(), ph = rv_min(g_app.h - 20.0f, 520 * s), x, y;
     page_frame(pw, ph, &x, &y);
     ui_heading(x + pw * 0.5f, y + 20 * s, 28 * s, "Settings", ALIGN_CENTER);
-    static const char *const TABS[] = {"Graphics", "Input", "Gameplay", "Sound"};
-    g_app.set_tab = ui_tabs(UI_ID(0), x + 24 * s, y + 62 * s, pw - 48 * s, TABS, 4, g_app.set_tab);
+    static const char *const TABS[] = {"Graphics", "Input", "Gameplay", "Sound", "Data"};
+    int was = g_app.set_tab;
+    g_app.set_tab = ui_tabs(UI_ID(0), x + 24 * s, y + 62 * s, pw - 48 * s, TABS, 5, g_app.set_tab);
+    if (g_app.set_tab != was) clr_ask = CLR_NONE;
     float lx = x + 40 * s, lw = pw - 80 * s, ly = y + 108 * s, row = 34 * s;
     bool audio = false;
     switch (g_app.set_tab) {
@@ -565,9 +635,10 @@ void settings_page()
         static const char *const FOG[] = {"Thin", "Normal", "Thick"};
         if (ui_choice(UI_ID(5), lx, ly, lw, "Fog", FOG, 3, &g_set.fog)) g_sky.fog_scale = g_set.fog == 0 ? 0.6f : g_set.fog == 2 ? 1.5f : 1.0f;
         ly += row;
-        ui_check(UI_ID(6), lx, ly, "Show frames per second", &g_set.show_fps);
-        ui_check(UI_ID(7), lx + lw * 0.5f, ly, "Reflections in mirrors", &g_set.reflections);
+        ui_check(UI_ID(7), lx, ly, "Reflections in mirrors", &g_set.reflections);
         ly += row;
+        ui_check(UI_ID(6), lx, ly, "Show frames per second", &g_set.show_fps);
+        ly += row + 4 * s;
         g_draw.text_wrap(FONT_ITALIC, lx, ly, 13 * s, lw, UI_DIM,
                          "Detail, distance and plants take effect on the next island you make.");
         break;
@@ -580,20 +651,30 @@ void settings_page()
         ui_check(UI_ID(12), lx, ly, "Click the ground to walk there", &g_set.click_move);
         ly += row;
         ui_check(UI_ID(13), lx, ly, "Hold the button to keep walking", &g_set.edge_hold);
-        ly += row;
+        ly += row + 4 * s;
         g_draw.text_wrap(FONT_ITALIC, lx, ly, 13 * s, lw, UI_DIM,
                          "W and S walk forward and back, A and D step sideways; Shift runs, Z creeps, Space jumps. Q and E, or the right button dragged, turn the view, and dragging up and down tilts it; the wheel draws it nearer.");
         break;
     case 2: {
-        ui_check(UI_ID(20), lx, ly, "Fade the interface when the mouse is still", &g_set.autohide);
+        ui_choice(UI_ID(23), lx, ly, lw, "New islands are", DIFF, 3, &g_set.difficulty);
+        ly += row;
+        ui_choice(UI_ID(24), lx, ly, lw, "and", SIZE, 3, &g_set.size);
+        ly += row;
+        ui_check(UI_ID(25), lx, ly, "Sparkles over things lying in the open", &g_set.glints);
         ly += row;
         ui_check(UI_ID(21), lx, ly, "Show what to do next (T)", &g_set.tracker);
         ly += row;
         ui_check(UI_ID(22), lx, ly, "Keep messages up longer", &g_set.subtitles_slow);
         ly += row;
-        ui_choice(UI_ID(23), lx, ly, lw, "New islands are", DIFF, 3, &g_set.difficulty);
-        ly += row;
-        ui_choice(UI_ID(24), lx, ly, lw, "and", SIZE, 3, &g_set.size);
+        ui_check(UI_ID(20), lx, ly, "Fade the interface when the mouse is still", &g_set.autohide);
+        ly += row + 6 * s;
+        if (ui_button(UI_ID(26), lx, ly, 260 * s, 28 * s, "Put the windows back")) {
+            hud_layout_reset();
+            clr_said_t = g_app.t;
+            rv_strcpy(clr_said, "The windows and the tracker are back where they began.", sizeof clr_said);
+        }
+        if (clr_said[0] && g_app.t - clr_said_t < 4.0f)
+            g_draw.text_fit(FONT_ITALIC, lx, ly + 36 * s, 13 * s, lw, UI_DIM, clr_said);
         break;
     }
     case 3:
@@ -603,12 +684,62 @@ void settings_page()
         ly += row;
         audio |= ui_slider(UI_ID(32), lx, ly, lw, "Music", &g_set.music, 0, 1, "%.2f");
         ly += row;
+        audio |= ui_slider(UI_ID(34), lx, ly, lw, "Buttons and windows", &g_set.ui_vol, 0, 1, "%.2f");
+        ly += row;
         audio |= ui_check(UI_ID(33), lx, ly, "Play music", &g_set.music_on);
         break;
+    case 4: {
+        static const char *const ABOUT_DATA =
+            "Kept in this browser: your settings, your traveller, your saved games and where you put the windows. "
+            "Clearing cannot be undone; a game being played goes on.";
+        g_draw.text_wrap(FONT_ITALIC, lx, ly, 13 * s, lw, UI_DIM, ABOUT_DATA);
+        ly += g_draw.wrap_height(FONT_ITALIC, 13 * s, lw, ABOUT_DATA) + 14 * s;
+        int nsaves = 0;
+        for (int i = 0; i < 4; ++i) {
+            char info[160];
+            if (game_slot_info(i, info, sizeof info)) ++nsaves;
+        }
+        char sv[48];
+        rv_fmt(sv, sizeof sv, nsaves == 1 ? "Clear the saved game (1)" : "Clear the saved games (%d)", nsaves);
+        static const char *const ASK[] = {0, "Put every setting back?", "Throw away every saved game?",
+                                          "Forget the traveller you made?", "Clear everything kept here?"};
+        float bw = 320 * s, bh = 28 * s, gap = 36 * s;
+        struct { int what; const char *label; bool on; } B[4] = {
+            {CLR_SETTINGS, "Clear the settings", true},
+            {CLR_SAVES, sv, nsaves > 0},
+            {CLR_CHAR, "Clear your traveller", g_char_exists},
+            {CLR_ALL, "Clear all the game's data", true},
+        };
+        for (int k = 0; k < 4; ++k) {
+            bool asking = clr_ask == B[k].what;
+            if (asking) g_draw.frame(lx - 3 * s, ly - 3 * s, bw + 6 * s, bh + 6 * s, 1, UI_GOLD);
+            if (ui_button(UI_ID(40 + k), lx, ly, bw, bh, B[k].label, BTN_NORMAL, B[k].on && clr_ask == CLR_NONE))
+                clr_ask = B[k].what;
+            ly += gap;
+        }
+        ly += 4 * s;
+        if (clr_ask != CLR_NONE) {
+            /* are you sure: the question, and the answers beside it */
+            float qw = lw - 190 * s;
+            g_draw.text_fit(FONT_ITALIC, lx, ly + 5 * s, 14 * s, qw, UI_GOLD, ASK[clr_ask]);
+            if (ui_button(UI_ID(50), lx + lw - 180 * s, ly, 84 * s, 26 * s, "Yes")) { do_clear(clr_ask); clr_ask = CLR_NONE; }
+            if (ui_button(UI_ID(51), lx + lw - 88 * s, ly, 84 * s, 26 * s, "No")) clr_ask = CLR_NONE;
+        } else if (clr_said[0] && g_app.t - clr_said_t < 5.0f) {
+            g_draw.text_fit(FONT_ITALIC, lx, ly + 5 * s, 14 * s, lw, UI_DIM, clr_said);
+        }
+        break;
     }
-    if (audio) audio_levels(g_set.master, g_set.sfx, g_set.music, g_set.music_on);
-    if (back_button(x + 40 * s, y + ph - 52 * s)) {
-        settings_save();
+    }
+    if (audio) {
+        audio_levels(g_set.master, g_set.sfx, g_set.music, g_set.music_on);
+        audio_ui_level(g_set.ui_vol);
+    }
+    bool esc = clr_ask != CLR_NONE && g_in.pressed[KEY_ESC];
+    if (esc) { clr_ask = CLR_NONE; g_ui.key_used = true; }
+    else if (back_button(x + 40 * s, y + ph - 52 * s)) {
+        clr_ask = CLR_NONE;
+        if (!set_was_cleared || bytes_differ(&set_cleared, &g_set, sizeof g_set)) settings_save();
+        set_was_cleared = false;
         app_open_menu(MP_MAIN);
     }
 }
@@ -633,32 +764,42 @@ void help_page()
         "THE NUMBER below the clock is your score: for each thing done, each trinket and treasure found, each secret uncovered and each note read, and most of all for how your story ends.",
         "Escape opens the menu, and the game waits while it is open. Save as often as you like; your time on the island stops while you are away.",
     };
-    float ty = ui_scroll_begin(UI_ID(1), x + 30 * s, y + 64 * s, pw - 60 * s, ph - 130 * s, 0, &help_scroll);
+    float ax = x + 30 * s, ay = y + 64 * s, aw = pw - 60 * s, ah = ph - 130 * s, tw = aw - 16 * s;
     float total = 0;
-    for (int i = 0; i < RV_COUNT(H); ++i) total += g_draw.wrap_height(FONT_ROMAN, 14 * s, pw - 76 * s, H[i]) + 12 * s;
-    ty = ui_scroll_begin(UI_ID(1), x + 30 * s, y + 64 * s, pw - 60 * s, ph - 130 * s, total, &help_scroll);
+    for (int i = 0; i < RV_COUNT(H); ++i) total += g_draw.wrap_height(FONT_ROMAN, 14 * s, tw, H[i]) + 12 * s;
+    float ty = ui_scroll_begin(UI_ID(1), ax, ay, aw, ah, total, &help_scroll);
     for (int i = 0; i < RV_COUNT(H); ++i) {
-        float hh = g_draw.wrap_height(FONT_ROMAN, 14 * s, pw - 76 * s, H[i]);
-        if (ty + hh > y + 60 * s && ty < y + ph - 66 * s) g_draw.text_wrap(FONT_ROMAN, x + 30 * s, ty, 14 * s, pw - 76 * s, UI_INK, H[i]);
+        float hh = g_draw.wrap_height(FONT_ROMAN, 14 * s, tw, H[i]);
+        if (ty + hh > ay && ty < ay + ah) g_draw.text_wrap(FONT_ROMAN, ax, ty, 14 * s, tw, UI_INK, H[i]);
         ty += hh + 12 * s;
     }
     ui_scroll_end();
+    if (total > ah)
+        g_draw.text(FONT_ITALIC, x + pw - 30 * s, y + ph - 44 * s, 12 * s, UI_DIM, "the wheel scrolls", ALIGN_RIGHT);
     if (back_button(x + 30 * s, y + ph - 52 * s)) app_open_menu(MP_MAIN);
 }
 
 void about_page()
 {
     float s = g_ui.s;
-    float pw = PW(), ph = 340 * s, x, y;
+    static const char *const BY = "by trguhq, https://github.com/trguhq/Revenant";
+    float pw = rv_min(g_app.w - 20.0f, rv_max(PW(), g_draw.text_width(FONT_ROMAN, 16 * s, BY) + 80 * s)), x, y;
+    float tw = pw - 80 * s;
+    static const char *const BLURB =
+        "Free software under the GNU General Public License, version 3 or later. "
+        "Lettering from the Hershey fonts of the U.S. National Bureau of Standards, in the public domain. "
+        "Songs are old airs long out of copyright; all sound is made by FM synthesis as the game plays.";
+    float bh = g_draw.wrap_height(FONT_ITALIC, 13 * s, tw, BLURB);
+    float ph = rv_min(g_app.h - 20.0f, 240 * s + bh + 70 * s);
     page_frame(pw, ph, &x, &y);
     ui_heading(x + pw * 0.5f, y + 24 * s, 34 * s, "Revenant Risen", ALIGN_CENTER);
-    g_draw.text(FONT_ROMAN, x + pw * 0.5f, y + 96 * s, 17 * s, UI_INK, "by trguhq, https://github.com/trguhq/Revenant", ALIGN_CENTER);
-    if (ui_button(UI_ID(1), x + pw * 0.5f - 110 * s, y + 130 * s, 220 * s, 28 * s, "Open the project page"))
+    g_draw.text_fit(FONT_ROMAN, x + pw * 0.5f, y + 92 * s, 16 * s, tw, UI_INK, BY, ALIGN_CENTER);
+    char ver[48];
+    rv_fmt(ver, sizeof ver, "version %s", RV_VERSION);
+    g_draw.text_fit(FONT_ITALIC, x + pw * 0.5f, y + 124 * s, 13 * s, tw, UI_DIM, ver, ALIGN_CENTER);
+    if (ui_button(UI_ID(1), x + pw * 0.5f - 110 * s, y + 158 * s, 220 * s, 28 * s, "Open the project page"))
         plat_open_url("https://github.com/trguhq/Revenant");
-    g_draw.text_wrap(FONT_ITALIC, x + 40 * s, y + 180 * s, 13 * s, pw - 80 * s, UI_DIM,
-                     "Free software under the GNU General Public License, version 3 or later. "
-                     "Lettering from the Hershey fonts of the U.S. National Bureau of Standards, in the public domain. "
-                     "Songs are old airs long out of copyright; all sound is made by FM synthesis as the game plays.");
+    g_draw.text_wrap(FONT_ITALIC, x + 40 * s, y + 206 * s, 13 * s, tw, UI_DIM, BLURB);
     if (back_button(x + 40 * s, y + ph - 52 * s)) app_open_menu(MP_MAIN);
 }
 
@@ -668,6 +809,7 @@ void about_page()
 
 void app_open_menu(int page)
 {
+    if (g_app.page == MP_NONE && page != MP_NONE && g_app.state == AS_PLAY) ui_sound(UIS_OPEN);
     g_app.page = page;
     g_ui.focus = 0;
     if (page == MP_NEW) {
@@ -741,6 +883,7 @@ extern "C" void rv_start(int w, int h)
     plat_render_scale(g_set.render_scale);
     audio_init(24);
     audio_levels(g_set.master, g_set.sfx, g_set.music, g_set.music_on);
+    audio_ui_level(g_set.ui_vol);
     g_app.w = w;
     g_app.h = h;
     g_app.state = AS_TITLE;

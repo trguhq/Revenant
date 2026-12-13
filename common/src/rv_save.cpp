@@ -22,10 +22,11 @@ const u32 SET_MAGIC = 0x52565331u;   /* RVS1 */
 const u32 CHAR_MAGIC = 0x52564332u;  /* RVC2: the points spent on traits after the look */
 const u32 CHAR_MAGIC1 = 0x52564331u; /* RVC1: before there were points to spend */
 const u32 SAVE_MAGIC = 0x52564731u;  /* RVG1 */
-const u32 SAVE_VERSION = 11;   /* 5: people's days, deeds and lies, the animals; 6: what is worn and wielded; 7: who the player has heard of;
+const u32 SAVE_VERSION = 12;   /* 5: people's days, deeds and lies, the animals; 6: what is worn and wielded; 7: who the player has heard of;
                                * 8: traits on the 0..50 scale, the points spent, standings, trait checks tried;
                                * 9: love, and the scandal deed; 10: the visitor from the mainland;
-                               * 11: the season (chosen or the seed's), which also weighs the story's theme */
+                               * 11: the season (chosen or the seed's), which also weighs the story's theme;
+                               * 12: the things on the bar, and where */
 
 enum { LIFE_CAP = 12 * 1024 };
 
@@ -139,6 +140,8 @@ void settings_defaults()
     g_set.sfx = 0.8f;
     g_set.music = 0.5f;
     g_set.music_on = true;
+    g_set.ui_vol = 0.6f;
+    g_set.glints = true;
 }
 
 void settings_save()
@@ -152,6 +155,7 @@ void settings_save()
     o.u8_(g_set.autohide); o.u8_(g_set.tracker); o.u8_(g_set.subtitles_slow); o.u8_((u32)g_set.difficulty); o.u8_((u32)g_set.size);
     o.f32(g_set.master); o.f32(g_set.sfx); o.f32(g_set.music); o.u8_(g_set.music_on);
     o.u8_(g_set.reflections);
+    o.f32(g_set.ui_vol); o.u8_(g_set.glints);
     plat_store_write("settings", buf, (u32)o.n);
 }
 
@@ -172,6 +176,8 @@ void settings_load()
     s.master = i.f32(); s.sfx = i.f32(); s.music = i.f32(); s.music_on = i.u8_() != 0;
     if (i.bad) return;
     if (i.n < i.len) s.reflections = i.u8_() != 0;   /* added later: may be missing */
+    if (i.n + 5 <= i.len) { s.ui_vol = i.f32(); s.glints = i.u8_() != 0; }
+    s.ui_vol = rv_clamp(s.ui_vol, 0.0f, 1.0f);
     s.detail = rv_clamp(s.detail, 0, 3);
     s.view = rv_clamp(s.view, 80.0f, 600.0f);
     s.flora = rv_clamp(s.flora, 0.2f, 1.5f);
@@ -429,6 +435,8 @@ void put_game(Out &o)
     for (int k = 0; k < G.nltried; ++k) { o.i16(G.ltried_hs[k]); o.u8_(G.ltried_lv[k]); }
     o.u8_((u32)G.ninv);
     for (int i = 0; i < G.ninv; ++i) o.i16(G.inv[i]);
+    o.u8_((u32)BAR_N);
+    for (int k = 0; k < BAR_N; ++k) o.i16(G.bar[k]);
     o.i16(G.wield); o.i16(G.charm);
     o.u8_((u32)(G.charm_spent | (G.lamp_shut << 1) | (G.hat_off << 2) | (G.specs_off << 3)));
     o.u8_((u32)G.doom_stage);
@@ -550,6 +558,14 @@ bool game_load_blob(const u8 *data, int len)
     G.ninv = (int)i.u8_();
     if (G.ninv > MAX_INV) G.ninv = MAX_INV;
     for (int k = 0; k < G.ninv; ++k) G.inv[k] = i.i16();
+    {
+        int nb = (int)i.u8_();
+        for (int k = 0; k < BAR_N; ++k) G.bar[k] = -1;
+        for (int k = 0; k < nb; ++k) {
+            int t = i.i16();
+            if (k < BAR_N) G.bar[k] = t;
+        }
+    }
     G.wield = i.i16(); G.charm = i.i16();
     {
         u32 f = i.u8_();
@@ -626,6 +642,7 @@ bool game_load_blob(const u8 *data, int len)
     G.last_place = -1;
     if (G.wield >= 0 && (G.wield >= S.nthing || S.thing[G.wield].where != IN_INV)) G.wield = -1;
     if (G.charm >= 0 && (G.charm >= S.nthing || S.thing[G.charm].where != IN_INV)) G.charm = -1;
+    game_bar_fix();
     game_dress();
     karma_start();
     game_message("The game is restored.", UI_DIM);
@@ -663,6 +680,15 @@ bool game_load_slot(int slot)
     int n = plat_store_read(k, b, SAVE_CAP);
     if (n <= 0) return false;
     return game_load_blob(b, n);
+}
+
+void game_slots_clear()
+{
+    char k[16];
+    for (int i = 0; i < 10; ++i) {
+        slot_key(i, k, sizeof k);
+        plat_store_delete(k);
+    }
 }
 
 bool game_slot_info(int slot, char *out, int cap)

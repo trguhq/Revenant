@@ -80,6 +80,7 @@ void plat_frame_end(void);
 int plat_store_write(const char *key, const u8 *data, u32 len);
 int plat_store_read(const char *key, u8 *buf, u32 cap);    /* length or -1 */
 void plat_store_delete(const char *key);
+void plat_store_clear(void);                               /* forget all the game keeps */
 void plat_export(const char *filename, const u8 *data, u32 len);
 void plat_import(void);
 

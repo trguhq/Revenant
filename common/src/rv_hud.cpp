@@ -52,11 +52,179 @@ struct Hud {
     u32 map_seed;
     u8 map_rgb[64 * 64][3];
     bool map_ok;
+    /* a thing being dragged: from the bar or the bag, to the bar, the bag,
+     * the character's places, or something in the world */
+    int drag_cand, drag_from, drag_slot;   /* pressed on, not yet moved */
+    int drag_thing;                        /* moving with the pointer, or -1 */
+    /* the bar's places as drawn this frame, for dropping on */
+    float bar_x0, bar_y, bar_step, bar_sl;
+    int bar_first, bar_shown;
+    bool bar_drawn;
+    /* the character window's places as drawn this frame */
+    float cslot_x[6], cslot_y[6], cslot_sl;
+    bool cslots_drawn;
+    float trk_h;           /* the tracker's height last frame */
 } H;
 
 float SC() { return g_ui.s; }
 
 Col fade(Col c, float a) { c.a *= a; return c; }
+
+/* ------------------------------------------------------------ the windows */
+
+/* The character, inventory, journal and map windows can be moved by their
+ * title bars and lie over one another; a click brings one to the front,
+ * and only the front one under the pointer answers it. The tracker moves
+ * too. Where they were put is kept (in "ui") between games and visits,
+ * and Settings can put them back. Places are kept in interface units (a
+ * pixel at 720 lines), so they follow the window's size. */
+
+enum { WIN_CHAR, WIN_INV, WIN_JOURNAL, WIN_MAP, WIN_NWIN, WIN_TRACKER = WIN_NWIN, WIN_COUNT };
+enum { DRAG_BAR, DRAG_BAG };
+const u32 UI_MAGIC = 0x52565532u;      /* RVU2 */
+const float TITLE_H = 36;              /* the strip a window is dragged by */
+
+struct Layout {
+    bool set[WIN_COUNT];
+    float x[WIN_COUNT], y[WIN_COUNT];
+    int filter, sort;                  /* the inventory window's */
+};
+Layout L;
+bool L_loaded;
+
+struct Box { float x, y, w, h; bool on; };
+Box wb[WIN_COUNT];
+int zord[WIN_NWIN] = {WIN_CHAR, WIN_INV, WIN_JOURNAL, WIN_MAP};   /* back to front */
+int mouse_win = -1;                    /* the front window under the pointer; -2 for something drawn over them all */
+int drag_win = -1;
+float drag_dx, drag_dy;
+/* panels drawn over the windows (the dialogue, the verb menu, the buttons):
+ * collected each frame, and used the next to keep clicks from the windows
+ * beneath */
+Box ov[8], ov_prev[8];
+int nov, nov_prev;
+int inv_hover = -1;                    /* the thing under the pointer in the bag window this frame */
+
+void overlay(float x, float y, float w, float h)
+{
+    if (nov < 8) { Box b = {x, y, w, h, true}; ov[nov++] = b; }
+}
+
+/* a window's ground, solid, so the windows behind it do not show through */
+void win_panel(float x, float y, float w, float h, bool paper = false)
+{
+    Col c = paper ? UI_PAPER : UI_PANEL;
+    c.a = 1;
+    g_draw.rect(x, y, w, h, c);
+    ui_panel(x, y, w, h, paper);
+}
+
+bool in_box(const Box &b, float x, float y) { return b.on && x >= b.x && x < b.x + b.w && y >= b.y && y < b.y + b.h; }
+
+void layout_save()
+{
+    u8 buf[128];
+    int n = 0;
+    u32 m = UI_MAGIC;
+    rv_memcpy(buf + n, &m, 4); n += 4;
+    for (int k = 0; k < WIN_COUNT; ++k) {
+        buf[n++] = L.set[k] ? 1 : 0;
+        rv_memcpy(buf + n, &L.x[k], 4); n += 4;
+        rv_memcpy(buf + n, &L.y[k], 4); n += 4;
+    }
+    buf[n++] = (u8)L.filter;
+    buf[n++] = (u8)L.sort;
+    plat_store_write("ui", buf, (u32)n);
+}
+
+void layout_load()
+{
+    L_loaded = true;
+    rv_memset(&L, 0, sizeof L);
+    u8 buf[128];
+    int n = plat_store_read("ui", buf, sizeof buf);
+    if (n != 4 + WIN_COUNT * 9 + 2) return;
+    u32 m;
+    rv_memcpy(&m, buf, 4);
+    if (m != UI_MAGIC) return;
+    int i = 4;
+    for (int k = 0; k < WIN_COUNT; ++k) {
+        L.set[k] = buf[i++] != 0;
+        rv_memcpy(&L.x[k], buf + i, 4); i += 4;
+        rv_memcpy(&L.y[k], buf + i, 4); i += 4;
+        if (!(L.x[k] > -10000.0f && L.x[k] < 10000.0f) || !(L.y[k] > -10000.0f && L.y[k] < 10000.0f)) L.set[k] = false;
+    }
+    L.filter = buf[i++];
+    L.sort = buf[i++];
+}
+
+bool win_is_open(int k)
+{
+    switch (k) {
+    case WIN_CHAR: return H.win_char;
+    case WIN_INV: return H.win_inv;
+    case WIN_JOURNAL: return H.win_journal;
+    case WIN_MAP: return H.map;
+    default: return g_set.tracker;
+    }
+}
+
+void win_front(int k)
+{
+    int at = -1;
+    for (int i = 0; i < WIN_NWIN; ++i)
+        if (zord[i] == k) at = i;
+    if (at < 0) return;
+    for (int i = at; i < WIN_NWIN - 1; ++i) zord[i] = zord[i + 1];
+    zord[WIN_NWIN - 1] = k;
+}
+
+void win_show(int k, bool on)
+{
+    if (win_is_open(k) == on) return;
+    switch (k) {
+    case WIN_CHAR: H.win_char = on; break;
+    case WIN_INV: H.win_inv = on; break;
+    case WIN_JOURNAL: H.win_journal = on; break;
+    case WIN_MAP: H.map = on; break;
+    default: g_set.tracker = on; break;
+    }
+    if (on) win_front(k);
+    ui_sound(on ? UIS_OPEN : UIS_CLOSE);
+}
+
+void win_toggle(int k) { win_show(k, !win_is_open(k)); }
+
+/* a window's place: where it was put, or where it goes first; always all
+ * on the screen */
+void win_place(int k, float w, float h, float dx, float dy)
+{
+    float s = SC();
+    float x = L.set[k] ? L.x[k] * s : dx, y = L.set[k] ? L.y[k] * s : dy;
+    x = rv_clampf(x, 0, rv_max(0.0f, g_app.w - w));
+    y = rv_clampf(y, 0, rv_max(0.0f, g_app.h - h));
+    Box b = {x, y, w, h, win_is_open(k)};
+    wb[k] = b;
+}
+
+/* only the front window under the pointer hears it; while one is dragged,
+ * none does */
+void win_mute(int k) { g_ui.mute = drag_win >= 0 || mouse_win != k; }
+
+/* a press on a thing carried: it may become a drag */
+void drag_press(int t, int from, int slot)
+{
+    if (g_in.bpress[MB_LEFT] && H.drag_thing < 0) { H.drag_cand = t; H.drag_from = from; H.drag_slot = slot; }
+}
+
+/* a window's title strip: dragged by, faintly lit under the pointer */
+void win_title_hint(int k)
+{
+    float s = SC();
+    const Box &b = wb[k];
+    bool over = (mouse_win == k && g_in.my < b.y + TITLE_H * s && g_in.mx < b.x + b.w - 40 * s) || drag_win == k;
+    if (over) g_draw.rect(b.x + 6 * s, b.y + 6 * s, b.w - 12 * s, TITLE_H * s - 6 * s, col(1, 0.9f, 0.6f, drag_win == k ? 0.07f : 0.04f));
+}
 
 /* ------------------------------------------------------------ small parts */
 
@@ -146,6 +314,8 @@ void draw_clock()
 
 /* --------------------------------------------------------------- tracker */
 
+const float TRK_HEAD = 22;     /* the tracker's title strip */
+
 void draw_tracker()
 {
     if (!g_set.tracker) return;
@@ -153,18 +323,33 @@ void draw_tracker()
     static char lines[24][200];
     int ind[24], steps[24];
     int n = game_tracker(lines, ind, steps, 24);
-    float w = 300 * s, x = g_app.w - w - 16 * s, y = 150 * s;
-    float maxh = g_app.h - y - 110 * s;
+    if (n == 0) { H.trk_h = 0; return; }
+    const Box &bx = wb[WIN_TRACKER];
+    float w = 300 * s;
+    float x = bx.x + 8 * s, y = bx.y + TRK_HEAD * s + 6 * s;
+    /* no taller than the room below it */
+    float maxh = g_app.h - y - 90 * s;
+    if (maxh < 120 * s) maxh = 120 * s;
     /* measure */
     float hgt = 10 * s;
     for (int i = 0; i < n; ++i) {
         float sz = ind[i] ? 13 * s : 15 * s;
         hgt += g_draw.wrap_height(ind[i] ? FONT_ROMAN : FONT_BOLD, sz, ind[i] ? w - 40 * s : w - 20 * s, lines[i], 1.45f) + (ind[i] ? 5 : 8) * s;
     }
-    if (n == 0) return;
     if (hgt > maxh) hgt = maxh;
-    g_draw.rect_grad(x - 8 * s, y - 6 * s, w + 8 * s, hgt, col(0.02f, 0.02f, 0.02f, 0.42f), col(0.02f, 0.02f, 0.02f, 0.18f));
-    ui_block(x - 8 * s, y - 6 * s, w + 8 * s, hgt);
+    H.trk_h = hgt + TRK_HEAD * s + 6 * s;
+    float bxw = w + 8 * s;
+    bool head_over = ui_hover(bx.x, bx.y, bxw, TRK_HEAD * s) || drag_win == WIN_TRACKER;
+    g_draw.rect_grad(bx.x, bx.y, bxw, TRK_HEAD * s, col(0.02f, 0.02f, 0.02f, head_over ? 0.6f : 0.48f), col(0.02f, 0.02f, 0.02f, head_over ? 0.55f : 0.42f));
+    g_draw.rect(bx.x, bx.y + TRK_HEAD * s - 1 * s, bxw, rv_max(1.0f, s), col(UI_EDGE.r, UI_EDGE.g, UI_EDGE.b, 0.5f));
+    g_draw.text(FONT_GOTHIC, bx.x + 8 * s, bx.y + 4 * s, 14 * s, fade(UI_GOLD, 0.9f), "Tasks");
+    /* the grip: drag here */
+    for (int k = 0; k < 3; ++k)
+        g_draw.rect(bx.x + bxw * 0.5f - 9 * s, bx.y + 7 * s + k * 3.5f * s, 18 * s, 1.2f * s, fade(UI_DIM, head_over ? 0.9f : 0.5f));
+    if (ui_button(UI_ID(50) + (1 << 24), bx.x + bxw - 22 * s, bx.y + 3 * s, 16 * s, 16 * s, "x", BTN_SMALL)) win_show(WIN_TRACKER, false);
+    ui_tooltip(UI_ID(50) + (1 << 24), "Hide the tasks (T shows them again)");
+    g_draw.rect_grad(bx.x, y - 6 * s, bxw, hgt, col(0.02f, 0.02f, 0.02f, 0.42f), col(0.02f, 0.02f, 0.02f, 0.18f));
+    ui_block(bx.x, bx.y, bxw, hgt + TRK_HEAD * s + 6 * s);
     float ty = y;
     for (int i = 0; i < n; ++i) {
         float sz = ind[i] ? 13 * s : 15 * s;
@@ -230,65 +415,85 @@ void thing_marks(int t, float x, float y, float sl)
     }
 }
 
+/* the bar along the bottom: the things kept to hand, in the places the
+ * player chose (the first things found go on it by themselves; drag them
+ * on and off from the inventory window, or about along it) */
 void draw_inventory(float *top)
 {
     float s = SC();
     float sl = SLOT * s, gap = 6 * s;
     int fit = (int)((g_app.w - 300 * s - gap) / (sl + gap));
-    if (fit < 4) fit = 4;
-    if (fit > 14) fit = 14;
-    int shown = rv_min(fit, G.ninv - H.inv_first);
-    if (H.inv_first > 0 && H.inv_first >= G.ninv) H.inv_first = rv_max(0, G.ninv - fit);
-    int cells = rv_max(shown, 8 < fit ? 8 : fit);
-    float bw = cells * (sl + gap) + gap + 40 * s, bh = sl + 2 * gap;
+    fit = rv_clamp(fit, 4, (int)BAR_N);
+    if (H.inv_first > BAR_N - fit) H.inv_first = BAR_N - fit;
+    if (H.inv_first < 0) H.inv_first = 0;
+    int cells = fit;
+    float arrows = fit < BAR_N ? 40 * s : 16 * s;
+    float bw = cells * (sl + gap) + gap + arrows, bh = sl + 2 * gap;
     /* centred, unless that would run under the buttons at the right */
     float bx = rv_max(8 * s, rv_min((g_app.w - bw) * 0.5f, g_app.w - toolbar_w() - 4 * s - bw)), by = g_app.h - bh - 8 * s;
     *top = by;
     ui_panel(bx, by, bw, bh);
-    float x0 = bx + 20 * s + gap;
+    float x0 = bx + arrows * 0.5f + gap;
+    H.bar_x0 = x0; H.bar_y = by + gap; H.bar_step = sl + gap; H.bar_sl = sl;
+    H.bar_first = H.inv_first; H.bar_shown = cells; H.bar_drawn = true;
+    bool dropping = H.drag_thing >= 0 && mouse_win == -1;
     /* the frames first */
-    int hot = -1;
+    int hot = -1, hot_slot = -1;
     for (int i = 0; i < cells; ++i) {
         float x = x0 + i * (sl + gap), y = by + gap;
-        int idx = H.inv_first + i;
-        bool has = idx < G.ninv;
+        int k = H.inv_first + i;
+        int t = G.bar[k];
+        bool has = t >= 0;
         bool over = ui_hover(x, y, sl, sl);
-        if (over && has) hot = idx;
-        Col bg = has && G.inv[idx] == G.held ? col(0.45f, 0.32f, 0.12f, 0.9f) : over && has ? col(0.25f, 0.2f, 0.14f, 0.9f) : col(0.06f, 0.05f, 0.04f, 0.85f);
+        if (over) hot_slot = k;
+        if (over && has) hot = k;
+        bool lifted = has && t == H.drag_thing;
+        Col bg = has && t == G.held ? col(0.45f, 0.32f, 0.12f, 0.9f) : over && (has || dropping) && !lifted ? col(0.25f, 0.2f, 0.14f, 0.9f) : col(0.06f, 0.05f, 0.04f, 0.85f);
         g_draw.rect(x, y, sl, sl, bg);
-        g_draw.frame(x, y, sl, sl, 1, over && has ? UI_GOLD : UI_EDGE);
+        g_draw.frame(x, y, sl, sl, 1, over && (has || dropping) ? UI_GOLD : UI_EDGE);
     }
-    /* scroll: the buttons, or the wheel over the bar (a notch a step) */
-    if (G.ninv > fit && ui_hover(bx, by, bw, bh) && g_in.wheel != 0) {
+    /* scroll, when the screen is too narrow for all of it: the buttons, or
+     * the wheel over the bar (a notch a step) */
+    if (fit < BAR_N && ui_hover(bx, by, bw, bh) && g_in.wheel != 0) {
         H.inv_wheel += g_in.wheel;
-        while (H.inv_wheel >= 60) { H.inv_wheel -= 60; if (H.inv_first + fit < G.ninv) ++H.inv_first; }
+        while (H.inv_wheel >= 60) { H.inv_wheel -= 60; if (H.inv_first + fit < BAR_N) ++H.inv_first; }
         while (H.inv_wheel <= -60) { H.inv_wheel += 60; if (H.inv_first > 0) --H.inv_first; }
     } else if (g_in.wheel == 0) {
         H.inv_wheel *= 0.8f;
     }
-    if (G.ninv > fit) {
-        char cnt[32];
-        rv_fmt(cnt, sizeof cnt, "%d-%d of %d", H.inv_first + 1, H.inv_first + shown, G.ninv);
-        shadow_text(FONT_ROMAN, bx + bw * 0.5f, by - 12 * s, 7.5f * s, UI_DIM, cnt, ALIGN_CENTER);
+    if (fit < BAR_N) {
+        if (H.inv_first > 0 && ui_button(UI_ID(0) + (1 << 24), bx + 4 * s, by + bh * 0.5f - 10 * s, 14 * s, 20 * s, "<", BTN_SMALL)) --H.inv_first;
+        if (H.inv_first + fit < BAR_N && ui_button(UI_ID(1) + (1 << 24), bx + bw - 18 * s, by + bh * 0.5f - 10 * s, 14 * s, 20 * s, ">", BTN_SMALL)) ++H.inv_first;
     }
-    if (H.inv_first > 0 && ui_button(UI_ID(0) + (1 << 24), bx + 4 * s, by + bh * 0.5f - 10 * s, 14 * s, 20 * s, "<", BTN_SMALL)) --H.inv_first;
-    if (H.inv_first + fit < G.ninv && ui_button(UI_ID(1) + (1 << 24), bx + bw - 18 * s, by + bh * 0.5f - 10 * s, 14 * s, 20 * s, ">", BTN_SMALL)) ++H.inv_first;
     /* the things */
     icons_begin();
-    for (int i = 0; i < shown; ++i) {
-        int t = G.inv[H.inv_first + i];
+    for (int i = 0; i < cells; ++i) {
+        int t = G.bar[H.inv_first + i];
+        if (t < 0) continue;
         float x = x0 + i * (sl + gap), y = by + gap;
         float yaw = 0.6f + (H.inv_first + i == hot ? H.spin : 0);
-        model_icon(thing_model(t), x + 2 * s, y + 2 * s, sl - 4 * s, yaw, g_app.w, g_app.h, t == G.held ? 0.55f : 1.0f);
+        model_icon(thing_model(t), x + 2 * s, y + 2 * s, sl - 4 * s, yaw, g_app.w, g_app.h, t == H.drag_thing ? 0.3f : t == G.held ? 0.55f : 1.0f);
     }
     icons_end();
     /* quest things wear a small mark, and things in use another */
-    for (int i = 0; i < shown; ++i) {
-        int t = G.inv[H.inv_first + i];
-        thing_marks(t, x0 + i * (sl + gap), by + gap, sl);
+    for (int i = 0; i < cells; ++i) {
+        int t = G.bar[H.inv_first + i];
+        if (t >= 0) thing_marks(t, x0 + i * (sl + gap), by + gap, sl);
+    }
+    /* more carried than shown on the bar: the window has the rest */
+    int off = 0;
+    for (int i = 0; i < G.ninv; ++i)
+        if (game_bar_slot(G.inv[i]) < 0) ++off;
+    if (off > 0) {
+        char cnt[48];
+        rv_fmt(cnt, sizeof cnt, off == 1 ? "and 1 more in your bag (I)" : "and %d more in your bag (I)", off);
+        shadow_text(FONT_ITALIC, bx + bw * 0.5f, by - 13 * s, 9 * s, UI_DIM, cnt, ALIGN_CENTER);
+    }
+    if (hot_slot >= 0 && hot < 0 && dropping) {
+        g_ui.hot_next = UI_ID(6) + (1 << 24) + hot_slot;
     }
     if (hot >= 0) {
-        int t = G.inv[hot];
+        int t = G.bar[hot];
         static char tip[120];
         rv_strcpy(tip, thing_name(t), sizeof tip);
         text_cap(tip);
@@ -297,15 +502,16 @@ void draw_inventory(float *top)
         if (G.held >= 0 && G.held != t) {
             char b[200];
             rv_fmt(b, sizeof b, "Use %s with %s", thing_name(G.held), thing_name(t));
-            shadow_text(FONT_ITALIC, g_app.w * 0.5f, by - 22 * s, 14 * s, UI_INK, b, ALIGN_CENTER);
+            shadow_text(FONT_ITALIC, g_app.w * 0.5f, by - 26 * s, 14 * s, UI_INK, b, ALIGN_CENTER);
         }
         float x = x0 + (hot - H.inv_first) * (sl + gap), y = by + gap;
-        if (ui_clicked(x, y, sl, sl)) {
+        drag_press(t, DRAG_BAR, hot);
+        if (ui_clicked(x, y, sl, sl) && !g_in.dragged[MB_LEFT]) {
             g_ui.took_click = true;
             if (G.held < 0) G.held = t;
             else if (G.held == t) G.held = -1;
             else game_combine(G.held, t);
-            snd_play("ui_click", 0.5f, 0, 1);
+            ui_sound(UIS_PICK);
         }
         if (g_in.brelease[MB_RIGHT] && !g_in.dragged[MB_RIGHT]) {
             G.held = -1;
@@ -364,6 +570,18 @@ void draw_figure(float x, float y, float w, float h)
 
 /* One slot of the character window: what is in it, and a click to take it
  * off or put it away, or to put there what the cursor holds. */
+/* a thing put in one of the character's places, held there or dropped on
+ * it; false if it does not go there */
+bool slot_put(int slot, int t)
+{
+    bool fits = (slot == SLOT_HAND && game_can_wield(t)) || (slot == SLOT_WORN && game_can_wear(t));
+    if (fits && slot == SLOT_HAND) game_wield(t);
+    else if (fits) game_wear(t);
+    else game_message(slot == SLOT_HAND ? "That is no weapon." : slot == SLOT_WORN ? "That is not something to wear." : "That does not go there.", UI_DIM);
+    ui_sound(fits ? UIS_DROP : UIS_DENY);
+    return fits;
+}
+
 void char_slot(int slot, float x, float y, float sl)
 {
     float s = SC();
@@ -379,7 +597,8 @@ void char_slot(int slot, float x, float y, float sl)
     case SLOT_WORN: t = G.charm; break;
     }
     bool over = ui_hover(x, y, sl, sl);
-    bool fits = G.held >= 0 && ((slot == SLOT_HAND && game_can_wield(G.held)) || (slot == SLOT_WORN && game_can_wear(G.held)));
+    int want = G.held >= 0 ? G.held : H.drag_thing;
+    bool fits = want >= 0 && ((slot == SLOT_HAND && game_can_wield(want)) || (slot == SLOT_WORN && game_can_wear(want)));
     Col bg = fits ? col(0.30f, 0.24f, 0.10f, 0.92f) : over ? col(0.22f, 0.18f, 0.13f, 0.92f) : col(0.06f, 0.05f, 0.04f, 0.88f);
     g_draw.rect(x, y, sl, sl, bg);
     g_draw.frame(x, y, sl, sl, 1, over || fits ? UI_GOLD : UI_EDGE);
@@ -410,7 +629,7 @@ void char_slot(int slot, float x, float y, float sl)
     if (over) {
         static char tip[200];
         const char *nm = t >= 0 ? thing_name(t) : cloth;
-        if (fits) rv_fmt(tip, sizeof tip, slot == SLOT_HAND ? "Take %s in hand" : "Wear %s", thing_name(G.held));
+        if (fits) rv_fmt(tip, sizeof tip, slot == SLOT_HAND ? "Take %s in hand" : "Wear %s", thing_name(want));
         else if (slot == SLOT_BODY) rv_fmt(tip, sizeof tip, "%s", nm ? nm : "");
         else if (slot == SLOT_HEAD || slot == SLOT_EYES) rv_fmt(tip, sizeof tip, cloth ? (off ? "%s: click to put it on" : "%s: click to take it off") : "%s", cloth ? cloth : "nothing");
         else if (slot == SLOT_HAND) rv_fmt(tip, sizeof tip, t >= 0 ? "%s: click to put it away" : "Bare hands. Hold a weapon and click here to take it in hand", t >= 0 ? nm : "");
@@ -420,13 +639,11 @@ void char_slot(int slot, float x, float y, float sl)
         u32 id = UI_ID(slot) + (9 << 24);
         g_ui.hot_next = id;
         ui_tooltip(id, tip);
-        if (ui_clicked(x, y, sl, sl)) {
+        if (ui_clicked(x, y, sl, sl) && !g_in.dragged[MB_LEFT]) {
             g_ui.took_click = true;
-            snd_play("ui_click", 0.5f, 0, 1);
+            ui_sound(UIS_PRESS);
             if (G.held >= 0) {
-                if (fits && slot == SLOT_HAND) { game_wield(G.held); G.held = -1; }
-                else if (fits) { game_wear(G.held); G.held = -1; }
-                else game_message(slot == SLOT_HAND ? "That is no weapon." : slot == SLOT_WORN ? "That is not something to wear." : "That does not go there.", UI_DIM);
+                if (slot_put(slot, G.held)) G.held = -1;
             } else {
                 switch (slot) {
                 case SLOT_HEAD: game_hat_toggle(); break;
@@ -527,10 +744,10 @@ void draw_charwin()
 {
     if (!H.win_char) return;
     float s = SC();
-    float cw = CHARWIN_W * s, ch = 500 * s;
-    float x = 16 * s, y = rv_max(64 * s, (g_app.h - ch) * 0.5f - 24 * s);
-    if (y + ch > g_app.h - 80 * s) y = rv_max(8 * s, g_app.h - 80 * s - ch);
-    ui_panel(x, y, cw, ch);
+    float cw = wb[WIN_CHAR].w, ch = wb[WIN_CHAR].h;
+    float x = wb[WIN_CHAR].x, y = wb[WIN_CHAR].y;
+    win_panel(x, y, cw, ch);
+    win_title_hint(WIN_CHAR);
     char nm[80];
     rv_fmt(nm, sizeof nm, "%s %s", G.who.first, G.who.last);
     float hs = 22 * s, hw = g_draw.text_width(FONT_GOTHIC, hs, nm);
@@ -540,7 +757,7 @@ void draw_charwin()
     rv_fmt(sub, sizeof sub, "%s, %d", calling_name(G.who.calling), (int)G.who.age);
     text_cap(sub);
     g_draw.text_fit(FONT_ITALIC, x + cw * 0.5f, y + 46 * s, 12 * s, cw - 30 * s, UI_DIM, sub, ALIGN_CENTER);
-    if (ui_button(UI_ID(20) + (9 << 24), x + cw - 30 * s, y + 8 * s, 20 * s, 20 * s, "x", BTN_SMALL)) H.win_char = false;
+    if (ui_button(UI_ID(20) + (9 << 24), x + cw - 30 * s, y + 8 * s, 20 * s, 20 * s, "x", BTN_SMALL)) win_show(WIN_CHAR, false);
     static const char *const CTABS[2] = {"Dress", "Nature"};
     H.ctab = ui_tabs(UI_ID(22) + (9 << 24), x + 16 * s, y + 66 * s, cw - 32 * s, CTABS, 2, H.ctab);
     if (H.ctab == 1) {
@@ -558,7 +775,11 @@ void draw_charwin()
         float sy = fy + 6 * s + i * (sl + 32 * s);
         char_slot(LEFT[i], x + 14 * s, sy, sl);
         char_slot(RIGHT[i], x + cw - 14 * s - sl, sy, sl);
+        H.cslot_x[LEFT[i]] = x + 14 * s; H.cslot_y[LEFT[i]] = sy;
+        H.cslot_x[RIGHT[i]] = x + cw - 14 * s - sl; H.cslot_y[RIGHT[i]] = sy;
     }
+    H.cslot_sl = sl;
+    H.cslots_drawn = true;
     icons_begin();
     for (int i = 0; i < 3; ++i) {
         int t = RIGHT[i] == SLOT_HAND ? G.wield : RIGHT[i] == SLOT_LIGHT ? game_lamp() : G.charm;
@@ -583,78 +804,200 @@ void draw_charwin()
     g_draw.text(FONT_ITALIC, x + 18 * s, ly, 11.5f * s, UI_DIM, line);
 }
 
-/* I: all that is carried, in a grid */
+/* I: all that is carried, in a grid, shown by sort and in an order */
+
+struct InvGroup { const char *name; u32 cls; };
+const InvGroup GROUPS[] = {
+    {"Everything", 0},
+    {"Wanted for a task", IC_QUEST},
+    {"Keys", IC_KEY},
+    {"Tools and parts", IC_TOOL | IC_PART},
+    {"Lights and fire", IC_LIGHT},
+    {"Papers and books", IC_PAPER | IC_BOOK},
+    {"Food and drink", IC_FOOD | IC_DRINK},
+    {"Clothes and jewels", IC_CLOTHING | IC_JEWELLERY},
+    {"Weapons", IC_WEAPON},
+    {"Keepsakes and toys", IC_KEEPSAKE | IC_TOY},
+    {"Trinkets and treasure", IC_TRINKET | IC_TREASURE | IC_MONEY},
+    {"Gifts and flowers", IC_GIFT | IC_FLOWER},
+    {"Holy things", IC_HOLY},
+    {"Witchery", IC_MAGIC},
+    {"Physic and poison", IC_REMEDY | IC_POISON},
+};
+const int NGROUPS = RV_COUNT(GROUPS);
+const char *const SORTS[] = {"Found", "Name", "Kind", "Worth"};
+const int NSORTS = RV_COUNT(SORTS);
+
+int group_count(int g)
+{
+    int n = 0;
+    for (int i = 0; i < G.ninv; ++i)
+        if (!GROUPS[g].cls || (game_thing_classes(G.inv[i]) & GROUPS[g].cls)) ++n;
+    return n;
+}
+
+int thing_group(int t)
+{
+    u32 c = game_thing_classes(t);
+    for (int g = 2; g < NGROUPS; ++g)
+        if (c & GROUPS[g].cls) return g;
+    return NGROUPS;
+}
+
+const char *sort_name(int t)
+{
+    static char b[2][96];
+    static int k;
+    k ^= 1;
+    return bare_name(thing_name(t), b[k], sizeof b[k]);
+}
+
+/* the things shown: those of the chosen sort, in the chosen order */
+int inv_list(int *out)
+{
+    int g = rv_clamp(L.filter, 0, NGROUPS - 1);
+    int n = 0;
+    for (int i = 0; i < G.ninv; ++i)
+        if (!GROUPS[g].cls || (game_thing_classes(G.inv[i]) & GROUPS[g].cls)) out[n++] = G.inv[i];
+    int mode = rv_clamp(L.sort, 0, NSORTS - 1);
+    if (mode == 0) return n;
+    /* a small insertion sort: there are never many */
+    for (int i = 1; i < n; ++i) {
+        int t = out[i], j = i - 1;
+        for (; j >= 0; --j) {
+            int u = out[j];
+            int c;
+            if (mode == 2 && thing_group(u) != thing_group(t)) c = thing_group(u) - thing_group(t);
+            else if (mode == 3 && item_def(S.thing[u].def).points != item_def(S.thing[t].def).points)
+                c = item_def(S.thing[t].def).points - item_def(S.thing[u].def).points;
+            else c = rv_strcmp(sort_name(u), sort_name(t));
+            if (c <= 0) break;
+            out[j + 1] = u;
+        }
+        out[j + 1] = t;
+    }
+    return n;
+}
+
+const int INV_COLS = 6;
+
+void invwin_size(float *w, float *h)
+{
+    float s = SC();
+    int shown[MAX_INV];
+    int n = inv_list(shown);
+    int rows = rv_clamp((n + INV_COLS - 1) / INV_COLS, 4, 6);
+    *w = invwin_w();
+    *h = 84 * s + rows * (SLOT + 6) * s + 18 * s;
+}
+
 void draw_invwin()
 {
     if (!H.win_inv) return;
     float s = SC();
-    const int COLS = 6;
     float sl = SLOT * s, gap = 6 * s;
-    int rows_all = rv_max(4, (G.ninv + COLS - 1) / COLS);
+    static int shown[MAX_INV];
+    int n = inv_list(shown);
+    int rows_all = rv_max(4, (n + INV_COLS - 1) / INV_COLS);
     int rows = rv_min(rows_all, 6);
-    float iw = invwin_w(), ih = 58 * s + rows * (sl + gap) + 18 * s;
-    float x = g_app.w - iw - 16 * s, y = g_app.h - ih - 48 * s;
-    if (y < 8 * s) y = 8 * s;
-    ui_panel(x, y, iw, ih);
+    float iw = wb[WIN_INV].w, ih = wb[WIN_INV].h;
+    float x = wb[WIN_INV].x, y = wb[WIN_INV].y;
+    win_panel(x, y, iw, ih);
+    win_title_hint(WIN_INV);
     ui_heading(x + iw * 0.5f, y + 12 * s, 20 * s, "What you carry", ALIGN_CENTER);
-    if (ui_button(UI_ID(21) + (9 << 24), x + iw - 30 * s, y + 8 * s, 20 * s, 20 * s, "x", BTN_SMALL)) H.win_inv = false;
-    int maxfirst = rv_max(0, (rows_all - rows) * COLS);
+    if (ui_button(UI_ID(21) + (9 << 24), x + iw - 30 * s, y + 8 * s, 20 * s, 20 * s, "x", BTN_SMALL)) win_show(WIN_INV, false);
+    /* the sort shown, stepping over sorts there are none of, and the order */
+    {
+        float fy = y + 42 * s, fw = (iw - 36 * s) * 0.6f, ow = iw - 36 * s - fw - 8 * s, bh = 22 * s;
+        int g = rv_clamp(L.filter, 0, NGROUPS - 1);
+        char lab[64];
+        rv_fmt(lab, sizeof lab, g ? "%s (%d)" : "%s", GROUPS[g].name, group_count(g));
+        int step = 0;
+        if (ui_button(UI_ID(40) + (9 << 24), x + 18 * s, fy, bh, bh, "<", BTN_SMALL)) step = -1;
+        if (ui_button(UI_ID(41) + (9 << 24), x + 18 * s + fw - bh, fy, bh, bh, ">", BTN_SMALL)) step = 1;
+        bool over = ui_hover(x + 18 * s + bh, fy, fw - 2 * bh, bh);
+        if (over && g_in.wheel != 0) { step = g_in.wheel > 0 ? 1 : -1; g_in.wheel = 0; ui_sound(UIS_TICK); }
+        if (over) { g_ui.hot_next = UI_ID(42) + (9 << 24); ui_tooltip(UI_ID(42) + (9 << 24), "Which things to show: the arrows or the wheel"); }
+        for (int k = 0; step && k < NGROUPS; ++k) {
+            g = (g + step + NGROUPS) % NGROUPS;
+            if (g == 0 || group_count(g) > 0) break;
+        }
+        if (step) { L.filter = g; H.inv2_first = 0; layout_save(); }
+        g_draw.rect(x + 18 * s + bh + 2 * s, fy, fw - 2 * bh - 4 * s, bh, col(0.08f, 0.06f, 0.05f, 0.9f));
+        g_draw.text_fit(FONT_ROMAN, x + 18 * s + fw * 0.5f, fy + (bh - 14 * s) * 0.5f, 14 * s, fw - 2 * bh - 10 * s, UI_GOLD, lab, ALIGN_CENTER);
+        int so = rv_clamp(L.sort, 0, NSORTS - 1);
+        if (ui_choice(UI_ID(43) + (9 << 24), x + 18 * s + fw + 8 * s, fy, ow, 0, SORTS, NSORTS, &so)) { L.sort = so; layout_save(); }
+    }
+    int maxfirst = rv_max(0, (rows_all - rows) * INV_COLS);
     if (H.inv2_first > maxfirst) H.inv2_first = maxfirst;
-    if (rows_all > rows && ui_hover(x, y, iw, ih) && g_in.wheel != 0) {
+    if (rows_all > rows && ui_hover(x, y + 70 * s, iw, ih - 70 * s) && g_in.wheel != 0) {
         H.inv2_wheel += g_in.wheel;
-        while (H.inv2_wheel >= 60) { H.inv2_wheel -= 60; if (H.inv2_first < maxfirst) H.inv2_first += COLS; }
-        while (H.inv2_wheel <= -60) { H.inv2_wheel += 60; if (H.inv2_first > 0) H.inv2_first -= COLS; }
+        while (H.inv2_wheel >= 60) { H.inv2_wheel -= 60; if (H.inv2_first < maxfirst) H.inv2_first += INV_COLS; }
+        while (H.inv2_wheel <= -60) { H.inv2_wheel += 60; if (H.inv2_first > 0) H.inv2_first -= INV_COLS; }
     } else if (g_in.wheel == 0) {
         H.inv2_wheel *= 0.8f;
     }
-    float gx = x + 18 * s, gy = y + 46 * s;
+    float gx = x + 18 * s, gy = y + 74 * s;
     int hot = -1;
+    inv_hover = -1;
+    bool drop_here = H.drag_thing >= 0 && mouse_win == WIN_INV;
     for (int r = 0; r < rows; ++r)
-        for (int c = 0; c < COLS; ++c) {
-            int idx = H.inv2_first + r * COLS + c;
+        for (int c = 0; c < INV_COLS; ++c) {
+            int idx = H.inv2_first + r * INV_COLS + c;
             float cx = gx + c * (sl + gap), cy = gy + r * (sl + gap);
-            bool has = idx < G.ninv;
+            bool has = idx < n;
             bool over = has && ui_hover(cx, cy, sl, sl);
             if (over) hot = idx;
-            Col bg = has && G.inv[idx] == G.held ? col(0.45f, 0.32f, 0.12f, 0.9f) : over ? col(0.25f, 0.2f, 0.14f, 0.9f) : col(0.06f, 0.05f, 0.04f, 0.85f);
+            bool lifted = has && shown[idx] == H.drag_thing;
+            Col bg = has && shown[idx] == G.held ? col(0.45f, 0.32f, 0.12f, 0.9f) : over && !lifted ? col(0.25f, 0.2f, 0.14f, 0.9f) : col(0.06f, 0.05f, 0.04f, 0.85f);
             g_draw.rect(cx, cy, sl, sl, bg);
-            g_draw.frame(cx, cy, sl, sl, 1, over ? UI_GOLD : UI_EDGE);
+            g_draw.frame(cx, cy, sl, sl, 1, over || (drop_here && H.drag_from == DRAG_BAR) ? UI_GOLD : UI_EDGE);
         }
     icons_begin();
-    for (int k = 0; k < rows * COLS; ++k) {
+    for (int k = 0; k < rows * INV_COLS; ++k) {
         int idx = H.inv2_first + k;
-        if (idx >= G.ninv) break;
-        int t = G.inv[idx];
-        float cx = gx + (k % COLS) * (sl + gap), cy = gy + (k / COLS) * (sl + gap);
-        model_icon(thing_model(t), cx + 2 * s, cy + 2 * s, sl - 4 * s, 0.6f + (idx == hot ? H.spin : 0), g_app.w, g_app.h, t == G.held ? 0.55f : 1.0f);
+        if (idx >= n) break;
+        int t = shown[idx];
+        float cx = gx + (k % INV_COLS) * (sl + gap), cy = gy + (k / INV_COLS) * (sl + gap);
+        float a = t == H.drag_thing ? 0.3f : t == G.held ? 0.55f : 1.0f;
+        model_icon(thing_model(t), cx + 2 * s, cy + 2 * s, sl - 4 * s, 0.6f + (idx == hot ? H.spin : 0), g_app.w, g_app.h, a);
     }
     icons_end();
-    for (int k = 0; k < rows * COLS; ++k) {
+    for (int k = 0; k < rows * INV_COLS; ++k) {
         int idx = H.inv2_first + k;
-        if (idx >= G.ninv) break;
-        thing_marks(G.inv[idx], gx + (k % COLS) * (sl + gap), gy + (k / COLS) * (sl + gap), sl);
+        if (idx >= n) break;
+        float cx = gx + (k % INV_COLS) * (sl + gap), cy = gy + (k / INV_COLS) * (sl + gap);
+        thing_marks(shown[idx], cx, cy, sl);
+        /* on the bar too: a small bar beneath */
+        if (game_bar_slot(shown[idx]) >= 0) g_draw.rect(cx + sl * 0.3f, cy + sl - 4 * s, sl * 0.4f, 2 * s, col(0.85f, 0.7f, 0.35f, 0.7f));
     }
-    char cnt[64];
+    char cnt[80];
     if (rows_all > rows)
-        rv_fmt(cnt, sizeof cnt, "%d-%d of %d things; the wheel scrolls", H.inv2_first + 1, rv_min(G.ninv, H.inv2_first + rows * COLS), G.ninv);
+        rv_fmt(cnt, sizeof cnt, "%d-%d of %d; the wheel scrolls", H.inv2_first + 1, rv_min(n, H.inv2_first + rows * INV_COLS), n);
+    else if (n == 0 && G.ninv > 0)
+        rv_strcpy(cnt, "None of those", sizeof cnt);
     else
-        rv_fmt(cnt, sizeof cnt, G.ninv == 1 ? "%d thing" : G.ninv ? "%d things" : "Nothing yet", G.ninv);
+        rv_fmt(cnt, sizeof cnt, n == 1 ? "%d thing" : n ? "%d things" : "Nothing yet", n);
+    if (n < G.ninv) rv_fmt(cnt + rv_strlen(cnt), (int)sizeof cnt - rv_strlen(cnt), " (of %d)", G.ninv);
     g_draw.text(FONT_ITALIC, x + iw * 0.5f, y + ih - 17 * s, 10 * s, UI_DIM, cnt, ALIGN_CENTER);
     if (hot >= 0) {
-        int t = G.inv[hot];
-        static char tip[120];
+        int t = shown[hot];
+        inv_hover = t;
+        static char tip[160];
         rv_strcpy(tip, thing_name(t), sizeof tip);
         text_cap(tip);
+        if (game_bar_slot(t) < 0) rv_strcat(tip, " (drag it to the bar to keep it to hand)", sizeof tip);
         u32 id = UI_ID(30) + (9 << 24) + hot;
         g_ui.hot_next = id;
         ui_tooltip(id, tip);
-        float cx = gx + ((hot - H.inv2_first) % COLS) * (sl + gap), cy = gy + ((hot - H.inv2_first) / COLS) * (sl + gap);
-        if (ui_clicked(cx, cy, sl, sl)) {
+        float cx = gx + ((hot - H.inv2_first) % INV_COLS) * (sl + gap), cy = gy + ((hot - H.inv2_first) / INV_COLS) * (sl + gap);
+        if (ui_hover(cx, cy, sl, sl)) drag_press(t, DRAG_BAG, -1);
+        if (ui_clicked(cx, cy, sl, sl) && !g_in.dragged[MB_LEFT]) {
             g_ui.took_click = true;
             if (G.held < 0) G.held = t;
             else if (G.held == t) G.held = -1;
             else game_combine(G.held, t);
-            snd_play("ui_click", 0.5f, 0, 1);
+            ui_sound(UIS_PICK);
         }
         if (g_in.brelease[MB_RIGHT] && !g_in.dragged[MB_RIGHT]) {
             G.held = -1;
@@ -807,6 +1150,7 @@ void draw_barks()
     for (int n = 0; n < S.nnpc; ++n) {
         const NpcRt &r = G.npc[n];
         if (r.bark_t <= 0 || !r.bark || r.area != G.area || (r.flags & NF_HIDDEN)) continue;
+        if (G.dlg.open && G.dlg.npc == n) continue;   /* their words are in the dialogue */
         float d = dist(r.pos, G.pos);
         if (d > 22.0f) continue;
         float sx, sy;
@@ -902,6 +1246,7 @@ void draw_context()
     float bh = 26 * s;
     float ph = 34 * s + n * (bh + 3 * s) + 6 * s;
     float x = rv_min(H.cx, g_app.w - w - 6 * s), y = rv_min(H.cy, g_app.h - ph - 6 * s);
+    overlay(x, y, w, ph);
     ui_panel(x, y, w, ph);
     g_draw.text_fit(FONT_BOLD, x + w * 0.5f, y + 11 * s, 14 * s, w - 16 * s, UI_GOLD, head, ALIGN_CENTER);
     float by = y + 32 * s;
@@ -1134,8 +1479,9 @@ void draw_dialog()
         float pw = 176 * s, phh = 212 * s;
         float px = x + 20 * s, py = y - phh + 6 * s;
         if (py < 8 * s) { px = x - pw - 10 * s; py = y; }
-        if (px >= 4 * s && py >= 4 * s) draw_portrait(D.npc, px, py, pw, phh);
+        if (px >= 4 * s && py >= 4 * s) { draw_portrait(D.npc, px, py, pw, phh); overlay(px, py, pw, phh); }
     }
+    overlay(x, y, w, ph);
     ui_panel(x, y, w, ph);
     ui_heading(x + 30 * s, y + 16 * s, 20 * s, D.who);
     /* how they stand towards the player, and any love between them */
@@ -1583,15 +1929,45 @@ void build_map()
     H.map_ok = true;
 }
 
+void map_size(float *w, float *h)
+{
+    float s = SC();
+    float side = rv_min(rv_min(g_app.w - 64 * s, g_app.h - 102 * s), 500 * s);
+    *w = side + 32 * s;
+    *h = side + 70 * s;
+}
+
+/* the places' names, set where they do not cover one another or a mark:
+ * right of the mark, then left, above, below; one that fits nowhere is
+ * shown only while the pointer is near its mark */
+struct MapLabel { float x, y, w, h; };
+
+bool label_clear(const MapLabel &r, const MapLabel *done, int n, const float *mk, int nmk, float mx0, float my0, float mx1, float my1)
+{
+    if (r.x < mx0 || r.y < my0 || r.x + r.w > mx1 || r.y + r.h > my1) return false;
+    for (int i = 0; i < n; ++i)
+        if (r.x < done[i].x + done[i].w && done[i].x < r.x + r.w && r.y < done[i].y + done[i].h && done[i].y < r.y + r.h) return false;
+    for (int i = 0; i < nmk; ++i) {
+        float px = mk[i * 2], py = mk[i * 2 + 1];
+        if (px > r.x - 2 && px < r.x + r.w + 2 && py > r.y - 2 && py < r.y + r.h + 2) return false;
+    }
+    return true;
+}
+
 void draw_map()
 {
     if (!H.map) return;
     if (!H.map_ok || H.map_seed != S.ng.seed) build_map();
     float s = SC();
-    float side = rv_min(g_app.w - 60 * s, g_app.h - 170 * s);
-    float x = (g_app.w - side) * 0.5f, y = (g_app.h - side) * 0.5f + 6 * s;
-    ui_panel(x - 16 * s, y - 50 * s, side + 32 * s, side + 70 * s, true);
-    g_draw.text(FONT_GOTHIC, x + side * 0.5f, y - 38 * s, 22 * s, UI_PAPER_INK, S.island, ALIGN_CENTER);
+    const Box &b = wb[WIN_MAP];
+    float side = b.w - 32 * s;
+    float x = b.x + 16 * s, y = b.y + 50 * s;
+    win_panel(b.x, b.y, b.w, b.h, true);
+    win_title_hint(WIN_MAP);
+    float tsz = 22 * s, tw = g_draw.text_width(FONT_GOTHIC, tsz, S.island);
+    if (tw > side - 60 * s) tsz *= (side - 60 * s) / tw;
+    g_draw.text(FONT_GOTHIC, x + side * 0.5f, b.y + 12 * s + (22 * s - tsz) * 0.5f, tsz, UI_PAPER_INK, S.island, ALIGN_CENTER);
+    if (ui_button(UI_ID(0) + (12 << 24), b.x + b.w - 30 * s, b.y + 10 * s, 20 * s, 20 * s, "x", BTN_SMALL)) { win_show(WIN_MAP, false); return; }
     float c = side / 64.0f;
     for (int j = 0; j < 64; ++j)
         for (int i = 0; i < 64; ++i) {
@@ -1600,13 +1976,65 @@ void draw_map()
             g_draw.rect(x + i * c, y + j * c, c + 0.6f, c + 0.6f, col(p[0] / 255.0f, p[1] / 255.0f, p[2] / 255.0f, 0.9f));
         }
     float R = W.T.radius * 1.15f;
-    for (int i = 0; i < W.nplace; ++i) {
+    /* the marks */
+    static float mk[2 * 64];
+    static int mkp[64];
+    int nmk = 0;
+    for (int i = 0; i < W.nplace && nmk < 64; ++i) {
         const Place &pl = W.place[i];
         if (!pl.placed) continue;
         float px = x + (pl.pos.x + R) / (2 * R) * side, py = y + (pl.pos.z + R) / (2 * R) * side;
         bool seen = G.visited[i] != 0;
         g_draw.circle(px, py, (seen ? 3.5f : 2.0f) * s, seen ? col(0.35f, 0.12f, 0.08f, 1) : col(0.2f, 0.15f, 0.1f, 0.6f), 10);
-        if (seen && pl.name[0]) g_draw.text(FONT_ITALIC, px + 6 * s, py - 5 * s, 10 * s, UI_PAPER_INK, pl.name);
+        mk[nmk * 2] = px; mk[nmk * 2 + 1] = py; mkp[nmk++] = i;
+    }
+    /* the names: nearest the middle first, so the crowded heart of the
+     * island is named before its edges */
+    static MapLabel done[64];
+    int nd = 0;
+    float fs = 10 * s;
+    int hover_mk = -1;
+    float hd = 10 * s;
+    for (int k = 0; k < nmk; ++k) {
+        float d = rv_fabs(g_in.mx - mk[k * 2]) + rv_fabs(g_in.my - mk[k * 2 + 1]);
+        if (mouse_win == WIN_MAP && d < hd) { hd = d; hover_mk = k; }
+    }
+    int order[64];
+    for (int k = 0; k < nmk; ++k) order[k] = k;
+    for (int i = 1; i < nmk; ++i) {
+        int t = order[i], j = i - 1;
+        float dt = rv_fabs(mk[t * 2] - (x + side * 0.5f)) + rv_fabs(mk[t * 2 + 1] - (y + side * 0.5f));
+        for (; j >= 0; --j) {
+            int u = order[j];
+            float du = rv_fabs(mk[u * 2] - (x + side * 0.5f)) + rv_fabs(mk[u * 2 + 1] - (y + side * 0.5f));
+            if (du <= dt) break;
+            order[j + 1] = u;
+        }
+        order[j + 1] = t;
+    }
+    for (int q = 0; q < nmk; ++q) {
+        int k = order[q];
+        const Place &pl = W.place[mkp[k]];
+        if (!G.visited[mkp[k]] || !pl.name[0]) continue;
+        float px = mk[k * 2], py = mk[k * 2 + 1];
+        float lw = g_draw.text_width(FONT_ITALIC, fs, pl.name), lh = fs * 1.15f;
+        MapLabel tries[4] = {{px + 6 * s, py - lh * 0.5f, lw, lh}, {px - 6 * s - lw, py - lh * 0.5f, lw, lh},
+                             {px - lw * 0.5f, py - 6 * s - lh, lw, lh}, {px - lw * 0.5f, py + 5 * s, lw, lh}};
+        int ok = -1;
+        for (int t = 0; t < 4 && ok < 0; ++t)
+            if (label_clear(tries[t], done, nd, mk, nmk, x - 12 * s, y - 4 * s, x + side + 12 * s, y + side + 2 * s)) ok = t;
+        if (ok < 0 && k != hover_mk) continue;
+        MapLabel r = ok >= 0 ? tries[ok] : tries[0];
+        if (ok >= 0 && nd < 64) done[nd++] = r;
+        if (ok < 0) g_draw.rect(r.x - 2 * s, r.y - 1 * s, r.w + 4 * s, r.h + 2 * s, col(0.93f, 0.88f, 0.76f, 0.9f));
+        g_draw.text(FONT_ITALIC, r.x, r.y + (lh - fs) * 0.5f, fs, UI_PAPER_INK, pl.name);
+    }
+    /* any place still unnamed for want of room, under the pointer */
+    if (hover_mk >= 0 && G.visited[mkp[hover_mk]] && W.place[mkp[hover_mk]].name[0]) {
+        static char tip[96];
+        rv_strcpy(tip, W.place[mkp[hover_mk]].name, sizeof tip);
+        g_ui.hot_next = UI_ID(1) + (12 << 24) + hover_mk;
+        ui_tooltip(UI_ID(1) + (12 << 24) + hover_mk, tip);
     }
     if (G.area == AREA_ISLAND) {
         float px = x + (G.pos.x + R) / (2 * R) * side, py = y + (G.pos.z + R) / (2 * R) * side;
@@ -1616,7 +2044,7 @@ void draw_map()
         g_draw.tri(px + fx * k, py + fz * k, px - fx * k * 0.6f - fz * k * 0.5f, py - fz * k * 0.6f + fx * k * 0.5f,
                    px - fx * k * 0.6f + fz * k * 0.5f, py - fz * k * 0.6f - fx * k * 0.5f, col(0.75f, 0.05f, 0.05f, 1));
     }
-    g_draw.text(FONT_ITALIC, x + side * 0.5f, y + side + 4 * s, 11 * s, colscale(UI_PAPER_INK, 1.4f), "M closes the map", ALIGN_CENTER);
+    g_draw.text(FONT_ITALIC, x + side * 0.5f, y + side + 4 * s, 11 * s, colscale(UI_PAPER_INK, 1.4f), "M closes the map; drag its top to move it", ALIGN_CENTER);
 }
 
 /* ------------------------------------------------------------ the journal */
@@ -1628,45 +2056,13 @@ void draw_map()
  * Everything in it comes from what the game already keeps and saves. */
 
 enum { JT_QUESTS, JT_PLACES, JT_LORE, JT_PEOPLE, JT_COUNT };
-const float JOURNAL_MIN_W = 540;
 const int JL_WHY = 1000, JL_PAST = 1001, JL_NOTE = 2000;
 
-/* between the character and inventory windows when they leave room for
- * it; across the middle when they do not */
-bool journal_box(float *x, float *y, float *w, float *h)
+void journal_size(float *w, float *h)
 {
     float s = SC();
-    float x0 = H.win_char ? (16 + CHARWIN_W + 12) * s : 16 * s;
-    /* clear of the clock in the top right corner, too */
-    float x1 = rv_min(g_app.w - 140 * s, H.win_inv ? g_app.w - invwin_w() - 28 * s : g_app.w - 16 * s);
-    bool fits = x1 - x0 >= JOURNAL_MIN_W * s;
-    if (!fits) { x0 = 16 * s; x1 = g_app.w - 140 * s; }
-    float jw = rv_min(780 * s, x1 - x0);
-    float jh = rv_min(520 * s, g_app.h - 150 * s);
-    *w = jw;
-    *h = jh;
-    *x = x0 + (x1 - x0 - jw) * 0.5f;
-    *y = rv_max(12 * s, (g_app.h - jh) * 0.5f - 24 * s);
-    return fits;
-}
-
-/* windows do not overlap: when the journal will not fit beside the others,
- * the one opened last stays */
-void journal_toggle()
-{
-    H.win_journal = !H.win_journal;
-    snd_play(H.win_journal ? "page" : "ui_close", 0.5f, 0, 1);
-    if (!H.win_journal) return;
-    H.map = false;
-    float x, y, w, h;
-    if (!journal_box(&x, &y, &w, &h)) H.win_inv = false;
-    if (!journal_box(&x, &y, &w, &h)) H.win_char = false;
-}
-
-void journal_make_room()
-{
-    float x, y, w, h;
-    if (H.win_journal && !journal_box(&x, &y, &w, &h)) H.win_journal = false;
+    *w = rv_min(780 * s, g_app.w - 32 * s);
+    *h = rv_min(520 * s, g_app.h - 60 * s);
 }
 
 struct JEntry {
@@ -2030,17 +2426,17 @@ void draw_journal()
 {
     if (!H.win_journal) return;
     float s = SC();
-    float x, y, jw, jh;
-    journal_box(&x, &y, &jw, &jh);
-    ui_panel(x, y, jw, jh);
+    float x = wb[WIN_JOURNAL].x, y = wb[WIN_JOURNAL].y, jw = wb[WIN_JOURNAL].w, jh = wb[WIN_JOURNAL].h;
+    win_panel(x, y, jw, jh);
+    win_title_hint(WIN_JOURNAL);
     ui_heading(x + jw * 0.5f, y + 12 * s, 22 * s, "Journal", ALIGN_CENTER);
     if (ui_button(UI_ID(0) + (11 << 24), x + jw - 30 * s, y + 8 * s, 20 * s, 20 * s, "x", BTN_SMALL)) {
-        H.win_journal = false;
+        win_show(WIN_JOURNAL, false);
         return;
     }
     static const char *const TABS[JT_COUNT] = {"Quests", "Places", "Lore", "People"};
     int tab = ui_tabs(UI_ID(1) + (11 << 24), x + 16 * s, y + 44 * s, jw - 32 * s, TABS, JT_COUNT, H.jtab);
-    if (tab != H.jtab) { H.jtab = tab; snd_play("page", 0.4f, 0, 1); }
+    if (tab != H.jtab) H.jtab = tab;
     tab = H.jtab < 0 || H.jtab >= JT_COUNT ? 0 : H.jtab;
     journal_list(tab);
     /* the chosen entry, kept by its id; the first when it is gone */
@@ -2080,7 +2476,7 @@ void draw_journal()
             H.jsel[tab] = e.id;
             sel = i;
             g_ui.took_click = true;
-            snd_play("ui_click", 0.4f, 0, 1);
+            ui_sound(UIS_PRESS);
         }
     }
     g_draw.unclip();
@@ -2234,6 +2630,7 @@ void draw_toolbar(float bottom)
     if (g_set.autohide && H.idle > 5.0f && near < 0.5f && !H.win_char && !H.win_inv && !H.win_journal) return;
     float bh = 24 * s, x = g_app.w - tw, y = g_app.h - bh - 10 * s;
     (void)bottom;
+    overlay(x, y, tw, bh);
     static const char *const LABEL[TB_N] = {"Character", "Inventory", "Journal", "Map", "Tasks", "Menu"};
     static const char *const TIP[TB_N] = {"C: who you are, and what you wear and carry ready", "I: everything you carry",
                                           "J: what you have done, the places you have been, what you have learned, and whom you have met",
@@ -2246,14 +2643,13 @@ void draw_toolbar(float bottom)
         if (on[i]) g_draw.rect(bx - 1 * s, y + bh + 1 * s, bw + 2 * s, 2 * s, col(0.85f, 0.7f, 0.35f, 0.85f));
         if (ui_button(id, bx, y, bw, bh, LABEL[i], BTN_SMALL)) {
             switch (i) {
-            case 0: H.win_char = !H.win_char; journal_make_room(); break;
-            case 1: H.win_inv = !H.win_inv; journal_make_room(); break;
-            case 2: journal_toggle(); break;
-            case 3: H.map = !H.map; if (H.map) H.win_journal = false; break;
-            case 4: g_set.tracker = !g_set.tracker; break;
+            case 0: win_toggle(WIN_CHAR); break;
+            case 1: win_toggle(WIN_INV); break;
+            case 2: win_toggle(WIN_JOURNAL); break;
+            case 3: win_toggle(WIN_MAP); break;
+            case 4: win_toggle(WIN_TRACKER); break;
             default: app_open_menu(MP_MAIN); break;
             }
-            snd_play("ui_click", 0.5f, 0, 1);
         }
         ui_tooltip(id, TIP[i]);
         bx += bw + TB_GAP * s;
@@ -2303,11 +2699,151 @@ void hud_icon(const char *model, float x, float y, float size, float yaw, float 
     icons_end();
 }
 
+/* each frame, before anything is drawn: where the windows are, which is
+ * in front under the pointer, and a window being dragged */
+void windows_begin()
+{
+    float s = SC();
+    if (!L_loaded) layout_load();
+    for (int i = 0; i < nov; ++i) ov_prev[i] = ov[i];
+    nov_prev = nov;
+    nov = 0;
+    float cw = CHARWIN_W * s, ch = 500 * s;
+    float cy = rv_max(64 * s, (g_app.h - ch) * 0.5f - 24 * s);
+    if (cy + ch > g_app.h - 80 * s) cy = rv_max(8 * s, g_app.h - 80 * s - ch);
+    win_place(WIN_CHAR, cw, ch, 16 * s, cy);
+    float iw, ih;
+    invwin_size(&iw, &ih);
+    win_place(WIN_INV, iw, ih, g_app.w - iw - 16 * s, rv_max(8 * s, g_app.h - ih - 48 * s));
+    float jw, jh;
+    journal_size(&jw, &jh);
+    /* between the other two when there is room, else across the middle */
+    float jx0 = (16 + CHARWIN_W + 12) * s, jx1 = g_app.w - iw - 28 * s;
+    float jx = jx1 - jx0 >= jw ? jx0 + (jx1 - jx0 - jw) * 0.5f : (g_app.w - jw) * 0.5f;
+    win_place(WIN_JOURNAL, jw, jh, jx, rv_max(12 * s, (g_app.h - jh) * 0.5f - 24 * s));
+    float mw, mh;
+    map_size(&mw, &mh);
+    win_place(WIN_MAP, mw, mh, (g_app.w - mw) * 0.5f, (g_app.h - mh) * 0.5f);
+    float tw = 308 * s, th = rv_max(TRK_HEAD * s + 30 * s, H.trk_h);
+    win_place(WIN_TRACKER, tw, th, g_app.w - tw - 8 * s, 144 * s);
+    if (!H.trk_h) wb[WIN_TRACKER].on = false;
+    /* the front window under the pointer, unless something is drawn over it */
+    float mx = g_in.mx, my = g_in.my;
+    mouse_win = -1;
+    bool covered = G.popup != POP_NONE;
+    for (int i = 0; i < nov_prev; ++i)
+        if (in_box(ov_prev[i], mx, my)) covered = true;
+    if (covered) mouse_win = -2;
+    else
+        for (int i = WIN_NWIN - 1; i >= 0 && mouse_win == -1; --i)
+            if (in_box(wb[zord[i]], mx, my)) mouse_win = zord[i];
+    /* a window being dragged by its title */
+    if (drag_win >= 0) {
+        if (g_in.btn[MB_LEFT]) {
+            Box &b = wb[drag_win];
+            b.x = rv_clampf(mx - drag_dx, 0, rv_max(0.0f, g_app.w - b.w));
+            b.y = rv_clampf(my - drag_dy, 0, rv_max(0.0f, g_app.h - b.h));
+            L.x[drag_win] = b.x / s;
+            L.y[drag_win] = b.y / s;
+            L.set[drag_win] = true;
+        } else {
+            drag_win = -1;
+            layout_save();
+        }
+        g_ui.over_next = true;
+    } else if (g_in.bpress[MB_LEFT] && G.popup == POP_NONE) {
+        int k = mouse_win;
+        if (k >= 0) {
+            win_front(k);
+            const Box &b = wb[k];
+            if (my < b.y + TITLE_H * s && mx < b.x + b.w - 40 * s) drag_win = k;
+        } else if (k == -1 && wb[WIN_TRACKER].on) {
+            const Box &b = wb[WIN_TRACKER];
+            if (mx >= b.x && mx < b.x + b.w - 26 * s && my >= b.y && my < b.y + TRK_HEAD * s) drag_win = WIN_TRACKER;
+        }
+        if (drag_win >= 0) {
+            drag_dx = mx - wb[drag_win].x;
+            drag_dy = my - wb[drag_win].y;
+            g_ui.took_click = true;
+            g_ui.over_next = true;
+        }
+    }
+    /* a press on a thing becomes a drag once the pointer moves */
+    if (!g_in.btn[MB_LEFT] && !g_in.brelease[MB_LEFT]) H.drag_cand = -1;
+    if (H.drag_thing < 0 && H.drag_cand >= 0 && g_in.btn[MB_LEFT] && g_in.dragged[MB_LEFT] && G.popup == POP_NONE) {
+        H.drag_thing = H.drag_cand;
+        H.drag_cand = -1;
+        G.held = -1;
+        ui_sound(UIS_PICK);
+    }
+    if (H.drag_thing >= 0 && !game_has_thing(H.drag_thing)) H.drag_thing = -1;
+    game_bar_fix();
+}
+
+/* a thing let go: on the bar (put there, or moved along it), in the bag
+ * window (taken off the bar, or used with the thing it falls on), on one
+ * of the character's places, or on something in the world (used on it) */
+void drag_finish()
+{
+    if (H.drag_thing < 0 || !g_in.brelease[MB_LEFT]) return;
+    int t = H.drag_thing;
+    H.drag_thing = -1;
+    float mx = g_in.mx, my = g_in.my;
+    g_ui.took_click = true;
+    if (mouse_win == WIN_INV) {
+        /* from the bar: off it, back in the bag; from the bag onto another
+         * thing there: the two used together */
+        if (H.drag_from == DRAG_BAR) { game_bar_take(t); ui_sound(UIS_DROP); }
+        else if (inv_hover >= 0 && inv_hover != t) { game_combine(t, inv_hover); ui_sound(UIS_DROP); }
+        return;
+    }
+    if (mouse_win == WIN_CHAR) {
+        for (int k = 0; k < SLOT_COUNT && H.cslots_drawn; ++k) {
+            if (k != SLOT_HAND && k != SLOT_WORN) continue;
+            if (mx >= H.cslot_x[k] && mx < H.cslot_x[k] + H.cslot_sl && my >= H.cslot_y[k] && my < H.cslot_y[k] + H.cslot_sl) {
+                slot_put(k, t);
+                return;
+            }
+        }
+        ui_sound(UIS_DENY);
+        return;
+    }
+    if (mouse_win != -1) { ui_sound(UIS_DENY); return; }
+    if (H.bar_drawn && my >= H.bar_y && my < H.bar_y + H.bar_sl) {
+        for (int i = 0; i < H.bar_shown; ++i) {
+            float x = H.bar_x0 + i * H.bar_step;
+            if (mx >= x && mx < x + H.bar_sl) {
+                game_bar_put(t, H.bar_first + i);
+                ui_sound(UIS_DROP);
+                return;
+            }
+        }
+    }
+    if (g_ui.over) return;     /* let go over some other panel: nothing */
+    /* on something in the world: use it there */
+    Pick p = game_pick(mx, my, g_app.w, g_app.h);
+    if (p.hs >= 0 || p.npc >= 0) game_act(V_USE, p.hs, p.npc, t);
+}
+
+void hud_layout_reset()
+{
+    rv_memset(&L, 0, sizeof L);
+    L_loaded = true;
+    plat_store_delete("ui");
+    static const int Z0[WIN_NWIN] = {WIN_CHAR, WIN_INV, WIN_JOURNAL, WIN_MAP};
+    for (int k = 0; k < WIN_NWIN; ++k) zord[k] = Z0[k];
+    drag_win = -1;
+    H.inv2_first = 0;
+    g_set.tracker = true;
+}
+
 void hud_reset()
 {
     rv_memset(&H, 0, sizeof H);
     H.ctx = CTX_NONE;
     H.c_hs = H.c_npc = H.c_thing = -1;
+    H.drag_cand = H.drag_thing = -1;
+    drag_win = -1;
 }
 
 void hud_frame(float dt)
@@ -2319,10 +2855,12 @@ void hud_frame(float dt)
     /* keys */
     if (!g_ui.focus) {
         if (g_in.pressed[KEY_ESC]) {
-            if (H.ctx != CTX_NONE) H.ctx = CTX_NONE;
-            else if (H.map) H.map = false;
-            else if (H.win_journal) H.win_journal = false;
-            else if (H.win_char || H.win_inv) H.win_char = H.win_inv = false;
+            int front = -1;
+            for (int i = 0; i < WIN_NWIN; ++i)
+                if (win_is_open(zord[i])) front = zord[i];
+            if (H.drag_thing >= 0) { H.drag_thing = H.drag_cand = -1; }
+            else if (H.ctx != CTX_NONE) H.ctx = CTX_NONE;
+            else if (front >= 0) win_show(front, false);     /* the front window first */
             else if (G.held >= 0) G.held = -1;
             else if (G.dlg.open) G.dlg.open = false;
             else if (G.popup == POP_EXAMINE || G.popup == POP_NOTE || G.popup == POP_CODE || G.popup == POP_SCENE) { /* the panel's own button */ }
@@ -2330,11 +2868,11 @@ void hud_frame(float dt)
             g_ui.key_used = true;
         }
         if (G.popup == POP_NONE && !G.dlg.open) {
-            if (g_in.pressed['T']) g_set.tracker = !g_set.tracker;
-            if (g_in.pressed['M']) { H.map = !H.map; if (H.map) H.win_journal = false; }
-            if (g_in.pressed['C']) { H.win_char = !H.win_char; journal_make_room(); }
-            if (g_in.pressed['I']) { H.win_inv = !H.win_inv; journal_make_room(); }
-            if (g_in.pressed['J']) journal_toggle();
+            if (g_in.pressed['T']) win_toggle(WIN_TRACKER);
+            if (g_in.pressed['M']) win_toggle(WIN_MAP);
+            if (g_in.pressed['C']) win_toggle(WIN_CHAR);
+            if (g_in.pressed['I']) win_toggle(WIN_INV);
+            if (g_in.pressed['J']) win_toggle(WIN_JOURNAL);
             if (g_in.pressed['F']) {
                 /* the nearest thing in reach */
                 int best = -1;
@@ -2364,19 +2902,34 @@ void hud_frame(float dt)
             }
         }
     }
+    windows_begin();
     world_input(dt);
     draw_barks();
     float inv_top;
     draw_effects();
+    /* under the windows: hears the pointer only where no window is */
+    g_ui.mute = mouse_win != -1 || drag_win >= 0;
+    H.bar_drawn = H.cslots_drawn = false;
     draw_inventory(&inv_top);
     draw_messages(inv_top);
     draw_tracker();
     draw_clock();
-    draw_charwin();
-    draw_invwin();
-    draw_journal();
+    /* the windows, back to front */
+    for (int i = 0; i < WIN_NWIN; ++i) {
+        int k = zord[i];
+        if (!win_is_open(k)) continue;
+        win_mute(k);
+        switch (k) {
+        case WIN_CHAR: draw_charwin(); break;
+        case WIN_INV: draw_invwin(); break;
+        case WIN_JOURNAL: draw_journal(); break;
+        default: draw_map(); break;
+        }
+        g_draw.flush();
+    }
+    g_ui.mute = drag_win >= 0;
     draw_toolbar(inv_top);
-    draw_map();
+    g_ui.mute = false;
     draw_dialog();
     switch (G.popup) {
     case POP_INTRO: popup_intro(); break;
@@ -2389,7 +2942,9 @@ void hud_frame(float dt)
     }
     draw_context();
     draw_hover();
+    drag_finish();
     if (G.held >= 0 && G.popup == POP_NONE) {
         hud_icon(thing_model(G.held), g_in.mx + 6 * s, g_in.my + 6 * s, 40 * s, H.spin, 0.85f);
     }
+    if (H.drag_thing >= 0) hud_icon(thing_model(H.drag_thing), g_in.mx - 20 * s, g_in.my - 20 * s, 44 * s, H.spin, 0.9f);
 }

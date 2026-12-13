@@ -1959,7 +1959,8 @@ void build_lighthouse(V3 pos, float yaw)
     float door_t = mid(s, 0, -1.0f);
     sec_open(s, 0, door_t, 1.15f, 0, 2.0f, OP_DOOR);
     sec_open(s, 0, mid(s, 0, 1.4f), 0.8f, 0.95f, 1.85f, OP_WINDOW);
-    sec_open(s, 1, mid(s, 1, 0), 0.8f, 0.95f, 1.85f, OP_WINDOW);
+    /* the east end: beside the chimney stack, not behind it */
+    sec_open(s, 1, mid(s, 1, 1.25f), 0.8f, 0.95f, 1.85f, OP_WINDOW);
     int si = build_section(s);
     add_door(s, si, 0, door_t, 1.15f, 2.0f, 0x2a3a4a);
     chimney(mo, 6.0f + 3.0f, -0.5f, 2.6f + 2.0f + 0.4f, 0xc8c4ba);
@@ -2246,6 +2247,31 @@ void build_small(int kind, V3 pos, float yaw)
     end_building(rad + 2);
 }
 
+/* A square stone pier at building-local (x, z): hw its half width, h its
+ * height over the ground (or over the building's floor, where a wall it
+ * ends stands level), a cap and a finial on top: 0 a pyramid, 1 a ball. */
+void pier(float x, float z, float hw, float h, u32 c, int top, bool follow)
+{
+    V3 wp = wpt(x, 0, z);
+    float gy = W->T.height(wp.x, wp.z) - BPOS.y;
+    float y0 = rv_min(gy, 0.0f) - 0.5f, y1 = (follow ? gy : rv_max(gy, 0.0f)) + h;
+    mo.hex(c);
+    mo.jitter = 0.03f;
+    mo.box(x - hw, y0, z - hw, x + hw, y1, z + hw);
+    mo.jitter = 0;
+    mo.box(x - hw - 0.07f, y1, z - hw - 0.07f, x + hw + 0.07f, y1 + 0.1f, z + hw + 0.07f);
+    mo.push();
+    mo.translate(x, y1 + 0.1f, z);
+    if (top == 0) mo.pyramid(hw * 1.7f, hw * 1.7f, hw * 1.1f);
+    else {
+        mo.box(-hw * 0.3f, 0, -hw * 0.3f, hw * 0.3f, hw * 0.25f, hw * 0.3f);
+        mo.translate(0, hw * 0.25f + hw * 0.55f, 0);
+        mo.sphere(hw * 0.6f, 8, 5, false);
+    }
+    mo.pop();
+    W->add_box(wp, hw + 0.02f, hw + 0.02f, BYAW, BPOS.y + y0, BPOS.y + y1 + 0.4f, AREA_ISLAND);
+}
+
 void build_cemetery(V3 pos, float yaw)
 {
     if (begin_building(BK_CEMETERY, pos, yaw) < 0) return;
@@ -2258,10 +2284,11 @@ void build_cemetery(V3 pos, float yaw)
     float gate_t = mid(s, 0, 0);
     sec_open(s, 0, gate_t, 1.8f, 0, 1.15f, OP_GAP);
     int si = build_section(s);
-    /* gate piers and the iron gate */
-    mo.hex(s.wall_col);
-    mo.box(-1.35f, 0, d * 0.5f - 0.45f, -0.9f, 1.8f, d * 0.5f);
-    mo.box(0.9f, 0, d * 0.5f - 0.45f, 1.35f, 1.8f, d * 0.5f);
+    /* gate piers and the iron gate, and a pier at each corner */
+    pier(-1.15f, d * 0.5f - 0.2f, 0.25f, 1.75f, s.wall_col, 1, false);
+    pier(1.15f, d * 0.5f - 0.2f, 0.25f, 1.75f, s.wall_col, 1, false);
+    for (int c = 0; c < 4; ++c)
+        pier((c & 1 ? 1.0f : -1.0f) * (w * 0.5f - 0.2f), (c & 2 ? 1.0f : -1.0f) * (d * 0.5f - 0.2f), 0.32f, 1.4f, s.wall_col, 0, false);
     add_door(s, si, 0, gate_t, 1.8f, 1.6f, 0x1e1e20, true);
     set_entry(side_point(s, si, 0, gate_t, 0), BYAW);
     /* the graves in rows, a yew in a corner */
@@ -2312,16 +2339,30 @@ void build_garden(V3 pos, float yaw)
 {
     if (begin_building(BK_GARDEN, pos, yaw) < 0) return;
     float S = R->f(16.0f, 22.0f), hS = S * 0.5f;
+    u32 stone = R->chance(0.5f) ? PICK(STONE_WARM) : PICK(STONE_GREY);
+    /* hedges from pier to pier: a stone pier at each corner, and a pair
+     * either side of the way in; each run is cut into even lengths so it
+     * meets its piers */
+    float gate = 1.5f, ph = 0.5f;
     for (int side = 0; side < 4; ++side)
-        for (float t = -hS + 1.0f; t < hS; t += 2.0f) {
-            if (side == 0 && rv_fabs(t) < 1.6f) continue;
-            float x, z, yw;
-            if (side == 0) { x = t; z = hS; yw = 0; }
-            else if (side == 1) { x = hS; z = t; yw = RV_PI * 0.5f; }
-            else if (side == 2) { x = t; z = -hS; yw = 0; }
-            else { x = -hS; z = t; yw = RV_PI * 0.5f; }
-            outdoor(P_HEDGE, x, z, yw, 1.0f);
+        for (int run = 0; run < (side == 0 ? 2 : 1); ++run) {
+            float t0 = -hS + ph, t1 = hS - ph;
+            if (side == 0) { if (run == 0) t1 = -gate - 0.4f; else t0 = gate + 0.4f; }
+            int n = rv_max(1, (int)((t1 - t0) / 2.0f + 0.5f));
+            float step = (t1 - t0) / n;
+            for (int k = 0; k < n; ++k) {
+                float t = t0 + step * (k + 0.5f);
+                float x, z, yw;
+                if (side == 0) { x = t; z = hS; yw = 0; }
+                else if (side == 1) { x = hS; z = t; yw = RV_PI * 0.5f; }
+                else if (side == 2) { x = t; z = -hS; yw = 0; }
+                else { x = -hS; z = t; yw = RV_PI * 0.5f; }
+                outdoor(P_HEDGE, x, z, yw, step * 0.52f);
+            }
         }
+    for (int c = 0; c < 4; ++c) pier((c & 1 ? 1.0f : -1.0f) * hS, (c & 2 ? 1.0f : -1.0f) * hS, ph, 2.0f, stone, 0, true);
+    pier(-gate, hS, 0.4f, 2.3f, stone, 1, true);
+    pier(gate, hS, 0.4f, 2.3f, stone, 1, true);
     furn(mo, P_FOUNTAIN, 0, 0, 0, 1, HS_WATER, "fountain");
     for (int i = 0; i < 4; ++i) {
         float cx = (i & 1 ? 1 : -1) * hS * 0.6f, cz = (i & 2 ? 1 : -1) * hS * 0.6f;

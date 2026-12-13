@@ -70,8 +70,13 @@ WebAssembly build needs.
    away from the cliffs). Inside the coast the land rises in one of five
    ways: one hill in the middle, a spine of high ground, two to four hills
    apart, a flat-topped upland with a steeper edge, or low and rolling
-   ground. The tops are heather, open turf or a wooded crown, with only now
-   and then a bare tor; rock and boulders lie only on steep ground. A wetness
+   ground. The tops are heather, open turf or a wooded crown; steep banks are
+   bracken and heather or rough turf, and only cliffs show bare rock. Stony
+   ground comes in patches, low or high, where the soil is thin and dry:
+   olive turf with gorse and heather, a rock now and then and very seldom a
+   boulder. Gardens are hedged from stone pier to stone pier, with a pair
+   of ball-topped piers at the way in; a churchyard wall has a pier at each
+   corner and at its gate. A wetness
    setting tips the land toward marsh or dry heath. Larger islands carry more
    places and more things to find. A place with no fixed neighbour leans
    toward open ground, so no corner is left empty, and the player comes

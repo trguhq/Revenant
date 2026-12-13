@@ -687,10 +687,14 @@ void World::generate(u32 sd, float radius, float hmax, const char *const *types,
                     else if (roll < 0.48f) k = P_DEAD_TREE;
                     break;
                 case BIO_ROCK:
-                    if (roll < 0.10f) k = P_ROCK;
-                    else if (roll < 0.12f) k = P_BOULDER;
-                    else if (roll < 0.20f) k = P_GRASS;
-                    else if (roll < 0.24f) k = P_GORSE;
+                    /* rough pasture with stone showing through: now and
+                     * then a rock, very seldom a boulder */
+                    if (roll < 0.025f) k = P_ROCK;
+                    else if (roll < 0.03f) k = P_BOULDER;
+                    else if (roll < 0.22f) k = P_GRASS;
+                    else if (roll < 0.27f) k = P_GORSE;
+                    else if (roll < 0.31f) k = P_HEATHER;
+                    else if (roll < 0.325f) k = P_HAWTHORN;
                     break;
                 case BIO_SHINGLE:
                     if (roll < 0.04f) k = P_PEBBLES;

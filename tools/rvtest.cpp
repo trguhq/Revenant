@@ -1577,6 +1577,21 @@ int main(int argc, char **argv)
             }
             printf("  island: %s, %s, radius %.0f, height %.0f, land %.0f ha, %d of %d places, %d within 70 m of the landing, %d hotspots (%d things in the open), %d colliders, %d buildings, wet %.2f\n",
                    FORMS[T.form], RELIEFS[T.relief], T.radius, T.hmax, land * T.cell * T.cell / 10000.0f, placed, W.nplace, by_landing, W.nhs, things_out, W.ncol, W.nbld, T.wet);
+            {
+                /* how the land is shared among the kinds of ground, and how
+                 * high the stony ground lies */
+                static const char *const BIONAMES[] = {"sea", "sand", "grass", "meadow", "heath", "forest", "marsh", "stony", "cliff", "path", "yard", "mud", "shingle"};
+                int cnt[BIO_COUNT] = {0}, tot = 0, hi_stony = 0;
+                for (int k = 0; k < T.n * T.n; ++k) {
+                    if (T.bio[k] == BIO_SEA) continue;
+                    ++cnt[T.bio[k]];
+                    ++tot;
+                    if (T.bio[k] == BIO_ROCK && T.h[k] > T.hmax * 0.72f) ++hi_stony;
+                }
+                printf("  ground:");
+                for (int b = 1; b < BIO_COUNT; ++b) if (cnt[b]) printf(" %s %.0f%%", BIONAMES[b], 100.0f * cnt[b] / rv_max(1, tot));
+                printf(" (stony on the tops: %d of %d)\n", hi_stony, cnt[BIO_ROCK]);
+            }
         }
         if (!solved) ++failures;
         if (g_story.carry > worst_carry) worst_carry = g_story.carry;

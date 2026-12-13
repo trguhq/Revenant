@@ -54,7 +54,7 @@ u32 biome_color(int b)
         0x6e5a63,   /* heath: heather */
         0x3f5228,   /* forest floor */
         0x4f5b3a,   /* marsh */
-        0x7a766c,   /* rock */
+        0x687050,   /* stony ground: thin turf over stone */
         0x625e57,   /* cliff */
         0x8f8068,   /* path */
         0x6d6a58,   /* yard: trodden earth and cobbles */
@@ -219,21 +219,25 @@ void Terrain::generate(u32 sd, float rad, float hm)
             float sl = slope(x, z);
             float moist = rv_fbm2(x * 0.012f + 40.0f, z * 0.012f, s3 + 7u, 3) + wet * 0.22f;
             float sh = rv_fbm2(x * 0.05f, z * 0.05f, s4 + 3u, 2);
+            /* stony ground comes in patches wherever the soil is thin and
+             * dry, low or high, not on the hills alone */
+            float stony = rv_fbm2(x * 0.022f + 17.0f, z * 0.022f - 9.0f, s4 + 11u, 2);
             int b;
             if (y < -0.2f) b = BIO_SEA;
             else if (y < 1.1f) b = sh > 0.25f ? BIO_SHINGLE : BIO_SAND;
             else if (sl > 0.62f) b = BIO_CLIFF;
-            else if (sl > 0.48f) b = BIO_ROCK;
-            /* the tops: a wooded crown, heather, or open turf, and only now
-             * and then a bare tor */
-            else if (y > hm * 0.72f) b = sh > 0.55f ? BIO_ROCK : moist > 0.18f ? BIO_FOREST : moist > -0.22f ? BIO_HEATH : BIO_MEADOW;
+            /* a steep bank: bracken and heather, or rough turf */
+            else if (sl > 0.48f) b = moist > -0.1f ? BIO_HEATH : BIO_GRASS;
+            else if (y > 3.0f && stony > 0.4f && moist < 0.1f) b = BIO_ROCK;
+            /* the tops: a wooded crown, heather, or open turf */
+            else if (y > hm * 0.72f) b = moist > 0.18f ? BIO_FOREST : moist > -0.22f ? BIO_HEATH : BIO_MEADOW;
             else if (y < 6.0f && moist > 0.28f) b = BIO_MARSH;
             else if (moist > 0.12f) b = BIO_FOREST;
             else if (y > hm * 0.42f) b = BIO_HEATH;
             else b = moist < -0.25f ? BIO_MEADOW : BIO_GRASS;
             bio[k] = (u8)b;
             if (b == BIO_SAND || b == BIO_SHINGLE) flag[k] |= TF_BEACH;
-            if (b == BIO_CLIFF || b == BIO_ROCK || b == BIO_SEA) flag[k] |= TF_NOTREE;
+            if (b == BIO_CLIFF || b == BIO_SEA) flag[k] |= TF_NOTREE;
         }
 }
 

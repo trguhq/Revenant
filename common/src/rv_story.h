@@ -145,7 +145,23 @@ struct Note {
     const char *spot, *spotm, *place, *item, *seq;
 };
 
-enum { MAX_NPCS = 20, MAX_PERSONS = 120, MAX_THINGS = 400, MAX_STEPS = 200, MAX_NOTES = 80, MAX_GOALS = 6 };
+enum { MAX_NPCS = 20, MAX_PERSONS = 120, MAX_THINGS = 400, MAX_STEPS = 200, MAX_NOTES = 80, MAX_GOALS = 6,
+       MAX_PAINTINGS = 32 };
+
+/* what a painting on a wall shows when looked at closely */
+enum PaintKind { PK_PORTRAIT, PK_LANDSCAPE, PK_SEA, PK_STILL };
+enum PaintLight { PL_DAY, PL_DUSK, PL_NIGHT, PL_STORM };
+struct Painting {
+    short hs;
+    u8 kind, light;
+    short npc, person;      /* a portrait's sitter: one of the island's people, or one of the dead */
+    short place;            /* a landscape's or sea piece's place, or -1 (the island from the sea) */
+    short item[3];          /* a still life's things (item defs), or -1 */
+    short year;             /* when it was painted */
+    short step;             /* the step whose clue it bears (its year), or -1 */
+    bool roman;             /* the year on its plate in Roman numerals */
+    char title[72];         /* what the brass plate says, before the year */
+};
 
 /* what a new game is made from */
 struct NewGame {
@@ -208,6 +224,8 @@ struct Story {
     short open_npc;         /* the person waiting there, or -1 */
     short open_thing;       /* the paper lying there, or -1 */
     char vehicle[48], vehicle_place[64];
+    Painting paint[MAX_PAINTINGS];
+    int npaint;
 };
 
 extern Story g_story;
@@ -218,6 +236,12 @@ bool story_make(const NewGame &ng, const Person &player, const Look &look, int c
 bool story_solve_check(char *why, int cap, bool verbose);
 /* hotspot grave -> the person buried there, or -1 */
 int story_grave_person(int hs);
+/* hotspot -> its painting's subject, or 0 */
+const Painting *story_painting(int hs);
+/* a painting's sitter, or 0 */
+const Person *painting_sitter(const Painting *p);
+/* "MDCCCXLIII" */
+void roman_year(int y, char *out, int cap);
 /* a person in a role (npc or not), or 0 */
 const Person *role_person(int role);
 Npc *role_npc(int role);

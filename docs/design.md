@@ -135,7 +135,7 @@ WebAssembly build needs.
 `rv_game` runs the island:
 
 - movement and collision, people's movement and moods, combat;
-- the verbs (look, take, open, search, read, use, talk, pray, attack);
+- the verbs (look, examine, take, open, search, read, use, talk, pray, attack);
 - the story steps, score and endings, and the clock and catastrophe;
 - dialogue: each question is put to each person once. Asking for help comes
   back only when there is something new in it: another matter, a riddle to
@@ -212,6 +212,35 @@ thing and clicking its place puts it there; clicking a place takes it off
 or puts it away. The inventory window (I) is a grid of everything carried,
 with the same clicks as the bar. Both can be open at once, and the message
 log moves aside for them. Every island has a weapon or two lying about.
+
+## Examining things in place, and the paintings
+
+Anything that cannot be taken can be examined from the right-click menu
+(Look stays as it was). Examine opens a window that shows the thing where it
+stands, drawn from in front of it with the room solid around it, beside
+what the player makes of it, with buttons for whatever else can be done to
+it. A painting opens as the picture itself in its gilt frame and brass
+plate, with "Step back" to see it on its wall.
+
+Every painting has a subject, chosen with the island (`make_paintings`):
+
+- **portraits** of the people who matter most: the one the player came to
+  find, the ghosts, the founder, the dead of the churchyard, then the
+  living. The sitter is drawn by the character generator, in the dress of
+  their day and at their age when painted, and the plate gives their name
+  and the year. The portrait of the one the player came to find tells them
+  so, and a ghost's portrait shows the player who the ghost was in life.
+- **views** of places on the island, by day, at dusk, by moonlight or in a
+  storm, drawn from a viewpoint the painter could have stood on;
+- **sea pieces**: the wreck when there is one (once only), or the island
+  from the sea;
+- **still lifes** of things from the item database (a skull and an
+  hourglass, bread and a bottle, flowers in a glass).
+
+A four-figure lock may take its code from the year on a portrait in the same
+building: the year the sitter was painted, in Roman numerals on hard. The
+hints for such a lock point to the sitter by name. A painting that hides
+something behind it hangs askew.
 
 ## The journal
 

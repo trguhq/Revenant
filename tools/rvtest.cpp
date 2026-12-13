@@ -234,6 +234,8 @@ static int default_verb(int hs)
 
 /* stand near it, then do it as a player would: if the game walks there
  * first (round a wall, to a clear spot), let it */
+static int g_portrait_codes = 0;   /* code locks whose number a portrait kept */
+
 static void act(int verb, int hs, int npc, int thing)
 {
     Game &G = g_game;
@@ -279,6 +281,20 @@ static bool do_step(int s, char *why, int cap)
                         break;
                     }
         } else {
+            /* a code kept by a portrait: look at it closely first, and see
+             * that its plate gives the number */
+            if (st.tmpl == T_CONTAINER_CODE && st.clue < 0 && st.clue_hs >= 0) {
+                act(V_EXAMINE, st.clue_hs, -1, -1);
+                if (G.popup != POP_SCENE) { snprintf(why, cap, "examining the portrait did not open its window"); return false; }
+                char want[24], seen[600] = "";
+                const Painting *pt = story_painting(st.clue_hs);
+                if (pt && pt->roman) roman_year(rv_atoi(st.code), want, sizeof want);
+                else rv_strcpy(want, st.code, sizeof want);
+                for (int i = 0; i < G.pop_ntext; ++i) { rv_strcat(seen, G.pop_text[i], sizeof seen); rv_strcat(seen, " ", sizeof seen); }
+                if (!strstr(seen, want)) { snprintf(why, cap, "the portrait does not show %s: %.200s", want, seen); return false; }
+                G.popup = POP_NONE;
+                ++g_portrait_codes;
+            }
             act(e.kind == HS_MECH ? V_USE : V_OPEN, hs, -1, -1);
             if (G.popup == POP_CODE) {
                 char code[16];
@@ -1453,6 +1469,10 @@ int main(int argc, char **argv)
         printf("seed %-6u %s  %s%s%s\n", seed, summary[0], solved ? "ok" : "UNSOLVABLE", solved ? "" : ": ", solved ? "" : why);
         if (verbose) {
             printf("  opens with %s at %02d:%02d\n", g_story.opening ? g_story.opening->id : "-", (int)g_story.start_hour, (int)(g_story.start_hour * 60) % 60);
+            for (int i = 0; i < g_story.npaint; ++i) {
+                const Painting &pt = g_story.paint[i];
+                printf("  painting %d (hs %d, kind %d, place %d, npc %d, person %d, step %d): %s, %d\n", i, pt.hs, pt.kind, pt.place, pt.npc, pt.person, pt.step, pt.title, pt.year);
+            }
             /* where the player comes ashore: the nearest place */
             const World &W = g_world_data;
             int bp = -1;
@@ -1703,6 +1723,7 @@ int main(int argc, char **argv)
     if (play) printf("talk: repeat questions checked on %d island(s), refused help on %d; asking about the island named someone new on %d\n",
                      topic_checked, persuade_checked, heard_named);
     failures += persuade_failed;
+    if (g_portrait_codes) printf("portraits that kept a code: %d\n", g_portrait_codes);
     printf("%d failure(s); world arena peak %u KB, perm %u KB\n", failures, g_world.peak / 1024, g_perm.used / 1024);
     return failures ? 1 : 0;
 }

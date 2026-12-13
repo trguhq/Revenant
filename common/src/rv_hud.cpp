@@ -42,6 +42,9 @@ struct Hud {
     int jtext_for;         /* the entry the text is scrolled for */
     int inv2_first;
     float inv2_wheel;
+    /* the Examine window for fixed things: stepped back from a painting */
+    int scene_hs;
+    bool scene_back;
     /* the map's colours, made once per island */
     u32 map_seed;
     u8 map_rgb[64 * 64][3];
@@ -1159,6 +1162,121 @@ void popup_examine()
     icons_end();
 }
 
+/* the gilt of a frame: a few bands from bright to dark */
+void gilt_frame(float x, float y, float w, float h, float fw)
+{
+    static const Col G[4] = {{0.78f, 0.62f, 0.30f, 1}, {0.55f, 0.40f, 0.16f, 1}, {0.86f, 0.71f, 0.38f, 1}, {0.36f, 0.25f, 0.10f, 1}};
+    float b = fw / 4.0f;
+    for (int k = 0; k < 4; ++k) {
+        float o = b * k;
+        g_draw.rect(x + o, y + o, w - 2 * o, b, G[k]);
+        g_draw.rect(x + o, y + h - o - b, w - 2 * o, b, G[(k + 1) & 3]);
+        g_draw.rect(x + o, y + o, b, h - 2 * o, G[k]);
+        g_draw.rect(x + w - o - b, y + o, b, h - 2 * o, G[(k + 1) & 3]);
+    }
+}
+
+/* a fixed thing looked at closely: drawn where it stands (or, for a
+ * painting, its picture close to), what is to be said of it, and what can be
+ * done with it */
+void popup_scene()
+{
+    float s = SC();
+    int h = G.pop_hs;
+    if (h < 0 || h >= W.nhs) { G.popup = POP_NONE; return; }
+    if (H.scene_hs != h) { H.scene_hs = h; H.scene_back = false; }
+    const Hotspot &e = W.hs[h];
+    const Painting *pt = e.prop == P_PAINTING ? story_painting(h) : 0;
+    bool close = pt && !H.scene_back;
+    float w = rv_min(g_app.w - 40 * s, 800 * s);
+    float vw = rv_min(w * 0.5f, 400 * s), vh = vw * 0.78f;
+    float aspect = 0.78f;
+    if (close) {
+        int kind;
+        float pw, ph;
+        painting_shape(e.seed, &kind, &pw, &ph);
+        aspect = rv_clampf(ph / pw, 0.55f, 1.5f);
+        vh = rv_min(vw * aspect, g_app.h - 200 * s);
+        vw = vh / aspect;
+    }
+    float tw = w - vw - 72 * s;
+    float th = 0;
+    for (int i = 0; i < G.pop_ntext; ++i)
+        th += g_draw.wrap_height(i ? FONT_ITALIC : FONT_ROMAN, 14 * s, tw, G.pop_text[i], 1.45f) + 8 * s;
+    float plate_h = close ? 30 * s : 0;
+    float ph = rv_min(g_app.h - 30 * s, rv_max(vh + plate_h + 96 * s, 70 * s + th + 70 * s));
+    float x = (g_app.w - w) * 0.5f, y = (g_app.h - ph) * 0.45f;
+    ui_panel(x, y, w, ph);
+    char head[96];
+    if (pt) rv_strcpy(head, pt->title, sizeof head);
+    else game_hs_label(h, head, sizeof head);
+    text_cap(head);
+    float vx = x + 24 * s, vy = y + 52 * s;
+    ui_heading(x + 24 * s, y + 14 * s, 20 * s, head);
+    if (close) {
+        /* the picture in its frame, its plate beneath */
+        float fw = rv_clampf(vw * 0.07f, 10 * s, 26 * s);
+        float ix = vx + fw, iy = vy + fw, iw = vw - 2 * fw, ih = vh - 2 * fw;
+        if (pt->kind == PK_LANDSCAPE || pt->kind == PK_SEA) {
+            float top[3], bot[3];
+            painting_sky(pt->light, top, bot);
+            g_draw.rect_grad(ix, iy, iw, ih, col(top[0], top[1], top[2], 1), col(bot[0], bot[1], bot[2], 1));
+        } else if (pt->kind == PK_STILL) {
+            g_draw.rect_grad(ix, iy, iw, ih * 0.62f, col(0.10f, 0.08f, 0.06f, 1), col(0.16f, 0.12f, 0.08f, 1));
+            g_draw.rect_grad(ix, iy + ih * 0.62f, iw, ih * 0.38f, col(0.24f, 0.16f, 0.09f, 1), col(0.12f, 0.08f, 0.05f, 1));
+        } else {
+            g_draw.rect_grad(ix, iy, iw, ih, col(0.20f, 0.15f, 0.10f, 1), col(0.06f, 0.05f, 0.04f, 1));
+        }
+        g_draw.flush();
+        game_draw_painting(h, (int)ix, (int)iy, (int)iw, (int)ih, g_app.w, g_app.h);
+        plat_viewport(0, 0, g_app.w, g_app.h);
+        plat_camera(M4::identity().m, g_draw.proj.m);
+        /* old varnish: warm, and darker toward the edges */
+        g_draw.rect(ix, iy, iw, ih, col(0.42f, 0.28f, 0.08f, 0.16f));
+        float vg = rv_min(iw, ih) * 0.16f;
+        g_draw.rect_grad(ix, iy, iw, vg, col(0, 0, 0, 0.35f), col(0, 0, 0, 0));
+        g_draw.rect_grad(ix, iy + ih - vg, iw, vg, col(0, 0, 0, 0), col(0, 0, 0, 0.35f));
+        gilt_frame(vx, vy, vw, vh, fw);
+        char plate[128];
+        painting_plate(h, plate, sizeof plate);
+        float pw2 = rv_min(vw, g_draw.text_width(FONT_ROMAN, 12 * s, plate) + 28 * s);
+        float px = vx + (vw - pw2) * 0.5f, py = vy + vh + 6 * s;
+        g_draw.rect_grad(px, py, pw2, 20 * s, col(0.80f, 0.66f, 0.36f, 1), col(0.52f, 0.40f, 0.18f, 1));
+        g_draw.frame(px, py, pw2, 20 * s, 1, col(0.30f, 0.22f, 0.10f, 1));
+        g_draw.text_fit(FONT_ROMAN, px + pw2 * 0.5f, py + 4 * s, 12 * s, pw2 - 10 * s, col(0.16f, 0.11f, 0.05f, 1), plate, ALIGN_CENTER);
+    } else {
+        g_draw.rect(vx, vy, vw, vh, col(0.03f, 0.03f, 0.03f, 1));
+        g_draw.flush();
+        game_draw_spot(h, (int)vx, (int)vy, (int)vw, (int)vh, g_app.w, g_app.h);
+        plat_viewport(0, 0, g_app.w, g_app.h);
+        plat_camera(M4::identity().m, g_draw.proj.m);
+        g_draw.frame(vx, vy, vw, vh, 1, UI_EDGE);
+    }
+    /* what is said of it */
+    float tx = vx + vw + 24 * s, ty = vy;
+    for (int i = 0; i < G.pop_ntext && ty < y + ph - 60 * s; ++i)
+        ty += g_draw.text_wrap(i ? FONT_ITALIC : FONT_ROMAN, tx, ty, 14 * s, tw, i ? G.pop_col[i] : UI_INK, G.pop_text[i], 1.45f) + 8 * s;
+    /* what else can be done with it */
+    int v[10];
+    int nv = game_verbs(h, -1, v, 10);
+    float bx = tx, by = y + ph - 44 * s, bw = 104 * s;
+    int ib = 0;
+    for (int i = 0; i < nv; ++i) {
+        if (v[i] == V_LOOK || v[i] == V_EXAMINE) continue;
+        if (bx + bw > x + w - 24 * s - bw) break;
+        if (ui_button(UI_ID(ib++) + (14 << 24), bx, by, bw, 30 * s, verb_label(v[i]))) {
+            G.popup = POP_NONE;
+            game_act(v[i], h, -1, -1);
+            return;
+        }
+        bx += bw + 8 * s;
+    }
+    if (pt && bx + bw <= x + w - 24 * s - bw) {
+        if (ui_button(UI_ID(9) + (14 << 24), bx, by, bw, 30 * s, H.scene_back ? "Look closer" : "Step back")) H.scene_back = !H.scene_back;
+    }
+    if (ui_button(UI_ID(10) + (14 << 24), x + w - 24 * s - bw, by, bw, 30 * s, "Close") || g_in.pressed[KEY_ESC]) G.popup = POP_NONE;
+}
+
 void popup_note()
 {
     float s = SC();
@@ -2032,7 +2150,7 @@ void hud_frame(float dt)
             else if (H.win_char || H.win_inv) H.win_char = H.win_inv = false;
             else if (G.held >= 0) G.held = -1;
             else if (G.dlg.open) G.dlg.open = false;
-            else if (G.popup == POP_EXAMINE || G.popup == POP_NOTE || G.popup == POP_CODE) { /* the panel's own button */ }
+            else if (G.popup == POP_EXAMINE || G.popup == POP_NOTE || G.popup == POP_CODE || G.popup == POP_SCENE) { /* the panel's own button */ }
             else if (G.popup == POP_NONE) app_open_menu(MP_MAIN);
             g_ui.key_used = true;
         }
@@ -2088,6 +2206,7 @@ void hud_frame(float dt)
     switch (G.popup) {
     case POP_INTRO: popup_intro(); break;
     case POP_EXAMINE: popup_examine(); break;
+    case POP_SCENE: popup_scene(); break;
     case POP_NOTE: popup_note(); break;
     case POP_CODE: popup_code(); break;
     case POP_ENDING: popup_ending(); break;

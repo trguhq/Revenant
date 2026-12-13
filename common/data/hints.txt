@@ -49,6 +49,14 @@ h2: Read your notes again, looking for a number of three or four figures.
 h3: Find the number in your notes -- a hymn, a total, a date, a plot -- and set the dials of the {target} to it.
 h3: Use the {target}, enter the number from the note, and open it.
 
+@hint code_portrait
+h1: Faces in oils remember dates better than the living do.
+h1: Someone sat very still, long ago, so that a number would be kept.
+h1: A likeness is a kind of ledger: whose, and when.
+h2: A portrait of {dead.full} hangs in the same house as the {target}. Look at it closely.
+h2: The brass plate under the portrait of {dead.full} gives a year. The {target} wants four figures.
+h3: Set the dials of the {target} to the year on the plate beneath the portrait of {dead.full}, in plain figures.
+
 @hint door_key
 h1: A door is a wall that has agreed to be reasonable, on conditions.
 h1: The way in is never far from the one who locked it.

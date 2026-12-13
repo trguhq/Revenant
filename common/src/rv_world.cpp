@@ -1435,6 +1435,7 @@ void World::draw(V3 eye, V3 look, int ar, const Sky &sky, float time, int player
             if (l > 0.5f) pts[k] = eye + (pts[k] - eye) * ((l - 0.3f) / l);
         }
     }
+    if (solid) player_bld = -1;
     int psec = -1;
     if (player_bld >= 0) inside(feet + v3(0, 0.5f, 0), ar, &psec);
     float seg_len = dist2d(eye, focus);
@@ -1443,9 +1444,8 @@ void World::draw(V3 eye, V3 look, int ar, const Sky &sky, float time, int player
         if (B.area != ar) continue;
         if (!visible(eye, look, B.pos, B.radius + 6, q.view + 150)) continue;
         bool in = b == player_bld;
-        B.inside = in;
         int lv = in ? level(b, feet.y) : 0;
-        B.lvl = (u8)lv;
+        if (!solid) { B.inside = in; B.lvl = (u8)lv; }
         bool two = B.storey > 0;
         M4 *none = 0;
         /* near the line from the camera to the player? */
@@ -1453,7 +1453,7 @@ void World::draw(V3 eye, V3 look, int ar, const Sky &sky, float time, int player
         {
             V3 ab = flat(focus - eye), ap = flat(B.pos - eye);
             float t = seg_len > 0.01f ? rv_clampf(dot(ap, ab) / (seg_len * seg_len), 0, 1) : 0;
-            near_line = dist2d(eye + ab * t, B.pos) < B.radius + 1.0f;
+            near_line = !solid && dist2d(eye + ab * t, B.pos) < B.radius + 1.0f;
         }
         /* standing on it, above the ground: a gallery, a deck */
         bool on_it = false;

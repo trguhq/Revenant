@@ -426,6 +426,7 @@ void main() { gl_FragColor = vCol; }`;
     window.revenant = {
       visit: (n) => exports.rv_dev_visit ? exports.rv_dev_visit(n | 0) : -1,
       thing: (k) => exports.rv_dev_thing ? exports.rv_dev_thing(k | 0) : -1,
+      examine: (k) => exports.rv_dev_examine ? exports.rv_dev_examine(k | 0) : -1,
       bkind: (b) => exports.rv_dev_bkind ? exports.rv_dev_bkind(b | 0) : -1,
       stairs: (k) => exports.rv_dev_stairs ? exports.rv_dev_stairs(k | 0) : -1,
       give: (n) => exports.rv_dev_give ? exports.rv_dev_give(n | 0) : 0,

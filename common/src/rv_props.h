@@ -32,6 +32,7 @@ enum Prop {
     P_FONT, P_SAINT, P_SARCOPHAGUS, P_DESK, P_WARDROBE, P_STOVE, P_BELL, P_SHELF_JARS, P_RUG,
     P_CUPBOARD, P_GLOBE, P_TELESCOPE, P_GALVANIC, P_SLAB, P_CRYSTAL_BALL, P_SPINNING_WHEEL,
     P_ROCKING_CHAIR, P_CRADLE, P_BIRDCAGE, P_HARP, P_DRESSER, P_WASHSTAND, P_BATH, P_BARREL_RACK,
+    P_CHEVAL,
     P_COUNT
 };
 
@@ -62,5 +63,13 @@ int prop_by_name(const char *name);           /* -1 if none */
  * the colours of a painting); scale is 1 for its usual size. The builder's
  * detail (0..3) sets how round things are. */
 void prop_build(MB &b, int kind, u32 seed, float scale = 1.0f);
+/* a painting's picture, as its prop draws it from the seed: 0 a portrait,
+ * 1 a landscape, 2 a sea piece, 3 a still life; its frame's size before
+ * scaling */
+void painting_shape(u32 seed, int *kind, float *w, float *h);
+/* a looking-glass's glass (P_MIRROR on a wall, P_CHEVAL standing): its
+ * outline in the prop's own x-y plane, before scaling, counter-clockwise
+ * seen from in front (+z), and the z of its face. False for other props. */
+bool mirror_glass(int kind, u32 seed, float *xy, int *n, int cap, float *z);
 
 #endif

@@ -85,7 +85,7 @@ workflow in `.github/workflows/pages.yml`).
 | | |
 | --- | --- |
 | Click | walk there, or do the obvious thing with what you point at |
-| Right-click | everything you could do with it |
+| Right-click | everything you could do with it, including Examine for a closer look in place |
 | W S / A D | walk forward and back / step sideways; Shift runs, Z creeps, Space jumps |
 | Q E, right-drag | turn the view (drag up and down to tilt it); the wheel zooms |
 | F | the obvious thing with whatever or whoever is nearest |

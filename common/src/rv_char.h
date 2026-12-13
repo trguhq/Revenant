@@ -48,6 +48,8 @@ u32 skin_tone(int i);
 /* A plausible look for someone of this sex (0, 1, or -1 for either), age,
  * dress and hat (-1 to choose): hair greys with age, colours fit the dress. */
 void look_random(Look *lk, Rng &r, int sex, int age, int dress, int hat);
+/* the word for a hair colour as it is drawn: "black", "auburn", "grey"... */
+const char *hair_word(u32 col);
 
 /* The arms bend at the elbow: PART_ARM_* are the upper arms, turning at the
  * shoulders, and PART_FOREARM_* the forearms and hands. The skirt hangs from

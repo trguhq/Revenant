@@ -63,7 +63,7 @@ void char_save();
 /* ------------------------------------------------------------ the game */
 
 enum Verb { V_WALK, V_LOOK, V_TAKE, V_OPEN, V_SEARCH, V_USE, V_TALK, V_ATTACK, V_READ, V_PRAY, V_GO, V_LIGHT,
-            V_COUNT };
+            V_EXAMINE, V_COUNT };
 const char *verb_label(int v);
 
 struct NpcRt {
@@ -108,7 +108,7 @@ struct Dialog {
 };
 
 /* what the interface shows in the middle of the screen */
-enum Popup { POP_NONE, POP_EXAMINE, POP_NOTE, POP_CODE, POP_INTRO, POP_ENDING, POP_DEPART };
+enum Popup { POP_NONE, POP_EXAMINE, POP_NOTE, POP_CODE, POP_INTRO, POP_ENDING, POP_DEPART, POP_SCENE };
 
 struct Msg {
     char text[300];
@@ -162,6 +162,11 @@ struct Game {
     Dialog dlg;
     int popup;
     int pop_thing, pop_hs, pop_note;
+    /* POP_SCENE: what was said of the thing looked at closely */
+    char pop_text[4][320];
+    Col pop_col[4];
+    int pop_ntext;
+    float pop_t;           /* how long the window has been up */
     char code_buf[12];
     int code_len;
     Msg msg[MAX_MSG];
@@ -240,6 +245,7 @@ int game_dev_visit(int n);    /* testing: into the n-th building */
 int game_dev_bkind(int b);    /* testing: the kind of building b */
 int game_dev_stairs(int k);   /* testing: take the k-th stairs here */
 int game_dev_thing(int k);    /* testing: beside the k-th thing laid on furniture */
+int game_dev_examine(int k);  /* testing: before the k-th painting, or the (k-1000)th mirror, and examine it */
 int game_dev_give(int n);
 int game_dev_die();     /* testing: n things into the bag */
 void game_act(int verb, int hs, int npc, int thing);     /* walk there first if far */
@@ -306,6 +312,15 @@ int game_place_at(V3 p);
  * ground by lamplight). The caller clears the depth first and puts back
  * its own viewport and camera after. */
 void game_draw_place(int place, int x, int y, int w, int h, int sw, int sh);
+/* a fixed thing as it stands, seen from in front of it, for the Examine
+ * window (pixels from the top left) */
+void game_draw_spot(int h, int x, int y, int w, int ht, int sw, int sh);
+/* a painting's picture, close to: its sitter, its view or its still life
+ * (the sky of a view is painted behind it first: painting_sky's colours) */
+void game_draw_painting(int h, int x, int y, int w, int ht, int sw, int sh);
+void painting_sky(int light, float *top, float *bottom);
+/* what a painting's brass plate says: "Lady Isolde Varley, MDCCCXLIII" */
+void painting_plate(int h, char *out, int cap);
 
 /* the ending's score bonus */
 int ending_points(const char *id);

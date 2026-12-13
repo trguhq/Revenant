@@ -588,9 +588,19 @@ bool npc_visible(int n)
 
 /* ------------------------------------------------------------- shared */
 
+/* while set, what would be said goes into the Examine window instead */
+static bool msg_capture = false;
+
 void game_message(const char *text, Col c)
 {
     if (!text || !text[0]) return;
+    if (msg_capture) {
+        if (G.pop_ntext < 4) {
+            rv_strcpy(G.pop_text[G.pop_ntext], text, sizeof G.pop_text[0]);
+            G.pop_col[G.pop_ntext++] = c;
+        }
+        return;
+    }
     if (G.nmsg >= MAX_MSG) {
         for (int i = 1; i < MAX_MSG; ++i) G.msg[i - 1] = G.msg[i];
         G.nmsg = MAX_MSG - 1;
@@ -921,7 +931,7 @@ int game_place_at(V3 p)
 const char *verb_label(int v)
 {
     static const char *const L[V_COUNT] = {"Walk", "Look", "Take", "Open", "Search", "Use", "Talk", "Attack", "Read",
-                                           "Pray", "Go", "Light"};
+                                           "Pray", "Go", "Light", "Examine"};
     return v >= 0 && v < V_COUNT ? L[v] : "?";
 }
 
@@ -1276,6 +1286,9 @@ int game_verbs(int h, int n, int *out, int cap)
     default: ADD(V_LOOK); break;
     }
     if (e.flags & HF_STORY) { k = 0; ADD(V_USE); ADD(V_LOOK); }
+    /* anything fixed in its place can be looked at closely, in a window
+     * that shows it where it stands */
+    if (e.kind != HS_ITEM && e.kind != HS_DOOR && e.kind != HS_STAIRS && e.kind != HS_WATER) ADD(V_EXAMINE);
 #undef ADD
     return k;
 }
@@ -1283,6 +1296,89 @@ int game_verbs(int h, int n, int *out, int cap)
 /* --------------------------------------------------------- the verbs */
 
 namespace {
+
+void sitter_look(const Painting &pt, Look *lk);   /* below, with the drawing */
+
+/* "a woman with auburn hair", as the painter drew her */
+void sitter_words(const Painting &pt, char *out, int cap)
+{
+    const Person *p = painting_sitter(&pt);
+    if (!p) { rv_strcpy(out, "a sitter no one now can name", cap); return; }
+    int age = rv_clamp(pt.year - p->born, 1, 100);
+    const char *who = p->sex ? (age < 26 ? "a young woman" : age < 58 ? "a woman" : "an old woman")
+                             : (age < 26 ? "a young man" : age < 58 ? "a man" : "an old man");
+    Look lk;
+    sitter_look(pt, &lk);
+    if (lk.hat == HAT_NONE || lk.hat >= HAT_COUNT) rv_fmt(out, cap, "%s with %s hair", who, hair_word(lk.hair_col));
+    else rv_strcpy(out, who, cap);
+}
+
+/* a painting at a glance */
+void painting_brief(int h)
+{
+    const Painting *pt = story_painting(h);
+    if (!pt) return;
+    char w[96];
+    switch (pt->kind) {
+    case PK_PORTRAIT: sitter_words(*pt, w, sizeof w); game_messagef("A portrait of %s, with a brass plate beneath.", w); break;
+    case PK_LANDSCAPE: game_messagef("A painting of %s, dark with old varnish.", pt->place >= 0 ? W.place[pt->place].name : S.island); break;
+    case PK_SEA: game_message("A sea piece in a heavy frame.", UI_INK); break;
+    default: game_message("A still life on a dark ground.", UI_INK); break;
+    }
+}
+
+/* a painting looked at closely: what it shows, its plate, and what the
+ * player makes of it */
+void painting_words(int h)
+{
+    const Painting *pt = story_painting(h);
+    if (!pt) return;
+    char plate[128], w[96];
+    painting_plate(h, plate, sizeof plate);
+    static const char *const LIGHT[4] = {"in a fair, even light", "at sunset, the sky gone to embers",
+                                         "under a hard white moon", "under a sky like a bruise"};
+    switch (pt->kind) {
+    case PK_PORTRAIT: {
+        sitter_words(*pt, w, sizeof w);
+        game_messagef("A portrait of %s, painted to the waist against a dark ground. The eyes follow you, as such eyes do.", w);
+        break;
+    }
+    case PK_LANDSCAPE:
+        game_messagef("%s %s, painted by someone who loved it, or feared it.", pt->place >= 0 ? W.place[pt->place].name : S.island,
+                      LIGHT[rv_clamp((int)pt->light, 0, 3)]);
+        break;
+    case PK_SEA:
+        if (pt->place >= 0) game_messagef("The %s on her beam ends among the rocks, her masts going, a white sea breaking over her.", S.ship);
+        else game_messagef("%s seen from the sea, %s.", S.island, LIGHT[rv_clamp((int)pt->light, 0, 3)]);
+        break;
+    default: {
+        char a[3][64];
+        int n = 0;
+        for (int k = 0; k < 3; ++k)
+            if (pt->item[k] >= 0) rv_strcpy(a[n++], item_def(pt->item[k]).name, sizeof a[0]);
+        if (n == 3) game_messagef("Painted on a dark ground: %s, %s and %s.", a[0], a[1], a[2]);
+        else if (n == 2) game_messagef("Painted on a dark ground: %s and %s.", a[0], a[1]);
+        else game_message("Painted on a dark ground: things set out to be looked at.", UI_INK);
+        break;
+    }
+    }
+    game_messagef("The brass plate reads: %s.", plate);
+    if (W.hs[h].kind == HS_SPOT) game_message("It hangs a little askew on its cord, as if it had been lifted down and put back in a hurry.", UI_DIM);
+    if (pt->kind == PK_PORTRAIT) {
+        const Person *p = painting_sitter(pt);
+        int n = pt->npc;
+        bool met = n >= 0 && (G.npc[n].flags & NF_INTRO);
+        if (p) game_heard(p);
+        if (n >= 0 && n == S.role[R_LOVER] && goal_of(G_LOVER) >= 0) {
+            game_message("It is the face you crossed the sea to find.", UI_GOLD);
+            know_goal(G_LOVER);
+        } else if (n >= 0 && S.npc[n].state == NS_GHOST && met) {
+            game_messagef("You know that face. You have seen it on the island, not a day older than the paint, and the paint is old.");
+        } else if (pt->step >= 0) {
+            game_message("The year is lettered large, as if someone meant it to be remembered.", UI_DIM);
+        }
+    }
+}
 
 void look_hs(int h)
 {
@@ -1332,6 +1428,12 @@ void look_hs(int h)
         return;
     }
     if (e.lock != LK_NONE && e.kind != HS_WATER) { game_message(lock_words(e.lock), UI_DIM); return; }
+    if (e.prop == P_PAINTING && story_painting(h)) {
+        painting_brief(h);
+        /* the clue to what is behind it, whatever the picture */
+        if (e.kind == HS_SPOT) game_message("It hangs a little askew on its cord, as if it had been lifted down and put back in a hurry.", UI_DIM);
+        return;
+    }
     const Rec *sp = e.sub ? db_rec("spot", e.sub) : 0;
     if (sp && sp->has("look")) { game_message(rec_text(sp, "look", &c), UI_INK); return; }
     if (e.kind == HS_WATER) { say(e.sub && rv_streq(e.sub, "pond") ? "look.pond" : "look.sea", "Dark water."); return; }
@@ -1341,6 +1443,33 @@ void look_hs(int h)
         if (pr && pr->has("look") && (h % 3) == 0) { game_message(rec_text(pr, "look", &c), UI_INK); return; }
     }
     game_messagef("%s.", e.name ? e.name : "Nothing remarkable");
+}
+
+/* a close look: what Look says, kept in a window with the thing drawn as it
+ * stands, and anything more a close look finds */
+void examine_hs(int h)
+{
+    G.pop_ntext = 0;
+    msg_capture = true;
+    const Hotspot &e = W.hs[h];
+    if (e.prop == P_PAINTING && story_painting(h)) {
+        mark_seen_steps(h, -1);
+        W.hs[h].flags |= HF_LOOKED;
+        rep(M_CURIOSITY, 0.4f);
+    } else {
+        look_hs(h);
+    }
+    if (e.kind == HS_CONTAINER && e.lock == LK_NONE) {
+        bool any = false;
+        for (int i = 0; i < 4; ++i) any = any || e.contents[i] >= 0;
+        if (e.flags & HF_OPEN) game_message(any ? "Something is still inside." : "You have been through it already.", UI_DIM);
+    }
+    if (e.prop == P_PAINTING) painting_words(h);
+    msg_capture = false;
+    if (!G.pop_ntext) game_messagef("%s.", e.name ? e.name : "Nothing remarkable");
+    G.pop_hs = h;
+    G.pop_t = 0;
+    G.popup = POP_SCENE;
 }
 
 void read_hs(int h)
@@ -2518,6 +2647,7 @@ void perform(int verb, int h, int n, int thing)
     if (dist2d(e.pos, G.pos) > 0.2f) G.yaw = rv_atan2(d.x, d.z);
     switch (verb) {
     case V_LOOK: look_hs(h); break;
+    case V_EXAMINE: examine_hs(h); break;
     case V_READ: read_hs(h); break;
     case V_PRAY: pray_at(h, -1); break;
     case V_GO: go_stairs(h); break;
@@ -2608,6 +2738,37 @@ int game_dev_thing(int k)
         G.cam_yaw = G.yaw + RV_PI;
         G.npath = 0;
         G.popup = POP_NONE;
+        return h;
+    }
+    return -1;
+}
+
+/* For testing: stand before the k-th painting (k < 1000) or the (k-1000)th
+ * mirror and look at it closely; its hotspot, or -1 */
+int game_dev_examine(int k)
+{
+    if (!G.active) return -1;
+    int seen = 0;
+    bool mirror = k >= 1000;
+    if (mirror) k -= 1000;
+    for (int h = 0; h < W.nhs; ++h) {
+        const Hotspot &e = W.hs[h];
+        bool is = mirror ? (e.prop == P_MIRROR || e.prop == P_CHEVAL) : e.prop == P_PAINTING;
+        if (!is || seen++ != k) continue;
+        V3 f = v3(rv_sin(e.yaw), 0, rv_cos(e.yaw));
+        V3 at = e.pos + f * 1.3f;
+        at.y = W.ground(v3(at.x, e.pos.y + 0.2f, at.z), e.area);
+        V3 sp;
+        if (!stand_spot(at, 1.2f, e.area, at, &sp, e.building)) sp = at;
+        G.area = e.area;
+        G.pos = sp;
+        G.pos.y = W.ground(sp + v3(0, 0.6f, 0), G.area);
+        V3 d = flat(e.pos - G.pos);
+        G.yaw = rv_atan2(d.x, d.z);
+        G.cam_yaw = G.yaw + RV_PI;
+        G.npath = 0;
+        G.popup = POP_NONE;
+        game_act(V_EXAMINE, h, -1, -1);
         return h;
     }
     return -1;
@@ -3749,7 +3910,292 @@ void game_draw_place(int pi, int x, int y, int w, int h, int sw, int sh)
     plat_lights(&L);
     Sky sk = g_sky;
     sk.L = L;
+    W.solid = true;
     W.draw(v.eye, look, v.ar, sk, G.played, -1, v.eye);
+    W.solid = false;
+}
+
+/* ------------------------------------------- the world drawn again, elsewhere */
+
+namespace {
+
+RvLights frame_L;          /* this frame's lights, for windows that draw the world again */
+bool frame_L_ok = false;
+enum { SCN_MAIN, SCN_MIRROR, SCN_STILL };
+
+/* how a ghost shows in a looking-glass: 0 not at all, 1 as it is seen, 2 in
+ * full though there is no body to see. The dead who pass for the living cast
+ * no reflection; what cannot be seen, the glass shows; the rest as the
+ * island's seed has it. */
+int ghost_in_glass(int n)
+{
+    int gf = ghost_form(n);
+    if (gf < 0) return 1;
+    if (gf == GF_SEEMING) return 0;
+    if (gf == GF_LIGHT || gf == GF_UNSEEN) return 2;
+    return (rv_hash2(S.ng.seed, (u32)n * 977u + 5u) & 1u) ? 1 : 0;
+}
+
+/* the world, its things, people and animals, from eye toward at, with the
+ * camera already set: the player's view, a reflection, or a still picture
+ * (which leaves out the player, who would stand in the way) */
+void draw_scene(V3 eye, V3 at, int mode, bool sky_depth)
+{
+    V3 keep_eye = G.cam_eye, keep_at = G.cam_at;
+    G.cam_eye = eye;
+    G.cam_at = at;
+    V3 look = norm(at - eye);
+    if (G.area == AREA_ISLAND) {
+        fx.dyn_begin(RV_UNLIT | RV_NOFOG | RV_BLEND | (sky_depth ? 0 : RV_NODEPTH));
+        g_sky.draw(fx, eye);
+        fx.dyn_end();
+    }
+    int ib = mode == SCN_MAIN ? W.inside(G.pos + v3(0, 0.5f, 0), G.area) : -1;
+    W.solid = mode != SCN_MAIN;
+    W.draw(eye, look, G.area, g_sky, G.played, ib, G.pos + v3(0, 1.2f, 0));
+    W.solid = false;
+    /* things lying about */
+    if (!game_dark_here() || G.area == AREA_ISLAND) {
+        for (int i = 0; i < W.nhs; ++i) {
+            const Hotspot &e = W.hs[i];
+            if (e.kind != HS_ITEM || e.area != G.area || (e.flags & HF_TAKEN)) continue;
+            if (dist(e.pos, eye) > 60.0f) continue;
+            int t = -1;
+            for (int k = 0; k < 4 && t < 0; ++k) t = e.contents[k];
+            if (t < 0) continue;
+            Model *m = model_get(item_def(S.thing[t].def).model);
+            if (!m) continue;
+            float sc = 0.45f / rv_max(0.1f, m->radius);
+            if (sc > 1.0f) sc = 1.0f;
+            float y0 = e.pos.y - 0.25f - m->bmin.y * sc;
+            M4 mm = M4::translate(e.pos.x, y0, e.pos.z) * M4::rot_y(e.yaw) * M4::scale(sc, sc, sc);
+            m->g.draw(&mm, 0);
+        }
+    }
+    /* people */
+    for (int n = 0; n < S.nnpc; ++n) {
+        NpcRt &r = G.npc[n];
+        if (!npc_visible(n) && !((r.flags & NF_FREED) && r.alpha > 0.02f && r.area == G.area)) continue;
+        if (dist(r.pos, eye) > 90.0f) continue;
+        int gf = ghost_form(n);
+        int glass = mode == SCN_MIRROR ? ghost_in_glass(n) : 1;
+        if (glass == 0) continue;
+        if (glass == 1) {
+            if (gf == GF_LIGHT || gf == GF_UNSEEN) continue;      /* no body to see */
+            if (gf == GF_FITFUL && r.alpha < 0.02f) continue;      /* away just now */
+        }
+        if (game_dark_here() && dist(r.pos, G.pos) > 3.0f && gf != GF_GLOW && glass != 2) continue;
+        if (!r.model_ok) { char_build(&r.model, S.npc[n].look); r.model_ok = true; }
+        if (glass == 2) {
+            /* in the glass, whole: pale and cold */
+            float rgb[3], tint[4];
+            ghost_colour(n, rgb);
+            for (int k = 0; k < 3; ++k) tint[k] = (0.5f + 0.5f * rgb[k]) * 1.1f;
+            tint[3] = 0.6f;
+            M4 m = M4::translate(r.pos.x, r.pos.y, r.pos.z) * M4::rot_y(r.yaw);
+            char_draw(&r.model, m, r.pose, RV_BLEND, tint);
+        } else {
+            draw_person(&r.model, r.pos, r.yaw, r.pose, r.alpha, n);
+        }
+    }
+    if (mode != SCN_STILL && G.model_ok) draw_person(&G.model, G.pos + v3(0, G.jump_y, 0), G.yaw, G.pose, 1, -1);
+    life_draw();
+    if (mode == SCN_MAIN) draw_glints();
+    draw_ghost_lights(look);
+    G.cam_eye = keep_eye;
+    G.cam_at = keep_at;
+}
+
+/* a portrait's sitter, made for the window that shows it */
+CharModel paint_model;
+int paint_model_hs = -1;
+bool paint_model_ok = false;
+
+void sitter_look(const Painting &pt, Look *lk)
+{
+    if (pt.npc >= 0) { *lk = S.npc[pt.npc].look; return; }
+    const Person *p = painting_sitter(&pt);
+    Rng r;
+    r.seed(rv_hash2(S.ng.seed, (u32)pt.person * 131u + 7u), "sitter");
+    int sex = p ? p->sex : r.below(2);
+    int age = p ? rv_clamp(pt.year - p->born, 16, 90) : r.range(25, 60);
+    int dress;
+    bool grand = p && p->title[0] && (rv_streq(p->title, "Sir") || rv_streq(p->title, "Lady") || rv_streq(p->title, "Lord"));
+    if (p && p->born < 1480) dress = sex ? DR_LADY : DR_KNIGHT;
+    else if (grand || (p && p->born < 1770)) dress = sex ? DR_LADY : DR_GENTLEMAN;
+    else dress = sex ? (r.chance(0.3f) ? DR_MOURNING : DR_DRESS) : DR_FROCK_COAT;
+    look_random(lk, r, sex, age, dress, -1);
+}
+
+}  // namespace
+
+void painting_sky(int light, float *top, float *bottom)
+{
+    static const float T[4][3] = {{0.46f, 0.55f, 0.64f}, {0.42f, 0.30f, 0.30f}, {0.04f, 0.05f, 0.10f}, {0.22f, 0.23f, 0.25f}};
+    static const float B[4][3] = {{0.78f, 0.76f, 0.68f}, {0.92f, 0.62f, 0.38f}, {0.10f, 0.12f, 0.18f}, {0.40f, 0.41f, 0.42f}};
+    int l = rv_clamp(light, 0, 3);
+    for (int i = 0; i < 3; ++i) { top[i] = T[l][i]; bottom[i] = B[l][i]; }
+}
+
+void painting_plate(int h, char *out, int cap)
+{
+    const Painting *pt = story_painting(h);
+    out[0] = 0;
+    if (!pt) return;
+    char yr[24];
+    if (pt->roman) roman_year(pt->year, yr, sizeof yr);
+    else rv_fmt(yr, sizeof yr, "%d", pt->year);
+    rv_fmt(out, cap, "%s, %s", pt->title, yr);
+}
+
+void game_draw_spot(int h, int x, int y, int w, int ht, int sw, int sh)
+{
+    if (h < 0 || h >= W.nhs || w < 4 || ht < 4 || !G.active) return;
+    const Hotspot &e = W.hs[h];
+    /* from in front of it: the way a thing on a wall faces, else the side the
+     * player came to it from */
+    V3 f = v3(rv_sin(e.yaw), 0, rv_cos(e.yaw));
+    bool on_wall = e.prop >= 0 && (prop_info(e.prop).flags & PF_WALL);
+    if (!on_wall) {
+        V3 tp = flat(G.pos - e.pos);
+        if (len(tp) > 0.2f) f = norm(tp);
+    }
+    float size = rv_max(e.h, e.r * 2.0f);
+    float want = rv_clampf(size * 1.25f + 0.6f, 1.2f, 6.0f);
+    /* back from it until a wall is in the way */
+    float dd = rv_min(want, e.r + 0.35f);
+    for (float t = e.r + 0.35f; t <= want; t += 0.15f) {
+        V3 p = e.pos + f * t;
+        p.y = rv_max(p.y, W.ground(v3(p.x, e.pos.y + 1.0f, p.z), e.area) + 0.4f);
+        if (W.blocked(v3(p.x, p.y - 0.4f, p.z), 0.14f, e.area)) break;
+        dd = t;
+    }
+    V3 eye = e.pos + f * dd + v3(0, size * 0.2f + 0.12f, 0);
+    float gy = W.ground(v3(eye.x, eye.y + 0.5f, eye.z), e.area);
+    if (eye.y < gy + 0.5f) eye.y = gy + 0.5f;
+    plat_viewport(x, sh - (y + ht), w, ht);
+    const float *fog = g_sky.L.fog;
+    if (e.area != AREA_ISLAND) plat_clear(0.01f, 0.01f, 0.012f, 1, 1);
+    else plat_clear(fog[0], fog[1], fog[2], 1, 1);
+    M4 view = M4::lookat(eye, e.pos, v3(0, 1, 0));
+    M4 proj = M4::perspective(48.0f * RV_DEG, (float)w / (float)ht, 0.08f, 900.0f);
+    plat_camera(view.m, proj.m);
+    RvLights L = frame_L_ok ? frame_L : g_sky.L;
+    /* a soft light from where we stand, to see it by */
+    int j = L.npoint < RV_MAX_POINT_LIGHTS ? L.npoint++ : RV_MAX_POINT_LIGHTS - 1;
+    L.ppos[j][0] = eye.x; L.ppos[j][1] = eye.y + 0.3f; L.ppos[j][2] = eye.z;
+    L.pcol[j][0] = 0.50f; L.pcol[j][1] = 0.46f; L.pcol[j][2] = 0.40f;
+    L.prange[j] = dd + 3.0f;
+    plat_lights(&L);
+    draw_scene(eye, e.pos, SCN_STILL, false);
+}
+
+void game_draw_painting(int h, int x, int y, int w, int ht, int sw, int sh)
+{
+    const Painting *pt = story_painting(h);
+    if (!pt || w < 4 || ht < 4) return;
+    plat_viewport(x, sh - (y + ht), w, ht);
+    plat_clear(0, 0, 0, 0, 1);
+    RvLights L;
+    rv_memset(&L, 0, sizeof L);
+    L.fog_near = 400; L.fog_far = 800;
+    if (pt->kind == PK_PORTRAIT) {
+        if (paint_model_hs != h) {
+            if (paint_model_ok) char_free(&paint_model);
+            Look lk;
+            sitter_look(*pt, &lk);
+            char_build(&paint_model, lk);
+            paint_model_ok = true;
+            paint_model_hs = h;
+        }
+        const CharModel &cm = paint_model;
+        float neck = cm.pivot[PART_HEAD].y;
+        float top = rv_max(neck + 0.28f, cm.height + 0.04f), bottom = neck - 0.62f;
+        float cy = (top + bottom) * 0.5f, half = (top - bottom) * 0.5f;
+        float fov = 24.0f * RV_DEG, aspect = (float)w / (float)ht;
+        float d = half / rv_tan(fov * 0.5f) * 1.04f;
+        if (aspect < 0.8f) d /= aspect * 1.25f;
+        M4 view = M4::lookat(v3(0.0f, cy + 0.03f, d), v3(0, cy, 0), v3(0, 1, 0));
+        M4 proj = M4::perspective(fov, aspect, 0.05f, 30.0f);
+        plat_camera(view.m, proj.m);
+        /* lit from high on one side, the rest in shadow */
+        L.sky[0] = 0.20f; L.sky[1] = 0.16f; L.sky[2] = 0.12f;
+        L.ground[0] = 0.05f; L.ground[1] = 0.04f; L.ground[2] = 0.03f;
+        L.sun[0] = 1.00f; L.sun[1] = 0.86f; L.sun[2] = 0.64f;
+        V3 sd = norm(v3(-0.65f, 0.55f, 0.55f));
+        L.sun_dir[0] = sd.x; L.sun_dir[1] = sd.y; L.sun_dir[2] = sd.z;
+        plat_lights(&L);
+        Pose p;
+        rv_memset(&p, 0, sizeof p);
+        p.act = ACT_IDLE;
+        M4 m = M4::rot_y(0.32f);
+        char_draw(&cm, m, p, 0, 0);
+        return;
+    }
+    if (pt->kind == PK_STILL) {
+        M4 view = M4::lookat(v3(0, 0.36f, 1.15f), v3(0, 0.10f, 0), v3(0, 1, 0));
+        M4 proj = M4::perspective(30.0f * RV_DEG, (float)w / (float)ht, 0.05f, 20.0f);
+        plat_camera(view.m, proj.m);
+        L.sky[0] = 0.16f; L.sky[1] = 0.13f; L.sky[2] = 0.10f;
+        L.ground[0] = 0.06f; L.ground[1] = 0.05f; L.ground[2] = 0.04f;
+        L.sun[0] = 1.0f; L.sun[1] = 0.84f; L.sun[2] = 0.60f;
+        V3 sd = norm(v3(-0.7f, 0.6f, 0.45f));
+        L.sun_dir[0] = sd.x; L.sun_dir[1] = sd.y; L.sun_dir[2] = sd.z;
+        plat_lights(&L);
+        int n = 0;
+        for (int k = 0; k < 3; ++k) n += pt->item[k] >= 0;
+        int i = 0;
+        for (int k = 0; k < 3; ++k) {
+            if (pt->item[k] < 0) continue;
+            Model *m = model_get(item_def(pt->item[k]).model);
+            if (!m) { ++i; continue; }
+            float sc = 0.15f / rv_max(0.04f, m->radius);
+            float px = n == 1 ? 0.0f : -0.3f + 0.6f * (float)i / (float)(n - 1);
+            float pz = (i & 1) ? -0.12f : 0.04f;
+            M4 mm = M4::translate(px, -m->bmin.y * sc, pz) * M4::rot_y(0.5f + 1.1f * (float)k) * M4::scale(sc, sc, sc);
+            m->g.draw(&mm, 0);
+            ++i;
+        }
+        return;
+    }
+    /* a view: a place, or the island from the sea */
+    V3 eye, at;
+    int ar = AREA_ISLAND;
+    if (pt->place >= 0 && pt->place < W.nplace) {
+        if (pview_seed != S.ng.seed) { rv_memset(pview, 0, sizeof pview); pview_seed = S.ng.seed; }
+        PlaceView &v = pview[pt->place];
+        if (!v.ok) place_vantage(pt->place, &v);
+        eye = v.eye; at = v.at; ar = v.ar;
+    } else {
+        float a = rv_hashf(rv_hash2(S.ng.seed, (u32)h)) * RV_TAU;
+        float D = W.T.half * 0.8f;
+        eye = v3(rv_cos(a) * D, W.sea_y + 6.0f, rv_sin(a) * D);
+        at = v3(0, W.sea_y + 14.0f, 0);
+    }
+    V3 look = norm(at - eye);
+    M4 view = M4::lookat(eye, at, v3(0, 1, 0));
+    M4 proj = M4::perspective(42.0f * RV_DEG, (float)w / (float)ht, 0.3f, 1400.0f);
+    plat_camera(view.m, proj.m);
+    float top[3], bot[3];
+    painting_sky(pt->light, top, bot);
+    static const float SKY[4][3] = {{0.50f, 0.52f, 0.57f}, {0.40f, 0.31f, 0.30f}, {0.10f, 0.12f, 0.20f}, {0.26f, 0.28f, 0.30f}};
+    static const float GND[4][3] = {{0.25f, 0.22f, 0.18f}, {0.15f, 0.10f, 0.08f}, {0.03f, 0.04f, 0.06f}, {0.10f, 0.10f, 0.10f}};
+    static const float SUN[4][3] = {{0.92f, 0.84f, 0.68f}, {1.00f, 0.55f, 0.26f}, {0.34f, 0.40f, 0.58f}, {0.25f, 0.27f, 0.30f}};
+    static const float SUNY[4] = {0.75f, 0.16f, 0.5f, 0.6f};
+    static const float FOG[4][2] = {{70, 200}, {60, 240}, {40, 180}, {18, 120}};
+    int l = rv_clamp((int)pt->light, 0, 3);
+    float D = pt->place < 0 ? dist(eye, at) : 0;
+    for (int i = 0; i < 3; ++i) { L.sky[i] = SKY[l][i]; L.ground[i] = GND[l][i]; L.sun[i] = SUN[l][i]; L.fog[i] = bot[i]; }
+    V3 sd = norm(v3(-look.x * 0.6f + look.z * 0.45f, SUNY[l], -look.z * 0.6f - look.x * 0.45f));
+    if (l == PL_DUSK) sd = norm(v3(look.x * 0.8f + look.z * 0.5f, SUNY[l], look.z * 0.8f - look.x * 0.5f));
+    L.sun_dir[0] = sd.x; L.sun_dir[1] = sd.y; L.sun_dir[2] = sd.z;
+    L.fog_near = FOG[l][0] + D * 0.6f; L.fog_far = FOG[l][1] + D * 1.2f;
+    plat_lights(&L);
+    Sky sk = g_sky;
+    sk.L = L;
+    W.solid = true;
+    W.draw(eye, look, ar, sk, G.played, -1, eye);
+    W.solid = false;
 }
 
 void game_draw(int w, int h)
@@ -3841,46 +4287,7 @@ void game_draw(int w, int h)
         }
     }
     plat_lights(&L);
-    if (G.area == AREA_ISLAND) {
-        fx.dyn_begin(RV_UNLIT | RV_NOFOG | RV_NODEPTH | RV_BLEND);
-        g_sky.draw(fx, G.cam_eye);
-        fx.dyn_end();
-    }
-    V3 look = norm(G.cam_at - G.cam_eye);
-    int ib = W.inside(G.pos + v3(0, 0.5f, 0), G.area);
-    W.draw(G.cam_eye, look, G.area, g_sky, G.played, ib, G.pos + v3(0, 1.2f, 0));
-    /* things lying about */
-    if (!game_dark_here() || G.area == AREA_ISLAND) {
-        for (int i = 0; i < W.nhs; ++i) {
-            const Hotspot &e = W.hs[i];
-            if (e.kind != HS_ITEM || e.area != G.area || (e.flags & HF_TAKEN)) continue;
-            if (dist(e.pos, G.cam_eye) > 60.0f) continue;
-            int t = -1;
-            for (int k = 0; k < 4 && t < 0; ++k) t = e.contents[k];
-            if (t < 0) continue;
-            Model *m = model_get(item_def(S.thing[t].def).model);
-            if (!m) continue;
-            float sc = 0.45f / rv_max(0.1f, m->radius);
-            if (sc > 1.0f) sc = 1.0f;
-            float y0 = e.pos.y - 0.25f - m->bmin.y * sc;
-            M4 mm = M4::translate(e.pos.x, y0, e.pos.z) * M4::rot_y(e.yaw) * M4::scale(sc, sc, sc);
-            m->g.draw(&mm, 0);
-        }
-    }
-    /* people */
-    for (int n = 0; n < S.nnpc; ++n) {
-        NpcRt &r = G.npc[n];
-        if (!npc_visible(n) && !((r.flags & NF_FREED) && r.alpha > 0.02f && r.area == G.area)) continue;
-        if (dist(r.pos, G.cam_eye) > 90.0f) continue;
-        int gf = ghost_form(n);
-        if (gf == GF_LIGHT || gf == GF_UNSEEN) continue;      /* no body to see */
-        if (gf == GF_FITFUL && r.alpha < 0.02f) continue;      /* away just now */
-        if (game_dark_here() && dist(r.pos, G.pos) > 3.0f && gf != GF_GLOW) continue;
-        if (!r.model_ok) { char_build(&r.model, S.npc[n].look); r.model_ok = true; }
-        draw_person(&r.model, r.pos, r.yaw, r.pose, r.alpha, n);
-    }
-    if (G.model_ok) draw_person(&G.model, G.pos + v3(0, G.jump_y, 0), G.yaw, G.pose, 1, -1);
-    life_draw();
-    draw_glints();
-    draw_ghost_lights(look);
+    frame_L = L;
+    frame_L_ok = true;
+    draw_scene(G.cam_eye, G.cam_at, SCN_MAIN, false);
 }

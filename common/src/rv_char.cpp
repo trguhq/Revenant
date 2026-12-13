@@ -2287,6 +2287,20 @@ u32 skin_tone(int i) { return SKIN_TONES[rv_clamp(i, 0, RV_COUNT(SKIN_TONES) - 1
 /* the level of detail people are built at, 0 (coarse) to 3 */
 void char_set_detail(int d) { cb_detail = rv_clamp(d, 0, 3); }
 
+const char *hair_word(u32 col)
+{
+    float r = (float)((col >> 16) & 255) / 255.0f, g = (float)((col >> 8) & 255) / 255.0f, b = (float)(col & 255) / 255.0f;
+    float mx = rv_max(r, rv_max(g, b)), mn = rv_min(r, rv_min(g, b));
+    float lum = r * 0.3f + g * 0.59f + b * 0.11f, sat = mx > 0.0f ? (mx - mn) / mx : 0.0f;
+    if (sat < 0.2f && lum > 0.55f) return lum > 0.78f ? "white" : "grey";
+    if (sat < 0.3f && lum > 0.45f) return "greying";
+    if (lum < 0.09f) return "black";
+    if (lum < 0.15f) return "dark";
+    if (r > g * 1.6f) return lum > 0.3f ? "red" : "auburn";
+    if (lum < 0.3f) return "brown";
+    return lum < 0.6f ? "fair" : "golden";
+}
+
 void look_random(Look *lk, Rng &r, int sex, int age, int dress, int hat)
 {
     rv_memset(lk, 0, sizeof *lk);

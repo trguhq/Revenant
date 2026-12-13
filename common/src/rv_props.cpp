@@ -133,6 +133,7 @@ const PropInfo INFO[] = {
     {"washstand", 0.45f, 1.0f, PF_ROOM | PF_BLOCK | PF_OPEN},
     {"bath", 0.9f, 0.75f, PF_ROOM | PF_BLOCK},
     {"barrel_rack", 0.8f, 1.3f, PF_ROOM | PF_BLOCK | PF_OPEN},
+    {"cheval", 0.45f, 1.75f, PF_ROOM | PF_BLOCK},
 };
 typedef char prop_table_matches_enum[RV_COUNT(INFO) == P_COUNT ? 1 : -1];
 
@@ -2593,11 +2594,19 @@ void cauldron(MB &b, Rng &r)
     b.pop();
 }
 
+void painting_dims(Rng &r, int *kind, float *w, float *h)
+{
+    *kind = r.below(4);
+    *w = *kind == 0 ? r.f(0.55f, 0.7f) : r.f(0.8f, 1.1f);
+    *h = *kind == 0 ? r.f(0.7f, 0.9f) : r.f(0.55f, 0.75f);
+}
+
 void painting(MB &b, Rng &r)
 {
     /* hung by its back at z = 0, its lower edge at y = 0 */
-    int kind = r.below(4);
-    float w = kind == 0 ? r.f(0.55f, 0.7f) : r.f(0.8f, 1.1f), h = kind == 0 ? r.f(0.7f, 0.9f) : r.f(0.55f, 0.75f);
+    int kind;
+    float w, h;
+    painting_dims(r, &kind, &w, &h);
     float fw = r.f(0.06f, 0.1f), z = 0.055f;
     b.hex(r.chance(0.6f) ? GILT : 0x2a2220);
     b.box(-w * 0.5f, 0, 0, w * 0.5f, h, 0.05f, F_ALL & ~F_NZ);
@@ -2665,11 +2674,10 @@ void painting(MB &b, Rng &r)
     }
 }
 
-void mirror(MB &b, Rng &r)
+/* a wall glass: an arch-topped panel; its outline and its glass */
+int mirror_outline(Rng &r, int sg, float *xy, float *gl)
 {
     float w = r.f(0.55f, 0.75f), h = r.f(0.95f, 1.25f);
-    int sg = b.segs(6);
-    float xy[2 * 12], gl[2 * 12];
     int n = 0;
     xy[n++] = -w * 0.5f; xy[n++] = 0;
     xy[n++] = w * 0.5f; xy[n++] = 0;
@@ -2684,6 +2692,67 @@ void mirror(MB &b, Rng &r)
         gl[i * 2] = xy[i * 2] * (1.0f - fw * 2.0f / w);
         gl[i * 2 + 1] = cy + (xy[i * 2 + 1] - cy) * (1.0f - fw * 2.0f / h);
     }
+    return np;
+}
+
+/* a cheval glass's glass: a tall panel with its corners cut */
+int cheval_outline(Rng &r, float *gl, float *gw, float *gh)
+{
+    float w = r.f(0.56f, 0.68f), h = r.f(1.22f, 1.42f), c = 0.08f, y0 = 0.34f;
+    *gw = w; *gh = h;
+    float P[16] = {-w * 0.5f + c, y0, w * 0.5f - c, y0, w * 0.5f, y0 + c, w * 0.5f, y0 + h - c,
+                   w * 0.5f - c, y0 + h, -w * 0.5f + c, y0 + h, -w * 0.5f, y0 + h - c, -w * 0.5f, y0 + c};
+    for (int i = 0; i < 16; ++i) gl[i] = P[i];
+    return 8;
+}
+
+void cheval(MB &b, Rng &r)
+{
+    float gl[16], w, h;
+    cheval_outline(r, gl, &w, &h);
+    Col wood = r.chance(0.5f) ? hexcol(0x4a2c1a) : hexcol(0x6a4428);
+    float y0 = 0.34f, fw = 0.055f;
+    /* the frame about the glass, a little proud of it at the back */
+    b.color(wood);
+    float fr[16];
+    for (int i = 0; i < 8; ++i) {
+        float x = gl[i * 2], y = gl[i * 2 + 1];
+        float cx = 0, cy = y0 + h * 0.5f;
+        float dx = x - cx, dy = y - cy;
+        float k = 1.0f + fw / rv_max(0.2f, rv_sqrt(dx * dx + dy * dy));
+        fr[i * 2] = cx + dx * k;
+        fr[i * 2 + 1] = cy + dy * k;
+    }
+    slab(b, fr, 8, -0.02f, 0.012f, 3);
+    /* uprights on splayed feet, and the pivots */
+    float ux = w * 0.5f + fw + 0.05f, top = y0 + h * 0.62f;
+    for (int s = -1; s <= 1; s += 2) {
+        b.push();
+        b.translate(ux * s, 0, 0);
+        b.cyl(0.026f, 0.022f, top + 0.12f, 6, 2);
+        b.pop();
+        blk(b, ux * s, 0, 0, 0.07f, 0.05f, 0.62f);
+        blk(b, ux * s, top - 0.03f, 0, (ux - w * 0.5f - fw) + 0.03f, 0.05f, 0.05f);
+        b.hex(GILT);
+        blk(b, ux * s, top + 0.1f, 0, 0.06f, 0.05f, 0.06f);
+        b.color(wood);
+    }
+    /* the glass */
+    b.hex(0x9aa6aa);
+    facez(b, gl, 8, 0.014f);
+    b.hex(0xc4ccce);
+    float sx = -w * 0.18f;
+    b.fquad(v3(sx, y0 + h * 0.3f, 0.016f), v3(sx + 0.05f, y0 + h * 0.3f, 0.016f), v3(sx + 0.22f, y0 + h * 0.62f, 0.016f),
+            v3(sx + 0.17f, y0 + h * 0.62f, 0.016f));
+}
+
+void mirror(MB &b, Rng &r)
+{
+    int sg = b.segs(6);
+    float xy[2 * 12], gl[2 * 12];
+    int np = mirror_outline(r, sg, xy, gl);
+    float w = xy[2] - xy[0], h = 0;
+    for (int i = 0; i < np; ++i) h = rv_max(h, xy[i * 2 + 1]);
     b.hex(r.chance(0.6f) ? GILT : 0x3a2a20);
     slab(b, xy, np, 0, 0.04f, 1);
     /* the glass: pale, cold, a little silvered */
@@ -3535,6 +3604,37 @@ int prop_by_name(const char *name)
     return -1;
 }
 
+bool mirror_glass(int kind, u32 seed, float *xy, int *n, int cap, float *z)
+{
+    Rng r;
+    r.seed(seed, "prop");
+    float out[24], gl[24];
+    int np;
+    if (kind == P_MIRROR) {
+        /* as the prop has it: the detail of its arch is fixed at six here
+         * and in the builder's default, so the outline matches the glass */
+        np = mirror_outline(r, 6, out, gl);
+        *z = 0.042f;
+    } else if (kind == P_CHEVAL) {
+        float w, h;
+        np = cheval_outline(r, gl, &w, &h);
+        *z = 0.014f;
+    } else {
+        return false;
+    }
+    if (np > cap) np = cap;
+    for (int i = 0; i < np * 2; ++i) xy[i] = gl[i];
+    *n = np;
+    return true;
+}
+
+void painting_shape(u32 seed, int *kind, float *w, float *h)
+{
+    Rng r;
+    r.seed(seed, "prop");
+    painting_dims(r, kind, w, h);
+}
+
 void prop_build(MB &b, int kind, u32 seed, float scale)
 {
     if (kind < 0 || kind >= P_COUNT) return;
@@ -3658,6 +3758,7 @@ void prop_build(MB &b, int kind, u32 seed, float scale)
     case P_WASHSTAND: washstand(b, r); break;
     case P_BATH: bath(b, r); break;
     case P_BARREL_RACK: barrel_rack(b, r); break;
+    case P_CHEVAL: cheval(b, r); break;
     default: b.boxc(0.5f, 0.5f, 0.5f); break;
     }
     b.pop();

@@ -7,6 +7,7 @@
  * GPL-3.0-or-later; see LICENSE.
  */
 #include "rv_story.h"
+#include "rv_props.h"
 
 Story g_story;
 
@@ -64,6 +65,32 @@ int story_grave_person(int h)
     for (int i = 0; i < S.ngrave; ++i)
         if (S.grave_hs[i] == h) return S.grave_person[i];
     return -1;
+}
+
+const Painting *story_painting(int h)
+{
+    Story &S = g_story;
+    for (int i = 0; i < S.npaint; ++i)
+        if (S.paint[i].hs == h) return &S.paint[i];
+    return 0;
+}
+
+const Person *painting_sitter(const Painting *p)
+{
+    Story &S = g_story;
+    if (!p || p->kind != PK_PORTRAIT) return 0;
+    if (p->npc >= 0 && p->npc < S.nnpc) return &S.npc[p->npc].p;
+    if (p->person >= 0 && p->person < S.nperson) return &S.person[p->person];
+    return 0;
+}
+
+void roman_year(int y, char *out, int cap)
+{
+    static const int V[] = {1000, 900, 500, 400, 100, 90, 50, 40, 10, 9, 5, 4, 1};
+    static const char *const N[] = {"M", "CM", "D", "CD", "C", "XC", "L", "XL", "X", "IX", "V", "IV", "I"};
+    out[0] = 0;
+    for (int i = 0; i < 13; ++i)
+        while (y >= V[i]) { rv_strcat(out, N[i], cap); y -= V[i]; }
 }
 
 namespace {
@@ -226,6 +253,7 @@ int add_npc(const Rec *a, int role, int sex_want)
     int nh = a->count("hat");
     int hat = nh ? hat_by_name(a->get("hat", r.below(nh))) : -1;
     look_random(&n.look, r, sex, n.p.age, dress, hat < 0 ? HAT_NONE : hat);
+    n.p.hair = hair_word(n.look.hair_col);   /* told as drawn */
     /* what they like in a person */
     const char *lk = a->get_def("like", "");
     for (int k = 0; rv_word(lk, k, w, sizeof w); k += 2) {
@@ -471,6 +499,7 @@ short light_step;      /* the step giving the light for dark places */
 short light_thing;
 short tool_thing[16];  /* a tool already in the story for each verb */
 int max_depth;
+short *clue_sitter;    /* painting hotspot -> the sitter chosen for its clue: npc, or 1000 + person; -1 */
 
 const char *const VERBS[] = {"open", "force", "dig", "light", "cut", "fill", "fish", "reach", "pay", "burn"};
 
@@ -976,6 +1005,45 @@ int t_container_key(int thing, Ctx c)
     return s;
 }
 
+/* a portrait hanging in the same building and area as hotspot h, free for a
+ * clue, or -1 */
+int portrait_near(int h)
+{
+    const Hotspot &e = W.hs[h];
+    if (e.building < 0) return -1;
+    int cand[16], n = 0;
+    for (int i = 0; i < W.nhs && n < 16; ++i) {
+        const Hotspot &p = W.hs[i];
+        if (p.prop != P_PAINTING || p.building != e.building || p.area != e.area || used[i] || clue_sitter[i] >= 0) continue;
+        int kind;
+        float w, ht;
+        painting_shape(p.seed, &kind, &w, &ht);
+        if (kind == PK_PORTRAIT) cand[n++] = i;
+    }
+    return n ? cand[R.below(n)] : -1;
+}
+
+/* someone to have sat for a portrait whose year is a code, and that year */
+int clue_sitter_pick(int *year)
+{
+    int cand[24], n = 0;
+    if (S.role_person[R_FOUNDER] >= 0) cand[n++] = 1000 + S.role_person[R_FOUNDER];
+    for (int i = 0; i < S.nnpc && n < 24; ++i)
+        if (S.npc[i].state == NS_GHOST && S.npc[i].p.born > 1000) cand[n++] = i;
+    for (int i = 0; i < S.nperson && n < 24; ++i) {
+        const Person &p = S.person[i];
+        if (p.died && p.died - p.born >= 20 && p.born > 1000 && i != S.role_person[R_FOUNDER]) cand[n++] = 1000 + i;
+    }
+    if (!n) return -1;
+    int pick = cand[R.below(n)];
+    const Person &p = pick >= 1000 ? S.person[pick - 1000] : S.npc[pick].p;
+    int last = p.died ? p.died : S.year - 1;
+    int y0 = p.born + 18, y1 = rv_min(last, p.born + 60);
+    if (y1 < y0) y1 = y0;
+    *year = rv_clamp(R.range(y0, y1), 1000, 9999);
+    return pick;
+}
+
 int t_container_code(int thing, Ctx c)
 {
     int h = pick_hs(c, HS_CONTAINER, 0, 0, true, false);
@@ -985,6 +1053,18 @@ int t_container_code(int thing, Ctx c)
     gate(s, h, c);
     Step &st = S.step[s];
     int nd = S.ng.difficulty == 0 ? 3 : 4;
+    /* a portrait in the same house may keep the number: the year it was
+     * painted, on its plate */
+    int ph = nd == 4 && R.chance(0.6f) ? portrait_near(h) : -1;
+    int year = 0, sit = ph >= 0 ? clue_sitter_pick(&year) : -1;
+    if (ph >= 0 && sit >= 0) {
+        rv_fmt(st.code, sizeof st.code, "%d", year);
+        W.hs[h].lock = LK_CODE;
+        rv_strcpy(W.hs[h].code, st.code, sizeof W.hs[h].code);
+        st.clue_hs = (short)ph;
+        clue_sitter[ph] = (short)sit;
+        return s;
+    }
     for (int i = 0; i < nd; ++i) st.code[i] = (char)('0' + (i == 0 ? R.range(1, 9) : R.below(10)));
     st.code[nd] = 0;
     W.hs[h].lock = LK_CODE;
@@ -1952,6 +2032,7 @@ bool make_puzzles(int attempt)
     }
     R.seed(rv_hash2(S.ng.seed, (u32)attempt * 7919u), "puzzles");
     rv_memset(used, 0, MAX_HOTSPOTS);
+    rv_memset(clue_sitter, 0xff, sizeof(short) * MAX_HOTSPOTS);
     share_ok = false;
     for (int b = 0; b < MAX_BUILDINGS; ++b) bld_gate[b] = -1;
     for (int i = 0; i < 16; ++i) tool_thing[i] = -1;
@@ -2086,6 +2167,160 @@ bool lay_at_feet(int t)
 
 /* The first quest, and what gives it: a person waiting where the player
  * comes ashore, or a paper lying there. Every other goal starts unknown. */
+/* "the old mill" -> "The Old Mill" */
+void title_words(char *s)
+{
+    bool start = true;
+    for (char *c = s; *c; ++c) {
+        if (start && *c >= 'a' && *c <= 'z') {
+            /* the little words stay small, but for the first */
+            bool small = c != s && (rv_strncmp(c, "of ", 3) == 0 || rv_strncmp(c, "the ", 4) == 0 || rv_strncmp(c, "at ", 3) == 0 ||
+                                    rv_strncmp(c, "on ", 3) == 0 || rv_strncmp(c, "by ", 3) == 0 || rv_strncmp(c, "in ", 3) == 0);
+            if (!small) *c = (char)(*c - 'a' + 'A');
+        }
+        start = *c == ' ';
+    }
+}
+
+/* every painting's subject: whose face, which view, what lies on the table.
+ * A portrait that keeps a code's year has its sitter already. */
+void make_paintings()
+{
+    Rng P;
+    P.seed(S.ng.seed, "paintings");
+    S.npaint = 0;
+    /* sitters, the most telling first: the beloved, the dead who walk, the
+     * founder, the dead of the churchyard, then the living */
+    int sit[40], nsit = 0;
+    int lover = S.role[R_LOVER];
+    if (lover >= 0) sit[nsit++] = lover;
+    for (int i = 0; i < S.nnpc && nsit < 40; ++i)
+        if (i != lover && S.npc[i].state == NS_GHOST) sit[nsit++] = i;
+    if (S.role_person[R_FOUNDER] >= 0) sit[nsit++] = 1000 + S.role_person[R_FOUNDER];
+    int first_dead = nsit;
+    for (int i = 0; i < S.nperson && nsit < 34; ++i) {
+        const Person &p = S.person[i];
+        if (i == S.role_person[R_FOUNDER] || !p.died || p.died - p.born < 16) continue;
+        sit[nsit++] = 1000 + i;
+    }
+    /* a few of the dead, in a seeded order */
+    for (int i = nsit - 1; i > first_dead; --i) {
+        int j = first_dead + P.below(i - first_dead + 1);
+        rv_swap(sit[i], sit[j]);
+    }
+    if (nsit > first_dead + 4) nsit = first_dead + 4;
+    for (int i = 0; i < S.nnpc && nsit < 40; ++i)
+        if (i != lover && S.npc[i].state != NS_GHOST && S.npc[i].p.age >= 30) sit[nsit++] = i;
+    int next_sit = 0;
+    u8 taken[MAX_NPCS + MAX_PERSONS];
+    rv_memset(taken, 0, sizeof taken);
+    /* views */
+    int views[MAX_PLACES], nview = 0;
+    for (int i = 0; i < W.nplace; ++i)
+        if (W.place[i].placed && W.place[i].area <= 0 && W.place[i].name[0]) views[nview++] = i;
+    int wreck = -1;
+    for (int i = 0; i < W.nplace && wreck < 0; ++i)
+        if (W.place[i].placed && W.place[i].type && rv_streq(W.place[i].type, "shipwreck")) wreck = i;
+    static const char *const STILL[3][5] = {{"skull", "hourglass", "candlestick", "pocket_watch", "bible"},
+                                            {"bread", "apple", "bottle", "clay_pipe", "candle"},
+                                            {"rose", "lily", "shell", "raven_feather", "letter"}};
+    static const char *const STILL_TITLE[3][2] = {{"Vanitas", "Memento Mori"}, {"A Still Life with Bread", "The Table Laid"},
+                                                  {"Flowers in a Glass", "Still Life with a Shell"}};
+    for (int h = 0; h < W.nhs && S.npaint < MAX_PAINTINGS; ++h) {
+        const Hotspot &e = W.hs[h];
+        if (e.prop != P_PAINTING) continue;
+        Painting &pt = S.paint[S.npaint++];
+        rv_memset(&pt, 0, sizeof pt);
+        pt.hs = (short)h;
+        int kind;
+        float pw, ph;
+        painting_shape(e.seed, &kind, &pw, &ph);
+        pt.kind = (u8)kind;
+        pt.npc = pt.person = pt.place = pt.step = -1;
+        pt.item[0] = pt.item[1] = pt.item[2] = -1;
+        pt.roman = P.chance(S.ng.difficulty == 2 ? 0.5f : 0.25f);
+        pt.year = (short)(S.year - P.range(2, 60));
+        if (kind == PK_PORTRAIT) {
+            int who = -1;
+            /* a code's portrait */
+            for (int s = 0; s < S.nstep && who < 0; ++s) {
+                const Step &st = S.step[s];
+                if (st.clue_hs == h && st.clue < 0 && st.tmpl == T_CONTAINER_CODE && clue_sitter[h] >= 0) {
+                    who = clue_sitter[h];
+                    pt.step = (short)s;
+                    pt.year = (short)rv_atoi(st.code);
+                    pt.roman = S.ng.difficulty == 2;
+                }
+            }
+            for (; who < 0 && next_sit < nsit; ++next_sit) {
+                int c = sit[next_sit];
+                int ti = c >= 1000 ? MAX_NPCS + (c - 1000) : c;
+                if (ti < MAX_NPCS + MAX_PERSONS && !taken[ti]) who = c;
+            }
+            if (who < 0) {
+                /* an ancestor no one remembers */
+                who = S.nperson < MAX_PERSONS ? 1000 + S.nperson : -1;
+                if (who >= 0) {
+                    int born = S.year - P.range(90, 220);
+                    int pi = add_person(0, P.below(2), born, born + P.range(30, 80));
+                    who = pi >= 0 ? 1000 + pi : -1;
+                }
+            }
+            if (who >= 0) {
+                int ti = who >= 1000 ? MAX_NPCS + (who - 1000) : who;
+                if (ti < MAX_NPCS + MAX_PERSONS) taken[ti] = 1;
+                if (who >= 1000) pt.person = (short)(who - 1000); else pt.npc = (short)who;
+                const Person *p = painting_sitter(&pt);
+                if (pt.step < 0 && p) {
+                    int last = p->died ? p->died : S.year - 1;
+                    int y0 = p->born + 18, y1 = rv_min(last, p->born + 55);
+                    if (y1 < y0) y1 = y0;
+                    pt.year = (short)P.range(y0, y1);
+                }
+                char nm[80];
+                rv_strcpy(pt.title, p ? person_name(p, nm, sizeof nm) : "A Lady of the House", sizeof pt.title);
+            }
+        } else if (kind == PK_STILL) {
+            int set = P.below(3);
+            int n = 0;
+            for (int k = 0; k < 5 && n < 3; ++k) {
+                if (P.chance(0.35f) && 5 - k > 3 - n) continue;
+                int d = item_by_id(STILL[set][k]);
+                if (d >= 0) pt.item[n++] = (short)d;
+            }
+            rv_strcpy(pt.title, STILL_TITLE[set][P.below(2)], sizeof pt.title);
+            pt.light = PL_DUSK;
+        } else if (kind == PK_SEA) {
+            if (wreck >= 0 && P.chance(0.6f)) {
+                pt.place = (short)wreck;
+                wreck = -1;   /* one picture of her is enough */
+                pt.light = P.chance(0.7f) ? PL_STORM : PL_DUSK;
+                rv_fmt(pt.title, sizeof pt.title, "The Wreck of the %s", S.ship);
+                pt.year = (short)rv_min(S.year - 1, (int)pt.year);
+            } else {
+                pt.place = -1;
+                static const u8 L[4] = {PL_DUSK, PL_DAY, PL_STORM, PL_NIGHT};
+                pt.light = L[P.below(4)];
+                char isl[64];
+                rv_strcpy(isl, S.island, sizeof isl);
+                title_words(isl);
+                static const char *const F[4] = {"%s at Evening", "%s from the Sea", "A Gale off %s", "%s by Moonlight"};
+                rv_fmt(pt.title, sizeof pt.title, F[pt.light == PL_DUSK ? 0 : pt.light == PL_DAY ? 1 : pt.light == PL_STORM ? 2 : 3], isl);
+            }
+        } else {
+            pt.place = nview ? (short)views[P.below(nview)] : -1;
+            int r = P.below(10);
+            pt.light = r < 4 ? PL_DAY : r < 7 ? PL_DUSK : r < 9 ? PL_NIGHT : PL_STORM;
+            char pn[64];
+            rv_strcpy(pn, pt.place >= 0 ? W.place[pt.place].name : S.island, sizeof pn);
+            title_words(pn);
+            static const char *const F[4] = {"View of %s", "%s at Dusk", "%s by Moonlight", "%s in a Storm"};
+            if (pt.light == PL_DAY && rv_strncmp(pn, "The ", 4) == 0) pn[0] = 't';   /* "View of the Mill" */
+            rv_fmt(pt.title, sizeof pt.title, F[pt.light], pn);
+        }
+    }
+}
+
 void make_opening()
 {
     S.opening = 0;
@@ -2187,6 +2422,7 @@ static bool story_make_(const NewGame &ng, const Person &player, const Look &loo
     make_graves();
     place_people();
     used = g_world.make<u8>(MAX_HOTSPOTS);
+    clue_sitter = g_world.make<short>(MAX_HOTSPOTS);
     bld_gate = g_world.make<short>(MAX_BUILDINGS);
     done_buf = g_world.make<u8>(MAX_STEPS);
     hs_snap = g_world.make<Hotspot>(MAX_HOTSPOTS);
@@ -2215,6 +2451,7 @@ static bool story_make_(const NewGame &ng, const Person &player, const Look &loo
         rv_strcpy(S.vehicle_place, vp >= 0 ? W.place[vp].name : "the jetty", sizeof S.vehicle_place);
     }
     make_opening();
+    make_paintings();
     /* everything there is to score */
     int pts = 0;
     for (int s = 0; s < S.nstep; ++s) pts += S.step[s].points;
@@ -2370,6 +2607,12 @@ void step_hint(int s, int level, char *out, int cap)
     const Rec *h = db_rec("hint", TMPL[st.tmpl]);
     TextCtx c;
     step_ctx(s, &c);
+    /* a code kept by a portrait's year */
+    const Painting *pt = st.tmpl == T_CONTAINER_CODE && st.clue < 0 && st.clue_hs >= 0 ? story_painting(st.clue_hs) : 0;
+    if (pt && painting_sitter(pt) && db_rec("hint", "code_portrait")) {
+        h = db_rec("hint", "code_portrait");
+        c.dead = painting_sitter(pt);
+    }
     char key[4] = {'h', (char)('1' + rv_clamp(level, 0, 2)), 0, 0};
     if (!h || !h->has(key)) { rv_strcpy(out, "Look about you, and think on what you have found.", cap); return; }
     int n = h->count(key);

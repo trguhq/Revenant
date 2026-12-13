@@ -797,6 +797,7 @@ extern "C" void rv_wheel(float d) { g_in.wheel += d; }
 extern "C" int rv_dev_visit(int n) { return game_dev_visit(n); }
 extern "C" int rv_dev_give(int n) { return game_dev_give(n); }
 extern "C" int rv_dev_thing(int k) { return game_dev_thing(k); }
+extern "C" int rv_dev_examine(int k) { return game_dev_examine(k); }
 extern "C" int rv_dev_bkind(int b) { return game_dev_bkind(b); }
 extern "C" int rv_dev_stairs(int k) { return game_dev_stairs(k); }
 extern "C" int rv_dev_die(void) { return game_dev_die(); }

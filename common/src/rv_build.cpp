@@ -772,7 +772,7 @@ const BoxSize BOXY[] = {
     {P_COFFIN, 0.7f, 2.0f}, {P_SARCOPHAGUS, 1.0f, 2.2f}, {P_SLAB, 1.0f, 2.1f}, {P_BENCH, 1.6f, 0.5f},
     {P_CART, 1.6f, 3.0f}, {P_ROWBOAT, 1.3f, 3.8f}, {P_TOMB_CHEST, 1.0f, 2.1f}, {P_ALTAR, 2.0f, 0.9f},
     {P_DRESSER, 1.2f, 0.5f}, {P_CUPBOARD, 1.0f, 0.5f}, {P_FIREPLACE, 1.8f, 0.6f}, {P_STOVE, 0.8f, 0.7f},
-    {P_CHEST, 0.9f, 0.5f}, {P_CRATE, 0.8f, 0.8f}, {P_BATH, 0.8f, 1.7f}, {P_BARREL_RACK, 1.8f, 0.8f},
+    {P_CHEST, 0.9f, 0.5f}, {P_CRATE, 0.8f, 0.8f}, {P_BATH, 0.8f, 1.7f}, {P_BARREL_RACK, 1.8f, 0.8f}, {P_CHEVAL, 0.9f, 0.62f},
     {P_GALVANIC, 1.6f, 0.9f}, {P_SHELF_JARS, 1.2f, 0.35f}, {P_HULL_RIB, 0.4f, 0.4f}, {P_GRAVE_OPEN, 1.1f, 2.2f}
 };
 
@@ -980,6 +980,7 @@ int furn(MB &b, int kind, float x, float z, float yaw, float scale, int hk, cons
         W->hs[hi].sub = sub;
         W->hs[hi].yaw = wy;
         W->hs[hi].building = (short)(B ? BI : -1);
+        W->hs[hi].seed = seed;
         if (si >= 0 && hk == HS_CONTAINER) W->surfs[si].hs = (short)hi;
     }
     return hi;
@@ -1256,6 +1257,8 @@ void build_cottage(int kind, V3 pos, float yaw)
     } else if (!hermit) {
         furn(mi, P_RUG, 0.4f, 0.3f, 0, 1, HS_NONE);
         spot(0.4f, 0.1f, 0.3f, 0.6f, "floorboard", "a loose floorboard");
+        /* a picture on the back wall, between the window and the bed */
+        furn(mi, P_PAINTING, 1.45f, -d * 0.5f + 0.43f, 0, 0.72f, HS_FEATURE, "painting", 1.4f);
         outdoor(P_WOODPILE, -w * 0.5f - 0.8f, -1.2f, RV_PI * 0.5f, 0.8f);
         if (R->chance(0.5f)) outdoor(P_BEEHIVE, w * 0.5f + 1.5f, -d * 0.5f - 1.0f, 0, 1.0f);
     }
@@ -1315,6 +1318,8 @@ void build_inn(V3 pos, float yaw)
     W->add_hotspot(HS_FEATURE, wpt(0.9f, 0.6f, -d * 0.5f + 1.85f), 1.2f, 1.2f, "the bar", PL, AREA_ISLAND);
     furn(mi, P_BARREL_RACK, 1.0f, -d * 0.5f + 0.9f, 0, 1, HS_CONTAINER, "barrels");
     furn(mi, P_FIREPLACE, -w * 0.5f + 0.85f, 0.0f, RV_PI * 0.5f, 1.0f, HS_FIRE, "hearth");
+    /* over the mantelpiece */
+    furn(mi, P_PAINTING, -w * 0.5f + t + 0.02f, 0.0f, RV_PI * 0.5f, 0.9f, HS_FEATURE, "painting", 1.65f);
     /* The tables run from front to back, chairs along their sides, with a
      * clear aisle from the door to the bar down the middle and room to walk
      * all round each: one either side of the aisle, and a small one under
@@ -2735,6 +2740,7 @@ const char *prop_noun(int k)
     case P_HARP: return "a harp";
     case P_DRESSER: return "a dresser";
     case P_BARREL_RACK: return "a rack of barrels";
+    case P_CHEVAL: return "a cheval glass";
     case P_CRATE: return "a crate";
     case P_BARREL: return "a barrel";
     case P_ROWBOAT: return "a rowing boat";

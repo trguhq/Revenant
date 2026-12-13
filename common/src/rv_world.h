@@ -73,6 +73,7 @@ struct Hotspot {
     short npc;             /* LK_NPC: whose leave is needed */
     u16 flags;
     u8 points;
+    u32 seed;              /* its prop's seed: a painting's picture, a mirror's glass */
 };
 
 struct Door {
@@ -252,6 +253,9 @@ struct World {
     const char *flora;
     const char *escape;    /* the escape's id (escapes.txt): what waits at the docks */
     float sea_y;
+    /* draw every wall and roof as it is, nothing cut away (for a picture or
+     * a reflection rather than the player's own view) */
+    bool solid;
 
     /* make a world for these place types (a list of places.txt ids) */
     void generate(u32 seed, float radius, float hmax, const char *const *types, int ntypes,

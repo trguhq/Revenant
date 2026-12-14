@@ -465,12 +465,43 @@ static bool save_round_trip(char *why, int cap)
         static const Quality ALT[4] = {{0, 0.2f, 120, 2}, {4, 1.5f, 400, 1}, {2, 1.0f, 220, 1}, {1, 0.4f, 160, 1}};
         const Quality &q = ALT[g_world_data.seed % 4u];
         u32 wi = world_identity();
+        /* for saying what changed, should it come back different */
+        static Hotspot hs0[MAX_HOTSPOTS];
+        static V3 bld0[64], home0[64];
+        int nhs0 = g_game.base_nhs, nbld0 = g_world_data.nbld, nnpc0 = g_story.nnpc;
+        int cnt0[6] = {g_world_data.nplace, g_world_data.nbld, g_game.base_nhs, g_world_data.ndoor, g_world_data.nlight, g_story.nstep};
+        for (int i = 0; i < nhs0 && i < MAX_HOTSPOTS; ++i) hs0[i] = g_world_data.hs[i];
+        for (int i = 0; i < nbld0 && i < 64; ++i) bld0[i] = g_world_data.bld[i].pos;
+        for (int i = 0; i < nnpc0 && i < 64; ++i) home0[i] = g_story.npc[i].home_pos;
         V3 was = g_game.pos;
         int nm = g_game.nmsg;
         ++regrade_tries;
         if (!game_regrade(q)) { ++regrade_fails; snprintf(why, cap, "the island would not be made again at detail %d, plants %.1f", q.detail, q.flora); return false; }
         if (state_hash() != before) { ++regrade_fails; snprintf(why, cap, "the game came back differently at detail %d, plants %.1f", q.detail, q.flora); return false; }
-        if (world_identity() != wi) { ++regrade_fails; snprintf(why, cap, "the island came back a different island at detail %d, plants %.1f", q.detail, q.flora); return false; }
+        if (world_identity() != wi) {
+            ++regrade_fails;
+            const World &W2 = g_world_data;
+            int cnt1[6] = {W2.nplace, W2.nbld, g_game.base_nhs, W2.ndoor, W2.nlight, g_story.nstep};
+            static const char *const CN[6] = {"places", "buildings", "hotspots", "doors", "lights", "steps"};
+            for (int i = 0; i < 6; ++i)
+                if (cnt0[i] != cnt1[i]) printf("    made again: %d %s, were %d\n", cnt1[i], CN[i], cnt0[i]);
+            int shown = 0;
+            for (int i = 0; i < nhs0 && i < g_game.base_nhs && shown < 8; ++i) {
+                const Hotspot &a0 = hs0[i], &a1 = W2.hs[i];
+                if (a0.kind != a1.kind || a0.place != a1.place || a0.area != a1.area || a0.building != a1.building || dist2d(a0.pos, a1.pos) > 0.12f) {
+                    printf("    made again: hotspot %d \"%s\" kind %d place %d bld %d at (%.2f %.2f %.2f), was \"%s\" kind %d place %d bld %d at (%.2f %.2f %.2f)\n", i,
+                           a1.name ? a1.name : "", a1.kind, a1.place, a1.building, a1.pos.x, a1.pos.y, a1.pos.z, a0.name ? a0.name : "", a0.kind, a0.place, a0.building,
+                           a0.pos.x, a0.pos.y, a0.pos.z);
+                    ++shown;
+                }
+            }
+            for (int i = 0; i < nbld0 && i < W2.nbld && i < 64; ++i)
+                if (dist2d(bld0[i], W2.bld[i].pos) > 0.12f) printf("    made again: building %d (kind %d) moved %.2f m\n", i, W2.bld[i].kind, dist2d(bld0[i], W2.bld[i].pos));
+            for (int i = 0; i < nnpc0 && i < g_story.nnpc && i < 64; ++i)
+                if (dist2d(home0[i], g_story.npc[i].home_pos) > 0.12f) printf("    made again: person %d's home spot moved %.2f m\n", i, dist2d(home0[i], g_story.npc[i].home_pos));
+            snprintf(why, cap, "the island came back a different island at detail %d, plants %.1f", q.detail, q.flora);
+            return false;
+        }
         if (g_game.quality.detail != q.detail || g_world_data.q.flora != q.flora || g_game.nmsg != nm) {
             ++regrade_fails; snprintf(why, cap, "the quality asked for was not the one made"); return false;
         }

@@ -2054,7 +2054,10 @@ void place_people()
             /* a crypt's ghost keeps to the crypt */
             const Area &a = W.area[p.area];
             n.area = (u8)p.area;
-            at = a.spawn + v3(R.f(-1.5f, 1.5f), 0, R.f(2.0f, 4.0f));
+            /* in the room itself, on from the foot of the way in */
+            V3 inw = v3(rv_sin(a.spawn_yaw), 0, rv_cos(a.spawn_yaw));
+            float across = R.f(-1.5f, 1.5f), on = R.f(5.0f, 9.0f);
+            at = a.spawn + v3(inw.z, 0, -inw.x) * across + inw * on;
         } else if (!home_spot(p, n, &at)) {
             float side = R.chance(0.5f) ? 1.0f : -1.0f;
             V3 out = v3(rv_sin(p.yaw), 0, rv_cos(p.yaw));

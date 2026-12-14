@@ -383,6 +383,8 @@ int ending_points(const char *id);
 /* saving: a blob of the game's changes from its seed */
 int game_save_blob(u8 *out, int cap);
 bool game_load_blob(const u8 *data, int len);
+/* the island made again at another quality, the game going on as it was */
+bool game_regrade(const Quality &q);
 bool game_save_slot(int slot);
 bool game_load_slot(int slot);
 bool game_slot_info(int slot, char *out, int cap);       /* false if empty */

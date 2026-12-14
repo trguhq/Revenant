@@ -198,6 +198,14 @@ The Detail setting has five levels, and every one is a whole game: the
 walls, floors, colliders, doors, windows, furniture and hotspots of a
 building are the same at all of them, so nothing about play depends on it.
 
+A change on the Graphics page (detail, view distance, trees and plants)
+takes effect at once. With a game in progress the island is made again at
+the new quality (`game_regrade`: a save to memory and a load at a forced
+quality, which keeps the player, the story and the message log), and a
+"Keep these settings?" panel counts down five seconds. Accept (or Enter)
+keeps them; Reject, Escape or the count running out puts the old settings
+back and makes the island again as it was.
+
 | Level | Adds | A great house, outside |
 | --- | --- | --- |
 | 0 Lowest (Sun ZX) | the bare shell: walls, openings, roofs, chimneys | about 2,000-2,300 triangles |
@@ -684,10 +692,17 @@ is always made for the player. Children are never offered courtship and show
 no love at all.
 
 **Stages** (`NpcRt::love`, saved): none, fond (they are taken with the
-player: reached on its own at the warmest regard, and lost again if it cools),
+player: reached at the warmest regard, once the player is within 8 m or in
+talk with them to see it in their face, and lost again if it cools),
 courting, sweethearts, betrothed; estranged (it was, and is no more) and
 declined (the player's suit was turned away). Love adds to regard: courting
 +8, sweethearts +22, betrothed +32, estranged -15.
+
+**What is shown.** Whether someone could love the player at all is hidden
+until it is learned. The journal, the dialogue panel and the character sheet
+say nothing of a person's heart until the player has spoken a word of
+courtship and had an answer ("Not yet won", "Courting", "Not to be courted")
+or has seen that they are taken with the player. Nothing is shown from afar.
 
 **Talk.** The first word of courtship is offered to the friendly and to the
 fond, as a Charm check (a ghost and a wary person are harder; the story's

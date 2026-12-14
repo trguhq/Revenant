@@ -138,6 +138,70 @@ static void star_quad(MB &b, V3 c, V3 dir, float size, Col k)
     b.tri(i, i + 2, i + 3);
 }
 
+/* the two axes across the sky at dir: u level, w up */
+static void sky_axes(V3 dir, V3 *u, V3 *w)
+{
+    *u = norm(cross(dir, v3(0, 1, 0.001f)));
+    *w = norm(cross(*u, dir));
+}
+
+/* a round disc facing the eye, or (r0 > 0) a ring from r0 to r1 whose colour
+ * runs from k0 at the inner edge to k1 at the outer */
+static void sky_ring(MB &b, V3 c, V3 dir, float r0, float r1, Col k0, Col k1, int segs)
+{
+    V3 u, w;
+    sky_axes(dir, &u, &w);
+    if (r0 <= 0) {
+        b.reserve(segs + 1, segs * 6);
+        int i = b.vert(c, -dir, k0);
+        for (int s = 0; s < segs; ++s) {
+            float a = RV_TAU * (float)s / (float)segs;
+            b.vert(c + u * (rv_cos(a) * r1) + w * (rv_sin(a) * r1), -dir, k1);
+        }
+        for (int s = 0; s < segs; ++s) {
+            int p = i + 1 + s, q = i + 1 + (s + 1) % segs;
+            b.tri(i, p, q);
+            b.tri(i, q, p);
+        }
+        return;
+    }
+    b.reserve(segs * 2, segs * 12);
+    int i = b.nv;
+    for (int s = 0; s < segs; ++s) {
+        float a = RV_TAU * (float)s / (float)segs;
+        V3 d = u * rv_cos(a) + w * rv_sin(a);
+        b.vert(c + d * r0, -dir, k0);
+        b.vert(c + d * r1, -dir, k1);
+    }
+    for (int s = 0; s < segs; ++s) {
+        int p = i + s * 2, q = i + ((s + 1) % segs) * 2;
+        b.tri(p, p + 1, q + 1); b.tri(p, q + 1, q);
+        b.tri(p, q + 1, p + 1); b.tri(p, q, q + 1);
+    }
+}
+
+/* The lit part of the moon: between the limb on the side toward lit (a
+ * unit vector across the sky) and the terminator, a half ellipse whose
+ * width runs from the lit limb (term 1, nothing lit) through the middle
+ * (term 0, a half moon) to the far limb (term -1, the full moon). */
+static void moon_lit(MB &b, V3 c, V3 dir, V3 lit, float r, float term, Col k, int segs)
+{
+    V3 up = norm(cross(dir, lit));
+    b.reserve((segs + 1) * 2, segs * 12);
+    int i = b.nv;
+    for (int s = 0; s <= segs; ++s) {
+        float a = -RV_PI * 0.5f + RV_PI * (float)s / (float)segs;
+        float x = rv_cos(a) * r, y = rv_sin(a) * r;
+        b.vert(c + lit * x + up * y, -dir, k);
+        b.vert(c + lit * (x * term) + up * y, -dir, k);
+    }
+    for (int s = 0; s < segs; ++s) {
+        int p = i + s * 2;
+        b.tri(p, p + 1, p + 3); b.tri(p, p + 3, p + 2);
+        b.tri(p, p + 3, p + 1); b.tri(p, p + 2, p + 3);
+    }
+}
+
 void Sky::draw(MB &b, V3 cam)
 {
     if (underground) return;
@@ -184,17 +248,30 @@ void Sky::draw(MB &b, V3 cam)
     }
     /* sun and moon */
     if (sun_up > 0 && weather < WX_RAIN) {
+        /* a round disc, with a soft glow about it that dies away */
         float k = weather == WX_OVERCAST ? 0.35f : weather == WX_MIST ? 0.5f : 1.0f;
-        star_quad(b, cam + sun_dir * (R * 0.9f), sun_dir, 26.0f, col(1.0f * k, 0.92f * k, 0.75f * k, sun_up));
+        V3 c = cam + sun_dir * (R * 0.9f);
+        Col disc = col(1.0f * k, 0.92f * k, 0.75f * k, sun_up);
+        sky_ring(b, c, sun_dir, 22.0f, 54.0f, col(disc.r, disc.g, disc.b, 0.30f * sun_up), col(disc.r, disc.g, disc.b, 0.0f), 24);
+        sky_ring(b, c, sun_dir, 0, 22.0f, disc, disc, 24);
     }
     if (moon_up > 0 && darkness > 0.3f && weather < WX_RAIN) {
+        /* a round moon: the dark of it just seen, and the lit part, a
+         * crescent to a full disc, turned toward the sun */
         float ph = 1.0f - rv_fabs((float)moon_phase - 4.0f) / 4.0f;
         float k = (0.35f + 0.65f * ph) * (weather == WX_OVERCAST ? 0.4f : 1.0f);
-        star_quad(b, cam + moon_dir * (R * 0.9f), moon_dir, 18.0f, col(0.85f * k, 0.88f * k, 0.95f * k, moon_up));
-        if (ph < 0.95f) {   /* the shadow side: a darker disc over part of it */
-            V3 u = norm(cross(moon_dir, v3(0, 1, 0.001f)));
-            float off = (1.0f - ph) * 22.0f * ((float)moon_phase < 4 ? 1.0f : -1.0f);
-            star_quad(b, cam + moon_dir * (R * 0.89f) + u * off, moon_dir, 18.5f, col(zenith[0], zenith[1], zenith[2], 1.0f));
+        V3 c = cam + moon_dir * (R * 0.9f);
+        const float MR = 17.0f;
+        sky_ring(b, c, moon_dir, 0, MR, col(0.42f, 0.47f, 0.58f, 0.16f * moon_up), col(0.42f, 0.47f, 0.58f, 0.16f * moon_up), 24);
+        Col lit = col(0.85f * k, 0.88f * k, 0.95f * k, moon_up);
+        if (ph >= 0.97f) {
+            sky_ring(b, c, moon_dir, 0, MR, lit, lit, 24);
+        } else if (ph > 0.03f) {
+            V3 u, w;
+            sky_axes(moon_dir, &u, &w);
+            V3 toward = sun_dir - moon_dir * dot(sun_dir, moon_dir);
+            if (len(toward) < 0.05f) toward = u * ((float)moon_phase < 4 ? 1.0f : -1.0f);
+            moon_lit(b, c + moon_dir * -2.0f, moon_dir, norm(toward), MR, 1.0f - 2.0f * ph, lit, 12);
         }
     }
 }

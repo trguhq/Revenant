@@ -199,8 +199,9 @@ bool ui_slider(int id, float x, float y, float w, const char *label, float *v, f
 {
     float s = g_ui.s, sz = 15 * s;
     float lw = w * 0.42f;
-    float tx = x + lw, tw = w - lw - 56 * s, th = 18 * s;
-    g_draw.text(FONT_ROMAN, x, y + (th - sz) * 0.5f, sz, UI_INK, label);
+    /* the track stops short of the value, with room for the knob at its end */
+    float tx = x + lw, tw = w - lw - 72 * s, th = 18 * s;
+    g_draw.text_fit(FONT_ROMAN, x, y + (th - sz) * 0.5f, sz, lw - 12 * s, UI_INK, label);
     bool inside = ui_hover(tx - 6 * s, y, tw + 12 * s, th);
     if (inside) { g_ui.hot_next = id; g_ui.over_next = true; }
     if (inside && g_in.bpress[MB_LEFT]) { g_ui.active = id; g_ui.took_click = true; }

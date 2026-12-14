@@ -80,6 +80,16 @@ void watched(int n)
     life_deed(D_SCANDAL, G.npc[n].pos, n);
 }
 
+/* near enough, and in the same place, for the player to read their face */
+bool in_sight(int n)
+{
+    const NpcRt &r = G.npc[n];
+    if (G.dlg.open && G.dlg.npc == n) return true;
+    if (r.area != G.area || (r.flags & NF_HIDDEN)) return false;
+    float dx = r.pos.x - G.pos.x, dz = r.pos.z - G.pos.z;
+    return dx * dx + dz * dz < 8.0f * 8.0f && rv_fabs(r.pos.y - G.pos.y) < 3.0f;
+}
+
 }  // namespace
 
 bool npc_adult(int n)
@@ -106,6 +116,9 @@ bool love_secret(int n)
 
 int love_of(int n) { return n >= 0 && n < S.nnpc ? (int)G.npc[n].love : (int)LV_NONE; }
 
+/* What the player has learned of someone's heart, or 0 while nothing is
+ * known: whether they could love the player at all is not on show until
+ * the player has asked, or has seen it in their face. */
 const char *love_word(int n)
 {
     if (!npc_adult(n)) return 0;
@@ -117,7 +130,11 @@ const char *love_word(int n)
     case LV_BETROTHED: return sec ? "Pledged to you, in secret" : "Betrothed to you";
     case LV_ESTRANGED: return "Estranged";
     case LV_DECLINED: return "Not to be courted";
-    default: return "No attachment";
+    default: {
+        /* a word of courtship turned aside, but not refused */
+        u8 t = G.npc[n].tried[7];
+        return t != 0 && t != 0xff ? "Not yet won" : 0;
+    }
     }
 }
 
@@ -144,10 +161,12 @@ void love_update(float dt)
         NpcRt &r = G.npc[n];
         if (r.flags & NF_DEAD) continue;
         int att = npc_attitude(n);
-        if (r.love == LV_NONE && (r.flags & NF_MET) && love_possible(n) && att == ATT_AFFECTION) {
+        if (r.love == LV_NONE && (r.flags & NF_MET) && love_possible(n) && att == ATT_AFFECTION && in_sight(n)) {
+            /* it shows in their face, when the player is there to see it */
             r.love = LV_FOND;
             r.asked &= (u16)~(1u << TOPIC_FLIRT);   /* a word turned aside before may be tried again */
-            tell(n, "%s is taken with you.", UI_GOLD);
+            tell(n, S.npc[n].p.sex == 0 ? "%s holds your eye a moment longer than is needful. He is taken with you."
+                                        : "%s holds your eye a moment longer than is needful. She is taken with you.", UI_GOLD);
         } else if (r.love == LV_FOND && att < ATT_FRIENDLY) {
             r.love = LV_NONE;
         } else if (r.love >= LV_COURTING && r.love <= LV_BETROTHED && att == ATT_HOSTILE) {

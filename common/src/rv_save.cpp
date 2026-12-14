@@ -529,7 +529,11 @@ int game_save_blob(u8 *out, int cap)
     return o.bad ? 0 : o.n;
 }
 
-bool game_load_blob(const u8 *data, int len)
+namespace {
+/* a saved game brought back: at the quality it was saved at, or at `force`
+ * (the island is the same island at every quality; only how finely it is
+ * made differs) */
+bool load_blob(const u8 *data, int len, const Quality *force, bool quiet)
 {
     NewGame ng;
     Quality q;
@@ -539,6 +543,7 @@ bool game_load_blob(const u8 *data, int len)
     int score;
     In i = {data, 0, len, false};
     if (!peek(i, &ng, &q, &who, island, sizeof island, &played, &score)) return false;
+    if (force) q = *force;
     /* make the world again, as the one who began it */
     Character keep = g_char;
     g_char = who;
@@ -654,8 +659,55 @@ bool game_load_blob(const u8 *data, int len)
     game_bar_fix();
     game_dress();
     karma_start();
-    game_message("The game is restored.", UI_DIM);
+    if (!quiet) game_message("The game is restored.", UI_DIM);
     return true;
+}
+}  // namespace
+
+/* A saved game comes back at the quality the settings ask for now, so that
+ * what the Settings page says is what is on the screen; should the island
+ * not come back the same at that quality, at the one it was saved at. */
+bool game_load_blob(const u8 *data, int len)
+{
+    Quality q = settings_quality();
+    if (load_blob(data, len, &q, false)) return true;
+    return load_blob(data, len, 0, false);
+}
+
+/* The island made again at another quality, with the game going on as it
+ * was: what a save keeps comes back, and the messages on the screen with
+ * it. False, and the island as it stood, if it would not come back. */
+bool game_regrade(const Quality &q)
+{
+    Game &G = g_game;
+    if (!G.active || G.over || G.pending_ending) return false;
+    static u8 *b;
+    static Msg *keep;
+    if (!b) b = (u8 *)g_perm.alloc(64 * 1024);
+    if (!keep) keep = (Msg *)g_perm.alloc(sizeof(Msg) * MAX_MSG);
+    int n = game_save_blob(b, 64 * 1024);
+    if (n <= 0) return false;
+    Quality was = G.quality;
+    int nmsg = G.nmsg;
+    for (int k = 0; k < nmsg; ++k) keep[k] = G.msg[k];
+    /* and what a save has no need of, but a game going on has: where the
+     * player was last told they were, what they hold, the stones pressed */
+    int last_place = G.last_place, dark_warned = G.dark_warned, warned_sea = G.warned_sea, held = G.held;
+    int seq_place = G.seq_place;
+    char seq_buf[sizeof G.seq_buf];
+    rv_memcpy(seq_buf, G.seq_buf, sizeof seq_buf);
+    float lit_t = G.lit_t, agile_t = G.agile_t;
+    Pose pose = G.pose;
+    bool ok = load_blob(b, n, &q, true);
+    if (!ok && !load_blob(b, n, &was, true)) return false;      /* (a save that will not load: the game is gone) */
+    G.nmsg = nmsg;
+    for (int k = 0; k < nmsg; ++k) G.msg[k] = keep[k];
+    G.last_place = last_place; G.dark_warned = dark_warned; G.warned_sea = warned_sea; G.held = held;
+    G.seq_place = seq_place;
+    rv_memcpy(G.seq_buf, seq_buf, sizeof seq_buf);
+    G.lit_t = lit_t; G.agile_t = agile_t;
+    G.pose = pose;
+    return ok;
 }
 
 namespace {

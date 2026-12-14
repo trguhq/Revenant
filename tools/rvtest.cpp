@@ -427,6 +427,27 @@ static u32 state_hash()
     return h;
 }
 
+/* what makes an island this island whatever its quality: its places, its
+ * buildings, and every thing to act on, where it is and what it is */
+static int regrade_tries, regrade_fails;
+static u32 world_identity()
+{
+    World &W = g_world_data;
+    Story &S = g_story;
+    u32 h = rv_hash3((u32)W.nplace, (u32)W.nbld, (u32)g_game.base_nhs);
+    h = rv_hash3(h, (u32)W.ndoor, (u32)W.nlight);
+    h = rv_hash3(h, (u32)S.nstep, (u32)S.nnpc);
+    for (int i = 0; i < g_game.base_nhs; ++i) {
+        const Hotspot &e = W.hs[i];
+        h = rv_hash3(h, (u32)e.kind, (u32)(e.place + 1));
+        h = rv_hash3(h, (u32)e.area, (u32)(e.building + 1));
+        h = rv_hash3(h, (u32)(int)floorf(e.pos.x * 4.0f + 0.5f), (u32)(int)floorf(e.pos.z * 4.0f + 0.5f));
+    }
+    for (int i = 0; i < W.nbld; ++i) h = rv_hash3(h, (u32)W.bld[i].kind, (u32)(int)floorf(W.bld[i].pos.x * 4.0f + 0.5f));
+    for (int i = 0; i < S.nnpc; ++i) h = rv_hash3(h, (u32)(int)floorf(S.npc[i].home_pos.x * 4.0f + 0.5f), (u32)(int)floorf(S.npc[i].home_pos.z * 4.0f + 0.5f));
+    return h;
+}
+
 static bool save_round_trip(char *why, int cap)
 {
     static u8 blob[65536];
@@ -438,6 +459,23 @@ static bool save_round_trip(char *why, int cap)
     if (!game_load_blob(blob, n)) { snprintf(why, cap, "load failed (%d bytes)", n); return false; }
     u32 after = state_hash();
     if (before != after) { snprintf(why, cap, "the game loaded differently (%d bytes)", n); return false; }
+    /* and the island made again at another quality (as the Settings page
+     * does, mid-game): the same game on the same island, finer or coarser */
+    {
+        static const Quality ALT[4] = {{0, 0.2f, 120, 2}, {4, 1.5f, 400, 1}, {2, 1.0f, 220, 1}, {1, 0.4f, 160, 1}};
+        const Quality &q = ALT[g_world_data.seed % 4u];
+        u32 wi = world_identity();
+        V3 was = g_game.pos;
+        int nm = g_game.nmsg;
+        ++regrade_tries;
+        if (!game_regrade(q)) { ++regrade_fails; snprintf(why, cap, "the island would not be made again at detail %d, plants %.1f", q.detail, q.flora); return false; }
+        if (state_hash() != before) { ++regrade_fails; snprintf(why, cap, "the game came back differently at detail %d, plants %.1f", q.detail, q.flora); return false; }
+        if (world_identity() != wi) { ++regrade_fails; snprintf(why, cap, "the island came back a different island at detail %d, plants %.1f", q.detail, q.flora); return false; }
+        if (g_game.quality.detail != q.detail || g_world_data.q.flora != q.flora || g_game.nmsg != nm) {
+            ++regrade_fails; snprintf(why, cap, "the quality asked for was not the one made"); return false;
+        }
+        if (dist2d(g_game.pos, was) > 0.01f) { ++regrade_fails; snprintf(why, cap, "the player moved %.2f m when the island was made again", dist2d(g_game.pos, was)); return false; }
+    }
     /* pick it up again */
     int h = g_world_data.nhs - 1;
     if (g_world_data.hs[h].kind == HS_ITEM) act(V_TAKE, h, -1, -1);
@@ -881,6 +919,22 @@ static void door_walk(u32 seed)
             }
         }
         bool clear = !W.blocked(G.pos, 0.3f, G.area);
+        /* down into a crypt or a cave: the player is left inside its walls,
+         * and can walk on into the room from there */
+        if (arrived && clear && to.area != AREA_ISLAND && e.area == AREA_ISLAND) {
+            const Area &A = W.area[to.area];
+            V3 inf = v3(rv_sin(A.spawn_yaw), 0, rv_cos(A.spawn_yaw));
+            V3 room = A.spawn + inf * 4.0f, was = G.pos;
+            bool walked = click_walk(was, room, to.area);
+            if (!walked) {
+                ++stair_fails;
+                printf("  seed %u stairs %d \"%s\": left the player at (%.1f %.1f) from the way in, and they could not walk into the room (stopped %.1f m short)\n", seed, h,
+                       e.name ? e.name : "", was.x - A.spawn.x, was.z - A.spawn.z, dist2d(G.pos, room));
+            }
+            G.area = to.area;
+            G.pos = was;
+            G.npath = 0;
+        }
         /* and back again from where the stairs left the player, as a player
          * standing there would: walk to the far end's own stairs and take them */
         bool back = true;
@@ -1013,7 +1067,16 @@ static void life_check(u32 seed)
             g_dev_ghost_form = GF_UNSEEN;
             G.dlg.open = false;
             G.popup = POP_NONE;
+            /* well away from it (the landing place, or the first place of
+             * the island that is far enough off) */
             G.pos = S.spawn_pos;
+            for (int k = 0; k < g_world_data.nplace && dist2d(G.pos, G.npc[g].pos) < 40.0f; ++k) {
+                const Place &pl = g_world_data.place[k];
+                if (pl.area != AREA_ISLAND || dist2d(pl.pos, G.npc[g].pos) < 40.0f) continue;
+                V3 c = pl.pos;
+                c.y = g_world_data.ground(c + v3(0, 1.0f, 0), AREA_ISLAND);
+                if (g_world_data.T.height(c.x, c.z) > 0.3f) G.pos = c;
+            }
             G.area = AREA_ISLAND;
             life_ticks(60.0f);      /* long enough away to be met afresh */
             bool spoke = false;
@@ -1024,7 +1087,9 @@ static void life_check(u32 seed)
                 if (G.dlg.open && G.dlg.npc != g) G.dlg.open = false;
             }
             if (spoke) ++life_ghost_spoke;
-            else if (verbose) printf("  ghost: %d, unseen, did not speak first\n", g);
+            else printf("  ghost: seed %u npc %d, unseen, did not speak first (dist %.1f, area %d/%d, att %d, flags %x, form %d, hidden %d, dlg %d, popup %d, sneak %d, over %d, step %d role %d)\n",
+                        seed, g, dist2d(G.npc[g].pos, G.pos), G.npc[g].area, G.area, npc_attitude(g), (unsigned)G.npc[g].flags, ghost_form(g),
+                        (int)ghost_hidden(g), (int)G.dlg.open, (int)G.popup, (int)G.sneak, (int)G.over, S.npc[g].step, S.npc[g].role);
             G.dlg.open = false;
             /* its faint light is there to point at: from the camera, the
              * pointer on the light finds the ghost */
@@ -1369,7 +1434,7 @@ static void far_look_check(u32 seed)
     Game &G = g_game;
     World &W = g_world_data;
     int done = 0;
-    for (int h = 0; h < W.nhs && done < 12; ++h) {
+    for (int h = 0; h < W.nhs && done < 40; ++h) {
         const Hotspot &e = W.hs[h];
         if (e.area != AREA_ISLAND || e.building < 0 || (e.flags & HF_SECRET)) continue;
         int v[10];
@@ -1377,12 +1442,21 @@ static void far_look_check(u32 seed)
         bool ex = false;
         for (int k = 0; k < nv; ++k) ex |= v[k] == V_EXAMINE;
         if (!ex) continue;
+        /* from about 3 m in front, or nearer if that is taken (a picture
+         * over a mantelpiece is looked at from the hearth) */
         V3 f = v3(rv_sin(e.yaw), 0, rv_cos(e.yaw));
-        V3 at = e.pos + f * (e.r + 2.9f);
-        at.y = W.ground(v3(at.x, e.pos.y + 0.5f, at.z), AREA_ISLAND);
-        if (rv_fabs(at.y - e.pos.y) > 2.5f || W.blocked(at, 0.34f, AREA_ISLAND)) continue;
-        int ib = W.inside(at + v3(0, 0.5f, 0), AREA_ISLAND, 0);
-        if (ib != e.building) continue;
+        V3 at = e.pos;
+        bool ok = false;
+        static const float OUT[4] = {2.9f, 2.0f, 1.3f, 0.8f};
+        for (int k = 0; k < 4 && !ok; ++k) {
+            at = e.pos + f * (e.r + OUT[k]);
+            at.y = W.ground(v3(at.x, e.pos.y - e.h * 0.5f + 0.5f, at.z), AREA_ISLAND);
+            if (rv_fabs(at.y - e.pos.y) > 3.2f || W.blocked(at, 0.34f, AREA_ISLAND)) continue;
+            if (W.inside(at + v3(0, 0.5f, 0), AREA_ISLAND, 0) != e.building) continue;
+            if (W.level(e.building, at.y) != W.level(e.building, e.pos.y - e.h * 0.5f)) continue;
+            ok = true;
+        }
+        if (!ok) continue;
         ++far_tries;
         ++done;
         G.area = AREA_ISLAND;
@@ -1473,6 +1547,7 @@ static bool msg_has(const char *needle)
  * betrothed and comes away, and it survives a save; a love the age forbade
  * is kept secret; and leaving with them ends the game as it should */
 static int lv_lost, lv_shy;
+static int lv_far;
 static int lv_islands, lv_adults, lv_drawn, lv_fails, lv_tries, lv_fond, lv_courted, lv_sweet, lv_betrothed, lv_came, lv_ended,
            lv_secret, lv_secret_said, lv_declined, lv_shocked;
 
@@ -1495,6 +1570,16 @@ static bool court(int n, char *why, int cap)
     Game &G = g_game;
     G.npc[n].flags |= NF_MET;
     G.npc[n].regard += 75.0f - npc_regard(n);
+    /* nothing is known of their heart from afar, however warm they are */
+    G.dlg.open = false;
+    if (love_of(n) == LV_FOND) love_set(n, LV_NONE);   /* seen in the checks before: from nothing again */
+    if (dist2d(G.npc[n].pos, G.pos) > 12.0f || G.npc[n].area != G.area) {
+        ++lv_far;
+        tick(30);
+        if (love_of(n) != LV_NONE || love_word(n)) { rv_fmt(why, cap, "their heart was shown from afar (love %d, %s)", love_of(n), love_word(n) ? love_word(n) : "-"); return false; }
+    }
+    /* face to face it shows */
+    stand_at(-1, n);
     tick(30);
     if (love_of(n) != LV_FOND) { rv_fmt(why, cap, "warm regard, but never grew fond (love %d)", love_of(n)); return false; }
     ++lv_fond;
@@ -1920,7 +2005,11 @@ static void karma_check(u32 seed)
         G.npc[who].flags |= NF_MET;
         tick(20);
         G.nmsg = 0;
-        G.npc[who].regard += 75.0f - npc_regard(who);   /* to allies, whatever earlier checks made of them */
+        /* from indifference, whatever earlier checks (or their own liking) made of them */
+        G.npc[who].regard -= npc_regard(who);
+        tick(20);
+        G.nmsg = 0;
+        G.npc[who].regard += 75.0f - npc_regard(who);
         tick(20);
         if (!msg_has("now regards you as allies")) {
             printf("  karma: seed %u a person's warmer regard untold (npc %d, regard %.0f)\n", seed, who, npc_regard(who));
@@ -2595,6 +2684,7 @@ int main(int argc, char **argv)
                "betrothed %d, came away %d, left together %d; secret loves %d (shown so %d); declined %d (shocked %d); %d roll(s) lost, "
                "%d would not talk\n", lv_islands, lv_drawn, lv_adults, lv_tries, lv_fond, lv_courted, lv_sweet, lv_betrothed, lv_came,
                lv_ended, lv_secret, lv_secret_said, lv_declined, lv_shocked, lv_lost, lv_shy);
+        printf("      love: %d courtship(s) begun out of sight (a heart shown from afar is a failure, listed above)\n", lv_far);
         printf("      visitors: %d of %d island(s) (constable %d, inspector %d, inquiry agent %d, coroner %d, revenue %d); landed %d, "
                "met %d (%d sought out by the test), helped %d, passage %d; murderers: arrested %d, talked clear %d, caught running %d, "
                "got away %d; thieves cautioned %d\n", vs_with, vs_islands, vs_kind[0], vs_kind[1], vs_kind[2], vs_kind[3], vs_kind[4], vs_arrived, vs_met,
@@ -2611,6 +2701,7 @@ int main(int argc, char **argv)
     if (play) printf("talk: repeat questions checked on %d island(s), refused help on %d; asking about the island named someone new on %d\n",
                      topic_checked, persuade_checked, heard_named);
     failures += persuade_failed;
+    if (regrade_tries) printf("made again at another quality mid-game: %d of %d island(s) came back wrong\n", regrade_fails, regrade_tries);
     if (g_portrait_codes) printf("portraits that kept a code: %d\n", g_portrait_codes);
     printf("%d failure(s); world arena peak %u KB, perm %u KB\n", failures, g_world.peak / 1024, g_perm.used / 1024);
     return failures ? 1 : 0;

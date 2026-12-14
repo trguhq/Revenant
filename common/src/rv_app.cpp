@@ -592,13 +592,146 @@ void settings_apply()
     char_set_detail(g_set.detail);
 }
 
+/* ---- graphics settings show at once, and are kept or put back ----
+ * A change on the Graphics page takes effect when it is made (a slider's
+ * when it is let go), on the island being played too: that is made again at
+ * the new quality with the game going on. A window then asks whether to
+ * keep the change, for five seconds; no answer puts the old settings back,
+ * as a setting that has made the game unusable must. */
+struct Gfx {
+    int detail, fog;
+    float view, flora, scale;
+    bool refl;
+};
+const float GFX_ASK = 5.0f;
+Gfx gfx_kept;                  /* the last settings accepted: what Reject goes back to */
+Gfx gfx_shown;                 /* what the screen is drawn with now */
+bool gfx_known;                /* those two have been read from the settings */
+float gfx_ask;                 /* seconds left to answer in; 0 when nothing is asked */
+int gfx_remake;                /* frames until the island is made again (its notice is drawn first) */
+bool gfx_stuck;                /* the island would not be made again: the change waits for the next */
+
+Gfx gfx_get()
+{
+    Gfx g;
+    g.detail = g_set.detail; g.fog = g_set.fog; g.view = g_set.view; g.flora = g_set.flora;
+    g.scale = g_set.render_scale; g.refl = g_set.reflections;
+    return g;
+}
+
+void gfx_put(const Gfx &g)
+{
+    g_set.detail = g.detail; g_set.fog = g.fog; g_set.view = g.view; g_set.flora = g.flora;
+    g_set.render_scale = g.scale; g_set.reflections = g.refl;
+}
+
+bool gfx_same(const Gfx &a, const Gfx &b)
+{
+    return a.detail == b.detail && a.fog == b.fog && a.view == b.view && a.flora == b.flora && a.scale == b.scale &&
+           a.refl == b.refl;
+}
+
+void gfx_sync()
+{
+    gfx_kept = gfx_shown = gfx_get();
+    gfx_known = true;
+    gfx_ask = 0;
+}
+
+/* the settings as they now stand go to the screen; the island in play is
+ * made again if they ask for another make of it */
+void gfx_show()
+{
+    settings_apply();
+    gfx_shown = gfx_get();
+    gfx_stuck = false;
+    if (g_app.state != AS_PLAY || !g_game.active) return;
+    Quality q = settings_quality();
+    const Quality &was = g_game.quality;
+    if (q.detail != was.detail || q.flora != was.flora || q.terrain_step != was.terrain_step) {
+        if (g_game.over) gfx_stuck = true;       /* a finished game is not made again */
+        else gfx_remake = 2;
+    } else {
+        g_world_data.q.view = g_game.quality.view = q.view;
+    }
+}
+
+/* at the end of a frame: the island made again, once its notice has been seen */
+void gfx_remake_frame()
+{
+    if (gfx_remake <= 0 || --gfx_remake > 0) return;
+    if (g_app.state != AS_PLAY || !g_game.active) return;
+    snd_stop_all();
+    if (!game_regrade(settings_quality())) {
+        gfx_stuck = true;
+        if (!g_game.active) {
+            /* (the game itself would not come back: nothing to go on with) */
+            g_app.state = AS_TITLE;
+            g_app.page = MP_MAIN;
+            rv_strcpy(g_app.status, "That island could not be made.", sizeof g_app.status);
+            gfx_ask = 0;
+            return;
+        }
+    }
+    /* one still step, so that the people stand where they stood and the
+     * camera looks where it looked, with nothing pressed */
+    Input keep = g_in;
+    rv_memset(&g_in, 0, sizeof g_in);
+    g_in.mx = keep.mx; g_in.my = keep.my;
+    game_update(1.0f / 120.0f);
+    g_in = keep;
+}
+
+/* the question, over the Settings page; true while it is being asked */
+bool gfx_question(float x, float y, float pw, float ph, float dt)
+{
+    if (gfx_ask <= 0 && gfx_remake <= 0) return false;
+    float s = g_ui.s;
+    float w = rv_min(pw - 40 * s, 440 * s), h = 132 * s;
+    float qx = x + (pw - w) * 0.5f, qy = y + ph - h - 16 * s;
+    ui_panel(qx, qy, w, h);
+    if (gfx_remake > 0) {
+        ui_heading(qx + w * 0.5f, qy + 30 * s, 20 * s, "The island is made again...", ALIGN_CENTER);
+        g_draw.text(FONT_ITALIC, qx + w * 0.5f, qy + 72 * s, 13 * s, UI_DIM, "the game goes on where it was", ALIGN_CENTER);
+        return true;
+    }
+    gfx_ask -= dt;
+    int left = (int)gfx_ask + 1;
+    ui_heading(qx + w * 0.5f, qy + 14 * s, 20 * s, "Keep these settings?", ALIGN_CENTER);
+    char line[96];
+    rv_fmt(line, sizeof line, left == 1 ? "The old ones come back in %d second." : "The old ones come back in %d seconds.", left);
+    g_draw.text(FONT_ITALIC, qx + w * 0.5f, qy + 46 * s, 13 * s, UI_DIM, line, ALIGN_CENTER);
+    if (gfx_stuck)
+        g_draw.text(FONT_ITALIC, qx + w * 0.5f, qy + 63 * s, 12 * s, UI_DIM, "(this island stays as it is: they will show on the next)", ALIGN_CENTER);
+    /* the time left, running down */
+    float bw = w - 60 * s, k = rv_clampf(gfx_ask / GFX_ASK, 0, 1);
+    g_draw.rect(qx + 30 * s, qy + 82 * s, bw, 3 * s, col(0.08f, 0.06f, 0.05f, 1));
+    g_draw.rect(qx + 30 * s, qy + 82 * s, bw * k, 3 * s, UI_GOLD);
+    float bbw = 130 * s, bh = 28 * s, by = qy + h - bh - 10 * s;
+    bool yes = ui_button(UI_ID(0), qx + w * 0.5f - bbw - 8 * s, by, bbw, bh, "Accept") || g_in.pressed[KEY_ENTER];
+    bool no = ui_button(UI_ID(1), qx + w * 0.5f + 8 * s, by, bbw, bh, "Reject") || g_in.pressed[KEY_ESC];
+    if (yes || no) g_ui.key_used = true;
+    if (yes) {
+        gfx_kept = gfx_shown;
+        gfx_ask = 0;
+        settings_save();
+    } else if (no || gfx_ask <= 0) {
+        gfx_ask = 0;
+        gfx_put(gfx_kept);
+        gfx_show();
+        if (!no) ui_sound(UIS_CLOSE);
+    }
+    return true;
+}
+
 void do_clear(int what)
 {
     switch (what) {
     case CLR_SETTINGS:
         plat_store_delete("settings");
         settings_defaults();
-        settings_apply();
+        gfx_show();              /* at once, and with nothing asked: this was asked already */
+        gfx_kept = gfx_shown;
         rv_memcpy(&set_cleared, &g_set, sizeof g_set);
         set_was_cleared = true;
         rv_strcpy(clr_said, "Settings are back as they began.", sizeof clr_said);
@@ -616,7 +749,8 @@ void do_clear(int what)
     case CLR_ALL:
         plat_store_clear();
         settings_defaults();
-        settings_apply();
+        gfx_show();              /* at once, and with nothing asked: this was asked already */
+        gfx_kept = gfx_shown;
         rv_memcpy(&set_cleared, &g_set, sizeof g_set);
         set_was_cleared = true;
         g_char_exists = false;
@@ -628,12 +762,17 @@ void do_clear(int what)
     clr_said_t = g_app.t;
 }
 
-void settings_page()
+void settings_page(float dt)
 {
     float s = g_ui.s;
     float pw = PW(), ph = rv_min(g_app.h - 20.0f, 520 * s), x, y;
     page_frame(pw, ph, &x, &y);
     ui_heading(x + pw * 0.5f, y + 20 * s, 28 * s, "Settings", ALIGN_CENTER);
+    if (!gfx_known) gfx_sync();
+    /* while the graphics question is up, or the island is being made again,
+     * the page under it takes no clicks */
+    bool asking = gfx_ask > 0 || gfx_remake > 0;
+    g_ui.mute = asking;
     static const char *const TABS[] = {"Graphics", "Input", "Gameplay", "Sound", "Data"};
     int was = g_app.set_tab;
     g_app.set_tab = ui_tabs(UI_ID(0), x + 24 * s, y + 62 * s, pw - 48 * s, TABS, 5, g_app.set_tab);
@@ -658,8 +797,17 @@ void settings_page()
         ly += row;
         ui_check(UI_ID(6), lx, ly, "Show frames per second", &g_set.show_fps);
         ly += row + 4 * s;
-        g_draw.text_wrap(FONT_ITALIC, lx, ly, 13 * s, lw, UI_DIM,
-                         "Detail, distance and plants take effect on the next island you make.");
+        if (!asking)
+            g_draw.text_wrap(FONT_ITALIC, lx, ly, 13 * s, lw, UI_DIM,
+                             "A change shows at once, on the island you are on too. Accept it within five seconds, or the old settings come back.");
+        /* the view reaches as far as the slider says while it is dragged */
+        if (g_app.state == AS_PLAY && g_game.active) g_world_data.q.view = g_set.view;
+        /* a change made (a slider let go) goes to the screen, and is asked about */
+        if (!asking && !g_in.btn[MB_LEFT] && !gfx_same(gfx_get(), gfx_shown)) {
+            gfx_show();
+            gfx_ask = GFX_ASK;
+            asking = true;
+        }
         break;
     }
     case 1:
@@ -753,6 +901,14 @@ void settings_page()
         audio_levels(g_set.master, g_set.sfx, g_set.music, g_set.music_on);
         audio_ui_level(g_set.ui_vol);
     }
+    if (asking) {
+        /* the Back button is drawn, but the question is answered first */
+        ui_button(UI_ID(60), x + 40 * s, y + ph - 52 * s, 120 * s, 30 * s, "Back");
+        g_ui.mute = false;
+        gfx_question(x, y, pw, ph, dt);
+        return;
+    }
+    g_ui.mute = false;
     bool esc = clr_ask != CLR_NONE && g_in.pressed[KEY_ESC];
     if (esc) { clr_ask = CLR_NONE; g_ui.key_used = true; }
     else if (back_button(x + 40 * s, y + ph - 52 * s)) {
@@ -853,14 +1009,17 @@ void app_open_menu(int page)
 void menu_frame(float dt)
 {
     if (g_app.page == MP_NONE) return;
-    if (g_app.state == AS_PLAY) g_draw.rect(0, 0, (float)g_app.w, (float)g_app.h, col(0, 0, 0, 0.45f));
+    /* the game behind the menu is dimmed, but not while a change to the
+     * graphics is being looked at */
+    bool looking = g_app.page == MP_SETTINGS && g_app.set_tab == 0;
+    if (g_app.state == AS_PLAY && !looking) g_draw.rect(0, 0, (float)g_app.w, (float)g_app.h, col(0, 0, 0, 0.45f));
     switch (g_app.page) {
     case MP_MAIN: main_page(); break;
     case MP_NEW: new_page(); break;
     case MP_LOAD: slots_page(false); break;
     case MP_SAVE: slots_page(true); break;
     case MP_CHAR: char_page(dt); break;
-    case MP_SETTINGS: settings_page(); break;
+    case MP_SETTINGS: settings_page(dt); break;
     case MP_HELP: help_page(); break;
     case MP_ABOUT: about_page(); break;
     default: break;
@@ -991,6 +1150,7 @@ extern "C" void rv_frame(float dt, int w, int h)
     g_ui.end();
     g_draw.end();
     plat_frame_end();
+    gfx_remake_frame();
     g_in.end_frame();
 }
 
@@ -1066,6 +1226,17 @@ extern "C" int rv_dev_hour(int h)
     g_story.start_hour = (float)(h % 24) - g_game.played / 3600.0f;
     while (g_story.start_hour < 0) g_story.start_hour += 24.0f;
     return 1;
+}
+/* testing: turn the camera to the sun (0) or the moon (1), looking up as far
+ * as it goes; returns how high it stands, in hundredths (1.00 overhead) */
+extern "C" int rv_dev_look(int which)
+{
+    V3 d = which ? g_sky.moon_dir : g_sky.sun_dir;
+    g_sky.weather = WX_CLEAR;
+    if (which >= 10) { g_sky.moon_phase = which - 10; d = g_sky.moon_dir; }   /* 10..17: that phase of the moon */
+    g_game.cam_yaw = rv_atan2(-d.x, -d.z) + 0.3f;   /* a little aside, clear of the player's head */
+    g_game.cam_pitch = -0.5f;
+    return (int)(d.y * 100.0f);
 }
 /* testing: the seed the New Island page will use */
 extern "C" int rv_dev_seed(int seed)

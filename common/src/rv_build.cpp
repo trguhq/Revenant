@@ -5160,7 +5160,9 @@ void build_crypt(Area &A)
     A.w = 10; A.d = 20;
     A.ceil_y = H;
     int ex = W->add_hotspot(HS_STAIRS, BM.point(v3(0, 1.2f, 11.0f)), 1.1f, 2.4f, "the steps up", PL, CUR_AREA);
-    if (ex >= 0) { W->hs[ex].sub = "up"; W->hs[ex].yaw = 0; }
+    /* it faces down the passage: whoever comes by it stands at its foot,
+     * not behind the wall at its head */
+    if (ex >= 0) { W->hs[ex].sub = "up"; W->hs[ex].yaw = RV_PI; }
     A.exit_hs = (short)ex;
 }
 
@@ -5238,7 +5240,9 @@ void build_cave(Area &A)
     A.w = rx * 2.4f; A.d = rz * 2.4f + 6;
     A.ceil_y = 6.5f;
     int ex = W->add_hotspot(HS_STAIRS, BM.point(v3(0, 1.4f, pz + 5.5f)), 1.3f, 2.8f, "daylight", PL, CUR_AREA);
-    if (ex >= 0) { W->hs[ex].sub = "up"; W->hs[ex].yaw = 0; }
+    if (ex >= 0) { W->hs[ex].sub = "up"; W->hs[ex].yaw = RV_PI; }
+    /* nothing lies beyond the mouth: the daylight is the way out */
+    W->add_box(BM.point(v3(0, 0, pz + 6.3f)), 1.8f, 0.3f, 0, -1, 4.0f, CUR_AREA);
     A.exit_hs = (short)ex;
 }
 

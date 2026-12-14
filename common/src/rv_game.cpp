@@ -60,10 +60,13 @@ int side_of(V3 tp, int h, int ar)
 }
 
 /* the player and tp on the same storey of building b (always so in a
- * building of one storey, or out of doors) */
-bool same_storey(int b, V3 tp)
+ * building of one storey, or out of doors). A thing h is judged by its
+ * foot: a picture hung high on a ground-floor wall is not upstairs. */
+bool same_storey(int b, V3 tp, int h)
 {
-    return W.level(b, tp.y) == W.level(b, G.pos.y);
+    float y = tp.y;
+    if (h >= 0) y -= W.hs[h].h * 0.5f;
+    return W.level(b, y) == W.level(b, G.pos.y);
 }
 
 /* Somewhere a walker can stand near tp (from `near` down to 0.6 m away),
@@ -1923,8 +1926,13 @@ void go_stairs(int h)
     V3 f = v3(rv_sin(to.yaw), 0, rv_cos(to.yaw));
     V3 at = to.pos + f * (to.r + 0.8f);
     at.y = W.ground(at + v3(0, 1.0f, 0), G.area);
-    if (G.area != AREA_ISLAND && to.kind == HS_STAIRS && W.area[G.area].spawn.y != 0 && len(W.area[G.area].spawn) > 0.1f && old == AREA_ISLAND) {
-        at = W.area[G.area].spawn;
+    /* down into a crypt or a cave: its own place to stand, inside its walls
+     * at the foot of the way in, looking into the room */
+    if (G.area != AREA_ISLAND && old == AREA_ISLAND && W.area[G.area].exit_hs == t) {
+        const Area &A = W.area[G.area];
+        at = A.spawn;
+        f = v3(rv_sin(A.spawn_yaw), 0, rv_cos(A.spawn_yaw));
+        at.y = W.ground(at + v3(0, 1.0f, 0), G.area);
     }
     /* never arrive inside a table or a wall */
     if (W.blocked(at, 0.34f, G.area)) {
@@ -3687,6 +3695,21 @@ int game_dev_bkind(int b)
 int game_dev_stairs(int k)
 {
     if (!G.active) return -1;
+    if (k >= 100) {
+        /* 100 + i: the i-th way down from the island to a crypt or a cave */
+        int seen = 0;
+        for (int h = 0; h < W.nhs; ++h) {
+            const Hotspot &e = W.hs[h];
+            if (e.kind != HS_STAIRS || e.target < 0 || e.area != AREA_ISLAND || W.hs[e.target].area == AREA_ISLAND) continue;
+            if (seen++ != k - 100) continue;
+            G.area = AREA_ISLAND;
+            G.pos = e.pos;
+            go_stairs(h);
+            G.popup = POP_NONE;
+            return h;
+        }
+        return -1;
+    }
     float last = -1.0f;
     for (int pass = 0; pass <= k; ++pass) {
         int best = -1;
@@ -3885,7 +3908,7 @@ void game_act(int verb, int h, int n, int thing)
     float d = dist2d(G.pos, tp);
     bool doorlike = h >= 0 && (W.hs[h].kind == HS_DOOR || W.hs[h].kind == HS_BOAT);
     int tb = n >= 0 ? W.inside(tp + v3(0, 0.3f, 0), G.area, 0) : side_of(tp, h, G.area);
-    bool same_side = doorlike || (tb == W.inside(G.pos + v3(0, 0.5f, 0), G.area, 0) && same_storey(tb, tp));
+    bool same_side = doorlike || (tb == W.inside(G.pos + v3(0, 0.5f, 0), G.area, 0) && same_storey(tb, tp, h));
     if (d <= reach && same_side && rv_fabs(tp.y - G.pos.y) < 4.5f + (h >= 0 && W.hs[h].kind == HS_BOAT ? 3 : 0)) {
         perform(verb, h, n, thing);
         return;
@@ -3991,7 +4014,7 @@ void move_player(float dt)
         float d = dist2d(G.pos, tp);
         bool doorlike = h >= 0 && (W.hs[h].kind == HS_DOOR || W.hs[h].kind == HS_BOAT);
         int tb = n >= 0 ? W.inside(tp + v3(0, 0.3f, 0), G.area, 0) : side_of(tp, h, G.area);
-        bool same_side = doorlike || (tb == W.inside(G.pos + v3(0, 0.5f, 0), G.area, 0) && same_storey(tb, tp));
+        bool same_side = doorlike || (tb == W.inside(G.pos + v3(0, 0.5f, 0), G.area, 0) && same_storey(tb, tp, h));
         static int chase = 0;
         if (d <= reach_of(h, n, G.go_verb) + 0.8f && same_side) { chase = 0; perform(G.go_verb, h, n, G.go_thing); }
         else if (is_animal_id(n)) {

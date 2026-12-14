@@ -822,6 +822,15 @@ void life_set_bark_style(int n, int style) { if (n >= 0 && n < MAX_NPCS) bstyle[
 
 namespace {
 
+/* a ghost that cannot be seen, with a part in the story, that has not yet
+ * spoken: it must make itself known, or the player might never find it */
+bool must_speak_first(int n)
+{
+    const Npc &np = S.npc[n];
+    return ghost_hidden(n) && !(G.npc[n].flags & (NF_SPOKE | NF_INTRO)) && (np.step >= 0 || np.role >= 0) &&
+           npc_attitude(n) != ATT_HOSTILE;
+}
+
 /* coming upon the player: a greeting, a challenge, or a step back */
 void hail(int n)
 {
@@ -832,8 +841,7 @@ void hail(int n)
     /* a ghost that cannot be seen, and has something to do with the story,
      * speaks first, the first time the player comes by: else they might
      * never know it was there */
-    if (ghost_hidden(n) && !(G.npc[n].flags & (NF_SPOKE | NF_INTRO)) && (np.step >= 0 || np.role >= 0) &&
-        a != ATT_HOSTILE && !G.dlg.open && G.popup == POP_NONE) {
+    if (must_speak_first(n) && !G.dlg.open && G.popup == POP_NONE) {
         game_ghost_speaks(n);
         return;
     }
@@ -1011,7 +1019,12 @@ void life_person(int n, float dt)
     bool near = same && dp < notice && !(r.flags & NF_FOLLOW);
     if (near) { L.near_t += dt; L.away_t = 0; } else { L.away_t += dt; L.near_t = 0; }
     if (L.away_t > 40.0f) L.met = false;
-    if (near && !L.met && L.near_t > 0.5f && !in_dlg && L.sulk_t <= 0) {
+    /* an unseen ghost with its first word still to say says it as soon as
+     * it can be heard (no talk or window open), whatever its mood, and
+     * whether or not the player passed it by before */
+    bool first_word = must_speak_first(n);
+    bool can_hear = !G.dlg.open && G.popup == POP_NONE;
+    if (near && L.near_t > 0.5f && !in_dlg && (first_word ? can_hear : !L.met && L.sulk_t <= 0)) {
         L.met = true;
         hail(n);
         L.remark_t = 22.0f + rv_hashf(np.voice ^ (u32)G.played) * 20.0f;

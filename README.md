@@ -38,7 +38,9 @@ workflow in `.github/workflows/pages.yml`).
   Empire house; an American church is a white meeting house with a steeple,
   and where Europe has a castle America has an old fort.
 - **Detail:** five levels, from a bare shell for a Sun ZX to full ornament
-  for an Elite3D. The walls, doors and rooms are the same at every level. Each inn's sign is painted to
+  for an Elite3D. The walls, doors and rooms are the same at every level. A
+  change to the graphics settings shows at once, on the island you are on
+  too, with five seconds to accept it before the old settings come back. Each inn's sign is painted to
   match its name (a ship, a bell, a dolphin, a black dog). Everything that
   stands on the ground or the floor casts a soft round shadow; ghosts cast
   none.
@@ -88,7 +90,8 @@ workflow in `.github/workflows/pages.yml`).
   sex; about one in ten to their own, and such a love must be kept secret, as
   the age demanded: seen, it is talked of. Children are never courted. The
   dialogue panel, the journal and the character sheet show each person's
-  regard and any love between you.
+  regard and any love between you, but whether someone could be courted at
+  all stays hidden until you have asked, or have seen it in their face.
 - **Visitors:** on about a third of islands someone comes over from the
   mainland partway through your stay: a police constable, an inspector of
   the detective branch, a private inquiry agent, the coroner or an officer of

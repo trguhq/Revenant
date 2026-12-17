@@ -490,6 +490,7 @@ int main(int argc, char **argv)
             int nt = 0;
             types[nt++] = type;
             W.generate(seed + si, 190.0f, 40.0f, types, nt, "oak hawthorn", q, names);
+            W.finish(0, 0);
             int pl = W.find_place(type);
             if (pl < 0) { printf("%-14s no such place\n", type); continue; }
             /* every building of the place, drawn together */

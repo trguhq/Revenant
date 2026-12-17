@@ -750,10 +750,35 @@ void World::generate(u32 sd, float radius, float hmax, const char *const *types,
         if (place[i].placed) build_place(*this, i, br);
     build_areas(*this, br);
 
+    /* the pond and the sea's edge stop walkers */
+    if (T.has_pond) add_circle(v3(T.pond_x, T.pond_y, T.pond_z), T.pond_r * 0.9f, T.pond_y - 5, T.pond_y + 5, AREA_ISLAND);
+
+    /* colliders by cell, for laying the story out; the trees and plants
+     * grow after it, in finish() */
+    build_grid();
+}
+
+/* The last of making an island, once the story has laid out its things and
+ * its people. The trees and plants grow now, as thickly as the quality asks
+ * (how thickly is a setting, changed in the middle of a game), so nothing
+ * the story did stepped round them and it is the same story at every
+ * quality; they keep off where it put things and people instead. Then the
+ * island is baked to be drawn and walked. */
+void World::finish(const V3 *keep, int nkeep)
+{
+    /* where no tree or stone may stand: on a hotspot out of doors (a thing
+     * lying in the open, a grave, a well) or a spot kept for someone (where
+     * the player wakes, where each person lives) */
+    int nk = 0;
+    float *kx = g_frame.make<float>(nhs + nkeep + 1), *kz = g_frame.make<float>(nhs + nkeep + 1), *kr = g_frame.make<float>(nhs + nkeep + 1);
+    for (int i = 0; i < nhs; ++i)
+        if (hs[i].area == AREA_ISLAND && hs[i].building < 0) { kx[nk] = hs[i].pos.x; kz[nk] = hs[i].pos.z; kr[nk] = hs[i].r; ++nk; }
+    for (int i = 0; i < nkeep; ++i) { kx[nk] = keep[i].x; kz[nk] = keep[i].z; kr[nk] = 0.45f; ++nk; }
+
     /* trees and plants */
     {
         Rng fr2;
-        fr2.seed(sd, "flora");
+        fr2.seed(seed, "flora");
         int trees[16], nt = 0, shrubs[16], ns = 0;
         const char *fl = flora ? flora : "oak birch hawthorn gorse heather fern";
         char word[32];
@@ -830,13 +855,19 @@ void World::generate(u32 sd, float radius, float hmax, const char *const *types,
                 const PropInfo &pi = prop_info(k);
                 /* a tree's crown clear of every wall, a bush clear of the door */
                 if (near_building(px, pz, (pi.flags & PF_TREE) ? 2.6f * sc : 0.9f * sc)) continue;
+                /* and nothing in the way where a thing lies or someone stands */
+                if (pi.flags & PF_BLOCK) {
+                    bool on = false;
+                    for (int c = 0; c < nk && !on; ++c) {
+                        float dx = px - kx[c], dz = pz - kz[c], rr = kr[c] + pi.radius * sc + 0.35f;
+                        on = dx * dx + dz * dz < rr * rr;
+                    }
+                    if (on) continue;
+                }
                 add_prop(k, v3(px, h - 0.05f, pz), yaw, sc, AREA_ISLAND, ps);
                 if (pi.flags & PF_BLOCK) add_circle(v3(px, h, pz), pi.radius * sc, h - 1, h + pi.height * sc, AREA_ISLAND);
             }
     }
-
-    /* the pond and the sea's edge stop walkers */
-    if (T.has_pond) add_circle(v3(T.pond_x, T.pond_y, T.pond_z), T.pond_r * 0.9f, T.pond_y - 5, T.pond_y + 5, AREA_ISLAND);
 
     /* leaves fallen under the broad-leaved trees, in autumn and winter */
     if (g_season == SEASON_AUTUMN || g_season == SEASON_WINTER)
@@ -891,14 +922,39 @@ void World::generate(u32 sd, float radius, float hmax, const char *const *types,
         bake_shadows(cnt);
     }
 
-    /* look things up by cell */
-    {
-        gcell = 8.0f;
-        gn = (int)(T.half * 2.0f / gcell) + 1;
-        gstart = g_world.make<int>(gn * gn + 1);
-        int *cnt = g_frame.make<int>(gn * gn);
-        int total = 0;
-        for (int pass = 0; pass < 2; ++pass) {
+    /* the colliders again, with the plants', and the walking grid */
+    build_grid();
+    build_nav();
+    rv_log("world: %d places, %d buildings, %d hotspots, %d colliders, %d props, %d lights, %d mirrors",
+           nplace, nbld, nhs, ncol, props.n, nlight, nmirror);
+}
+
+/* look things up by cell */
+void World::build_grid()
+{
+    gcell = 8.0f;
+    gn = (int)(T.half * 2.0f / gcell) + 1;
+    gstart = g_world.make<int>(gn * gn + 1);
+    int *cnt = g_frame.make<int>(gn * gn);
+    int total = 0;
+    for (int pass = 0; pass < 2; ++pass) {
+        for (int i = 0; i < ncol; ++i) {
+            const Collider &k = col[i];
+            if (k.area != AREA_ISLAND) continue;
+            float ext = (k.kind == COL_CIRCLE ? k.hx : rv_sqrt(k.hx * k.hx + k.hz * k.hz)) + 0.7f;   /* a walker's width, so its own cell sees it */
+            int i0 = rv_clamp((int)((k.x - ext + T.half) / gcell), 0, gn - 1), i1 = rv_clamp((int)((k.x + ext + T.half) / gcell), 0, gn - 1);
+            int j0 = rv_clamp((int)((k.z - ext + T.half) / gcell), 0, gn - 1), j1 = rv_clamp((int)((k.z + ext + T.half) / gcell), 0, gn - 1);
+            for (int j = j0; j <= j1; ++j)
+                for (int ii = i0; ii <= i1; ++ii) {
+                    int c = j * gn + ii;
+                    if (pass == 0) ++total;
+                    else glist[gstart[c] + cnt[c]++] = i;
+                }
+        }
+        if (pass == 0) {
+            glist = g_world.make<int>(total + 1);
+            /* counts again, as starts */
+            rv_memset(cnt, 0, sizeof(int) * gn * gn);
             for (int i = 0; i < ncol; ++i) {
                 const Collider &k = col[i];
                 if (k.area != AREA_ISLAND) continue;
@@ -906,105 +962,86 @@ void World::generate(u32 sd, float radius, float hmax, const char *const *types,
                 int i0 = rv_clamp((int)((k.x - ext + T.half) / gcell), 0, gn - 1), i1 = rv_clamp((int)((k.x + ext + T.half) / gcell), 0, gn - 1);
                 int j0 = rv_clamp((int)((k.z - ext + T.half) / gcell), 0, gn - 1), j1 = rv_clamp((int)((k.z + ext + T.half) / gcell), 0, gn - 1);
                 for (int j = j0; j <= j1; ++j)
-                    for (int ii = i0; ii <= i1; ++ii) {
-                        int c = j * gn + ii;
-                        if (pass == 0) ++total;
-                        else glist[gstart[c] + cnt[c]++] = i;
-                    }
+                    for (int ii = i0; ii <= i1; ++ii) cnt[j * gn + ii]++;
             }
-            if (pass == 0) {
-                glist = g_world.make<int>(total + 1);
-                /* counts again, as starts */
-                rv_memset(cnt, 0, sizeof(int) * gn * gn);
-                for (int i = 0; i < ncol; ++i) {
-                    const Collider &k = col[i];
-                    if (k.area != AREA_ISLAND) continue;
-                    float ext = (k.kind == COL_CIRCLE ? k.hx : rv_sqrt(k.hx * k.hx + k.hz * k.hz)) + 0.7f;   /* a walker's width, so its own cell sees it */
-                    int i0 = rv_clamp((int)((k.x - ext + T.half) / gcell), 0, gn - 1), i1 = rv_clamp((int)((k.x + ext + T.half) / gcell), 0, gn - 1);
-                    int j0 = rv_clamp((int)((k.z - ext + T.half) / gcell), 0, gn - 1), j1 = rv_clamp((int)((k.z + ext + T.half) / gcell), 0, gn - 1);
-                    for (int j = j0; j <= j1; ++j)
-                        for (int ii = i0; ii <= i1; ++ii) cnt[j * gn + ii]++;
-                }
-                gstart[0] = 0;
-                for (int c = 0; c < gn * gn; ++c) gstart[c + 1] = gstart[c] + cnt[c];
-                rv_memset(cnt, 0, sizeof(int) * gn * gn);
-            }
+            gstart[0] = 0;
+            for (int c = 0; c < gn * gn; ++c) gstart[c + 1] = gstart[c] + cnt[c];
+            rv_memset(cnt, 0, sizeof(int) * gn * gn);
         }
     }
+}
 
-    /* the walking grid: a byte a metre, set where a walker cannot stand */
-    {
-        nav_half = T.half;
-        nav_n = (int)(T.half * 2.0f);
-        nav = g_world.make<u8>(nav_n * nav_n);
-        for (int j = 0; j < nav_n; ++j)
-            for (int i = 0; i < nav_n; ++i) {
-                float x = -nav_half + i + 0.5f, z = -nav_half + j + 0.5f;
-                float h = T.height(x, z);
-                u8 b = 0;
-                if (h < -0.7f) b = 1;
-                else if (T.slope(x, z) > 0.42f) b = 1;
-                nav[j * nav_n + i] = b;
-            }
-        for (int f = 0; f < nfloor; ++f) {
-            const Floor &fl = floor[f];
-            if (fl.area != AREA_ISLAND) continue;
-            float ext = rv_sqrt(fl.hx * fl.hx + fl.hz * fl.hz);
-            for (float z = fl.z - ext; z <= fl.z + ext; z += 0.5f)
-                for (float x = fl.x - ext; x <= fl.x + ext; x += 0.5f) {
-                    float dx = x - fl.x, dz = z - fl.z;
-                    float lx = dx * fl.c - dz * fl.s, lz = dx * fl.s + dz * fl.c;
-                    if (rv_fabs(lx) > fl.hx || rv_fabs(lz) > fl.hz) continue;
-                    int i = (int)(x + nav_half), j = (int)(z + nav_half);
-                    if (i >= 0 && j >= 0 && i < nav_n && j < nav_n) nav[j * nav_n + i] = 0;
-                }
+/* the walking grid: a byte a metre, set where a walker cannot stand */
+void World::build_nav()
+{
+    nav_half = T.half;
+    nav_n = (int)(T.half * 2.0f);
+    nav = g_world.make<u8>(nav_n * nav_n);
+    for (int j = 0; j < nav_n; ++j)
+        for (int i = 0; i < nav_n; ++i) {
+            float x = -nav_half + i + 0.5f, z = -nav_half + j + 0.5f;
+            float h = T.height(x, z);
+            u8 b = 0;
+            if (h < -0.7f) b = 1;
+            else if (T.slope(x, z) > 0.42f) b = 1;
+            nav[j * nav_n + i] = b;
         }
-        const float wr = 0.32f;
-        for (int c = 0; c < ncol; ++c) {
-            const Collider &k = col[c];
-            if (k.area != AREA_ISLAND || k.door >= 0) continue;
-            if (k.y1 - k.y0 < 0.3f) continue;
-            /* an upper storey's walls and rails stand over the ground's way */
-            if (k.y0 > T.height(k.x, k.z) + 1.0f) continue;
-            float ext = (k.kind == COL_CIRCLE ? k.hx : rv_sqrt(k.hx * k.hx + k.hz * k.hz)) + wr + 1;
-            int i0 = rv_max(0, (int)(k.x - ext + nav_half)), i1 = rv_min(nav_n - 1, (int)(k.x + ext + nav_half));
-            int j0 = rv_max(0, (int)(k.z - ext + nav_half)), j1 = rv_min(nav_n - 1, (int)(k.z + ext + nav_half));
-            for (int j = j0; j <= j1; ++j)
-                for (int i = i0; i <= i1; ++i) {
-                    float x = -nav_half + i + 0.5f, z = -nav_half + j + 0.5f;
-                    float dx = x - k.x, dz = z - k.z;
-                    bool hit;
-                    if (k.kind == COL_CIRCLE) hit = dx * dx + dz * dz < (k.hx + wr) * (k.hx + wr);
-                    else {
-                        /* a thin wall (an inner wall, a rail) still blocks a
-                         * whole row of cells: the cells are a metre apart */
-                        float lx = dx * k.c - dz * k.s, lz = dx * k.s + dz * k.c;
-                        hit = rv_fabs(lx) < rv_max(k.hx + wr, 0.6f) && rv_fabs(lz) < rv_max(k.hz + wr, 0.6f);
-                    }
-                    if (hit) nav[j * nav_n + i] = 1;
-                }
-        }
-        /* doorways stay open along their middles, whatever the walls round
-         * them did to the grid; diagonal steps get a side cell so the way is
-         * walkable edge to edge */
-        for (int w2 = 0; w2 < nway; ++w2) {
-            const Doorway &dw = way[w2];
-            if (dw.area != AREA_ISLAND) continue;
-            if (dw.c.y > T.height(dw.c.x, dw.c.z) + 1.5f) continue;
-            int pi = -1, pj = -1;
-            for (float t = -2.2f; t <= 2.2f; t += 0.1f) {
-                float x = dw.c.x + dw.n.x * t, z = dw.c.z + dw.n.z * t;
+    for (int f = 0; f < nfloor; ++f) {
+        const Floor &fl = floor[f];
+        if (fl.area != AREA_ISLAND) continue;
+        float ext = rv_sqrt(fl.hx * fl.hx + fl.hz * fl.hz);
+        for (float z = fl.z - ext; z <= fl.z + ext; z += 0.5f)
+            for (float x = fl.x - ext; x <= fl.x + ext; x += 0.5f) {
+                float dx = x - fl.x, dz = z - fl.z;
+                float lx = dx * fl.c - dz * fl.s, lz = dx * fl.s + dz * fl.c;
+                if (rv_fabs(lx) > fl.hx || rv_fabs(lz) > fl.hz) continue;
                 int i = (int)(x + nav_half), j = (int)(z + nav_half);
-                if (i < 0 || j < 0 || i >= nav_n || j >= nav_n) continue;
-                nav[j * nav_n + i] = 0;
-                if (pi >= 0 && i != pi && j != pj) { nav[pj * nav_n + i] = 0; nav[j * nav_n + pi] = 0; }
-                pi = i; pj = j;
+                if (i >= 0 && j >= 0 && i < nav_n && j < nav_n) nav[j * nav_n + i] = 0;
             }
-        }
-        search_init(nav_n);
     }
-    rv_log("world: %d places, %d buildings, %d hotspots, %d colliders, %d props, %d lights, %d mirrors",
-           nplace, nbld, nhs, ncol, props.n, nlight, nmirror);
+    const float wr = 0.32f;
+    for (int c = 0; c < ncol; ++c) {
+        const Collider &k = col[c];
+        if (k.area != AREA_ISLAND || k.door >= 0) continue;
+        if (k.y1 - k.y0 < 0.3f) continue;
+        /* an upper storey's walls and rails stand over the ground's way */
+        if (k.y0 > T.height(k.x, k.z) + 1.0f) continue;
+        float ext = (k.kind == COL_CIRCLE ? k.hx : rv_sqrt(k.hx * k.hx + k.hz * k.hz)) + wr + 1;
+        int i0 = rv_max(0, (int)(k.x - ext + nav_half)), i1 = rv_min(nav_n - 1, (int)(k.x + ext + nav_half));
+        int j0 = rv_max(0, (int)(k.z - ext + nav_half)), j1 = rv_min(nav_n - 1, (int)(k.z + ext + nav_half));
+        for (int j = j0; j <= j1; ++j)
+            for (int i = i0; i <= i1; ++i) {
+                float x = -nav_half + i + 0.5f, z = -nav_half + j + 0.5f;
+                float dx = x - k.x, dz = z - k.z;
+                bool hit;
+                if (k.kind == COL_CIRCLE) hit = dx * dx + dz * dz < (k.hx + wr) * (k.hx + wr);
+                else {
+                    /* a thin wall (an inner wall, a rail) still blocks a
+                     * whole row of cells: the cells are a metre apart */
+                    float lx = dx * k.c - dz * k.s, lz = dx * k.s + dz * k.c;
+                    hit = rv_fabs(lx) < rv_max(k.hx + wr, 0.6f) && rv_fabs(lz) < rv_max(k.hz + wr, 0.6f);
+                }
+                if (hit) nav[j * nav_n + i] = 1;
+            }
+    }
+    /* doorways stay open along their middles, whatever the walls round
+     * them did to the grid; diagonal steps get a side cell so the way is
+     * walkable edge to edge */
+    for (int w2 = 0; w2 < nway; ++w2) {
+        const Doorway &dw = way[w2];
+        if (dw.area != AREA_ISLAND) continue;
+        if (dw.c.y > T.height(dw.c.x, dw.c.z) + 1.5f) continue;
+        int pi = -1, pj = -1;
+        for (float t = -2.2f; t <= 2.2f; t += 0.1f) {
+            float x = dw.c.x + dw.n.x * t, z = dw.c.z + dw.n.z * t;
+            int i = (int)(x + nav_half), j = (int)(z + nav_half);
+            if (i < 0 || j < 0 || i >= nav_n || j >= nav_n) continue;
+            nav[j * nav_n + i] = 0;
+            if (pi >= 0 && i != pi && j != pj) { nav[pj * nav_n + i] = 0; nav[j * nav_n + pi] = 0; }
+            pi = i; pj = j;
+        }
+    }
+    search_init(nav_n);
 }
 
 /* ---- queries ---- */

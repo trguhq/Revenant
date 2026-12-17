@@ -302,9 +302,15 @@ struct World {
      * a reflection rather than the player's own view) */
     bool solid;
 
-    /* make a world for these place types (a list of places.txt ids) */
+    /* make a world for these place types (a list of places.txt ids): the
+     * land, the places and their buildings; then, once the story has laid
+     * out its things and people, finish() grows the trees and plants round
+     * them (and round the nkeep spots in keep) and bakes the island */
     void generate(u32 seed, float radius, float hmax, const char *const *types, int ntypes,
                   const char *flora_list, const Quality &q, Rng &names);
+    void finish(const V3 *keep, int nkeep);
+    void build_grid();
+    void build_nav();
     int find_place(const char *type) const;
 
     /* the ground or floor under p, in an area */

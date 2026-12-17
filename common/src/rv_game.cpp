@@ -675,7 +675,7 @@ int game_side_at(V3 p, int ar)
     return -1;
 }
 
-bool people_push(V3 *p, V3 from, int self, int area, float r)
+bool people_push(V3 *p, V3 from, int self, int area, float r, bool shove)
 {
     bool hit = false;
     V3 step = flat(*p - from);
@@ -700,8 +700,9 @@ bool people_push(V3 *p, V3 from, int self, int area, float r)
         if (l >= m) continue;
         V3 n = l > 0.001f ? dv * (1.0f / l) : (sl > 0.001f ? step * (-1.0f / sl) : v3(1, 0, 0));
         float over = m - rv_max(l, 0.0f);
-        /* the player shoves: half the overlap is the other giving way */
-        if (self == -1 && j >= 0 && shove_npc(j, n * (-over * 0.5f))) over *= 0.5f;
+        /* the player shoves (and the law, after a fugitive): half the
+         * overlap is the other giving way */
+        if ((self == -1 || shove) && j >= 0 && shove_npc(j, n * (-over * 0.5f))) over *= 0.5f;
         p->x += n.x * over;
         p->z += n.z * over;
         /* walking straight into them: step aside to the right */

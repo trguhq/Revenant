@@ -262,9 +262,16 @@ static bool do_step(int s, char *why, int cap)
     Step &st = S.step[s];
     int hs = st.hs, npc = st.npc;
     switch (st.tmpl) {
-    case T_FOUND: case T_HIDDEN: case T_DARK:
-        if (hs >= 0) act(default_verb(hs), hs, -1, -1);
+    case T_FOUND: case T_HIDDEN: case T_DARK: {
+        /* a friendly cat or crow may have brought it to the player (in the
+         * checks before this one): it lies where they put it down, and is
+         * picked up there; one still carrying it is let finish */
+        int at = hs;
+        if (st.thing >= 0 && S.thing[st.thing].where == IN_HS && S.thing[st.thing].at >= 0) at = S.thing[st.thing].at;
+        for (int i = 0; i < 30 * 60 && at != hs && (W.hs[at].flags & HF_TAKEN) && !G.over; ++i) game_update(1.0f / 30.0f);
+        if (at >= 0) act(default_verb(at), at, -1, -1);
         break;
+    }
     case T_CONTAINER_KEY: case T_FORCE: case T_DIG: case T_CUT: case T_BURN: case T_REACH: case T_FISH:
         if (st.need >= 0 && !has(st.need)) { snprintf(why, cap, "lacks %s", item_def(S.thing[st.need].def).id); return false; }
         if (W.hs[hs].lock != LK_NONE) act(V_USE, hs, -1, st.need);
@@ -1013,6 +1020,14 @@ static int life_overlaps, life_pairs;
 static int life_tries_lead, life_lead_began, life_lead_arrived;
 static int life_gforms[GF_COUNT], life_ghost_tries, life_ghost_spoke, life_ghost_pointed, life_ghost_screened, life_ghost_missed;
 
+/* a line on the console now */
+static bool msg_has(const char *needle)
+{
+    for (int i = 0; i < g_game.nmsg; ++i)
+        if (strstr(g_game.msg[i].text, needle)) return true;
+    return false;
+}
+
 static void life_ticks(float seconds)
 {
     int n = (int)(seconds * 10.0f);
@@ -1211,19 +1226,29 @@ static void life_check(u32 seed)
         if (usable(n) && G.npc[n].area == AREA_ISLAND) a = n;
     if (a >= 0 && beside(a, 3.0f)) {
         life_stats(&st);
-        int k0 = st.known;
-        life_deed(D_THEFT, G.pos, -1);
-        life_stats(&st);
-        int k1 = st.known;
+        int k0 = st.known, k1 = k0;
         /* a theft can slip by unnoticed (light fingers; 1 in 20 for a clumsy
-         * thief): a second try, a while later, before calling it a fault */
-        if (k1 <= k0) {
-            G.played += 120.0f;
+         * thief), and the game says so when it does: then another, a while
+         * later (a new deed, at the same clumsy hand), until one is seen. A
+         * theft unseen that did not slip by is a fault. */
+        float lf = G.metric[M_LARCENY];
+        int slips = 0;
+        for (int k = 0; k < 5 && k1 <= k0; ++k) {
+            if (k) G.played += 120.0f;
+            G.metric[M_LARCENY] = lf;
+            G.nmsg = 0;
             life_deed(D_THEFT, G.pos, -1);
             life_stats(&st);
             k1 = st.known;
+            if (k1 > k0 || !msg_has("Nobody saw your hand move")) break;
+            ++slips;
         }
-        if (k1 <= k0) { printf("  life: a theft done in front of %d went unseen, twice\n", a); ++life_fails; }
+        if (k1 <= k0) {
+            if (slips < 5) printf("  life: a theft done in front of %d went unseen\n", a);
+            else printf("  life: a theft done in front of %d slipped by unnoticed %d times running\n", a, slips);
+            ++life_fails;
+        }
+        if (verbose && slips) printf("  deed: the theft slipped by unnoticed %d time(s) first\n", slips);
         G.pos = S.spawn_pos;
         G.area = AREA_ISLAND;
         life_ticks(900.0f);
@@ -1539,7 +1564,10 @@ static void key_check(u32 seed)
         if (e.area != AREA_ISLAND || e.key < 0 || e.lock != LK_KEY) continue;
         if (e.kind != HS_DOOR && e.kind != HS_CONTAINER) continue;
         const Thing &kt = S.thing[e.key];
-        if (kt.where == IN_HS && kt.at >= 0) {
+        /* where the story put it: one put down since (by the player, or
+         * brought to them by a cat or a crow) lies where the player stood,
+         * which in these checks may be anywhere */
+        if (kt.where == IN_HS && kt.at >= 0 && kt.at < G.base_nhs) {
             const Hotspot &kh = W.hs[kt.at];
             bool inside = kt.at == h || (e.kind == HS_DOOR && e.building >= 0 && kh.building == e.building);
             if (inside) {
@@ -1577,13 +1605,6 @@ static void key_check(u32 seed)
  * help), and a strong arm forcing what wanted a bar */
 static int kc_islands, kc_fails, kc_talk_offered, kc_talk_won, kc_talk_lost, kc_force_tries, kc_force_won;
 
-static bool msg_has(const char *needle)
-{
-    for (int i = 0; i < g_game.nmsg; ++i)
-        if (strstr(g_game.msg[i].text, needle)) return true;
-    return false;
-}
-
 /* love: one in ten grown people drawn to their own sex, children never
  * courted; someone grows fond, is courted, loves the player back, is
  * betrothed and comes away, and it survives a save; a love the age forbade
@@ -1599,6 +1620,12 @@ static int find_love(int what)
     for (int j = 0; j < g_game.dlg.nch; ++j)
         if (g_game.dlg.ch[j].kind == CH_LOVE && g_game.dlg.ch[j].arg == what) return j;
     return -1;
+}
+
+/* a talk that offers nothing but goodbye: out of patience with the player */
+static bool only_goodbye()
+{
+    return g_game.dlg.open && g_game.dlg.nch == 1 && g_game.dlg.ch[0].kind == CH_BYE;
 }
 
 static bool love_ok(int n)
@@ -1638,6 +1665,20 @@ static bool court(int n, char *why, int cap)
     ++lv_fond;
     act(V_TALK, -1, n, -1);
     if (!G.dlg.open) { ++lv_shy; why[0] = 0; return false; }   /* pestered by the checks before: fair */
+    if (only_goodbye()) {
+        /* out of patience with the player for now (pestered by the checks
+         * before, or stood beside the while): nothing but goodbye. Left be
+         * longer than any sulk lasts, as a player would, they talk again */
+        G.dlg.open = false;
+        G.area = AREA_ISLAND;
+        G.pos = g_story.spawn_pos;
+        life_ticks(200.0f);
+        G.npc[n].regard += 75.0f - npc_regard(n);
+        stand_at(-1, n);
+        tick(30);
+        act(V_TALK, -1, n, -1);
+        if (!G.dlg.open || only_goodbye()) { rv_fmt(why, cap, "would not talk, even after being left be a while"); return false; }
+    }
     int fi = find_choice(CH_TOPIC, 7);
     if (fi < 0) { rv_fmt(why, cap, "no word of courtship offered"); return false; }
     game_dialog_choose(fi);
@@ -2039,6 +2080,9 @@ static void karma_check(u32 seed)
     G.metric[M_CHARM] = 20.0f;
     tick(20);
     if (!msg_has("Your Charm is now ample")) { printf("  karma: seed %u charm rose to ample untold\n", seed); ++kc_fails; }
+    /* the console cleared again: news waits for a free line (what came
+     * with the rise, or a place's name on the way, may fill it) */
+    G.nmsg = 0;
     G.metric[M_CHARM] = was;
     tick(20);
     if (!msg_has("Your Charm has fallen")) { printf("  karma: seed %u charm fell untold\n", seed); ++kc_fails; }
@@ -2164,7 +2208,21 @@ static void mirror_check(u32 seed)
         int sc = G.score;
         G.nmsg = 0;
         g_sky.darkness = 0.9f;
+        u16 flags0[MAX_NPCS];
+        int att0[MAX_NPCS];
+        for (int n = 0; n < g_story.nnpc; ++n) { flags0[n] = G.npc[n].flags; att0[n] = npc_attitude(n); }
         game_act(V_INVOKE, h, -1, -1);
+        /* one who comes and will not be called like a servant is furious, as
+         * she should be; she is calmed again here, or she would follow the
+         * player through the checks after this one and kill them */
+        for (int n = 0; n < g_story.nnpc; ++n) {
+            if (!(G.npc[n].flags & NF_ANGRY) || (flags0[n] & NF_ANGRY)) continue;
+            if (att0[n] != ATT_HOSTILE || !(G.npc[n].flags & NF_GLASS)) {
+                printf("  mirrors: seed %u the dare at glass %d angered npc %d, who was not hostile (%d) or did not come\n", seed, i, n, att0[n]);
+                ++mir_fails;
+            }
+            G.npc[n].flags &= (u16)~NF_ANGRY;
+        }
         if (!(W.hs[h].flags & HF_USED) || G.score <= sc || msgs_since(0) < 2) {
             printf("  mirrors: seed %u the dare at glass %d came to nothing (used %d, score %d->%d, %d lines)\n", seed, i,
                    (W.hs[h].flags & HF_USED) != 0, sc, G.score, msgs_since(0));
@@ -2629,15 +2687,29 @@ int main(int argc, char **argv)
             char ow[300];
             g_game.popup = POP_NONE;
             if (!do_opening(ow, sizeof ow) && verbose) printf("  life: opening: %s\n", ow);
-            life_check(seed);
-            char ew[200];
-            if (!equip_check(ew, sizeof ew)) { printf("  equip: %s\n", ew); ++failures; }
-            mirror_check(seed);
-            pet_check(seed);
-            far_look_check(seed);
-            key_check(seed);
-            karma_check(seed);
-            love_check(seed);
+            /* each check on the island as the one before left it; one that
+             * ends the game (the player killed, say) is at fault, and those
+             * after it cannot be run */
+            static const char *const LIFE_CHECKS[] = {"life", "equip", "mirrors", "pets", "far look", "keys", "karma", "love"};
+            for (int c = 0; c < RV_COUNT(LIFE_CHECKS); ++c) {
+                if (g_game.over || g_game.pending_ending) {
+                    printf("  life: seed %u the game ended (%s) in the %s check; the checks after it were not run\n", seed,
+                           g_game.pending_ending ? g_game.pending_ending : g_game.ending, c ? LIFE_CHECKS[c - 1] : "opening");
+                    ++failures;
+                    break;
+                }
+                char ew[200];
+                switch (c) {
+                case 0: life_check(seed); break;
+                case 1: if (!equip_check(ew, sizeof ew)) { printf("  equip: %s\n", ew); ++failures; } break;
+                case 2: mirror_check(seed); break;
+                case 3: pet_check(seed); break;
+                case 4: far_look_check(seed); break;
+                case 5: key_check(seed); break;
+                case 6: karma_check(seed); break;
+                default: love_check(seed); break;
+                }
+            }
             game_free();
             visit_check(seed, ng);
         }

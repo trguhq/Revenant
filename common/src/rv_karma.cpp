@@ -210,16 +210,21 @@ void karma_update(float dt)
     if (karma_t < 0.5f) return;
     karma_t = 0;
     char b[200];
+    /* no more is told at once than the console has lines free, or the
+     * first of a great change would be pushed off unread by the rest of it:
+     * what does not fit is told on a later pass */
+    int room = MAX_MSG - G.nmsg;
     /* the traits shown */
     for (int k = 0; k < N_SHOWN; ++k) {
         int m = SHOWN_TRAIT[k];
         int lv = settle(said_trait[m], G.metric[m], 0.25f, trait_level);
-        if (lv == said_trait[m]) continue;
+        if (lv == said_trait[m] || room <= 0) continue;
         bool up = lv > said_trait[m];
         said_trait[m] = (s8)lv;
         if (up) rv_fmt(b, sizeof b, "Your %s is now %s.", LABEL[m], TRAIT_WORD[lv]);
         else rv_fmt(b, sizeof b, "Your %s has fallen to %s.", LABEL[m], TRAIT_WORD[lv]);
         game_message(b, up ? UI_GOLD : UI_RED);
+        --room;
         ++g_karma_said;
     }
     /* the hidden ones change their word unannounced */
@@ -228,15 +233,18 @@ void karma_update(float dt)
     /* the kinds of being */
     for (int f = 0; f < FA_COUNT; ++f) {
         int lv = settle(said_fac[f], G.stand[f], 0.5f, stand_level);
-        if (lv == said_fac[f]) continue;
+        if (lv == said_fac[f] || room <= 0) continue;
         bool up = lv > said_fac[f];
         said_fac[f] = (s8)lv;
         rv_fmt(b, sizeof b, "%s now regard you as %s.", FAC_SUBJ[f], STAND_WORD[lv]);
         game_message(b, up ? UI_GOLD : UI_RED);
+        --room;
         ++g_karma_said;
     }
     /* the people the player has met: at most two told at once, so a deed
-     * felt by everyone does not fill the console */
+     * felt by everyone does not fill the console, and a line for the rest
+     * (so not until there are three lines free) */
+    if (room < 3) return;
     int told = 0, more = 0;
     for (int n = 0; n < S.nnpc && n < MAX_NPCS; ++n) {
         const NpcRt &r = G.npc[n];

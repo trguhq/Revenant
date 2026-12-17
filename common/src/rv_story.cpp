@@ -2819,6 +2819,17 @@ static bool story_make_(const NewGame &ng, const Person &player, const Look &loo
     make_opening();
     make_paintings();
     make_mirror_writing();
+    /* the trees and plants grow last, so that nothing above stepped round
+     * them (how thickly they grow is a setting): round every thing laid
+     * out, where the player wakes, and where each person lives */
+    {
+        V3 keep[MAX_NPCS + 1];
+        int nk = 0;
+        keep[nk++] = S.spawn_pos;
+        for (int i = 0; i < S.nnpc; ++i)
+            if (S.npc[i].area == AREA_ISLAND) keep[nk++] = S.npc[i].home_pos;
+        W.finish(keep, nk);
+    }
     /* everything there is to score */
     int pts = 0;
     for (int s = 0; s < S.nstep; ++s) pts += S.step[s].points;

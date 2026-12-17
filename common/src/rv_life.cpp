@@ -1101,8 +1101,9 @@ void life_person(int n, float dt)
         V3 np2 = r.pos + d * (rv_min(speed * dt, l) / l);
         bool seat_in = last && L.goal_seat && dist2d(np2, L.goal) < 1.1f;
         /* others are solid: walk round them, and stop short of a spot
-         * someone else already has */
-        bool bumped = !ghost && people_push(&np2, r.pos, n, r.area, 0.3f);
+         * someone else already has; one running the player down shoves
+         * them aside, or could be held between a bystander and a tree */
+        bool bumped = !ghost && people_push(&np2, r.pos, n, r.area, 0.3f, chase);
         if (!ghost && !seat_in) W.collide(&np2, 0.3f, r.area);
         np2.y = W.ground(np2 + v3(0, 0.6f, 0), r.area);
         float moved = dist2d(np2, r.pos);
@@ -1802,12 +1803,25 @@ void pick_up(int a, int hs)
     an.carry_hs = (short)nh;
 }
 
-void put_down(int a)
+/* put down what it carries, where it is; or, brought to the player, where
+ * they can reach it: on the floor they stand on and their side of any wall
+ * (a crow still on the wing over a house would drop it on the floor above
+ * them), else at their feet */
+void put_down(int a, bool to_player)
 {
     Animal &an = A[a];
     if (an.carry_hs < 0) return;
     Hotspot &e = W.hs[an.carry_hs];
     V3 p = ground_at(an.pos, an.area);
+    if (to_player) {
+        int ps = -1, qs = -1;
+        int pb = W.inside(G.pos + v3(0, 0.5f, 0), G.area, &ps);
+        V3 q = v3(an.pos.x, 0, an.pos.z);
+        q.y = W.ground(v3(q.x, G.pos.y + 0.5f, q.z), G.area);
+        bool ok = dist2d(q, G.pos) < 2.5f && rv_fabs(q.y - G.pos.y) < 0.6f && W.inside(q + v3(0, 0.5f, 0), G.area, &qs) == pb &&
+                  qs == ps && !W.deep_water(q, G.area);
+        p = ok ? q : G.pos;
+    }
     e.pos = p + v3(0, 0.25f, 0);
     e.flags &= (u16)~HF_TAKEN;
     e.place = (short)game_place_at(p);
@@ -1918,6 +1932,22 @@ bool walk(Animal &an, V3 to, float speed, float dt)
     return false;
 }
 
+/* the next leg of a way on foot toward goal, at most legl long: to the
+ * first corner of the walking grid's way round walls and water, or that far
+ * along it. A cat leading the player goes this way, for they come after it
+ * on foot; straight on, it would take them into the sea. */
+V3 leg_toward(V3 from, V3 goal, float legl, int ar)
+{
+    V3 way[24];
+    int nw = W.find_path(from, goal, ar, way, 24);
+    int k = 0;
+    while (k < nw - 1 && dist2d(way[k], from) < 0.6f) ++k;
+    V3 to = nw > 0 ? way[k] : goal;
+    float l = dist2d(to, from);
+    if (l > legl) to = ground_at(from + flat(to - from) * (legl / l), ar);
+    return to;
+}
+
 /* fly toward an.to; true on landing */
 bool fly(Animal &an, float dt)
 {
@@ -2003,7 +2033,7 @@ void update_job(int a, float dt)
         } else {
             /* to the player, a little in front of them */
             V3 to = ground_at(G.pos + fwd_of(G.yaw) * 1.6f, G.area);
-            if (G.area != an.area) { put_down(a); an.state = AS_IDLE; return; }
+            if (G.area != an.area) { put_down(a, false); an.state = AS_IDLE; return; }
             an.to = to;
             if (an.carry_hs >= 0) W.hs[an.carry_hs].pos = an.pos;
             bool there = crow ? fly(an, dt) : walk(an, to, run_speed(an.kind) * 0.6f, dt);
@@ -2012,7 +2042,7 @@ void update_job(int a, float dt)
                 TextCtx c;
                 ctx_clear(&c, 0);
                 c.item = thing_name(an.carry);
-                put_down(a);
+                put_down(a, true);
                 animal_tell(a, "bring", &c, UI_GOLD);
                 ++n_brought;
                 ++an.brought;
@@ -2031,10 +2061,12 @@ void update_job(int a, float dt)
         V3 goal = ground_at(e.pos + fwd_of(e.yaw) * (e.r + 0.6f), an.area);
         float dg = dist2d(an.pos, goal);
         if (an.phase == 0) {
-            /* a leg of the way */
+            /* a leg of the way: a crow's straight, over whatever lies
+             * between; a cat's by the ways the player can walk after it */
             V3 dir = norm(flat(goal - an.pos) + v3(0.01f, 0, 0));
             float legl = rv_min(dg, crow ? 18.0f : 12.0f);
-            V3 to = dg < 20.0f ? goal : ground_at(an.pos + dir * legl, an.area);
+            V3 to = crow ? (dg < 20.0f ? goal : ground_at(an.pos + dir * legl, an.area))
+                         : leg_toward(an.pos, goal, dg < 20.0f ? dg : legl, an.area);
             if (crow) { V3 p; if (dg > 20.0f && perch_near(to, 6.0f, (u32)a + (u32)G.played, &p)) to = p; fly_to(an, to, 4.0f); an.state = AS_LEAD; }
             an.to = to;
             an.phase = 1;
@@ -2054,8 +2086,11 @@ void update_job(int a, float dt)
             if (at_goal) {
                 if (dp < 3.0f || an.wait_t > 90.0f) { an.state = AS_IDLE; an.job_t = 300.0f; an.flags |= AF_LED; if (dp < 3.0f) ++n_led; }
                 else if ((int)(an.wait_t * 0.25f) != (int)((an.wait_t - dt) * 0.25f)) sound_at(crow ? "crow" : "cat", an.pos, 0.5f);
-            } else if (dp < 9.0f) an.phase = 0;
-            else if (an.wait_t > 40.0f) { an.state = AS_IDLE; an.job_t = 200.0f; }
+            } else if (dp < 9.0f && an.wait_t > 0.5f) {
+                /* on, after a look back; a cat at a shut door waits by it
+                 * for the player to open it */
+                an.phase = 0;
+            } else if (an.wait_t > 40.0f) { an.state = AS_IDLE; an.job_t = 200.0f; }
         }
         return;
     }
@@ -2544,6 +2579,10 @@ void life_new()
     for (int n = 0; n < S.nnpc; ++n) {
         PLife &L = P[n];
         L.cur = -1;
+        /* home, until the hour's business takes them elsewhere: one with no
+         * business at this hour (or none they may go off on, being wanted
+         * by the story) would otherwise make for the middle of the island */
+        choose_goal(n, true);
         L.gossip_with = -1;
         make_day(n, r);
         make_mind(n);

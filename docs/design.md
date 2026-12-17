@@ -204,7 +204,12 @@ the new quality (`game_regrade`: a save to memory and a load at a forced
 quality, which keeps the player, the story and the message log), and a
 "Keep these settings?" panel counts down five seconds. Accept (or Enter)
 keeps them; Reject, Escape or the count running out puts the old settings
-back and makes the island again as it was.
+back and makes the island again as it was. The trees and plants, whose
+number is one of those settings, grow last (`World::finish`), once the story
+has laid out its things and its people; no tree or stone stands on a
+hotspot, where the player wakes or where anyone lives, and nothing the
+story placed ever stepped round a plant, so it is the same story at every
+setting.
 
 | Level | Adds | A great house, outside |
 | --- | --- | --- |
@@ -566,10 +571,14 @@ in a viewport of their own (`Draw2D::clip`), which XGL can do as well.
 - **The messenger crow and the black cat:** one crow and one cat matter. If
   they take to the player, or are fed (the crow is also partial to bright
   things), they bring things lying in the open (what the next step wants, if
-  it is out there) and lead the player to graves, hiding places and dig
-  spots. The crow talks at dusk and at night, when fed, or to a curious
-  player. The cat talks only when fed, and then only at night, on an island
-  with a witch, or once it likes the player well.
+  it is out there), put down where the player can reach them (on the floor
+  they stand on and their side of any wall), and lead the player to graves,
+  hiding places and dig spots. The crow flies there in short hops; the cat
+  goes by ways the player can walk after it, round walls and water, never
+  through the sea, and waits at a shut door for the player to open it. The
+  crow talks at dusk and at night, when fed, or to a curious player. The cat
+  talks only when fed, and then only at night, on an island with a witch, or
+  once it likes the player well.
 - **Cats and dogs:** any can be petted (from arm's length) or fed. About
   half the cats and a third of the dogs are shy, and run off when reached
   for until they have been given something they eat. A dog whose owner
@@ -680,7 +689,11 @@ fingers); hearing a lie for what it is (Intellect); calming a shy cat or dog
 
 **Words announced.** Whenever a shown trait, a kind's standing or a met
 person's regard crosses to a new word it is said in the message log ("Your
-Charm is now ample.", "The dead now regard you as cordial.").
+Charm is now ample.", "The dead now regard you as cordial."). Of the people,
+two are named at once and the rest counted in a line of their own; and no
+more is said at once than the log has lines free, so that the first of a
+great change is not pushed off unread by the rest: what does not fit is
+said when a line comes free.
 
 ## Love
 
@@ -761,7 +774,8 @@ visitor has their own). What they have heard is the worst deed known to them
   player's family). Worse news heard later brings them back to have it out.
 
 **Running.** A fugitive is chased (`life_chase`: 3.6 m/s, between the
-player's walk of 2.7 and run of 5.2) and caught within 1.5 m on level ground.
+player's walk of 2.7 and run of 5.2), shoving bystanders aside as the player
+does, and caught within 1.5 m on level ground.
 They give up after two minutes, at 70 m, or 40 seconds after the player has
 gone indoors or below, and leave soon after; seen again within 8 m, the chase
 is on again. When their stay is up they go as they came. All of it is saved

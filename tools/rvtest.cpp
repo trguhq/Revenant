@@ -1025,13 +1025,16 @@ static bool beside(int n, float d)
     Game &G = g_game;
     World &W = g_world_data;
     const NpcRt &r = G.npc[n];
-    /* d off, or nearer if that is all wall (someone in a small room) */
+    /* d off, or nearer if that is all wall (someone in a small room); on
+     * their side of the walls, as the game judges it (someone in the arch
+     * between two rooms is in the building) */
+    int side = game_side_at(r.pos + v3(0, 0.5f, 0), r.area);
     for (int k = 0; k < 36; ++k) {
         float a = (float)k * (RV_TAU / 12.0f);
         V3 p = r.pos + v3(rv_sin(a), 0, rv_cos(a)) * (d * (k < 12 ? 1.0f : k < 24 ? 0.6f : 0.375f));
         p.y = W.ground(p + v3(0, 1.0f, 0), r.area);
         if (W.blocked(p, 0.34f, r.area)) continue;
-        if (W.inside(p + v3(0, 0.5f, 0), r.area) != W.inside(r.pos + v3(0, 0.5f, 0), r.area)) continue;
+        if (game_side_at(p + v3(0, 0.5f, 0), r.area) != side) continue;
         if (r.area == AREA_ISLAND && W.T.height(p.x, p.z) < 0.1f) continue;
         G.area = r.area;
         G.pos = p;
@@ -1110,17 +1113,21 @@ static void life_check(u32 seed)
             }
             G.area = AREA_ISLAND;
             life_ticks(60.0f);      /* long enough away to be met afresh */
-            bool spoke = false;
+            bool spoke = false, stood = false;
             for (int k = 0; k < 20 && !spoke && !G.over && !G.pending_ending; ++k) {
-                if (!G.dlg.open && !beside(g, 4.0f)) break;
+                if (!G.dlg.open) {
+                    if (!beside(g, 4.0f)) break;
+                    stood = true;
+                }
                 life_ticks(0.5f);
                 spoke = G.dlg.open && G.dlg.npc == g;
                 if (G.dlg.open && G.dlg.npc != g) G.dlg.open = false;
             }
             if (spoke) ++life_ghost_spoke;
-            else printf("  ghost: seed %u npc %d, unseen, did not speak first (dist %.1f, area %d/%d, att %d, flags %x, form %d, hidden %d, dlg %d, popup %d, sneak %d, over %d, step %d role %d)\n",
-                        seed, g, dist2d(G.npc[g].pos, G.pos), G.npc[g].area, G.area, npc_attitude(g), (unsigned)G.npc[g].flags, ghost_form(g),
-                        (int)ghost_hidden(g), (int)G.dlg.open, (int)G.popup, (int)G.sneak, (int)G.over, S.npc[g].step, S.npc[g].role);
+            else printf("  ghost: seed %u npc %d, unseen, did not speak first%s (dist %.1f, area %d/%d, att %d, flags %x, form %d, hidden %d, dlg %d, popup %d, sneak %d, over %d, step %d role %d)\n",
+                        seed, g, stood ? "" : ": nowhere to stand beside it", dist2d(G.npc[g].pos, G.pos), G.npc[g].area, G.area, npc_attitude(g),
+                        (unsigned)G.npc[g].flags, ghost_form(g), (int)ghost_hidden(g), (int)G.dlg.open, (int)G.popup, (int)G.sneak, (int)G.over,
+                        S.npc[g].step, S.npc[g].role);
             G.dlg.open = false;
             /* its faint light is there to point at: from the camera, the
              * pointer on the light finds the ghost */
@@ -1145,8 +1152,12 @@ static void life_check(u32 seed)
                         if (!ok && p.npc >= 0 && p.t < len(lp - G.cam_eye)) ++life_ghost_screened;   /* someone in front */
                         else if (!ok && g_world_data.T.ray(G.cam_eye, norm(lp - G.cam_eye), len(lp - G.cam_eye) - 0.3f, &hitp))
                             ++life_ghost_screened;   /* a rise of the ground in front */
+                        else if (!ok && p.hs >= 0 && p.t < len(lp - G.cam_eye) &&
+                                 (dist2d(W_.hs[p.hs].pos, lp) > W_.hs[p.hs].r || rv_fabs(lp.y - W_.hs[p.hs].pos.y) > W_.hs[p.hs].h * 0.5f))
+                            ++life_ghost_screened;   /* a thing in front, seen from here (the light is not within it, to be lost from every side) */
                         else if (!ok) {
-                            printf("  ghost: %d, the pointer on its faint light found npc %d hs %d\n", g, p.npc, p.hs);
+                            printf("  ghost: seed %u npc %d, the pointer on its faint light found npc %d hs %d%s%s%s\n", seed, g, p.npc, p.hs,
+                                   p.hs >= 0 ? " (" : "", p.hs >= 0 && W_.hs[p.hs].name ? W_.hs[p.hs].name : "", p.hs >= 0 ? ")" : "");
                             if (verbose) printf("    ghost at %.1f %.1f %.1f in bld %d, act %d; player %.1f %.1f %.1f in bld %d; eye %.1f %.1f %.1f; screen %.0f %.0f\n",
                                                 G.npc[g].pos.x, G.npc[g].pos.y, G.npc[g].pos.z, W_.inside(G.npc[g].pos + v3(0, 0.5f, 0), G.npc[g].area, 0), (int)(npc_visible(g) * 100 + G.npc[g].alpha * 10),
                                                 G.pos.x, G.pos.y, G.pos.z, W_.inside(G.pos + v3(0, 0.5f, 0), G.area, 0), G.cam_eye.x, G.cam_eye.y, G.cam_eye.z, sx, sy);
@@ -1579,6 +1590,7 @@ static bool msg_has(const char *needle)
  * is kept secret; and leaving with them ends the game as it should */
 static int lv_lost, lv_shy;
 static int lv_far;
+static int lv_cooled;   /* their regard fell as the player came to them, and was warmed again */
 static int lv_islands, lv_adults, lv_drawn, lv_fails, lv_tries, lv_fond, lv_courted, lv_sweet, lv_betrothed, lv_came, lv_ended,
            lv_secret, lv_secret_said, lv_declined, lv_shocked;
 
@@ -1612,6 +1624,16 @@ static bool court(int n, char *why, int cap)
     /* face to face it shows */
     stand_at(-1, n);
     tick(30);
+    if (love_of(n) != LV_FOND && npc_attitude(n) < ATT_AFFECTION) {
+        /* their regard fell while the player stood there: at home after
+         * dark, one of the household whom the checks before had angered
+         * takes the player for a trespasser, and they hear of it. That is
+         * the island's life, not their heart: warm them again, and look
+         * once more (no trespass is cried again for a minute and a half) */
+        ++lv_cooled;
+        G.npc[n].regard += 75.0f - npc_regard(n);
+        tick(30);
+    }
     if (love_of(n) != LV_FOND) { rv_fmt(why, cap, "warm regard, but never grew fond (love %d)", love_of(n)); return false; }
     ++lv_fond;
     act(V_TALK, -1, n, -1);
@@ -2697,7 +2719,7 @@ int main(int argc, char **argv)
                life_gforms[GF_FITFUL], life_ghost_spoke, life_ghost_tries);
         printf("      worn and wielded: a weapon on %d of %d island(s), a charm on %d, a lamp on %d; all kept through a save\n",
                equip_weapon, equip_islands, equip_charm, equip_lamp);
-        printf("      the pointer on an unseen ghost's faint light found it on %d of %d (someone stood in front on %d)\n",
+        printf("      the pointer on an unseen ghost's faint light found it on %d of %d (someone or something stood in front on %d)\n",
                life_ghost_pointed, life_ghost_tries, life_ghost_screened);
         printf("      mirrors: %d glass(es), %d draped or turned and %d uncovered; the dare said on %d island(s), answered on %d; "
                "%d hand-glass(es) looked into; %d glass(es) silent\n", mir_glasses, mir_veiled, mir_uncovered, mir_dared, mir_dare_ok,
@@ -2715,7 +2737,8 @@ int main(int argc, char **argv)
                "betrothed %d, came away %d, left together %d; secret loves %d (shown so %d); declined %d (shocked %d); %d roll(s) lost, "
                "%d would not talk\n", lv_islands, lv_drawn, lv_adults, lv_tries, lv_fond, lv_courted, lv_sweet, lv_betrothed, lv_came,
                lv_ended, lv_secret, lv_secret_said, lv_declined, lv_shocked, lv_lost, lv_shy);
-        printf("      love: %d courtship(s) begun out of sight (a heart shown from afar is a failure, listed above)\n", lv_far);
+        printf("      love: %d courtship(s) begun out of sight (a heart shown from afar is a failure, listed above); "
+               "%d cooled as the player came to them (word of a trespass in their home, say), and were warmed again\n", lv_far, lv_cooled);
         printf("      visitors: %d of %d island(s) (constable %d, inspector %d, inquiry agent %d, coroner %d, revenue %d); landed %d, "
                "met %d (%d sought out by the test), helped %d, passage %d; murderers: arrested %d, talked clear %d, caught running %d, "
                "got away %d; thieves cautioned %d\n", vs_with, vs_islands, vs_kind[0], vs_kind[1], vs_kind[2], vs_kind[3], vs_kind[4], vs_arrived, vs_met,

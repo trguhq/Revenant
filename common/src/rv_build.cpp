@@ -4569,7 +4569,21 @@ void build_small(int kind, V3 pos, float yaw)
     }
     case BK_GIBBET: {
         int h = furn(mo, P_GIBBET, 0, 0, 0, 1, HS_CONTAINER, "cage");
-        if (h >= 0) W->hs[h].name = "the gibbet cage";
+        if (h >= 0) {
+            /* the cage hangs from the arm, 1.3 m out from the post and from
+             * 1.6 to 3.7 m up (gibbet() in rv_props.cpp): it is what is
+             * searched, so it is what the pointer finds, and not a column
+             * about the post, which would stand before anyone at its foot.
+             * Its middle keeps the height furn() gave it, 2.3 m, as near the
+             * ground as before for reaching it; the column runs up to the
+             * cage's top */
+            Hotspot &e = W->hs[h];
+            V3 foot = wpt(0, 0, 0), cage = wpt(1.3f, 0, 0);
+            e.name = "the gibbet cage";
+            e.pos.x += cage.x - foot.x;
+            e.pos.z += cage.z - foot.z;
+            e.h = 2.8f;
+        }
         outdoor(P_BONES, 0.8f, 0.6f, 0.4f, 1.0f);
         rad = 3;
         break;

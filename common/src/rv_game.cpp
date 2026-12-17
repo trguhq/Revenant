@@ -658,6 +658,23 @@ bool shove_npc(int j, V3 by)
 
 }  // namespace
 
+int game_side_at(V3 p, int ar)
+{
+    int b = W.inside(p, ar, 0);
+    if (b >= 0) return b;
+    /* each room's bounds stop short of its walls, so the opening between
+     * two rooms of one building (an arch, an inner doorway) lies outside
+     * both: there, a room of the same building is on either hand. (In an
+     * outer doorway one hand is out of doors, and so is the doorway.) */
+    for (int k = 0; k < 4; ++k) {
+        float a = (float)k * (RV_PI / 4.0f);
+        V3 u = v3(rv_sin(a), 0, rv_cos(a)) * 0.35f;
+        int b1 = W.inside(p + u, ar, 0);
+        if (b1 >= 0 && W.inside(p - u, ar, 0) == b1) return b1;
+    }
+    return -1;
+}
+
 bool people_push(V3 *p, V3 from, int self, int area, float r)
 {
     bool hit = false;
@@ -3907,7 +3924,7 @@ void game_act(int verb, int h, int n, int thing)
      * through a wall (a door is in the wall, so either side will do) */
     float d = dist2d(G.pos, tp);
     bool doorlike = h >= 0 && (W.hs[h].kind == HS_DOOR || W.hs[h].kind == HS_BOAT);
-    int tb = n >= 0 ? W.inside(tp + v3(0, 0.3f, 0), G.area, 0) : side_of(tp, h, G.area);
+    int tb = n >= 0 ? game_side_at(tp + v3(0, 0.3f, 0), G.area) : side_of(tp, h, G.area);
     bool same_side = doorlike || (tb == W.inside(G.pos + v3(0, 0.5f, 0), G.area, 0) && same_storey(tb, tp, h));
     if (d <= reach && same_side && rv_fabs(tp.y - G.pos.y) < 4.5f + (h >= 0 && W.hs[h].kind == HS_BOAT ? 3 : 0)) {
         perform(verb, h, n, thing);
@@ -3992,7 +4009,7 @@ void move_player(float dt)
             V3 tp = target_pos(h, n);
             bool doorlike = h >= 0 && (W.hs[h].kind == HS_DOOR || W.hs[h].kind == HS_BOAT);
             if (!doorlike && dist2d(G.pos, tp) <= reach_of(h, n, G.go_verb) * 0.8f && rv_fabs(tp.y - G.pos.y) < 2.5f) {
-                int tb = n >= 0 ? W.inside(tp + v3(0, 0.3f, 0), G.area, 0) : side_of(tp, h, G.area);
+                int tb = n >= 0 ? game_side_at(tp + v3(0, 0.3f, 0), G.area) : side_of(tp, h, G.area);
                 if (tb == W.inside(G.pos + v3(0, 0.5f, 0), G.area, 0)) G.npath = 0;
             }
         }
@@ -4013,7 +4030,7 @@ void move_player(float dt)
         V3 tp = target_pos(h, n);
         float d = dist2d(G.pos, tp);
         bool doorlike = h >= 0 && (W.hs[h].kind == HS_DOOR || W.hs[h].kind == HS_BOAT);
-        int tb = n >= 0 ? W.inside(tp + v3(0, 0.3f, 0), G.area, 0) : side_of(tp, h, G.area);
+        int tb = n >= 0 ? game_side_at(tp + v3(0, 0.3f, 0), G.area) : side_of(tp, h, G.area);
         bool same_side = doorlike || (tb == W.inside(G.pos + v3(0, 0.5f, 0), G.area, 0) && same_storey(tb, tp, h));
         static int chase = 0;
         if (d <= reach_of(h, n, G.go_verb) + 0.8f && same_side) { chase = 0; perform(G.go_verb, h, n, G.go_thing); }

@@ -6,6 +6,6 @@
 #ifndef RV_VERSION_H
 #define RV_VERSION_H
 
-#define RV_VERSION "0.1.11"
+#define RV_VERSION "0.1.12"
 
 #endif

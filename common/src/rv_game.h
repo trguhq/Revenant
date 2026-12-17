@@ -277,6 +277,12 @@ const char *game_hs_label(int hs, char *buf, int cap);
 const char *game_npc_label(int npc, char *buf, int cap);
 
 /* doing things */
+/* which building someone standing at p is in, -1 out of doors: as
+ * World::inside, but one in the opening between two rooms of a building
+ * is in it, and is reached from those rooms, not from out of doors. (The
+ * player's own place, and where they may stand, still go by World::inside,
+ * as the paths do.) */
+int game_side_at(V3 p, int ar);
 void game_walk_to(V3 p);
 int game_dev_visit(int n);    /* testing: into the n-th building */
 int game_dev_bkind(int b);    /* testing: the kind of building b */
